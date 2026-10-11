@@ -167,4 +167,22 @@ class FamilySecurityTest {
                     () -> services.authorizedFinanceQueries().countTransactions(admin, TxnQuery.all()));
         }
     }
+
+    @Test
+    void highRiskOperationsRequireAdminAndRecentVerification() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION, CLOCK);
+            long adminId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(adminId, "PIN", "482913".toCharArray());
+            AccessContext admin = services.authenticationService().authenticate(adminId, "482913".toCharArray());
+            assertDoesNotThrow(() -> services.privilegedOperations().createBackup(admin, "权限测试"));
+
+            AccessContext stale = new AccessContext(admin.sessionId(), admin.identityId(), admin.householdId(),
+                    admin.memberId(), admin.role(), admin.authenticatedAt(),
+                    admin.lastVerifiedAt().minusMinutes(6));
+            assertThrows(com.billing.infra.BusinessException.class,
+                    () -> services.privilegedOperations().createBackup(stale, "不应创建"));
+        }
+    }
 }

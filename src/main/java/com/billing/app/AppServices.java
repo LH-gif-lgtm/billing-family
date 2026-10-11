@@ -28,6 +28,7 @@ import com.billing.service.ExportService;
 import com.billing.service.ImportService;
 import com.billing.service.DashboardService;
 import com.billing.service.MemberService;
+import com.billing.service.PrivilegedOperationsService;
 import com.billing.service.RecurringService;
 import com.billing.service.ReportService;
 import com.billing.service.SafetySnapshotService;
@@ -116,6 +117,7 @@ public final class AppServices {
     private final AccessControlService accessControlService;
     private final AuthorizedFinanceQueryService authorizedFinanceQueries;
     private final SecuritySession securitySession;
+    private final PrivilegedOperationsService privilegedOperations;
 
     private AppServices(TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
                         MemberRepository members, BudgetRepository budgets,
@@ -132,7 +134,8 @@ public final class AppServices {
                         AuthenticationService authenticationService,
                         AccessControlService accessControlService,
                         AuthorizedFinanceQueryService authorizedFinanceQueries,
-                        SecuritySession securitySession) {
+                        SecuritySession securitySession,
+                        PrivilegedOperationsService privilegedOperations) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -162,6 +165,7 @@ public final class AppServices {
         this.accessControlService = accessControlService;
         this.authorizedFinanceQueries = authorizedFinanceQueries;
         this.securitySession = securitySession;
+        this.privilegedOperations = privilegedOperations;
     }
 
     /** 按上方的依赖顺序装配全部仓储与服务。 */
@@ -185,7 +189,8 @@ public final class AppServices {
         FamilySecurityRepository familySecurity = new FamilySecurityRepository(database.connections());
         AuthenticationService authenticationService = new AuthenticationService(familySecurity,
                 database.transactions(), new PasswordHasher(), clock);
-        AccessControlService accessControlService = new AccessControlService(familySecurity, clock);
+        AccessControlService accessControlService = new AccessControlService(familySecurity, clock,
+                authenticationService);
         AuthorizedFinanceQueryService authorizedFinanceQueries = new AuthorizedFinanceQueryService(
                 new AuthorizedTxnRepository(database.connections()), authenticationService,
                 accessControlService, clock);
@@ -226,6 +231,8 @@ public final class AppServices {
                 new ImportProfileRepository(database.connections()), txns, accounts, categories,
                 members, transactionService, database.transactions(), audit, snapshots, clock);
         ExportService exportService = new ExportService(txns);
+        PrivilegedOperationsService privilegedOperations = new PrivilegedOperationsService(
+                authenticationService, backupService, restoreService, importService);
 
         // 报表只看数据、不写数据，依赖上面全部聚合查询能力
         StatsQueries stats = new StatsQueries(database.connections());
@@ -238,7 +245,7 @@ public final class AppServices {
                 categoryService, memberService, transactionService, budgetService, recurringService,
                 reportService, dashboardService, importService, exportService, backupRecords,
                 backupService, restoreService, familySecurity, authenticationService,
-                accessControlService, authorizedFinanceQueries, securitySession);
+                accessControlService, authorizedFinanceQueries, securitySession, privilegedOperations);
     }
 
     public TxnRepository txns() {
@@ -362,4 +369,6 @@ public final class AppServices {
     public AuthorizedFinanceQueryService authorizedFinanceQueries() { return authorizedFinanceQueries; }
 
     public SecuritySession securitySession() { return securitySession; }
+
+    public PrivilegedOperationsService privilegedOperations() { return privilegedOperations; }
 }

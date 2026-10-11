@@ -10,19 +10,24 @@ import java.time.LocalDateTime;
 public final class AccessControlService {
     private final FamilySecurityRepository repository;
     private final Clock clock;
+    private final AuthenticationService authentication;
 
-    public AccessControlService(FamilySecurityRepository repository, Clock clock) {
+    public AccessControlService(FamilySecurityRepository repository, Clock clock,
+            AuthenticationService authentication) {
         this.repository = repository;
         this.clock = clock;
+        this.authentication = authentication;
     }
 
     public void requireView(AccessContext context, SecuredResourceType type, long resourceId) {
+        authentication.requireActiveSession(context);
         FamilySecurityRepository.ResourceAccess access = repository.access(type, resourceId)
                 .orElseThrow(AccessDeniedException::new);
         if (!canView(context, access)) throw new AccessDeniedException();
     }
 
     public void requireModify(AccessContext context, SecuredResourceType type, long resourceId) {
+        authentication.requireActiveSession(context);
         FamilySecurityRepository.ResourceAccess access = repository.access(type, resourceId)
                 .orElseThrow(AccessDeniedException::new);
         boolean owner = access.ownerMemberId() == context.memberId();
@@ -42,6 +47,7 @@ public final class AccessControlService {
 
     public void assign(AccessContext context, SecuredResourceType type, long resourceId,
             long ownerMemberId, DataVisibility visibility) {
+        authentication.requireRecentVerification(context);
         if (!context.role().canWrite() || (ownerMemberId != context.memberId()
                 && context.role() != FamilyRole.ADMIN)) throw new AccessDeniedException();
         repository.saveAccess(type, resourceId, context.householdId(), ownerMemberId, visibility,
@@ -50,6 +56,7 @@ public final class AccessControlService {
 
     public long grantPrivateAccess(AccessContext owner, long granteeIdentityId,
             SecuredResourceType type, long resourceId) {
+        authentication.requireRecentVerification(owner);
         FamilySecurityRepository.ResourceAccess access = repository.access(type, resourceId)
                 .orElseThrow(AccessDeniedException::new);
         if (access.ownerMemberId() != owner.memberId()) throw new AccessDeniedException();
@@ -58,6 +65,7 @@ public final class AccessControlService {
     }
 
     public void revokeGrant(AccessContext owner, long grantId) {
+        authentication.requireRecentVerification(owner);
         if (!owner.role().canWrite()) throw new AccessDeniedException();
         repository.revokeGrant(grantId, owner.memberId(), LocalDateTime.now(clock).withNano(0));
     }
