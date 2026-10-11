@@ -81,9 +81,20 @@ public final class AuthenticationService {
     }
 
     public void requireRecentVerification(AccessContext context) {
+        requireActiveSession(context);
         if (context.lastVerifiedAt().plus(REVERIFY_WINDOW).isBefore(now())) {
             throw new BusinessException("这项重要操作需要再次验证身份。", "请输入当前成员的PIN或本地密码。");
         }
+    }
+
+    public void requireActiveSession(AccessContext context) {
+        if (context == null || !repository.isSessionActive(context.sessionId(), context.identityId(), now())) {
+            throw new AccessDeniedException();
+        }
+    }
+
+    public void logout(AccessContext context) {
+        if (context != null) repository.revokeSession(context.sessionId(), now());
     }
 
     public void deactivate(AccessContext actor, long identityId) {

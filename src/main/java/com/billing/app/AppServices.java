@@ -5,6 +5,7 @@ import com.billing.infra.ErrorCodes;
 import com.billing.backup.BackupService;
 import com.billing.backup.RestoreService;
 import com.billing.repository.AccountRepository;
+import com.billing.repository.AuthorizedTxnRepository;
 import com.billing.repository.AuditLogRepository;
 import com.billing.repository.BackupRecordRepository;
 import com.billing.repository.BudgetRepository;
@@ -19,6 +20,7 @@ import com.billing.repository.SettingRepository;
 import com.billing.repository.StatsQueries;
 import com.billing.repository.TxnRepository;
 import com.billing.service.AccountService;
+import com.billing.service.AuthorizedFinanceQueryService;
 import com.billing.service.AuditService;
 import com.billing.service.BudgetService;
 import com.billing.service.CategoryService;
@@ -34,6 +36,7 @@ import com.billing.service.TransactionService;
 import com.billing.security.AccessControlService;
 import com.billing.security.AuthenticationService;
 import com.billing.security.PasswordHasher;
+import com.billing.security.SecuritySession;
 import java.time.Clock;
 
 /**
@@ -111,6 +114,8 @@ public final class AppServices {
     private final FamilySecurityRepository familySecurity;
     private final AuthenticationService authenticationService;
     private final AccessControlService accessControlService;
+    private final AuthorizedFinanceQueryService authorizedFinanceQueries;
+    private final SecuritySession securitySession;
 
     private AppServices(TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
                         MemberRepository members, BudgetRepository budgets,
@@ -125,7 +130,9 @@ public final class AppServices {
                         BackupRecordRepository backupRecords, BackupService backupService,
                         RestoreService restoreService, FamilySecurityRepository familySecurity,
                         AuthenticationService authenticationService,
-                        AccessControlService accessControlService) {
+                        AccessControlService accessControlService,
+                        AuthorizedFinanceQueryService authorizedFinanceQueries,
+                        SecuritySession securitySession) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -153,6 +160,8 @@ public final class AppServices {
         this.familySecurity = familySecurity;
         this.authenticationService = authenticationService;
         this.accessControlService = accessControlService;
+        this.authorizedFinanceQueries = authorizedFinanceQueries;
+        this.securitySession = securitySession;
     }
 
     /** 按上方的依赖顺序装配全部仓储与服务。 */
@@ -177,6 +186,10 @@ public final class AppServices {
         AuthenticationService authenticationService = new AuthenticationService(familySecurity,
                 database.transactions(), new PasswordHasher(), clock);
         AccessControlService accessControlService = new AccessControlService(familySecurity, clock);
+        AuthorizedFinanceQueryService authorizedFinanceQueries = new AuthorizedFinanceQueryService(
+                new AuthorizedTxnRepository(database.connections()), authenticationService,
+                accessControlService, clock);
+        SecuritySession securitySession = new SecuritySession(authenticationService);
 
         AuditService audit = new AuditService(new AuditLogRepository(database.connections()),
                 database.transactions(), appVersion);
@@ -225,7 +238,7 @@ public final class AppServices {
                 categoryService, memberService, transactionService, budgetService, recurringService,
                 reportService, dashboardService, importService, exportService, backupRecords,
                 backupService, restoreService, familySecurity, authenticationService,
-                accessControlService);
+                accessControlService, authorizedFinanceQueries, securitySession);
     }
 
     public TxnRepository txns() {
@@ -345,4 +358,8 @@ public final class AppServices {
     public AccessControlService accessControlService() {
         return accessControlService;
     }
+
+    public AuthorizedFinanceQueryService authorizedFinanceQueries() { return authorizedFinanceQueries; }
+
+    public SecuritySession securitySession() { return securitySession; }
 }

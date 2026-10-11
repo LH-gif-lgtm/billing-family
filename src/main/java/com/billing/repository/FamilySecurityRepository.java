@@ -145,6 +145,27 @@ public final class FamilySecurityRepository {
         } catch (SQLException e) { throw failure("撤销登录会话失败", e); }
     }
 
+    public boolean isSessionActive(String sessionId, long identityId, LocalDateTime now) {
+        String sql = "SELECT 1 FROM auth_session s JOIN user_identity i ON i.id=s.identity_id "
+                + "WHERE s.id=? AND s.identity_id=? AND s.revoked_at IS NULL AND s.expires_at>? "
+                + "AND i.status='ACTIVE' LIMIT 1";
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            ps.setString(1, sessionId);
+            ps.setLong(2, identityId);
+            ps.setString(3, Formatters.toDb(now));
+            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
+        } catch (SQLException e) { throw failure("验证登录会话失败", e); }
+    }
+
+    public void revokeSession(String sessionId, LocalDateTime now) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE auth_session SET revoked_at=? WHERE id=? AND revoked_at IS NULL")) {
+            ps.setString(1, Formatters.toDb(now));
+            ps.setString(2, sessionId);
+            ps.executeUpdate();
+        } catch (SQLException e) { throw failure("退出登录失败", e); }
+    }
+
     public Optional<ResourceAccess> access(SecuredResourceType type, long id) {
         String sql = "SELECT * FROM resource_access WHERE resource_type=? AND resource_id=?";
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {

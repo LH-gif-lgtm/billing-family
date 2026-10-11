@@ -15,6 +15,8 @@ import com.billing.domain.DataVisibility;
 import com.billing.domain.FamilyRole;
 import com.billing.domain.IdentityStatus;
 import com.billing.domain.SecuredResourceType;
+import com.billing.domain.TxnQuery;
+import com.billing.support.DbFixture;
 import com.billing.support.TempDb;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -108,6 +110,61 @@ class FamilySecurityTest {
                     services.familySecurity().findIdentity(guestId).orElseThrow().status());
             assertThrows(com.billing.infra.BusinessException.class,
                     () -> services.authenticationService().authenticate(guestId, "246802".toCharArray()));
+        }
+    }
+
+    @Test
+    void authorizedQueryFiltersBeforeMaterializingAndGrantRevocationIsImmediate() throws Exception {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION, CLOCK);
+            long adminId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(adminId, "PIN", "482913".toCharArray());
+            AccessContext admin = services.authenticationService().authenticate(adminId, "482913".toCharArray());
+
+            long secondMember = services.memberService().create("家庭成员", null);
+            long secondIdentity = services.authenticationService().registerIdentity(admin, secondMember,
+                    FamilyRole.MEMBER);
+            services.authenticationService().initializeCredential(secondIdentity, "PIN", "135790".toCharArray());
+            AccessContext member = services.authenticationService().authenticate(secondIdentity,
+                    "135790".toCharArray());
+
+            long account = services.accounts().findAll().get(0).id();
+            long category = services.categories().findAll().stream()
+                    .filter(item -> item.type() == com.billing.domain.CategoryType.EXPENSE)
+                    .filter(item -> item.level() == 2).findFirst().orElseThrow().id();
+            DbFixture.insertTxn(database, DbFixture.expense(1000, account, category));
+            long privateTxn = DbFixture.lastInsertId(database);
+            services.accessControlService().assign(member, SecuredResourceType.TXN, privateTxn,
+                    secondMember, DataVisibility.PRIVATE);
+
+            assertEquals(0, services.authorizedFinanceQueries()
+                    .searchTransactions(admin, TxnQuery.all()).totalCount());
+            long grant = services.accessControlService().grantPrivateAccess(member, adminId,
+                    SecuredResourceType.TXN, privateTxn);
+            assertEquals(1, services.authorizedFinanceQueries()
+                    .searchTransactions(admin, TxnQuery.all()).totalCount());
+            services.accessControlService().revokeGrant(member, grant);
+            assertEquals(0, services.authorizedFinanceQueries()
+                    .searchTransactions(admin, TxnQuery.all()).totalCount());
+        }
+    }
+
+    @Test
+    void switchClearsSensitiveStateAndDeactivatedSessionCannotBeReused() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION, CLOCK);
+            long adminId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(adminId, "PIN", "482913".toCharArray());
+            AccessContext admin = services.authenticationService().authenticate(adminId, "482913".toCharArray());
+            services.securitySession().switchTo(admin);
+            java.util.concurrent.atomic.AtomicInteger clears = new java.util.concurrent.atomic.AtomicInteger();
+            services.securitySession().onClearSensitiveState(clears::incrementAndGet);
+            services.securitySession().logout();
+            assertEquals(1, clears.get());
+            assertThrows(AccessDeniedException.class,
+                    () -> services.authorizedFinanceQueries().countTransactions(admin, TxnQuery.all()));
         }
     }
 }
