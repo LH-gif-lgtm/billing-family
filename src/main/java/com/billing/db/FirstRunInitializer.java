@@ -50,6 +50,7 @@ public final class FirstRunInitializer {
             insertDefaultAccount(connection, now);
             insertDefaultMember(connection, now);
             insertDefaultSettings(connection, now);
+            insertFamilySecurityDefaults(connection, now);
             return null;
         });
         log.info("首次运行初始化完成：已创建默认账户「现金」、默认成员「我」与默认设置项");
@@ -152,6 +153,27 @@ public final class FirstRunInitializer {
             ps.executeBatch();
         } catch (SQLException e) {
             throw new DbException("写入默认设置失败：" + e.getMessage(), e);
+        }
+    }
+
+    private void insertFamilySecurityDefaults(Connection connection, String now) {
+        try (PreparedStatement check = connection.prepareStatement(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='user_identity'");
+             ResultSet result = check.executeQuery()) {
+            if (!result.next()) return;
+        } catch (SQLException e) {
+            throw new DbException("检查家庭安全结构失败：" + e.getMessage(), e);
+        }
+        String sql = "INSERT OR IGNORE INTO user_identity(household_id,member_id,role,status,requires_setup,created_at,updated_at) "
+                + "SELECT 1,id,'ADMIN','PENDING',1,?,? FROM member WHERE is_default=1; "
+                + "INSERT OR IGNORE INTO resource_access(resource_type,resource_id,household_id,owner_member_id,visibility,created_at,updated_at) "
+                + "SELECT 'ACCOUNT',a.id,1,m.id,'PRIVATE',?,? FROM account a JOIN member m ON m.is_default=1";
+        for (String statement : sql.split(";")) {
+            try (PreparedStatement ps = connection.prepareStatement(statement)) {
+                ps.setString(1, now); ps.setString(2, now); ps.executeUpdate();
+            } catch (SQLException e) {
+                throw new DbException("创建家庭安全默认数据失败：" + e.getMessage(), e);
+            }
         }
     }
 

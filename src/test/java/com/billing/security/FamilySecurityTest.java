@@ -1,0 +1,113 @@
+package com.billing.security;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.billing.app.AppPaths;
+import com.billing.app.AppServices;
+import com.billing.app.AppVersion;
+import com.billing.db.Database;
+import com.billing.domain.DataVisibility;
+import com.billing.domain.FamilyRole;
+import com.billing.domain.IdentityStatus;
+import com.billing.domain.SecuredResourceType;
+import com.billing.support.TempDb;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class FamilySecurityTest {
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-10-11T12:00:00Z"),
+            ZoneId.of("Asia/Shanghai"));
+    @TempDir Path temp;
+
+    @Test
+    void credentialUsesSaltedPbkdf2AndAuthenticates() throws Exception {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION, CLOCK);
+            long identityId = services.authenticationService().identities().get(0).id();
+            char[] pin = "482913".toCharArray();
+            services.authenticationService().initializeCredential(identityId, "PIN", pin);
+
+            AccessContext context = services.authenticationService().authenticate(identityId, pin);
+            assertEquals(FamilyRole.ADMIN, context.role());
+            assertNotEquals("482913", new String(Files.readAllBytes(TempDb.paths(temp).databaseFile()),
+                    StandardCharsets.ISO_8859_1));
+            assertThrows(com.billing.infra.BusinessException.class,
+                    () -> services.authenticationService().authenticate(identityId, "000000".toCharArray()));
+        }
+    }
+
+    @Test
+    void fiveFailuresLockCredential() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION, CLOCK);
+            long id = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(id, "PIN", "482913".toCharArray());
+            for (int i = 0; i < 5; i++) assertThrows(com.billing.infra.BusinessException.class,
+                    () -> services.authenticationService().authenticate(id, "000000".toCharArray()));
+            assertThrows(com.billing.infra.BusinessException.class,
+                    () -> services.authenticationService().authenticate(id, "482913".toCharArray()));
+        }
+    }
+
+    @Test
+    void administratorDoesNotAutomaticallySeePrivateMemberData() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppPaths paths = TempDb.paths(temp);
+            AppServices services = AppServices.create(database, paths, AppVersion.VERSION, CLOCK);
+            long adminId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(adminId, "PIN", "482913".toCharArray());
+            AccessContext admin = services.authenticationService().authenticate(adminId, "482913".toCharArray());
+            long memberId = services.memberService().create("家人", null);
+            long identityId = services.authenticationService().registerIdentity(admin, memberId, FamilyRole.MEMBER);
+            services.authenticationService().initializeCredential(identityId, "PIN", "135790".toCharArray());
+            AccessContext member = services.authenticationService().authenticate(identityId, "135790".toCharArray());
+
+            services.accessControlService().assign(member, SecuredResourceType.ACCOUNT, 99,
+                    memberId, DataVisibility.PRIVATE);
+            assertThrows(AccessDeniedException.class,
+                    () -> services.accessControlService().requireView(admin, SecuredResourceType.ACCOUNT, 99));
+            long grant = services.accessControlService().grantPrivateAccess(member, adminId,
+                    SecuredResourceType.ACCOUNT, 99);
+            assertDoesNotThrow(() -> services.accessControlService().requireView(admin,
+                    SecuredResourceType.ACCOUNT, 99));
+            services.accessControlService().revokeGrant(member, grant);
+            assertThrows(AccessDeniedException.class,
+                    () -> services.accessControlService().requireView(admin, SecuredResourceType.ACCOUNT, 99));
+        }
+    }
+
+    @Test
+    void deactivationPreservesMemberAndRevokesLogin() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION, CLOCK);
+            long adminId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(adminId, "PIN", "482913".toCharArray());
+            AccessContext admin = services.authenticationService().authenticate(adminId, "482913".toCharArray());
+            long memberId = services.memberService().create("访客", null);
+            long guestId = services.authenticationService().registerIdentity(admin, memberId, FamilyRole.GUEST);
+            services.authenticationService().initializeCredential(guestId, "PIN", "246802".toCharArray());
+            services.authenticationService().deactivate(admin, guestId);
+
+            assertTrue(services.members().findById(memberId).isPresent());
+            assertEquals(IdentityStatus.INACTIVE,
+                    services.familySecurity().findIdentity(guestId).orElseThrow().status());
+            assertThrows(com.billing.infra.BusinessException.class,
+                    () -> services.authenticationService().authenticate(guestId, "246802".toCharArray()));
+        }
+    }
+}

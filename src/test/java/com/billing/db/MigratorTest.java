@@ -15,6 +15,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.ResultSet;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -31,10 +32,10 @@ class MigratorTest {
     @DisplayName("空库：建库成功并记录 schema 版本")
     void freshDatabaseIsMigrated() {
         try (Database database = TempDb.freshDatabase(temp)) {
-            assertEquals(1, database.schemaVersion());
+            assertEquals(AppVersion.SCHEMA_VERSION, database.schemaVersion());
             assertTrue(database.migration().isFreshDatabase(), "空库应执行建库迁移");
             assertEquals(0, database.migration().fromVersion());
-            assertEquals(1, database.migration().toVersion());
+            assertEquals(AppVersion.SCHEMA_VERSION, database.migration().toVersion());
         }
     }
 
@@ -42,7 +43,7 @@ class MigratorTest {
     @DisplayName("幂等：再次打开不做任何变更，也不重复初始化")
     void migrationIsIdempotent() {
         try (Database first = TempDb.freshDatabase(temp)) {
-            assertEquals(1, first.schemaVersion());
+            assertEquals(AppVersion.SCHEMA_VERSION, first.schemaVersion());
             assertEquals(66, DbStats.categoryCount(first));
         }
         try (Database second = TempDb.freshDatabase(temp)) {
@@ -118,6 +119,35 @@ class MigratorTest {
             assertEquals(1, DbStats.activeAccountCount(database));
             assertEquals(1, DbStats.defaultMemberCount(database));
             assertTrue(DbStats.settingCount(database) >= 15, "默认设置项应齐备");
+        }
+    }
+
+    @Test
+    @DisplayName("V1旧账本升级到V2时保留数据并按原成员私有回填")
+    void v1LedgerUpgradePreservesDataAndUsesPrivateOwnership() throws SQLException {
+        var paths = TempDb.paths(temp);
+        try (Database v1 = Database.open(paths, 1, "1.0.0")) {
+            try (PreparedStatement ps = v1.connections().writeConnection().prepareStatement(
+                    "INSERT INTO txn(txn_type,amount_minor,account_id,category_id,member_id,txn_time,remark,status,source,created_at,updated_at) "
+                            + "SELECT 'EXPENSE',1234,a.id,c.id,m.id,'2026-10-01 12:00:00','legacy','NORMAL','MANUAL','2026-10-01 12:00:00','2026-10-01 12:00:00' "
+                            + "FROM account a,category c,member m WHERE c.name='买菜' LIMIT 1")) {
+                ps.executeUpdate();
+            }
+        }
+
+        try (Database v2 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            assertEquals(1, scalar(v2, "SELECT COUNT(*) FROM txn"));
+            assertEquals(1, scalar(v2, "SELECT COUNT(*) FROM user_identity WHERE role='ADMIN' AND requires_setup=1"));
+            assertEquals(1, scalar(v2, "SELECT COUNT(*) FROM resource_access WHERE resource_type='TXN' AND visibility='PRIVATE'"));
+            assertTrue(v2.migration().preMigrationBackup() != null
+                    && java.nio.file.Files.exists(v2.migration().preMigrationBackup()));
+        }
+    }
+
+    private long scalar(Database database, String sql) throws SQLException {
+        try (PreparedStatement ps = database.connections().writeConnection().prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : -1;
         }
     }
 

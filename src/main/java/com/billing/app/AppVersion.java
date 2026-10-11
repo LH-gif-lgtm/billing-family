@@ -12,10 +12,10 @@ public final class AppVersion {
     public static final String APP_NAME = "Billing";
 
     /** 程序版本。 */
-    public static final String VERSION = "0.1.0";
+    public static final String VERSION = "2.0.0-phase2";
 
     /** 本程序支持的最高数据库 schema 版本。 */
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
 
     /** 数据库文件名（固定，不随版本变化）。 */
     public static final String DATABASE_FILE_NAME = "billing.db";

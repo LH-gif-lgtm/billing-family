@@ -56,7 +56,10 @@ public final class Migrator {
     private static final List<ScriptRef> SCRIPTS = List.of(
             new ScriptRef(1, "/db/migration/V1__init.sql",
                     "首次建库：13 张表 + 30 个索引 + 8 个触发器 + 2 个视图 + 66 条分类种子",
-                    "531e490a9c7a1587d99f3b1b71357241e6ae7ef6b05c38fe5e32a53f61966c9e"));
+                    "531e490a9c7a1587d99f3b1b71357241e6ae7ef6b05c38fe5e32a53f61966c9e"),
+            new ScriptRef(2, "/db/migration/V2__family_security.sql",
+                    "家庭身份、认证、隐私授权、资源归属与储蓄目标",
+                    "b071dfe614f752a8c2b98322cae86017cf93fd53af4d8336d1ab26a1012ad227"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;
@@ -128,7 +131,9 @@ public final class Migrator {
         //    （见 MigratorTest.bundledScriptChecksumMatchesResource，在构建期就拦住）；
         //  · 数据库结构是否被改动，由 IntegrityChecker 比对"记录的结构指纹 vs 当前结构指纹"来发现
         //    （它把不一致作为体检问题报给用户，而不是拒绝启动，避免误报导致用不了账本）。
-        List<ScriptRef> pending = SCRIPTS.stream().filter(s -> s.version() > current).toList();
+        List<ScriptRef> pending = SCRIPTS.stream()
+                .filter(s -> s.version() > current && s.version() <= supported)
+                .toList();
         if (pending.isEmpty()) {
             log.info("数据库结构已是最新（schema v{}）", current);
             return new MigrationResult(current, current, List.of(), null);

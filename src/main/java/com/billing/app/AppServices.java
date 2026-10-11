@@ -11,6 +11,7 @@ import com.billing.repository.BudgetRepository;
 import com.billing.repository.CategoryRepository;
 import com.billing.repository.ImportBatchRepository;
 import com.billing.repository.ImportProfileRepository;
+import com.billing.repository.FamilySecurityRepository;
 import com.billing.repository.MemberRepository;
 import com.billing.repository.RecurringOccurrenceRepository;
 import com.billing.repository.RecurringRuleRepository;
@@ -30,6 +31,9 @@ import com.billing.service.ReportService;
 import com.billing.service.SafetySnapshotService;
 import com.billing.service.SettingService;
 import com.billing.service.TransactionService;
+import com.billing.security.AccessControlService;
+import com.billing.security.AuthenticationService;
+import com.billing.security.PasswordHasher;
 import java.time.Clock;
 
 /**
@@ -104,6 +108,9 @@ public final class AppServices {
     private final BackupRecordRepository backupRecords;
     private final BackupService backupService;
     private final RestoreService restoreService;
+    private final FamilySecurityRepository familySecurity;
+    private final AuthenticationService authenticationService;
+    private final AccessControlService accessControlService;
 
     private AppServices(TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
                         MemberRepository members, BudgetRepository budgets,
@@ -116,7 +123,9 @@ public final class AppServices {
                         ReportService reportService, DashboardService dashboardService,
                         ImportService importService, ExportService exportService,
                         BackupRecordRepository backupRecords, BackupService backupService,
-                        RestoreService restoreService) {
+                        RestoreService restoreService, FamilySecurityRepository familySecurity,
+                        AuthenticationService authenticationService,
+                        AccessControlService accessControlService) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -141,6 +150,9 @@ public final class AppServices {
         this.backupRecords = backupRecords;
         this.backupService = backupService;
         this.restoreService = restoreService;
+        this.familySecurity = familySecurity;
+        this.authenticationService = authenticationService;
+        this.accessControlService = accessControlService;
     }
 
     /** 按上方的依赖顺序装配全部仓储与服务。 */
@@ -161,6 +173,10 @@ public final class AppServices {
         RecurringRuleRepository recurringRules = new RecurringRuleRepository(database.connections());
         RecurringOccurrenceRepository recurringOccurrences =
                 new RecurringOccurrenceRepository(database.connections());
+        FamilySecurityRepository familySecurity = new FamilySecurityRepository(database.connections());
+        AuthenticationService authenticationService = new AuthenticationService(familySecurity,
+                database.transactions(), new PasswordHasher(), clock);
+        AccessControlService accessControlService = new AccessControlService(familySecurity, clock);
 
         AuditService audit = new AuditService(new AuditLogRepository(database.connections()),
                 database.transactions(), appVersion);
@@ -208,7 +224,8 @@ public final class AppServices {
                 recurringOccurrences, audit, settings, errorCodes, snapshots, accountService,
                 categoryService, memberService, transactionService, budgetService, recurringService,
                 reportService, dashboardService, importService, exportService, backupRecords,
-                backupService, restoreService);
+                backupService, restoreService, familySecurity, authenticationService,
+                accessControlService);
     }
 
     public TxnRepository txns() {
@@ -315,5 +332,17 @@ public final class AppServices {
 
     public RecurringOccurrenceRepository recurringOccurrences() {
         return recurringOccurrences;
+    }
+
+    public FamilySecurityRepository familySecurity() {
+        return familySecurity;
+    }
+
+    public AuthenticationService authenticationService() {
+        return authenticationService;
+    }
+
+    public AccessControlService accessControlService() {
+        return accessControlService;
     }
 }
