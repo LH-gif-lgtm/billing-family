@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    P-02 总览 Dashboard（V2 重排，见 docs/V2_UI_DESIGN.md §11）
+
+    四层结构，按"用户此刻最想知道什么"排序：
+      ① 今天要处理什么（需要处理）
+      ② 这个月过得怎么样（四个主数字）
+      ③ 钱花在哪了（图表）
+      ④ 最近发生了什么（账单）
+
+    每个数字都来自 DashboardService（总览页不自己算），因此与报表页、预算页必然一致。
+
+    页面标题由顶栏承担（顶栏已写明"我现在在哪"），这里不重复写一遍"总览"——
+    同一个页面名在一屏里出现两次是最容易让界面显得业余的细节之一。
+-->
+<?import javafx.scene.chart.BarChart?>
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.chart.PieChart?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.dashboard.DashboardController"
+           styleClass="page-root">
+
+    <ScrollPane fitToWidth="true" styleClass="page-scroll">
+        <VBox styleClass="page-pane, page-pane-flat" spacing="16">
+
+            <!-- 月度问候区：只承担时间上下文与状态，不重复下面的金额。 -->
+            <HBox styleClass="page-header, dashboard-hero" alignment="CENTER_LEFT" spacing="12">
+                <VBox spacing="4">
+                    <Label text="家里的这个月" styleClass="dashboard-eyebrow"/>
+                    <Label fx:id="monthLabel" styleClass="dashboard-month"/>
+                    <Label fx:id="alertLabel" styleClass="dashboard-summary"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <VBox styleClass="privacy-note" spacing="2" alignment="CENTER_LEFT">
+                    <Label text="完全离线" styleClass="privacy-title"/>
+                    <Label text="账本数据只保存在这台电脑" styleClass="privacy-caption"/>
+                </VBox>
+                <Button fx:id="btnRefresh" text="刷新" styleClass="secondary-button"/>
+            </HBox>
+
+            <!-- 第 ① 层：需要处理（待确认账单 / 预算提醒）
+                 用 HBox + 等宽卡片（与下面的主数字卡同一套做法）：
+                 原来是 FlowPane + 固定宽度，两张卡只占页面左半边，
+                 右侧一大片空白让它显得像"没做完"。 -->
+            <VBox spacing="8">
+                <Label fx:id="attentionTitle" styleClass="section-title"/>
+                <HBox fx:id="attentionPane" spacing="16"/>
+            </VBox>
+
+            <!-- 四张独立金额卡：恢复一眼扫读能力，并用背景色区分财务语义。 -->
+            <VBox spacing="8">
+                <HBox alignment="CENTER_LEFT" spacing="12">
+                    <Label text="本月概览" styleClass="section-title"/>
+                    <Label text="收入、支出、结余与家庭资产" styleClass="hint-label"/>
+                </HBox>
+                <HBox fx:id="metricPane" spacing="16" styleClass="dashboard-metrics"/>
+            </VBox>
+
+            <!-- 第 ③ 层：图表（2×2，每张一张卡片） -->
+            <GridPane hgap="16" vgap="16">
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="50"/>
+                    <ColumnConstraints percentWidth="50"/>
+                </columnConstraints>
+
+                <VBox styleClass="card, insight-card, insight-card-primary" spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                    <Label text="近 12 个月收支" styleClass="card-title"/>
+                    <LineChart fx:id="monthlyChart" prefHeight="240" createSymbols="false"
+                               legendVisible="true" animated="false">
+                        <xAxis><CategoryAxis fx:id="monthlyXAxis"/></xAxis>
+                        <yAxis><NumberAxis fx:id="monthlyYAxis"/></yAxis>
+                    </LineChart>
+                </VBox>
+
+                <VBox styleClass="card, insight-card, insight-card-primary" spacing="12" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                    <Label text="本月支出分类占比" styleClass="card-title"/>
+                    <PieChart fx:id="categoryChart" prefHeight="240" animated="false"/>
+                </VBox>
+
+                <VBox styleClass="card, insight-card, insight-card-secondary" spacing="12" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                    <Label text="近 30 天每日支出" styleClass="card-title"/>
+                    <BarChart fx:id="dailyChart" prefHeight="240" animated="false" legendVisible="false">
+                        <xAxis><CategoryAxis fx:id="dailyXAxis"/></xAxis>
+                        <yAxis><NumberAxis fx:id="dailyYAxis"/></yAxis>
+                    </BarChart>
+                </VBox>
+
+                <VBox styleClass="card, insight-card, insight-card-secondary" spacing="12" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                    <Label text="账户余额分布" styleClass="card-title"/>
+                    <PieChart fx:id="balanceChart" prefHeight="240" animated="false"/>
+                </VBox>
+            </GridPane>
+
+            <!-- 第 ④ 层：最近账单 -->
+            <VBox styleClass="card" spacing="12">
+                <HBox alignment="CENTER_LEFT" spacing="12">
+                    <Label fx:id="recentTitle" styleClass="card-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnAllTxn" text="查看全部账单" styleClass="ghost-button"/>
+                </HBox>
+                <TableView fx:id="recentTable" prefHeight="260">
+                    <columns>
+                        <TableColumn fx:id="colRecentTime" text="时间" prefWidth="150"/>
+                        <TableColumn fx:id="colRecentSummary" text="摘要" prefWidth="280"/>
+                        <TableColumn fx:id="colRecentAmount" text="金额" prefWidth="120"/>
+                        <TableColumn fx:id="colRecentSource" text="来源" prefWidth="100"/>
+                    </columns>
+                </TableView>
+            </VBox>
+
+        </VBox>
+    </ScrollPane>
+
+    <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">
+        <ProgressIndicator prefWidth="42" prefHeight="42"/>
+        <Label text="正在加载…" styleClass="loading-label"/>
+    </VBox>
+
+</StackPane>

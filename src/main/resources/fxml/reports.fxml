@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    P-18 财务分析：月度 / 分类 / 趋势 / 年度 / 账户 五个页签。
+    五个页签回答五个不同的问题，刻意不合并——合并后每个问题都会被稀释。
+
+    V2：页面标题由顶栏承担；月份切换移到最左；每个页签里的图表与表格收进卡片；
+    导出按钮降为次级（它是一页里最不常点的动作）。
+-->
+<?import javafx.scene.chart.CategoryAxis?>
+<?import javafx.scene.chart.LineChart?>
+<?import javafx.scene.chart.NumberAxis?>
+<?import javafx.scene.chart.PieChart?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.report.ReportsController"
+           styleClass="page-root">
+
+    <VBox styleClass="page-pane, page-pane-flat" spacing="16">
+        <HBox alignment="CENTER_LEFT" spacing="8" styleClass="page-header">
+            <Button fx:id="btnPrevious" text="上一月" styleClass="secondary-button"/>
+            <Label fx:id="periodLabel" styleClass="kpi-strong"/>
+            <Button fx:id="btnNext" text="下一月" styleClass="secondary-button"/>
+            <Button fx:id="btnCurrent" text="回到本月" styleClass="ghost-button"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="totalsLabel" styleClass="hint-label"/>
+            <Button fx:id="btnExportCsv" text="导出 CSV" styleClass="secondary-button"/>
+            <Button fx:id="btnExportXlsx" text="导出 Excel" styleClass="secondary-button"/>
+        </HBox>
+
+        <TabPane fx:id="tabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+
+            <!-- ① 月度：这个月挣了多少花了多少，谁花的 -->
+            <Tab fx:id="tabMonth" text="月度">
+                <VBox spacing="16">
+                    <VBox styleClass="card" spacing="12">
+                        <Label text="本月支出分类占比" styleClass="card-title"/>
+                        <PieChart fx:id="monthPie" prefHeight="260" animated="false"/>
+                    </VBox>
+                    <VBox styleClass="card, table-card" spacing="12" VBox.vgrow="ALWAYS">
+                        <Label text="本月成员支出" styleClass="card-title, table-card-title"/>
+                        <TableView fx:id="memberTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colMemberName" text="成员" prefWidth="140"/>
+                                <TableColumn fx:id="colMemberIncome" text="收入" prefWidth="130"/>
+                                <TableColumn fx:id="colMemberExpense" text="支出" prefWidth="130"/>
+                                <TableColumn fx:id="colMemberNet" text="结余" prefWidth="130"/>
+                                <TableColumn fx:id="colMemberShare" text="支出占比" prefWidth="100"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                    <Label text="转账与「余额调整」不计入收支，因此不会出现在这里的任何数字里。"
+                           styleClass="hint-label" wrapText="true"/>
+                </VBox>
+            </Tab>
+
+            <!-- ② 分类：钱花在哪些方面 -->
+            <Tab fx:id="tabCategory" text="分类">
+                <VBox spacing="16">
+                    <Label fx:id="categorySummaryLabel" styleClass="hint-label"/>
+                    <VBox styleClass="card" spacing="12" VBox.vgrow="ALWAYS">
+                        <Label text="支出（按一级分类归并，含子分类）" styleClass="card-title"/>
+                        <TableView fx:id="expenseTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colExpenseCategory" text="分类" prefWidth="220"/>
+                                <TableColumn fx:id="colExpenseAmount" text="金额" prefWidth="140"/>
+                                <TableColumn fx:id="colExpenseShare" text="占比" prefWidth="100"/>
+                                <TableColumn fx:id="colExpenseCount" text="笔数" prefWidth="90"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                    <VBox styleClass="card, table-card" spacing="12">
+                        <Label text="收入" styleClass="card-title, table-card-title"/>
+                        <TableView fx:id="incomeTable" prefHeight="200">
+                            <columns>
+                                <TableColumn fx:id="colIncomeCategory" text="分类" prefWidth="220"/>
+                                <TableColumn fx:id="colIncomeAmount" text="金额" prefWidth="140"/>
+                                <TableColumn fx:id="colIncomeShare" text="占比" prefWidth="100"/>
+                                <TableColumn fx:id="colIncomeCount" text="笔数" prefWidth="90"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+            <!-- ③ 趋势：这个月每天的走向 -->
+            <Tab fx:id="tabTrend" text="趋势">
+                <VBox spacing="16">
+                    <VBox styleClass="card" spacing="12" VBox.vgrow="ALWAYS">
+                        <Label text="本月每日收支（没有账单的那天是 0）" styleClass="card-title"/>
+                        <LineChart fx:id="dayTrendChart" prefHeight="360" createSymbols="false"
+                                   animated="false" VBox.vgrow="ALWAYS">
+                            <xAxis><CategoryAxis fx:id="dayXAxis"/></xAxis>
+                            <yAxis><NumberAxis fx:id="dayYAxis"/></yAxis>
+                        </LineChart>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+            <!-- ④ 年度：全年汇总 + 12 个月明细 -->
+            <Tab fx:id="tabYear" text="年度">
+                <VBox spacing="16">
+                    <Label fx:id="yearLabel" styleClass="section-title"/>
+                    <VBox styleClass="card, table-card" spacing="12" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="monthTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colMonthLabel" text="月份" prefWidth="120"/>
+                                <TableColumn fx:id="colMonthIncome" text="收入" prefWidth="150"/>
+                                <TableColumn fx:id="colMonthExpense" text="支出" prefWidth="150"/>
+                                <TableColumn fx:id="colMonthNet" text="结余" prefWidth="150"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+            <!-- ⑤ 账户：钱在哪、这个月从哪进哪出（含转账与调整） -->
+            <Tab fx:id="tabAccount" text="账户">
+                <VBox spacing="16">
+                    <VBox styleClass="card, table-card" spacing="12" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="accountTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colAccountName" text="账户" prefWidth="130"/>
+                                <TableColumn fx:id="colAccountType" text="类型" prefWidth="90"/>
+                                <TableColumn fx:id="colAccountOpening" text="期初" prefWidth="120"/>
+                                <TableColumn fx:id="colAccountIncome" text="收入" prefWidth="120"/>
+                                <TableColumn fx:id="colAccountExpense" text="支出" prefWidth="120"/>
+                                <TableColumn fx:id="colAccountTransfer" text="转入 / 转出" prefWidth="180"/>
+                                <TableColumn fx:id="colAccountAdjust" text="余额调整" prefWidth="120"/>
+                                <TableColumn fx:id="colAccountClosing" text="期末" prefWidth="120"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                    <Label text="期初 + 收入 − 支出 + 转入 − 转出 + 余额调整 = 期末；转账只在账户之间移动，不改变总资产。"
+                           styleClass="hint-label" wrapText="true"/>
+                </VBox>
+            </Tab>
+
+        </TabPane>
+    </VBox>
+
+    <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">
+        <ProgressIndicator prefWidth="42" prefHeight="42"/>
+        <Label text="正在加载…" styleClass="loading-label"/>
+    </VBox>
+
+</StackPane>

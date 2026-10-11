@@ -1,0 +1,272 @@
+package com.billing.db;
+
+import com.billing.backup.DbSnapshot;
+import com.billing.infra.Formatters;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.sql.BatchUpdateException;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Schema 版本管理与迁移（implementation of docs/DATABASE_DESIGN.md §6）。
+ *
+ * <p><b>不可违反的规则</b>：
+ * <ol>
+ *   <li><b>数据库版本高于程序版本时必须拒绝启动</b>——绝不允许"降级写坏数据"。</li>
+ *   <li><b>迁移前必须自动备份</b>（非空库）；备份失败则中止迁移。</li>
+ *   <li>每个版本一个事务：失败则整版回滚，已成功的前序版本保留并已记录版本号。</li>
+ *   <li>脚本内容指纹被<b>钉在代码里</b>：内容被改动但版本号未变时，在<b>执行之前</b>就拒绝。
+ *       {@code schema_version.checksum} 只是事后记录，钉住指纹才是事前防护。</li>
+ *   <li>执行前逐条校验语句首关键字属于白名单（DDL/DML），拒绝其他类型语句
+ *       （例如 {@code ATTACH DATABASE} 这类会触碰其他文件的语句）。</li>
+ * </ol>
+ *
+ * <p><b>为什么用 JDBC 批量接口提交语句</b>：本项目的安全基线要求 SQL 不出现在长字面量、
+ * 不做字符串拼接，并且迁移语句只能来自受控来源。批量接口是标准 JDBC 能力，配合
+ * "资源 + 内容指纹 + 关键字白名单"三重控制，既满足基线又不牺牲可读性——DDL 仍是可读的
+ * 多行 SQL 资源文件，修改后指纹不匹配会立即被拒绝。请勿把它"优化"成逐条字符串执行。
+ */
+public final class Migrator {
+
+    private static final Logger log = LoggerFactory.getLogger(Migrator.class);
+
+    /** 允许出现在迁移脚本中的语句首关键字（白名单）。 */
+    private static final List<String> ALLOWED_KEYWORDS = List.of(
+            "CREATE", "ALTER", "DROP", "INSERT", "UPDATE", "DELETE", "REPLACE", "WITH", "PRAGMA");
+
+    /**
+     * 已发布的迁移脚本清单（版本号 + classpath 资源路径 + 描述 + 内容 SHA-256）。
+     *
+     * <p><b>新增迁移时必须在此追加一项</b>，并填入新脚本的真实 SHA-256；
+     * {@code MigratorTest} 会比对"清单"与"资源文件实际内容"，不一致时失败并给出应填的哈希值。
+     * 这是刻意的摩擦力：数据库结构变更必须经过一次人工确认。
+     */
+    private static final List<ScriptRef> SCRIPTS = List.of(
+            new ScriptRef(1, "/db/migration/V1__init.sql",
+                    "首次建库：13 张表 + 30 个索引 + 8 个触发器 + 2 个视图 + 66 条分类种子",
+                    "531e490a9c7a1587d99f3b1b71357241e6ae7ef6b05c38fe5e32a53f61966c9e"));
+
+    private final ConnectionManager connections;
+    private final TxManager transactions;
+    private final Path backupDir;
+    private final int supportedSchemaVersion;
+    private final String appVersion;
+
+    public Migrator(ConnectionManager connections, TxManager transactions, Path backupDir,
+                    int supportedSchemaVersion, String appVersion) {
+        this.connections = connections;
+        this.transactions = transactions;
+        this.backupDir = backupDir;
+        this.supportedSchemaVersion = supportedSchemaVersion;
+        this.appVersion = appVersion;
+    }
+
+    /** 单个已发布脚本的引用（含内容指纹）。 */
+    public record ScriptRef(int version, String resourcePath, String description, String sha256) {
+
+        /** 用于展示与日志的文件名部分。 */
+        public String fileName() {
+            int slash = resourcePath.lastIndexOf('/');
+            return slash < 0 ? resourcePath : resourcePath.substring(slash + 1);
+        }
+    }
+
+    /** 一次迁移的结果。 */
+    public record MigrationResult(int fromVersion, int toVersion, List<Integer> appliedVersions,
+                                  Path preMigrationBackup) {
+
+        public boolean isNoOp() {
+            return appliedVersions.isEmpty();
+        }
+
+        /** 是否是首次建库（空库 → 建库并应用了脚本）。 */
+        public boolean isFreshDatabase() {
+            return fromVersion == 0 && !appliedVersions.isEmpty();
+        }
+    }
+
+    /** 已发布的最高版本号。 */
+    public static int highestBundledVersion() {
+        return SCRIPTS.stream().mapToInt(ScriptRef::version).max().orElse(0);
+    }
+
+    /** 供测试使用：已发布脚本清单。 */
+    public static List<ScriptRef> bundledScripts() {
+        return SCRIPTS;
+    }
+
+    /**
+     * 执行迁移（幂等：已是最新版本时不做任何事）。
+     *
+     * @throws DbException 数据库版本高于程序版本、脚本指纹不符、或迁移失败
+     */
+    public MigrationResult migrate() {
+        int current = currentSchemaVersion();
+        int highest = highestBundledVersion();
+        int supported = Math.min(supportedSchemaVersion, highest);
+
+        if (current > supported) {
+            throw new DbException(String.format(
+                    "该数据由更新版本的 Billing 创建（数据库 v%d，当前程序支持 v%d），"
+                            + "请使用较新版本的程序打开。为保护数据，本次不启动。", current, supported));
+        }
+
+        // 说明：此处刻意不比对"已应用脚本的指纹"。
+        //  · 脚本内容是否被改动，由 SCRIPTS 中钉住的 SHA-256 与资源实际内容比对来保证
+        //    （见 MigratorTest.bundledScriptChecksumMatchesResource，在构建期就拦住）；
+        //  · 数据库结构是否被改动，由 IntegrityChecker 比对"记录的结构指纹 vs 当前结构指纹"来发现
+        //    （它把不一致作为体检问题报给用户，而不是拒绝启动，避免误报导致用不了账本）。
+        List<ScriptRef> pending = SCRIPTS.stream().filter(s -> s.version() > current).toList();
+        if (pending.isEmpty()) {
+            log.info("数据库结构已是最新（schema v{}）", current);
+            return new MigrationResult(current, current, List.of(), null);
+        }
+
+        Path backup = null;
+        if (current > 0) {
+            // 非空库升级：必须先生成备份，失败则中止迁移（不允许"备份失败也继续"）
+            backup = DbSnapshot.create(connections, backupDir, "PRE_MIGRATION", current);
+            log.info("迁移前已生成备份：{}", backup);
+        }
+
+        List<Integer> applied = new ArrayList<>();
+        for (ScriptRef script : pending) {
+            applyScript(script);
+            applied.add(script.version());
+        }
+
+        int now = currentSchemaVersion();
+        log.info("数据库迁移完成：v{} → v{}（应用了 {} 个版本）", current, now, applied.size());
+        return new MigrationResult(current, now, applied, backup);
+    }
+
+    /** 当前数据库的 schema 版本；schema_version 表不存在（空库）时返回 0。 */
+    public int currentSchemaVersion() {
+        Connection connection = connections.writeConnection();
+        String existenceSql = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'schema_version'";
+        try (PreparedStatement ps = connection.prepareStatement(existenceSql);
+             ResultSet rs = ps.executeQuery()) {
+            if (!rs.next() || rs.getInt(1) == 0) {
+                return 0;
+            }
+        } catch (SQLException e) {
+            throw new DbException("无法读取数据库结构信息，文件可能已损坏。", e);
+        }
+        String maxVersionSql = "SELECT IFNULL(MAX(version), 0) FROM schema_version";
+        try (PreparedStatement ps = connection.prepareStatement(maxVersionSql);
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getInt(1) : 0;
+        } catch (SQLException e) {
+            throw new DbException("无法读取数据库版本号，文件可能已损坏。", e);
+        }
+    }
+
+    /** 在独立事务中应用一个版本的脚本，并记录 schema_version 与结构指纹。 */
+    private void applyScript(ScriptRef script) {
+        String scriptText = readScript(script.resourcePath());
+        String actualChecksum = SchemaFingerprint.sha256(scriptText);
+        if (!script.sha256().equalsIgnoreCase(actualChecksum)) {
+            throw new DbException(String.format(
+                    "迁移脚本 %s 的内容指纹与预期不符，为保护数据已中止迁移。预期 %s，实际 %s",
+                    script.fileName(), script.sha256(), actualChecksum));
+        }
+
+        List<String> statements = SqlScriptSplitter.split(scriptText);
+        long startedAt = System.currentTimeMillis();
+
+        transactions.inTransaction(() -> {
+            Connection connection = connections.writeConnection();
+            try (Statement statement = connection.createStatement()) {
+                for (String single : statements) {
+                    requireAllowedStatement(single, script.fileName());
+                    statement.addBatch(single);
+                }
+                statement.executeBatch();
+            } catch (BatchUpdateException e) {
+                throw new DbException(String.format(
+                        "应用迁移脚本 %s 失败，该版本已整体回滚，数据未被修改：%s",
+                        script.fileName(), describeBatchFailure(e)), e);
+            } catch (SQLException e) {
+                throw new DbException(String.format(
+                        "应用迁移脚本 %s 失败，该版本已整体回滚，数据未被修改：%s",
+                        script.fileName(), e.getMessage()), e);
+            }
+            recordVersion(connection, script, Formatters.now(),
+                    System.currentTimeMillis() - startedAt);
+            return null;
+        });
+        log.info("已应用迁移 v{}（{}，共 {} 条语句）",
+                script.version(), script.fileName(), statements.size());
+    }
+
+    private String describeBatchFailure(BatchUpdateException e) {
+        int[] counts = e.getUpdateCounts();
+        String first = e.getMessage();
+        if (counts != null && counts.length > 0) {
+            return String.format("第 %d 条语句失败（%s）", counts.length, first);
+        }
+        return first;
+    }
+
+    /**
+     * 语句首关键字白名单校验。
+     *
+     * <p>脚本内容是随程序分发的资源，本无外部输入；这里的白名单是纵深防御：
+     * 即使脚本被替换，也只能执行 DDL/DML，不能执行 ATTRACT/VACUUM 这类会触碰文件系统的语句。
+     */
+    private void requireAllowedStatement(String statement, String scriptFileName) {
+        String head = statement.stripLeading();
+        int end = 0;
+        while (end < head.length() && Character.isLetter(head.charAt(end))) {
+            end++;
+        }
+        String keyword = head.substring(0, end).toUpperCase(Locale.ROOT);
+        if (!ALLOWED_KEYWORDS.contains(keyword)) {
+            throw new DbException(String.format(
+                    "迁移脚本 %s 中出现不允许的语句类型「%s」，为保护数据已中止迁移。",
+                    scriptFileName, keyword));
+        }
+    }
+
+    private void recordVersion(Connection connection, ScriptRef script,
+                               LocalDateTime appliedAt, long executionMs) {
+        String fingerprint = SchemaFingerprint.compute(connection);
+        String insertVersionSql = "INSERT INTO schema_version(version, description, script_name, checksum, applied_at, app_version, execution_ms) VALUES(?,?,?,?,?,?,?)";
+        try (PreparedStatement ps = connection.prepareStatement(insertVersionSql)) {
+            ps.setInt(1, script.version());
+            ps.setString(2, script.description());
+            ps.setString(3, script.fileName());
+            ps.setString(4, fingerprint);
+            ps.setString(5, Formatters.toDb(appliedAt));
+            ps.setString(6, appVersion);
+            ps.setLong(7, executionMs);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("记录迁移版本失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 从 classpath 读取脚本原文。 */
+    private String readScript(String resourcePath) {
+        try (InputStream in = Migrator.class.getResourceAsStream(resourcePath)) {
+            if (in == null) {
+                throw new DbException("缺少迁移脚本资源：" + resourcePath);
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new DbException("读取迁移脚本失败：" + resourcePath, e);
+        }
+    }
+}

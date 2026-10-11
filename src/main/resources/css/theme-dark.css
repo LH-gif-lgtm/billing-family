@@ -1,0 +1,135 @@
+/*
+ * 深色主题语义色。与浅色主题使用完全相同的语义名，
+ * 因此 base.css 中的全部样式无需任何改动即可跟随切换。
+ *
+ * V2 的深色模式是**重新设计**而不是"把白改黑"：底 → 卡片 → 次级表面保持三级层次，
+ * 语义色在深底上整体提亮（否则对比不足、看不出收入与支出的差别）。
+ */
+
+.root {
+    /* ---------- 表面层级：底 < 卡片 < 次级表面，三级必须可分辨 ---------- */
+    -color-bg: #1d2723;              /* 夜晚森林 */
+    -color-surface: #27332e;
+    -color-surface-alt: #303e37;
+    -color-sidebar: #222d28;
+    -color-border: #46564d;
+    -color-hover: #35483f;
+    -color-selected: #3a544a;
+
+    /* ---------- 文字：不用纯白（刺眼），两级分明 ---------- */
+    -color-text-primary: #f3ead3;
+    -color-text-secondary: #c6baa3;
+    -color-text-inverse: #ffffff;
+
+    /* ---------- 主色：深底上提亮 ---------- */
+    -color-primary: #91c9b7;
+    -color-primary-hover: #a7d8c8;
+    /* ---------- 主色：深底上提亮 ---------- */
+    /* 见浅色主题里的说明：填充色必须比文字色更深，白字才压得住 */
+    -color-primary-bg: #477e70;
+    -color-primary-bg-hover: #3c6b60;
+    -color-on-primary: #ffffff;
+    -color-primary-soft: #344e45;
+
+    /* ---------- 语义色：整体提亮约一档 ---------- */
+    -color-income: #79c9a0;
+    -color-expense: #ef8a7f;
+    -color-transfer: #aaa5df;
+    -color-warn: #e3b467;
+    -color-ok: #79c9a0;
+    -color-danger: #ff8178;
+    -color-danger-hover: #ff9a92;
+    -color-warn-bg: #493b26;
+    -color-danger-bg: #472b29;
+    -color-header-bg: #2b3832;
+
+    /* ---------- 夜晚森林外壳 ---------- */
+    -color-sky-top: #2a4350;
+    -color-sky-bottom: #314b43;
+    -color-cloud: #647a74;
+    -color-hill-far: #456657;
+    -color-hill-near: #315141;
+    -color-leaf: #719979;
+    -color-card-income: #2e4437;
+    -color-card-expense: #49342e;
+    -color-card-net: #2f414b;
+    -color-card-asset: #3c3849;
+
+    /* ============================================================
+       JavaFX 内置配色（modena）接管 —— "配色漏底"的根治办法
+
+       为什么必须接管：JavaFX 自带一套叫 modena 的默认配色（蓝、青、橙…），
+       凡是**没有被本设计系统显式覆盖**的部件（TabPane 标签条、表格选中行、
+       图表图例圆点、滚动条、下拉列表…）都会去取它，
+       于是界面上会突然冒出一块与主题无关的颜色。
+
+       做法：把 modena 用来取色的那几个"变量"全部指向本项目的语义 token。
+       这样即使某个部件我们没单独写样式，它的颜色也仍然来自主题，不会漏底。
+       ============================================================ */
+
+    /* 基础面与文字 */
+    -fx-base: -color-surface;
+    -fx-background: -color-bg;
+    -fx-control-inner-background: -color-surface;
+    -fx-control-inner-background-alt: -color-surface-alt;
+    -fx-text-base-color: -color-text-primary;
+    -fx-text-background-color: -color-text-primary;
+    -fx-body-color: -color-surface;
+
+    /* 强调色与焦点环：modena 默认是蓝色 #0096c9，会到处漏 */
+    -fx-accent: -color-primary;
+    -fx-focus-color: -color-primary;
+    -fx-faint-focus-color: transparent;
+    -fx-default-button: -color-primary;
+    -fx-mark-color: -color-text-secondary;
+    -fx-mark-highlight-color: transparent;
+
+    /* 选中/悬停：表格与列表"选中行看不清"就是这几项没接管 */
+    -fx-selection-bar: -color-primary-soft;
+    -fx-selection-bar-non-focused: -color-hover;
+    -fx-selection-bar-text: -color-text-primary;
+    -fx-cell-hover-color: -color-hover;
+    -fx-cell-focus-inner-border: transparent;
+    -fx-cell-selected-color: -color-text-primary;
+    -fx-cell-selected-hover-color: -color-text-primary;
+    -fx-cell-selected-background: -color-primary-soft;
+    -fx-cell-selected-border: transparent;
+
+    /* 边框与阴影 */
+    -fx-outer-border: -color-border;
+    -fx-inner-border: transparent;
+    -fx-inner-border-horizontal: transparent;
+    -fx-table-cell-border-color: -color-border;
+    -fx-shadow-color: transparent;
+    -fx-hover-base: -color-hover;
+    -fx-pressed-base: -color-selected;
+
+    /* modena 里还有几个"派生变量"，漏掉它们就会出现灰色块（表头灰底就是这么来的） */
+    -fx-color: -color-surface-alt;
+    -fx-box-border: -color-border;
+    -fx-text-box-border: -color-border;
+    -fx-shadow-highlight-color: transparent;
+    -fx-foreground: -color-text-primary;
+
+    /* 图表调色板：modena 默认是橙/黄/绿/蓝/紫…
+       接管后，凡是引用 CHART_COLOR_n 的部件（尤其是**图例圆点**）自动跟主题走，
+       不会出现"折线是绿色、图例圆点却是橙色"这种自相矛盾。 */
+    CHART_COLOR_1: -color-chart-1;
+    CHART_COLOR_2: -color-chart-2;
+    CHART_COLOR_3: -color-chart-3;
+    CHART_COLOR_4: -color-chart-4;
+    CHART_COLOR_5: -color-chart-5;
+    CHART_COLOR_6: -color-chart-6;
+    CHART_COLOR_7: -color-chart-7;
+    CHART_COLOR_8: -color-chart-8;
+
+    /* ---------- 图表序列色（分类色板，深色底提亮）---------- */
+    -color-chart-1: #79c9a0;
+    -color-chart-2: #ef8a7f;
+    -color-chart-3: #82abd5;
+    -color-chart-4: #ddb36f;
+    -color-chart-5: #aaa5df;
+    -color-chart-6: #78c4c1;
+    -color-chart-7: #d497a3;
+    -color-chart-8: #b9ad97;
+}

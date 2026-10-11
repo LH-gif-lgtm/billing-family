@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    P-12 家庭成员管理：默认标记 + 账单数。默认成员不能停用（BR-605），
+    界面会把"停用"按钮禁用并说明原因，而不是让用户点了才被拒。
+
+    V2：页面标题由顶栏承担；表格收进卡片；按钮补上层级。
+-->
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.member.MembersController"
+           styleClass="page-root">
+
+    <VBox styleClass="page-pane, page-pane-flat" spacing="16">
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header">
+            <Label fx:id="summaryLabel" styleClass="hint-label"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnAddMember" text="新增成员" styleClass="primary-button"/>
+            <Button fx:id="btnRename" text="改名 / 备注" styleClass="secondary-button"/>
+            <Button fx:id="btnSetDefault" text="设为默认" styleClass="secondary-button"/>
+        </HBox>
+
+        <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+            <TableView fx:id="memberTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colMemberName" text="成员" prefWidth="160"/>
+                    <TableColumn fx:id="colMemberStatus" text="状态" prefWidth="80"/>
+                    <TableColumn fx:id="colMemberDefault" text="默认" prefWidth="100"/>
+                    <TableColumn fx:id="colMemberCount" text="相关账单" prefWidth="100"/>
+                    <TableColumn fx:id="colMemberRemark" text="备注" prefWidth="200"/>
+                </columns>
+            </TableView>
+        </VBox>
+
+        <HBox spacing="12" styleClass="toolbar">
+            <Button fx:id="btnDeactivate" text="停用" styleClass="danger-button"/>
+            <Button fx:id="btnActivate" text="启用" styleClass="secondary-button"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label text="默认成员是新记账表单里预选的人，因此不能停用；请先把默认成员换成其他人。"
+                   styleClass="hint-label" wrapText="true"/>
+        </HBox>
+    </VBox>
+
+    <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">
+        <ProgressIndicator prefWidth="42" prefHeight="42"/>
+        <Label text="正在加载…" styleClass="loading-label"/>
+    </VBox>
+
+</StackPane>

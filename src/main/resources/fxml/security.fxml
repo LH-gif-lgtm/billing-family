@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    P-20 数据安全：备份清单 + 恢复 + 保留策略 + 孤儿/残留。
+    页面上每个按钮都对应一个"万一"：万一数据坏了、万一恢复错了、万一备份丢了。
+    因此这里的文案刻意具体（回到哪个时间点、会少掉多少笔账），而不是笼统的"确定吗"。
+-->
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.security.DataSafetyController"
+           styleClass="page-root">
+
+    <VBox styleClass="page-pane, page-pane-flat" spacing="16">
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header">
+            <Label fx:id="summaryLabel" styleClass="hint-label"/>
+            <Region HBox.hgrow="ALWAYS"/>
+        </HBox>
+
+        <TabPane fx:id="tabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+
+            <Tab fx:id="tabBackup" text="备份">
+                <VBox spacing="12">
+                    <HBox spacing="12" styleClass="toolbar">
+                        <Button fx:id="btnBackupNow" text="立即备份" styleClass="primary-button"/>
+                        <Button fx:id="btnVerifyAll" text="全部体检" styleClass="secondary-button"/>
+                        <Button fx:id="btnCleanup" text="按策略清理" styleClass="secondary-button"/>
+                        <Button fx:id="btnDeleteBackup" text="删除选中" styleClass="danger-button"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <CheckBox fx:id="dailyBackupCheck" text="每天首次启动自动备份"/>
+                        <Button fx:id="btnOpenBackupDir" text="打开备份目录" styleClass="secondary-button"/>
+                    </HBox>
+
+                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="backupTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colBackupFile" text="文件" prefWidth="290"/>
+                            <TableColumn fx:id="colBackupType" text="类型" prefWidth="130"/>
+                            <TableColumn fx:id="colBackupTime" text="时间" prefWidth="150"/>
+                            <TableColumn fx:id="colBackupSize" text="大小" prefWidth="90"/>
+                            <TableColumn fx:id="colBackupSchema" text="schema" prefWidth="80"/>
+                            <TableColumn fx:id="colBackupTxns" text="账单" prefWidth="80"/>
+                            <TableColumn fx:id="colBackupStatus" text="状态" prefWidth="90"/>
+                            <TableColumn fx:id="colBackupNote" text="说明" prefWidth="200"/>
+                        </columns>
+                    </TableView>
+                    </VBox>
+                    <Label fx:id="retentionLabel" styleClass="hint-label" wrapText="true"/>
+                </VBox>
+            </Tab>
+
+            <Tab fx:id="tabRestore" text="恢复">
+                <VBox spacing="12">
+                    <Label text="恢复会用选中的备份替换整个账本。恢复前会自动生成一份快照；任何一步失败都会自动回到操作前的状态。"
+                           styleClass="warning-label" wrapText="true"/>
+                    <HBox spacing="12" styleClass="toolbar">
+                        <Button fx:id="btnRestore" text="从选中的备份恢复" styleClass="danger-button"/>
+                        <Button fx:id="btnRollback" text="回滚到上一次恢复之前" styleClass="danger-button"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="btnOpenDataDir" text="打开数据目录" styleClass="secondary-button"/>
+                    </HBox>
+                    <Label text="恢复完成的数据库会立即生效，但程序需要重新打开一次（Windows 上无法在运行中替换正在使用的数据库文件）。"
+                           styleClass="hint-label" wrapText="true"/>
+                    <Label text="被替换下来的旧数据库（每次恢复都会保留一份，可以回滚到它）"
+                           styleClass="section-title"/>
+                    <VBox styleClass="card, table-card" spacing="0">
+                    <TableView fx:id="residueTable" prefHeight="160">
+                        <columns>
+                            <TableColumn fx:id="colResidueFile" text="保留的数据库文件" prefWidth="420"/>
+                        </columns>
+                    </TableView>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+            <Tab fx:id="tabOrphan" text="目录中的其他文件">
+                <VBox spacing="12">
+                    <Label text="这些文件在备份目录里，但没有备份记录（可能是你手工拷进来的）。程序不会自动删除它们。"
+                           styleClass="hint-label" wrapText="true"/>
+                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="orphanTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colOrphanFile" text="文件" prefWidth="420"/>
+                        </columns>
+                    </TableView>
+                    </VBox>
+                    <HBox spacing="12" styleClass="toolbar">
+                        <Button fx:id="btnAdoptOrphan" text="纳入管理（校验后加入备份列表）" styleClass="secondary-button"/>
+                        <Button fx:id="btnRefresh" text="刷新" styleClass="secondary-button"/>
+                    </HBox>
+                </VBox>
+            </Tab>
+
+        </TabPane>
+
+        <Label fx:id="statusLabel" styleClass="hint-label" wrapText="true"/>
+    </VBox>
+
+    <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">
+        <ProgressIndicator prefWidth="42" prefHeight="42"/>
+        <Label text="正在加载…" styleClass="loading-label"/>
+    </VBox>
+
+</StackPane>

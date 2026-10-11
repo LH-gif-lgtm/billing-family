@@ -1,0 +1,138 @@
+/*
+ * 浅色主题语义色（JavaFX looked-up color）。
+ *
+ * 全部颜色只在本文件定义一次，业务样式一律引用语义名，不写死色值。
+ * V2 在此基础上**扩充**了 token（收入/支出/转账、表面分层、图表序列色），
+ * 但**没有改动 V1 已有的任何 token 名** —— 旧样式因此继续生效，升级是增量的。
+ */
+
+.root {
+    /* ---------- 表面层级（底 → 卡片 → 次级表面）---------- */
+    -color-bg: #f8f1dc;              /* 奶油纸张底 */
+    -color-surface: #fffaf0;         /* 卡片 / 表格 / 对话框 */
+    -color-surface-alt: #f3ead3;     /* 表头、斑马纹、次级表面 */
+    -color-sidebar: #fbf1d7;
+    -color-border: #d9c9a7;          /* 柔和土色描边 */
+    -color-hover: #e7efe5;
+    -color-selected: #dce9e4;
+
+    /* ---------- 文字（两级 + 反色）---------- */
+    -color-text-primary: #3a3226;
+    -color-text-secondary: #675a49;  /* 深棕辅助文字，在奶油底上保持可读 */
+    -color-text-inverse: #ffffff;
+
+    /* ---------- 主色（降饱和的现代蓝，避免刺眼纯蓝）---------- */
+    -color-primary: #35655b;
+    -color-primary-hover: #315f56;
+    /* ---------- 主色（降饱和的现代蓝，避免刺眼纯蓝）---------- */
+    /* 主色有两个角色，深色主题下需要的明度恰好相反，因此拆成两组 token：
+       -color-primary          主色作为**文字 / 描边**（深色下要亮，才能压在深底上）
+       -color-primary-bg       主色作为**填充**（按钮底色），上面配 -color-on-primary
+       同一个 token 兼两个角色，必然出现"文字够亮、作按钮底就太亮，白字压不住"的问题 */
+    -color-primary-bg: #3f7469;      /* 深青绿：白字对比度满足日常操作 */
+    -color-primary-bg-hover: #315f56;
+    -color-on-primary: #ffffff;      /* 压在 -color-primary-bg 上的文字色（白字 5.1:1） */
+    -color-primary-soft: #dcebe5;    /* 选中项背景、主色淡底 */
+
+    /* ---------- 语义色：三个方向 + 提醒 ---------- */
+    -color-income: #2e7156;
+    -color-expense: #a9413a;
+    -color-transfer: #5964a4;
+    -color-warn: #945b16;
+    -color-ok: #2e7156;
+    -color-danger: #9e3834;
+    -color-danger-hover: #852e2b;
+    -color-warn-bg: #faedcf;
+    -color-danger-bg: #f7dfd8;
+    -color-header-bg: #efe5cc;
+
+    /* ---------- 温暖手绘外壳 ---------- */
+    -color-sky-top: #85cdca;
+    -color-sky-bottom: #dcebd6;
+    -color-cloud: #f8f3df;
+    -color-hill-far: #a8c79d;
+    -color-hill-near: #779f7d;
+    -color-leaf: #6d9b75;
+    -color-card-income: #edf5df;
+    -color-card-expense: #fae6d8;
+    -color-card-net: #e7f1f5;
+    -color-card-asset: #ece9f4;
+
+    /* ============================================================
+       JavaFX 内置配色（modena）接管 —— "配色漏底"的根治办法
+
+       为什么必须接管：JavaFX 自带一套叫 modena 的默认配色（蓝、青、橙…），
+       凡是**没有被本设计系统显式覆盖**的部件（TabPane 标签条、表格选中行、
+       图表图例圆点、滚动条、下拉列表…）都会去取它，
+       于是界面上会突然冒出一块与主题无关的颜色。
+
+       做法：把 modena 用来取色的那几个"变量"全部指向本项目的语义 token。
+       这样即使某个部件我们没单独写样式，它的颜色也仍然来自主题，不会漏底。
+       ============================================================ */
+
+    /* 基础面与文字 */
+    -fx-base: -color-surface;
+    -fx-background: -color-bg;
+    -fx-control-inner-background: -color-surface;
+    -fx-control-inner-background-alt: -color-surface-alt;
+    -fx-text-base-color: -color-text-primary;
+    -fx-text-background-color: -color-text-primary;
+    -fx-body-color: -color-surface;
+
+    /* 强调色与焦点环：modena 默认是蓝色 #0096c9，会到处漏 */
+    -fx-accent: -color-primary;
+    -fx-focus-color: -color-primary;
+    -fx-faint-focus-color: transparent;
+    -fx-default-button: -color-primary;
+    -fx-mark-color: -color-text-secondary;
+    -fx-mark-highlight-color: transparent;
+
+    /* 选中/悬停：表格与列表"选中行看不清"就是这几项没接管 */
+    -fx-selection-bar: -color-primary-soft;
+    -fx-selection-bar-non-focused: -color-hover;
+    -fx-selection-bar-text: -color-text-primary;
+    -fx-cell-hover-color: -color-hover;
+    -fx-cell-focus-inner-border: transparent;
+    -fx-cell-selected-color: -color-text-primary;
+    -fx-cell-selected-hover-color: -color-text-primary;
+    -fx-cell-selected-background: -color-primary-soft;
+    -fx-cell-selected-border: transparent;
+
+    /* 边框与阴影 */
+    -fx-outer-border: -color-border;
+    -fx-inner-border: transparent;
+    -fx-inner-border-horizontal: transparent;
+    -fx-table-cell-border-color: -color-border;
+    -fx-shadow-color: transparent;
+    -fx-hover-base: -color-hover;
+    -fx-pressed-base: -color-selected;
+
+    /* modena 里还有几个"派生变量"，漏掉它们就会出现灰色块（表头灰底就是这么来的） */
+    -fx-color: -color-surface-alt;
+    -fx-box-border: -color-border;
+    -fx-text-box-border: -color-border;
+    -fx-shadow-highlight-color: transparent;
+    -fx-foreground: -color-text-primary;
+
+    /* 图表调色板：modena 默认是橙/黄/绿/蓝/紫…
+       接管后，凡是引用 CHART_COLOR_n 的部件（尤其是**图例圆点**）自动跟主题走，
+       不会出现"折线是绿色、图例圆点却是橙色"这种自相矛盾。 */
+    CHART_COLOR_1: -color-chart-1;
+    CHART_COLOR_2: -color-chart-2;
+    CHART_COLOR_3: -color-chart-3;
+    CHART_COLOR_4: -color-chart-4;
+    CHART_COLOR_5: -color-chart-5;
+    CHART_COLOR_6: -color-chart-6;
+    CHART_COLOR_7: -color-chart-7;
+    CHART_COLOR_8: -color-chart-8;
+
+    /* ---------- 图表序列色（分类色板，浅色底）---------- */
+    -color-chart-1: #4d9b73;
+    -color-chart-2: #d1665c;
+    -color-chart-3: #5b82b5;
+    -color-chart-4: #c28b43;
+    -color-chart-5: #8074ac;
+    -color-chart-6: #579fa3;
+    -color-chart-7: #b97885;
+    -color-chart-8: #7c7569;
+}

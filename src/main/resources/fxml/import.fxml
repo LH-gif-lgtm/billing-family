@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    P-19 数据导入导出：导入向导入口 + 批次历史（可整批撤销）+ 导入档案 + 导出。
+    导入的规则写在提示文字里，因为"为什么必须先预览"是用户最容易困惑的地方。
+-->
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.importer.ImportExportController"
+           styleClass="page-root">
+
+    <VBox styleClass="page-pane, page-pane-flat" spacing="16">
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header">
+            <Label fx:id="headerLabel" styleClass="hint-label"/>
+            <Region HBox.hgrow="ALWAYS"/>
+        </HBox>
+
+        <TabPane fx:id="tabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+
+            <Tab fx:id="tabImport" text="导入">
+                <VBox spacing="12">
+                    <HBox spacing="12" styleClass="toolbar">
+                        <Button fx:id="btnStartImport" text="开始导入" styleClass="primary-button"/>
+                        <Button fx:id="btnRevertBatch" text="撤销选中的批次" styleClass="danger-button"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label text="支持 Excel（.xlsx / .xls）与 CSV；导入前会先预览，确认后才写入。"
+                               styleClass="hint-label"/>
+                    </HBox>
+
+                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="batchTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colBatchFile" text="文件" prefWidth="220"/>
+                            <TableColumn fx:id="colBatchTime" text="时间" prefWidth="150"/>
+                            <TableColumn fx:id="colBatchFormat" text="格式" prefWidth="130"/>
+                            <TableColumn fx:id="colBatchRows" text="行数" prefWidth="80"/>
+                            <TableColumn fx:id="colBatchImported" text="导入" prefWidth="80"/>
+                            <TableColumn fx:id="colBatchWarnings" text="警告" prefWidth="80"/>
+                            <TableColumn fx:id="colBatchStatus" text="状态" prefWidth="90"/>
+                            <TableColumn fx:id="colBatchMessage" text="说明" prefWidth="260"/>
+                        </columns>
+                    </TableView>
+                    </VBox>
+                    <Label text="撤销导入会把该批次的账单全部作废（不是删除），余额随之回退；同一批次只能撤销一次。"
+                           styleClass="hint-label" wrapText="true"/>
+                </VBox>
+            </Tab>
+
+            <Tab fx:id="tabProfile" text="导入档案">
+                <VBox spacing="12">
+                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="profileTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colProfileName" text="档案名称" prefWidth="220"/>
+                            <TableColumn fx:id="colProfileFormat" text="适用格式" prefWidth="150"/>
+                            <TableColumn fx:id="colProfileUpdated" text="更新时间" prefWidth="160"/>
+                        </columns>
+                    </TableView>
+                    </VBox>
+                    <HBox spacing="12" styleClass="toolbar">
+                        <Button fx:id="btnDeleteProfile" text="删除档案" styleClass="danger-button"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label text="把「哪一列是什么」存成档案，下次导入同类文件就不用再选一遍。"
+                               styleClass="hint-label"/>
+                    </HBox>
+                </VBox>
+            </Tab>
+
+            <Tab fx:id="tabExport" text="导出">
+                <VBox spacing="12">
+                    <HBox spacing="12" styleClass="toolbar">
+                        <Label text="导出范围" styleClass="field-label"/>
+                        <Button fx:id="btnExportAllCsv" text="全部账单（CSV）" styleClass="secondary-button"/>
+                        <Button fx:id="btnExportAllXlsx" text="全部账单（Excel）" styleClass="primary-button"/>
+                        <Button fx:id="btnExportMonthCsv" text="本月（CSV）" styleClass="secondary-button"/>
+                        <Button fx:id="btnExportMonthXlsx" text="本月（Excel）" styleClass="secondary-button"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="btnOpenExportDir" text="打开导出目录" styleClass="ghost-button"/>
+                    </HBox>
+                    <Label text="导出的 CSV 带 UTF-8 BOM（Excel 打开中文不乱码）；文件名带时间戳，从不覆盖已有文件。"
+                           styleClass="hint-label" wrapText="true"/>
+                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+                        <Label text="最近导出" styleClass="card-title, table-card-title"/>
+                        <TableView fx:id="exportTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colExportFile" text="文件" prefWidth="420"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+        </TabPane>
+    </VBox>
+
+    <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">
+        <ProgressIndicator prefWidth="42" prefHeight="42"/>
+        <Label text="正在加载…" styleClass="loading-label"/>
+    </VBox>
+
+</StackPane>

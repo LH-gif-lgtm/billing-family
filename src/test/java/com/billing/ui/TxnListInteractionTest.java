@@ -1,0 +1,208 @@
+package com.billing.ui;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.billing.app.AppConfig;
+import com.billing.app.AppContext;
+import com.billing.app.AppPaths;
+import com.billing.app.AppServices;
+import com.billing.app.AppVersion;
+import com.billing.app.SingleInstanceLock;
+import com.billing.db.Database;
+import com.billing.domain.CategoryType;
+import com.billing.service.TransactionCommand;
+import com.billing.support.TempDb;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * 「账单」页筛选的交互测试（V3 复查新增）。
+ *
+ * <h2>为什么需要它</h2>
+ * "关键词"这个输入框看起来工作正常——有占位文字、能输入、按回车会刷新列表。
+ * 但**它从来没有把文字交给视图模型**：查询时用的还是空关键词，于是"搜索备注"永远返回全量列表。
+ * 这类"看起来能用、其实完全没接线"的功能，只有真的输入文字并断言结果变化才能发现。
+ */
+class TxnListInteractionTest {
+
+    private static boolean toolkitAvailable;
+
+    @TempDir
+    Path temp;
+
+    private Database database;
+    private AppServices services;
+
+    @BeforeAll
+    static void startToolkit() {
+        try {
+            Platform.startup(() -> Platform.setImplicitExit(false));
+            toolkitAvailable = true;
+        } catch (IllegalStateException alreadyStarted) {
+            Platform.runLater(() -> Platform.setImplicitExit(false));
+            toolkitAvailable = true;
+        } catch (Throwable noDisplay) {
+            toolkitAvailable = false;
+        }
+    }
+
+    @BeforeEach
+    void installContext() {
+        Assumptions.assumeTrue(toolkitAvailable, "当前环境无法启动 JavaFX 工具包，跳过账单页交互检查");
+        AppPaths paths = TempDb.paths(temp);
+        database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
+        services = AppServices.create(database, paths, AppVersion.VERSION);
+        AppContext.install(AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null,
+                database, services));
+        seed();
+    }
+
+    @AfterEach
+    void closeDatabase() {
+        if (database != null) {
+            database.close();
+        }
+    }
+
+    @Test
+    @DisplayName("关键词搜索真的会筛掉数据（这个输入框曾经完全没有接线）")
+    void keywordSearchActuallyFilters() throws Exception {
+        Page page = loadTxnList();
+        int total = page.table().getItems().size();
+        assertTrue(total >= 3, "应当有多笔账单可筛，实际 " + total);
+
+        // 只保留备注里含"超市"的那两笔
+        onFx(() -> page.keyword().setText("超市"));
+        fireOnFx(page.search());
+        applyCss(page.root());
+
+        int filtered = page.table().getItems().size();
+        assertTrue(filtered > 0 && filtered < total,
+                String.format("输入「超市」后应当只剩部分账单（筛选前 %d 笔 → 筛选后 %d 笔）",
+                        total, filtered));
+    }
+
+    @Test
+    @DisplayName("点「清空筛选」后列表恢复全量（否则用户会被困在筛选结果里）")
+    void clearingFiltersRestoresEverything() throws Exception {
+        Page page = loadTxnList();
+        int total = page.table().getItems().size();
+
+        onFx(() -> page.keyword().setText("超市"));
+        fireOnFx(page.search());
+        applyCss(page.root());
+        assertTrue(page.table().getItems().size() < total, "先筛掉一部分");
+
+        fireOnFx(page.clearFilters());
+        applyCss(page.root());
+
+        assertEquals(total, page.table().getItems().size(),
+                "清空筛选之后应当恢复成全部账单");
+        assertEquals("", page.keyword().getText(), "关键词输入框也应当被清空");
+    }
+
+    // ==================================================================
+
+    private record Page(Parent root, TableView<?> table, TextField keyword,
+                        Button search, Button clearFilters) {
+    }
+
+    private Page loadTxnList() throws Exception {
+        AtomicReference<Page> result = new AtomicReference<>();
+        onFx(() -> {
+            try {
+                var loader = new FXMLLoader(TxnListInteractionTest.class.getResource("/fxml/txn_list.fxml"));
+                Parent root = loader.load();
+                if (loader.getController() instanceof PageController controller) {
+                    controller.onShow();
+                }
+                Scene scene = new Scene(root, 1400, 900);
+                scene.getStylesheets().addAll(
+                        TxnListInteractionTest.class.getResource("/css/theme-light.css").toExternalForm(),
+                        TxnListInteractionTest.class.getResource("/css/base.css").toExternalForm());
+                root.applyCss();
+                root.layout();
+                result.set(new Page(root,
+                        (TableView<?>) root.lookup(".table-view"),
+                        (TextField) root.lookup("#keywordField"),
+                        (Button) root.lookup("#btnSearch"),
+                        (Button) root.lookup("#btnClearFilters")));
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
+        assertNotNull(result.get());
+        return result.get();
+    }
+
+    private void applyCss(Parent root) throws Exception {
+        onFx(() -> {
+            root.applyCss();
+            root.layout();
+        });
+    }
+
+    private void fireOnFx(Button button) throws Exception {
+        onFx(button::fire);
+    }
+
+    private void onFx(Runnable action) throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                action.run();
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(30, TimeUnit.SECONDS), "界面操作超时");
+        if (failure.get() != null) {
+            throw new AssertionError("界面操作失败：" + failure.get(), failure.get());
+        }
+    }
+
+    private void seed() {
+        long cash = services.accounts().findByName("现金").orElseThrow().id();
+        long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
+                .orElseThrow().id();
+        long salary = services.categoryService().resolveByName("工资", CategoryType.INCOME)
+                .orElseThrow().id();
+        LocalDate today = LocalDate.now();
+        services.transactionService().create(TransactionCommand
+                .expense(com.billing.domain.Money.parse("68.00"), cash, food, today.atTime(12, 0))
+                .withRemark("超市买菜").confirmedByUser());
+        services.transactionService().create(TransactionCommand
+                .expense(com.billing.domain.Money.parse("35.50"), cash, food,
+                        today.minusDays(1).atTime(19, 0))
+                .withRemark("超市买水果").confirmedByUser());
+        services.transactionService().create(TransactionCommand
+                .expense(com.billing.domain.Money.parse("22.00"), cash, food,
+                        today.minusDays(2).atTime(8, 0))
+                .withRemark("路边早餐").confirmedByUser());
+        services.transactionService().create(TransactionCommand
+                .income(com.billing.domain.Money.parse("18500.00"), cash, salary, today.atTime(9, 0))
+                .withRemark("月薪").confirmedByUser());
+    }
+}

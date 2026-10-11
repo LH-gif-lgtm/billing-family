@@ -1,0 +1,263 @@
+package com.billing.cli;
+
+import com.billing.app.AppConfig;
+import com.billing.app.AppPaths;
+import com.billing.app.AppVersion;
+import com.billing.app.AppServices;
+import com.billing.backup.BackupService;
+import com.billing.backup.RestoreService;
+import com.billing.domain.BackupRecord;
+import com.billing.domain.BackupType;
+import com.billing.db.ConnectionManager;
+import com.billing.db.Database;
+import com.billing.db.DbStatistics;
+import com.billing.db.IntegrityChecker;
+import com.billing.infra.Logging;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+/**
+ * 无界面的诊断入口（不需要 JavaFX，也不需要图形界面即可排查问题）。
+ *
+ * <p>用法（在程序目录下执行）：
+ * <pre>
+ *   java -cp "app/*;billing.jar" com.billing.cli.BillingCli initdb
+ *   java -cp ... com.billing.cli.BillingCli check        快速体检
+ *   java -cp ... com.billing.cli.BillingCli check --full 完整体检
+ *   java -cp ... com.billing.cli.BillingCli stats        账本概况
+ *   java -cp ... com.billing.cli.BillingCli backup       手动生成一次快照
+ * </pre>
+ *
+ * <p>存在的意义：当界面打不开、或用户无法描述现象时，支持人员可以用它直接确认
+ * "数据库能不能打开、结构对不对、余额是否一致、备份能不能生成"，而不必让用户操作界面。
+ *
+ * <p>退出码：0 正常；1 发现问题（体检不通过）；2 执行出错。
+ *
+ * <p>书写约束：每条 SQL 都是就地字面量（不经方法参数传递），与 {@code IntegrityChecker} 一致。
+ */
+public final class BillingCli {
+
+    private static final int EXIT_OK = 0;
+    private static final int EXIT_UNHEALTHY = 1;
+    private static final int EXIT_ERROR = 2;
+
+    private BillingCli() {
+    }
+
+    public static void main(String[] args) {
+        String command = args.length > 0 ? args[0] : "help";
+        boolean full = args.length > 1 && "--full".equals(args[1]);
+        try {
+            AppPaths paths = AppPaths.resolve();
+            Logging.configure(paths.logDir(), AppConfig.load(paths.configFile()).logLevel());
+            int code = switch (command) {
+                case "initdb" -> initDatabase(paths);
+                case "check" -> checkDatabase(paths, full);
+                case "stats" -> printStats(paths);
+                case "backup" -> createBackup(paths);
+                case "backups" -> listBackups(paths);
+                case "restore" -> restoreBackup(paths, args.length > 1 ? args[1] : null);
+                case "seed-demo" -> seedDemoData(paths, args.length > 1 && "--force".equals(args[1]));
+                default -> printHelp();
+            };
+            System.exit(code);
+        } catch (RuntimeException e) {
+            System.out.println("执行失败：" + e.getMessage());
+            System.exit(EXIT_ERROR);
+        }
+    }
+
+    private static int printHelp() {
+        System.out.println(AppVersion.describe());
+        System.out.println();
+        System.out.println("可用命令：");
+        System.out.println("  initdb          创建或升级数据库结构（含默认账户、成员与设置）");
+        System.out.println("  check           快速体检：完整性、外键、余额一致性、结构指纹");
+        System.out.println("  check --full    完整体检：额外检查作废/转账/草稿/预算等业务一致性");
+        System.out.println("  stats           输出账本概况（账户、分类、成员、账单数量）");
+        System.out.println("  backup          立即生成一次一致性快照到备份目录（并登记为可用备份）");
+        System.out.println("  backups         列出全部备份及其校验状态");
+        System.out.println("  restore <文件>  从指定备份恢复数据库（需输入确认词）；恢复前自动快照，失败自动回滚");
+        System.out.println("  seed-demo       往【空账本】写入 8 个月的演示数据（账本非空时拒绝执行）");
+        System.out.println("  seed-demo --force  即使账本非空也写入（会与已有数据混在一起，慎用）");
+        return EXIT_OK;
+    }
+
+    /**
+     * 写入演示数据（见 {@link DemoDataSeeder}）。
+     *
+     * <p>刻意做成"默认拒绝 + 显式 --force"：演示数据是用来试界面的，一旦混进真实账本，
+     * 用户就得自己从几百笔假账里把它们挑出来删——那比"命令没执行成功"糟得多。
+     */
+    private static int seedDemoData(AppPaths paths, boolean force) {
+        System.out.println("数据目录：" + paths.dataDir());
+        try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            String summary = DemoDataSeeder.seed(database, paths, force);
+            System.out.println(summary);
+            System.out.println();
+            System.out.println("打开程序即可看到这些数据；图表、预算进度、待确认草稿都会有内容。");
+            System.out.println("想清空重来：关闭程序后删除 " + paths.databaseFile()
+                    + "（连同同目录的 -wal / -shm），下次启动会重新建一个空账本。");
+            return EXIT_OK;
+        }
+    }
+
+    private static int initDatabase(AppPaths paths) {
+        System.out.println("数据目录：" + paths.dataDir());
+        System.out.println("数据库：  " + paths.databaseFile());
+        try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            System.out.println("结构版本：v" + database.schemaVersion());
+            if (database.migration().isFreshDatabase()) {
+                System.out.println("已新建数据库（应用版本：" + database.migration().appliedVersions() + "）");
+            } else if (database.migration().isNoOp()) {
+                System.out.println("结构已是最新，无需变更");
+            } else {
+                System.out.println("已升级：v" + database.migration().fromVersion()
+                        + " → v" + database.migration().toVersion());
+                if (database.migration().preMigrationBackup() != null) {
+                    System.out.println("迁移前备份：" + database.migration().preMigrationBackup());
+                }
+            }
+            if (database.firstRunPerformed()) {
+                System.out.println("已完成首次运行初始化（默认账户「现金」、默认成员「我」）");
+            }
+            return EXIT_OK;
+        }
+    }
+
+    private static int checkDatabase(AppPaths paths, boolean full) {
+        try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            IntegrityChecker.Report report = full ? database.integrity().fullCheck()
+                    : database.integrity().quickCheck();
+            System.out.println("检查方式：" + report.mode());
+            System.out.println("结构统计：表 " + report.profile().tables()
+                    + " / 索引 " + report.profile().indexes()
+                    + " / 触发器 " + report.profile().triggers()
+                    + " / 视图 " + report.profile().views());
+            System.out.println("结构指纹：" + (report.fingerprintMatches() ? "与记录一致" : "与记录不一致"));
+            System.out.println(report.summary());
+            for (String issue : report.issues()) {
+                System.out.println("  - " + issue);
+            }
+            return report.isHealthy() ? EXIT_OK : EXIT_UNHEALTHY;
+        }
+    }
+
+    private static int printStats(AppPaths paths) {
+        try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            ConnectionManager connections = database.connections();
+            System.out.println("数据库文件：" + paths.databaseFile());
+            System.out.println("文件大小：  " + (connections.databaseSizeBytes() / 1024) + " KB");
+            System.out.println("结构版本：  v" + database.schemaVersion());
+            System.out.println("账户数量：  " + DbStatistics.accountCount(connections));
+            System.out.println("启用账户：  " + DbStatistics.activeAccountCount(connections));
+            System.out.println("分类数量：  " + DbStatistics.categoryCount(connections));
+            System.out.println("成员数量：  " + DbStatistics.memberCount(connections));
+            System.out.println("账单总数：  " + DbStatistics.transactionCount(connections));
+            System.out.println("其中作废：  " + DbStatistics.voidTransactionCount(connections));
+            System.out.println("备份记录：  " + DbStatistics.backupRecordCount(connections));
+            return EXIT_OK;
+        }
+    }
+
+    /**
+     * 立即备份（走完整的备份管理：命名、校验、登记、保留策略清理）。
+     *
+     * <p>命令行与界面走同一条路径，因此"命令行备份出来的东西"和"界面备份出来的东西"
+     * 在备份列表里长得一模一样，也都能被清理策略与恢复流程正确处理。
+     */
+    private static int createBackup(AppPaths paths) {
+        try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
+            BackupRecord record = services.backupService().backup(BackupType.MANUAL, "CLI", "命令行备份");
+            System.out.println("备份已生成：" + record.filePath());
+            System.out.println("文件大小：  " + (safeSize(Path.of(record.filePath())) / 1024) + " KB");
+            System.out.println("账单笔数：  " + record.txnCount());
+            System.out.println("校验状态：  " + record.status().label());
+            return EXIT_OK;
+        }
+    }
+
+    /** 列出备份及其状态（命令行也能一眼看出"有没有可用的备份"）。 */
+    private static int listBackups(AppPaths paths) {
+        try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
+            List<BackupRecord> records = services.backupService().list();
+            if (records.isEmpty()) {
+                System.out.println("还没有任何备份。可以用 `backup` 生成一份。");
+                return EXIT_OK;
+            }
+            System.out.printf("共 %d 份备份（备份目录：%s）%n", records.size(), paths.backupDir());
+            for (BackupRecord record : records) {
+                System.out.printf("  %-46s %-14s %-8s %5d 笔  %s%n",
+                        record.fileName(), record.backupType().label(), record.status().label(),
+                        record.txnCount(), record.fileSizeText());
+            }
+            services.backupService().orphanFiles().forEach(file ->
+                    System.out.println("  （未纳入管理）" + file.getFileName()));
+            return EXIT_OK;
+        }
+    }
+
+    /**
+     * 从备份恢复数据库（命令行入口）。
+     *
+     * <p>与界面同一套流程：预快照 → 关闭连接 → 保留旧库 → 复制备份 → 校验 → 余额核对 → 失败回滚。
+     * 确认词通过标准输入读取，无法从管道读到时明确报错而不是默认继续——这个操作不能有"默认"。
+     */
+    private static int restoreBackup(AppPaths paths, String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            System.out.println("用法：restore <备份文件名>");
+            System.out.println("请先用 `backups` 查看可用的备份及其文件名。");
+            return EXIT_ERROR;
+        }
+        Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
+        try {
+            AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
+            String requested = Path.of(fileName).getFileName().toString();
+            BackupRecord record = services.backupService().list().stream()
+                    .filter(item -> item.fileName().equals(requested))
+                    .findFirst()
+                    .orElseThrow(() -> new com.billing.infra.BusinessException(
+                            "找不到这份备份：" + requested, "请先用 `backups` 查看可用备份。"));
+            System.out.printf("即将用 %s（%d 笔账单）替换当前数据库。%n",
+                    record.fileName(), record.txnCount());
+            System.out.print("请输入「" + RestoreService.CONFIRM_WORD + "」两个字以继续：");
+            String typed = readLineQuietly();
+            if (typed == null || !RestoreService.CONFIRM_WORD.equals(typed.strip())) {
+                System.out.println();
+                System.out.println("确认词不正确，已取消。数据没有被修改。");
+                return EXIT_ERROR;
+            }
+            RestoreService.RestoreResult result = services.restoreService().restore(record.id(), typed);
+            for (String step : result.steps()) {
+                System.out.println("  · " + step);
+            }
+            System.out.println("恢复完成：" + result.describe());
+            return EXIT_OK;
+        } finally {
+            database.close();
+        }
+    }
+
+    /** 读一行输入（读不到时返回 null，而不是抛异常中断恢复判断）。 */
+    private static String readLineQuietly() {
+        try {
+            java.io.BufferedReader reader = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(System.in, java.nio.charset.StandardCharsets.UTF_8));
+            return reader.readLine();
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
+    private static long safeSize(Path file) {
+        try {
+            return Files.size(file);
+        } catch (IOException e) {
+            return 0;
+        }
+    }
+}

@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    P-03 记一笔 / P-06 修改账单（同一表单，由 TxnEditViewModel 区分模式）
+
+    V2 改动（见 docs/V2_UI_AUDIT.md P1-10）：
+      · 整页收进一张卡片，"金额"放在视觉中心并放大到 34px —— 记一笔时用户手上最先有的是金额；
+      · 补上字段标签。V1 的 GridPane 只有控件没有标签，靠 placeholder 提示，
+        一旦填了内容就再也看不出这一行是什么（这是审计里最实的一条缺陷）；
+      · 类型改成真正的分段控件（V1 里 .segmented / .segment-button 这两个类名没有对应样式，
+        实际渲染成一排默认按钮）；
+      · 高频（金额/分类/账户）在上，低频（成员/时间/备注）收进「更多」。
+
+    被测试盯住的四条行为一行未动：G-07 双提交幂等、G-42 未保存离开提示、
+    G-48 日期严格解析、提交期间按钮禁用。
+-->
+<?import com.billing.ui.control.DateField?>
+<?import com.billing.ui.control.MoneyField?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.txn.TxnEditController"
+           styleClass="page-root">
+
+    <ScrollPane fitToWidth="true" styleClass="page-scroll">
+        <VBox styleClass="page-pane, page-pane-flat" spacing="16" alignment="TOP_CENTER">
+
+            <VBox styleClass="card, form-card, txn-entry-card" spacing="20" maxWidth="760">
+
+                <VBox styleClass="txn-entry-heading" spacing="4">
+                    <HBox alignment="CENTER_LEFT" spacing="12">
+                        <Label fx:id="titleLabel" styleClass="txn-entry-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="contextHintLabel" styleClass="hint-label"/>
+                    </HBox>
+                    <Label text="先填金额，再选择分类和账户" styleClass="txn-entry-subtitle"/>
+                </VBox>
+
+                <!-- 类型：支出 / 收入 / 转账（互斥，默认支出）。按钮由控制器填充，顺序与文案集中在一处 -->
+                <VBox spacing="8">
+                    <Label text="这笔是什么" styleClass="form-section-label"/>
+                    <HBox fx:id="typeBox" spacing="0" styleClass="segmented" maxWidth="Infinity"/>
+                </VBox>
+
+                <!-- 金额区：整页的中心。大字号 + 居中，输入时一眼看得见自己敲了什么 -->
+                <VBox styleClass="amount-box" spacing="8" alignment="CENTER">
+                    <Label text="输入金额" styleClass="form-section-label"/>
+                    <MoneyField fx:id="amountField" styleClass="amount-input"/>
+                    <Label fx:id="hintLabel" styleClass="hint-label" wrapText="true"/>
+                </VBox>
+
+                <!-- 最近使用（V2）：直接把最常用的分类 / 账户摆出来，一次点击即可选中。
+                     数据来自最近 50 笔账单的统计（既有查询口径），界面不做任何自己的加减法。 -->
+                <VBox fx:id="recentBox" spacing="8" styleClass="recent-picks"/>
+
+                <VBox spacing="8">
+                    <Label text="记到哪里" styleClass="form-section-label"/>
+                <GridPane hgap="12" vgap="12" styleClass="form-grid">
+                    <columnConstraints>
+                        <ColumnConstraints minWidth="72" prefWidth="72" halignment="RIGHT"/>
+                        <ColumnConstraints prefWidth="320" hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <Label fx:id="categoryLabel" text="分类" styleClass="field-label"
+                           GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                    <ComboBox fx:id="categoryBox" maxWidth="Infinity" promptText="请选择分类"
+                              GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+
+                    <Label text="账户" styleClass="field-label"
+                           GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                    <ComboBox fx:id="accountBox" maxWidth="Infinity" promptText="请选择账户"
+                              GridPane.columnIndex="1" GridPane.rowIndex="1"/>
+
+                    <Label fx:id="targetAccountLabel" text="转入账户" styleClass="field-label"
+                           GridPane.columnIndex="0" GridPane.rowIndex="2"/>
+                    <ComboBox fx:id="targetAccountBox" maxWidth="Infinity"
+                              GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                </GridPane>
+                </VBox>
+
+                <TitledPane text="更多（成员 / 时间 / 备注）" expanded="false" styleClass="form-more">
+                    <GridPane hgap="12" vgap="10">
+                        <columnConstraints>
+                            <ColumnConstraints minWidth="72" prefWidth="72" halignment="RIGHT"/>
+                            <ColumnConstraints prefWidth="320" hgrow="ALWAYS"/>
+                        </columnConstraints>
+
+                        <Label text="成员" styleClass="field-label"
+                               GridPane.columnIndex="0" GridPane.rowIndex="0"/>
+                        <ComboBox fx:id="memberBox" maxWidth="Infinity"
+                                  GridPane.columnIndex="1" GridPane.rowIndex="0"/>
+
+                        <Label text="时间" styleClass="field-label"
+                               GridPane.columnIndex="0" GridPane.rowIndex="1"/>
+                        <HBox spacing="8" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                            <DateField fx:id="datePicker"/>
+                            <TextField fx:id="timeField" prefWidth="80" promptText="HH:mm"/>
+                        </HBox>
+
+                        <Label text="备注" styleClass="field-label" GridPane.columnIndex="0"
+                               GridPane.rowIndex="2" GridPane.valignment="TOP"/>
+                        <TextArea fx:id="remarkArea" maxWidth="Infinity" prefHeight="70"
+                                  wrapText="true" GridPane.columnIndex="1" GridPane.rowIndex="2"/>
+                    </GridPane>
+                </TitledPane>
+
+                <HBox spacing="12" alignment="CENTER_LEFT" styleClass="form-actions">
+                    <Button fx:id="btnSubmit" styleClass="primary-button"/>
+                    <Button fx:id="btnReset" text="清空重填" styleClass="secondary-button"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label fx:id="timePreviewLabel" styleClass="hint-label"/>
+                </HBox>
+            </VBox>
+
+        </VBox>
+    </ScrollPane>
+
+    <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">
+        <Label text="正在保存…" styleClass="loading-label"/>
+    </VBox>
+
+</StackPane>

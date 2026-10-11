@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    P-21 设置：显示（主题 / 字号）、备份策略、数据位置、操作日志、关于。
+    这一页回答"软件在哪、怎么表现、数据多久备一次"——都是用户偶尔才改一次、
+    但改不了就会一直别扭的东西。
+
+    V2：页面标题由顶栏承担；表单补上统一的 .field-label（原来是一排没有任何样式的裸 Label）；
+    设置项收进卡片，日志表格收进卡片。
+-->
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.settings.SettingsController"
+           styleClass="page-root">
+
+    <VBox styleClass="page-pane, page-pane-flat" spacing="16">
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header">
+            <Label fx:id="summaryLabel" styleClass="hint-label"/>
+            <Region HBox.hgrow="ALWAYS"/>
+        </HBox>
+
+        <TabPane fx:id="tabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
+
+            <Tab fx:id="tabDisplay" text="显示">
+                <VBox spacing="16">
+                    <VBox styleClass="card" spacing="16">
+                        <Label text="外观" styleClass="card-title"/>
+                        <GridPane hgap="12" vgap="12">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="88" prefWidth="88" halignment="RIGHT"/>
+                                <ColumnConstraints minWidth="220"/>
+                            </columnConstraints>
+                            <Label text="主题" styleClass="field-label"
+                                   GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                            <ComboBox fx:id="themeBox" prefWidth="220"
+                                      GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                            <Label text="字号" styleClass="field-label"
+                                   GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                            <ComboBox fx:id="fontScaleBox" prefWidth="220"
+                                      GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                        </GridPane>
+                        <Label text="字号会等比缩放整个界面（表格行高、按钮、间距一起变），不需要重启。"
+                               styleClass="hint-label" wrapText="true"/>
+                    </VBox>
+
+                    <VBox styleClass="card" spacing="12">
+                        <Label text="快捷键" styleClass="card-title"/>
+                        <Label fx:id="shortcutLabel" styleClass="hint-label" wrapText="true"/>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+            <Tab fx:id="tabData" text="数据与备份">
+                <VBox spacing="16">
+                    <VBox styleClass="card" spacing="16">
+                        <Label text="位置与体检" styleClass="card-title"/>
+                        <GridPane hgap="12" vgap="12">
+                            <columnConstraints>
+                                <ColumnConstraints minWidth="88" prefWidth="88" halignment="RIGHT"/>
+                                <ColumnConstraints minWidth="320"/>
+                            </columnConstraints>
+                            <Label text="数据目录" styleClass="field-label"
+                                   GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                            <Label fx:id="dataDirLabel" wrapText="true"
+                                   GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                            <Label text="备份目录" styleClass="field-label"
+                                   GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                            <Label fx:id="backupDirLabel" wrapText="true"
+                                   GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                            <Label text="数据库体检" styleClass="field-label"
+                                   GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                            <Label fx:id="integrityLabel"
+                                   GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                        </GridPane>
+                    </VBox>
+
+                    <VBox styleClass="card" spacing="12">
+                        <Label text="备份策略" styleClass="card-title"/>
+                        <HBox spacing="12" styleClass="toolbar">
+                            <CheckBox fx:id="dailyBackupCheck" text="每天首次启动自动备份"/>
+                            <Button fx:id="btnRunCheck" text="立即体检" styleClass="secondary-button"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Button fx:id="btnOpenDataDir" text="打开数据目录" styleClass="secondary-button"/>
+                            <Button fx:id="btnOpenBackupDir" text="打开备份目录" styleClass="secondary-button"/>
+                        </HBox>
+                        <Label fx:id="retentionLabel" styleClass="hint-label" wrapText="true"/>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+            <Tab fx:id="tabLogs" text="操作日志">
+                <VBox spacing="16">
+                    <HBox spacing="12" styleClass="toolbar">
+                        <Button fx:id="btnRefreshLogs" text="刷新" styleClass="secondary-button"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label text="记录每一次数据变更（改了什么、改前改后）。家庭规模下每年数万行以内。"
+                               styleClass="hint-label"/>
+                    </HBox>
+                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="logTable" VBox.vgrow="ALWAYS">
+                            <columns>
+                                <TableColumn fx:id="colLogTime" text="时间" prefWidth="150"/>
+                                <TableColumn fx:id="colLogAction" text="动作" prefWidth="150"/>
+                                <TableColumn fx:id="colLogTarget" text="对象" prefWidth="150"/>
+                                <TableColumn fx:id="colLogResult" text="结果" prefWidth="80"/>
+                                <TableColumn fx:id="colLogMessage" text="说明" prefWidth="320"/>
+                            </columns>
+                        </TableView>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+            <Tab fx:id="tabAbout" text="关于">
+                <VBox spacing="16">
+                    <VBox styleClass="card" spacing="12">
+                        <Label fx:id="aboutLabel" wrapText="true"/>
+                        <Label fx:id="dataLocationNotice" styleClass="hint-label" wrapText="true"/>
+                    </VBox>
+                </VBox>
+            </Tab>
+
+        </TabPane>
+    </VBox>
+
+    <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">
+        <ProgressIndicator prefWidth="42" prefHeight="42"/>
+        <Label text="正在加载…" styleClass="loading-label"/>
+    </VBox>
+
+</StackPane>

@@ -1,0 +1,1769 @@
+/*
+ * Billing 基础样式（V2 设计系统）
+ *
+ * 见 docs/V2_UI_DESIGN.md。三条纪律，改动前请先读：
+ *
+ * ① 颜色只引用语义色（-color-*，定义在 theme-light/dark.css），本文件**不写死色值**。
+ *    架构/设计测试会检查这一点。
+ * ② 字号只用 8 个 em 值（下方 TYPE SCALE）。**不写 px 字号**——字号缩放依赖"全部相对根节点"，
+ *    写死 px 会让缩放只生效一半。
+ * ③ 圆角只用 4 个值（下方 RADIUS SCALE）。间距只用 7 档（SPACING SCALE，由 FXML 与 padding 遵守）。
+ *
+ * JavaFX CSS 的限制：不支持 box-shadow / flexbox；阴影用 -fx-effect，布局用 HBox/VBox/GridPane。
+ *
+ * ============================================================
+ * TYPE SCALE（相对 13px 基准，8 档）
+ *   0.846em = 11px   迷你（角标）
+ *   0.962em = 12.5px 辅助（提示、时间戳、错误）
+ *   1.077em = 14px   正文（表格、表单、说明）
+ *   1.154em = 15px   卡片标题
+ *   1.462em = 19px   模块标题 / 品牌
+ *   1.692em = 22px   指标数字（阶段 A 的安全值，阶段 B 的四个主卡会升到 2.308em）
+ *   2em     = 26px   页面标题
+ *   2.615em = 34px   特大数字（空状态图标、总览主数字）
+ *
+ * RADIUS SCALE：6（徽章）· 8（按钮/输入框/表格）· 12（卡片）· 16（对话框）
+ * SHADOW：卡片极淡 · 浮层中等 · 对话框较深（三档，全部 gaussian 低透明度）
+ * ============================================================
+ */
+
+.root {
+    -fx-font-family: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", "PingFang SC", sans-serif;
+    /*
+     * 基准字号：其余所有字号都用 em 相对它计算，因此"字号缩放"只需改这一个值
+     * （由 ThemeManager 在场景根节点上覆盖 -fx-font-size）。
+     * 这里必须是绝对单位而不是 1em——否则会退回到 JavaFX 的默认字号，缩放失去参照。
+     */
+    -fx-font-size: 13px;
+    -fx-background-color: -color-bg;
+    -fx-text-fill: -color-text-primary;
+}
+
+/* ============================================================
+   顶栏 / 侧边栏
+   ============================================================ */
+.topbar {
+    -fx-background-color: transparent;
+    -fx-padding: 16 24 16 24;
+    -fx-min-height: 88;
+}
+
+/* 应用唯一的表现性元素：一条克制的四季窗景。 */
+.topbar-scene {
+    -fx-background-color: linear-gradient(to bottom, -color-sky-top, -color-sky-bottom);
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.landscape-art { -fx-opacity: 0.72; }
+
+.landscape-cloud {
+    -fx-background-color: -color-cloud;
+    -fx-background-radius: 16;
+    -fx-pref-height: 24;
+}
+
+.cloud-one { -fx-pref-width: 84; }
+.cloud-two { -fx-pref-width: 112; }
+
+.landscape-hill {
+    -fx-background-radius: 16 16 0 0;
+    -fx-pref-height: 40;
+}
+
+.hill-far {
+    -fx-background-color: -color-hill-far;
+    -fx-pref-width: 260;
+}
+
+.hill-near {
+    -fx-background-color: -color-hill-near;
+    -fx-pref-width: 320;
+}
+
+/* 顶栏主标题：回答"我现在在哪"。字号比页面内的 .page-title 小一号——
+   同一个页面名不该在顶栏和内容区各出现一次同样醒目的大字。 */
+.topbar-title {
+    -fx-font-size: 2em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.topbar-context {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* 顶栏里的月度数字是一条安静的状态摘要，不与页面主内容争抢注意力。 */
+.topbar-ledger {
+    -fx-background-color: -color-surface-alt;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-padding: 8 12 8 12;
+}
+
+/* 顶栏右侧的三个本月数字：不描边、不占满，靠间距分组 */
+.kpi-group {
+    -fx-padding: 0 4 0 0;
+}
+
+.brand {
+    -fx-font-size: 1.462em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+/* 品牌区：V2 从顶栏移到侧边栏顶部 */
+.brand-box {
+    -fx-padding: 8 8 16 8;
+}
+
+.brand-mark {
+    -fx-background-color: -color-primary-soft;
+    -fx-background-radius: 16;
+    -fx-border-color: -color-primary;
+    -fx-border-radius: 16;
+    -fx-min-width: 44;
+    -fx-min-height: 44;
+    -fx-pref-width: 44;
+    -fx-pref-height: 44;
+}
+
+.brand-mark-glyph {
+    -fx-font-size: 1.692em;
+    -fx-text-fill: -color-primary;
+    -fx-font-weight: bold;
+}
+
+.tagline {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.kpi {
+    -fx-font-size: 1.077em;
+    -fx-text-fill: -color-text-primary;
+}
+
+.sidebar {
+    -fx-background-color: -color-sidebar;
+    -fx-padding: 16 12 12 12;
+    -fx-min-width: 184;
+    -fx-border-color: transparent -color-border transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+
+.nav-item {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-text-primary;
+    -fx-font-size: 1.077em;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 8 12 8 12;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    /* 左侧 3px 主色条：选中态的第二重表达（不只靠颜色） */
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 0 3;
+    -fx-cursor: hand;
+}
+
+.nav-item:hover {
+    -fx-background-color: -color-hover;
+}
+
+/* 侧边栏主操作（「记一笔」）：全窗口唯一一个实心主色按钮。
+   记账软件里最高频的动作不该和另外十一个菜单长得一样——它需要被一眼找到。 */
+.nav-primary-action {
+    -fx-background-color: -color-primary-bg;
+    -fx-text-fill: -color-on-primary;
+    -fx-font-size: 1.077em;
+    -fx-font-weight: bold;
+    -fx-padding: 12 16 12 16;
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+    -fx-cursor: hand;
+    -fx-alignment: CENTER;
+    -fx-effect: dropshadow(gaussian, rgba(34, 70, 61, 0.18), 12, 0.12, 0, 3);
+}
+
+.nav-primary-action:hover {
+    -fx-background-color: -color-primary-bg-hover;
+}
+
+.nav-primary-action:pressed {
+    -fx-opacity: 0.85;
+}
+
+.nav-item:selected {
+    -fx-background-color: -color-primary-soft;
+    -fx-text-fill: -color-primary;
+    -fx-font-weight: bold;
+    -fx-border-color: transparent transparent transparent -color-primary;
+    -fx-border-width: 0 0 0 3;
+}
+
+.nav-item:disabled {
+    -fx-opacity: 0.75;
+    -fx-cursor: default;
+}
+
+/* 侧边栏分组标题（"日常""分析""系统"） */
+.nav-section {
+    -fx-font-size: 0.846em;
+    -fx-text-fill: -color-text-secondary;
+    -fx-padding: 12 12 4 16;
+}
+
+/* 侧边栏底部状态区（数据库状态） */
+.nav-footer {
+    -fx-padding: 8 4 0 4;
+    -fx-border-color: -color-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.household-slot {
+    -fx-background-color: -color-primary-soft;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-padding: 8;
+}
+
+.household-name {
+    -fx-font-size: 0.962em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-primary;
+    -fx-padding: 0 12 4 16;
+}
+
+.local-identity {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 16;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+    -fx-padding: 8 16 8 12;
+}
+
+.identity-mark {
+    -fx-font-size: 1.462em;
+    -fx-text-fill: -color-primary;
+}
+
+.identity-name {
+    -fx-font-size: 1.077em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.identity-role {
+    -fx-font-size: 0.846em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.theme-button {
+    -fx-background-color: -color-surface;
+    -fx-text-fill: -color-primary;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+    -fx-background-radius: 16;
+    -fx-padding: 8 12 8 12;
+    -fx-cursor: hand;
+}
+
+.theme-button:hover {
+    -fx-background-color: -color-primary-soft;
+}
+
+/* 侧边栏底部状态区（数据库状态 / 待确认数量 / 版本） */
+.nav-status {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+    -fx-padding: 4 12 4 16;
+}
+
+/* ============================================================
+   内容区与页面骨架
+   ============================================================ */
+.content-stack {
+    -fx-background-color: linear-gradient(to bottom, -color-bg, -color-surface-alt);
+}
+
+.content {
+    -fx-padding: 20 24 24 24;
+}
+
+.page-title {
+    -fx-font-size: 2em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.page-subtitle {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.page-body {
+    -fx-font-size: 1.077em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* 三段式页面头（标题 / 说明 / 主操作），所有页面统一 */
+.page-header {
+    -fx-padding: 0 0 4 0;
+}
+
+.page-header-description {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* ============================================================
+   状态栏
+   ============================================================ */
+.statusbar {
+    -fx-background-color: -color-sidebar;
+    -fx-padding: 4 16 4 16;
+    -fx-border-color: -color-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.statusbar > .label {
+    -fx-padding: 4 4 4 4;
+}
+
+.statusbar .label {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.clickable {
+    -fx-cursor: hand;
+}
+
+/* 有草稿待确认：这是"需要用户动手"的事，不该和"无待确认"长得一样。
+   选择器写成 .statusbar .label.pending-active 是为了稳压 .statusbar .label 的通用色。 */
+.statusbar .label.pending-active {
+    -fx-text-fill: -color-warn;
+    -fx-font-weight: bold;
+}
+
+.clickable:hover {
+    -fx-text-fill: -color-primary;
+}
+
+/* ============================================================
+   按钮四级：Primary / Secondary / Ghost / Danger
+   每页最多一个 Primary —— 否则"哪个是主操作"就没人能一眼看出。
+   ============================================================ */
+.primary-button {
+    -fx-background-color: -color-primary-bg;
+    -fx-text-fill: -color-on-primary;
+    -fx-font-size: 1.077em;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 8;
+    -fx-border-color: transparent;
+    -fx-border-radius: 8;
+    -fx-cursor: hand;
+}
+
+.primary-button:hover {
+    -fx-background-color: -color-primary-bg-hover;
+}
+
+.primary-button:pressed {
+    -fx-opacity: 0.85;
+}
+
+/* 次要按钮：描边，用于"刷新""打开目录"这类并列动作 */
+.secondary-button {
+    -fx-background-color: -color-surface;
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+    -fx-cursor: hand;
+}
+
+.secondary-button:hover {
+    -fx-background-color: -color-hover;
+    -fx-border-color: -color-primary;
+}
+
+/* 文字按钮：用于最不重要的动作（打开日志、查看详情） */
+.ghost-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-primary;
+    -fx-border-color: transparent;
+    -fx-padding: 4 8 4 8;
+    -fx-background-radius: 8;
+    -fx-cursor: hand;
+}
+
+.ghost-button:hover {
+    -fx-background-color: -color-primary-soft;
+}
+
+/* 危险按钮：红色描边 + 红字，绝不用实心红（避免与主按钮抢注意力，也避免整屏都是红） */
+.danger-button {
+    -fx-background-color: -color-surface;
+    -fx-text-fill: -color-danger;
+    -fx-border-color: -color-danger;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 8 12 8 12;
+    -fx-cursor: hand;
+}
+
+.danger-button:hover {
+    -fx-background-color: -color-danger-bg;
+}
+
+/* 禁用态：**不靠整体降透明度**。
+   降透明度会同时削弱文字与边框——实测「作废」（不可逆操作）的文字因此只有 2.07:1，
+   全站最看不清的文字恰好出现在最危险的动作上。
+   改成显式灰化：底色变次级表面、文字用次要色、边框不变，对比度 5.6:1，
+   既明显"不可点"，又能看清它写的是什么。 */
+.button:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: -color-surface-alt;
+    -fx-text-fill: -color-text-secondary;
+    -fx-border-color: -color-border;
+    -fx-cursor: default;
+}
+.button:disabled > .text {
+    -fx-fill: -color-text-secondary;
+}
+
+.button:focused {
+    -fx-border-color: -color-primary;
+    -fx-border-width: 1.5;
+}
+
+/* ============================================================
+   卡片 / 指标数字
+   ============================================================ */
+.card {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
+}
+
+.card-flat {
+    -fx-effect: null;
+}
+
+.card-hoverable:hover {
+    -fx-border-color: -color-primary;
+    -fx-cursor: hand;
+}
+
+.card-title {
+    -fx-font-size: 1.154em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.card-label {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.card-value {
+    -fx-font-size: 1.692em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+/* 总览页主数字卡（V2）：
+   四张等宽铺满一行，数字用 2em——比页面里任何文字都大。
+   V1 的 6 张等大卡片把"收入/支出/结余/总资产"和"待确认/预算提醒"放在同一层级，
+   结果是所有信息一样重要 = 没有重点。 */
+.metric-card {
+    -fx-background-color: -color-surface;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
+}
+
+.metric-card-clickable:hover {
+    -fx-border-color: -color-primary;
+    -fx-cursor: hand;
+}
+
+/* ============================================================
+   UI 2.1 · 本月账本条
+
+   四个金额属于同一个月度关系，因此使用一块连续表面与内部细分隔线，
+   不再画成四张互相竞争的通用卡片。
+   ============================================================ */
+.ledger-strip {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 16 20 16 20;
+    -fx-effect: dropshadow(gaussian, rgba(18, 28, 45, 0.055), 10, 0.12, 0, 2);
+}
+
+.ledger-strip-title {
+    -fx-font-size: 1.154em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.ledger-strip-values {
+    -fx-background-color: -color-surface-alt;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+}
+
+.ledger-metric {
+    -fx-padding: 12 16 12 16;
+    -fx-border-color: transparent -color-border transparent transparent;
+    -fx-border-width: 0 1 0 0;
+    -fx-min-height: 92;
+}
+
+.ledger-metric:last-child {
+    -fx-border-color: transparent;
+}
+
+.ledger-metric-emphasis {
+    -fx-background-color: -color-primary-soft;
+}
+
+.ledger-metric .metric-title {
+    -fx-font-size: 0.962em;
+}
+
+.ledger-metric .metric-value {
+    -fx-font-size: 1.692em;
+}
+
+.ledger-metric .metric-hint {
+    -fx-font-size: 0.846em;
+}
+
+/* Dashboard: warm household-ledger surfaces, with decoration reserved for the hero. */
+.dashboard-hero {
+    -fx-background-color: linear-gradient(to right, -color-surface, -color-primary-soft);
+    -fx-background-radius: 16;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+    -fx-padding: 16 20 16 20;
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.08), 12, 0.12, 0, 3);
+}
+
+.dashboard-eyebrow {
+    -fx-font-size: 0.846em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-primary;
+}
+
+.dashboard-month {
+    -fx-font-size: 2em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.dashboard-summary {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.privacy-note {
+    -fx-background-color: -color-surface-alt;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-padding: 8 12 8 12;
+}
+
+.privacy-title {
+    -fx-font-size: 1.077em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-primary;
+}
+
+.privacy-caption {
+    -fx-font-size: 0.846em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.dashboard-metric-card {
+    -fx-min-height: 116;
+    -fx-padding: 16 20 16 20;
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.07), 10, 0.1, 0, 2);
+}
+
+.metric-income-card { -fx-background-color: -color-card-income; }
+.metric-expense-card { -fx-background-color: -color-card-expense; }
+.metric-net-card { -fx-background-color: -color-card-net; }
+.metric-asset-card { -fx-background-color: -color-card-asset; }
+
+.dashboard-metric-card .metric-value {
+    -fx-font-size: 1.462em;
+}
+
+.attention-card {
+    -fx-min-height: 104;
+}
+
+.attention-card-warn {
+    -fx-background-color: -color-warn-bg;
+    -fx-border-color: -color-warn;
+}
+
+.attention-card-calm {
+    -fx-background-color: -color-primary-soft;
+}
+
+.insight-card-primary {
+    -fx-border-width: 1 1 1 3;
+    -fx-border-color: -color-border -color-border -color-border -color-primary;
+}
+
+.insight-card-secondary {
+    -fx-effect: null;
+    -fx-background-color: -color-surface-alt;
+}
+
+/* 记一笔：每一段都先回答一个生活化问题，减少传统表单的压迫感。 */
+.txn-entry-card {
+    -fx-padding: 24 32 24 32;
+}
+
+.txn-entry-heading {
+    -fx-background-color: linear-gradient(to right, -color-primary-soft, -color-surface);
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-padding: 16 20 16 20;
+}
+
+.txn-entry-title {
+    -fx-font-size: 1.462em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.txn-entry-subtitle {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.form-section-label {
+    -fx-font-size: 0.962em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.recent-picks {
+    -fx-background-color: -color-primary-soft;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-padding: 12 16 12 16;
+}
+
+.form-actions {
+    -fx-padding: 12 0 0 0;
+    -fx-border-color: -color-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.metric-title {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.metric-value {
+    -fx-font-size: 2em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.metric-hint {
+    -fx-font-size: 0.846em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* 方向语义色：收入绿 / 支出红 / 结余与总资产用主色。这三个类由视图模型给出，
+   与账单页、报表页的金额着色用的是同一组 token——同一个方向在任何页面都是同一个颜色。 */
+.kpi-income {
+    -fx-text-fill: -color-income;
+}
+
+.kpi-expense,
+.kpi-alert {
+    -fx-text-fill: -color-expense;
+}
+
+.kpi-net,
+.kpi-asset {
+    -fx-text-fill: -color-primary;
+}
+
+.kpi-normal {
+    -fx-text-fill: -color-text-secondary;
+}
+
+.kpi-normal {
+    -fx-text-fill: -color-text-primary;
+}
+
+/* ============================================================
+   徽章 / 标签（状态表达：不只靠颜色，还有文字）
+   ============================================================ */
+.badge {
+    -fx-font-size: 0.846em;
+    -fx-padding: 4 8 4 8;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-text-fill: -color-text-secondary;
+    -fx-background-color: -color-hover;
+}
+
+.badge-ok {
+    -fx-text-fill: -color-income;
+    -fx-background-color: -color-warn-bg;
+}
+
+.badge-warn {
+    -fx-text-fill: -color-warn;
+    -fx-background-color: -color-warn-bg;
+}
+
+.badge-danger {
+    -fx-text-fill: -color-danger;
+    -fx-background-color: -color-danger-bg;
+}
+
+.badge-primary {
+    -fx-text-fill: -color-primary;
+    -fx-background-color: -color-primary-soft;
+}
+
+.badge-muted {
+    -fx-text-fill: -color-text-secondary;
+    -fx-background-color: -color-hover;
+}
+
+/* ============================================================
+   金额方向色（账单列表、最近账单）
+   ============================================================ */
+.money-in {
+    -fx-text-fill: -color-income;
+}
+
+.money-out {
+    -fx-text-fill: -color-expense;
+}
+
+.money-transfer {
+    -fx-text-fill: -color-transfer;
+}
+
+.money-muted {
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* 金额列右对齐（配合等宽字体，数字才能按位对齐） */
+.money-column {
+    -fx-alignment: CENTER_RIGHT;
+}
+
+/* ============================================================
+   图标（SVGPath 内联矢量，见 ui/control/AppIcon）
+   颜色跟随上下文：导航里用次级文字色，选中时变主色。
+   ============================================================ */
+.app-icon {
+    -fx-stroke: -color-text-secondary;
+    -fx-stroke-width: 1.8;
+    -fx-stroke-line-cap: round;
+}
+
+.nav-item .app-icon {
+    -fx-stroke: -color-text-secondary;
+}
+
+.nav-item:selected .app-icon {
+    -fx-stroke: -color-primary;
+}
+
+.nav-item:hover .app-icon {
+    -fx-stroke: -color-primary;
+}
+
+/* 侧边栏主按钮（＋ 记一笔）里的图标用反色 */
+.nav-primary-action .app-icon {
+    -fx-stroke: -color-text-inverse;
+}
+
+.page-title .app-icon,
+.section-title .app-icon {
+    -fx-stroke: -color-primary;
+}
+
+.empty-state .app-icon {
+    -fx-stroke: -color-text-secondary;
+}
+
+/* ============================================================
+   分隔与提示
+   ============================================================ */
+.divider {
+    -fx-background-color: -color-border;
+    -fx-min-height: 1;
+    -fx-pref-height: 1;
+    -fx-max-height: 1;
+}
+
+.section-title {
+    -fx-font-size: 1.154em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+/* 关键数字（周期标签、合计、总资产） */
+.kpi-strong {
+    -fx-font-size: 1.462em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-primary;
+}
+
+.hint-label {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.warning-label {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-warn;
+    -fx-background-color: -color-warn-bg;
+    -fx-padding: 8 12 8 12;
+    -fx-background-radius: 8;
+}
+
+.toolbar {
+    -fx-padding: 4 0 0 0;
+}
+
+/* 页面内的裸按钮（没有指定层级时）统一走次要样式。
+   这是 V2 的"默认安全值"：四级按钮体系里，只有明确标注 primary 的才是那一页唯一的实心按钮，
+   其余按钮保持描边——这样"哪个是主操作"永远不会靠猜。
+   注意选择器用 .page-root（页面根）而不是已删除的 .page-pane：新页面没有 page-pane 这个类了。 */
+.page-root .button {
+    -fx-background-color: -color-surface;
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+    -fx-cursor: hand;
+}
+
+.page-root .button:hover {
+    -fx-background-color: -color-hover;
+}
+
+/* 禁用态：**不靠整体降透明度**。
+   降透明度会同时削弱文字与边框——实测「作废」（不可逆操作）的文字因此只有 2.07:1，
+   全站最看不清的文字恰好出现在最危险的动作上。
+   改成显式灰化：底色变次级表面、文字用次要色、边框不变，对比度 5.6:1，
+   既明显"不可点"，又能看清它写的是什么。 */
+.page-root .button:disabled {
+    -fx-opacity: 1;
+    -fx-background-color: -color-surface-alt;
+    -fx-text-fill: -color-text-secondary;
+    -fx-border-color: -color-border;
+    -fx-cursor: default;
+}
+.page-root .button:disabled > .text {
+    -fx-fill: -color-text-secondary;
+}
+
+/* 显式层级必须压过上面的默认值（选择器权重相同，因此靠"后出现"取胜） */
+.page-root .primary-button {
+    -fx-background-color: -color-primary-bg;
+    -fx-text-fill: -color-on-primary;
+    -fx-border-color: transparent;
+    -fx-font-weight: bold;
+}
+
+.page-root .primary-button:hover {
+    -fx-background-color: -color-primary-bg-hover;
+}
+
+.page-root .ghost-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-primary;
+    -fx-border-color: transparent;
+}
+
+.page-root .ghost-button:hover {
+    -fx-background-color: -color-primary-soft;
+}
+
+.page-root .danger-button {
+    -fx-background-color: -color-surface;
+    -fx-text-fill: -color-danger;
+    -fx-border-color: -color-danger;
+    -fx-border-width: 1;
+}
+
+.page-root .danger-button:hover {
+    -fx-background-color: -color-danger-bg;
+}
+
+/* ============================================================
+   表单（记一笔 / 预算 / 固定账单 / 设置等共用）
+   ============================================================ */
+
+/* 字段标签：右对齐、定宽，让左边所有标签的右边界对齐。
+   V1 的「记一笔」只有控件没有标签，填了内容之后就再也看不出这一行是什么。 */
+.field-label {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+    -fx-padding: 0 8 0 0;
+}
+
+.form-card {
+    -fx-padding: 24;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.08), 12, 0, 0, 3);
+}
+
+/* 「最近使用」快捷项（V2）：胶囊按钮。
+   刻意做成"看起来能点的小圆角块"而不是链接——用户需要一眼看出它是可以点的快捷方式。 */
+.recent-chip {
+    -fx-background-color: -color-surface-alt;
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 4 12 4 12;
+    -fx-font-size: 0.962em;
+    -fx-cursor: hand;
+}
+
+.recent-chip:hover {
+    -fx-border-color: -color-primary;
+    -fx-text-fill: -color-primary;
+}
+
+/* 金额区：整页的视觉中心 */
+.amount-box {
+    -fx-background-color: -color-warn-bg;
+    -fx-background-radius: 16;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+    -fx-padding: 16 20 16 20;
+}
+
+/* 金额输入：34px（排版刻度的最大值）+ 居中。
+   记账时用户手上最先有的是金额，它就该是这一页最大的东西。 */
+.amount-input {
+    -fx-font-size: 2.615em;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER;
+    -fx-max-width: 420;
+}
+
+/* 分段控件（支出 / 收入 / 转账）：
+   V1 的 .segmented / .segment-button 两个类名在 CSS 里没有任何对应规则，
+   实际渲染成一排普通按钮——三个按钮各自带边框，看不出是"三选一"。 */
+.segmented {
+    -fx-background-color: -color-surface-alt;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-padding: 4;
+}
+
+.segment-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: -color-text-secondary;
+    -fx-font-size: 1.077em;
+    -fx-padding: 8 16 8 16;
+    -fx-background-radius: 6;
+    -fx-border-color: transparent;
+    -fx-border-radius: 6;
+    -fx-cursor: hand;
+}
+
+.segment-button:hover {
+    -fx-text-fill: -color-text-primary;
+}
+
+/* 选中项用**主色实心**，而不是"白底压近白底"：
+   原来用 -color-surface(#fff) 压在 -color-surface-alt(#fbfcfe) 上，两者只差 1%，
+   实测截图里三个选项看起来完全一样——用户根本不知道现在选的是"支出"还是"收入"。 */
+.segment-button:selected {
+    -fx-background-color: -color-primary-bg;
+    -fx-text-fill: -color-on-primary;
+    -fx-font-weight: bold;
+}
+
+/* ============================================================
+   命令面板（Ctrl+K）
+   ============================================================ */
+.palette-input {
+    -fx-font-size: 1.154em;
+    -fx-padding: 12;
+}
+
+.palette-list {
+    -fx-background-color: -color-surface;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+}
+
+.palette-list .list-cell {
+    -fx-padding: 8 12 8 12;
+    -fx-background-color: transparent;
+}
+
+.palette-list .list-cell:filled:hover {
+    -fx-background-color: -color-hover;
+}
+
+.palette-list .list-cell:filled:selected {
+    -fx-background-color: -color-primary-soft;
+}
+
+/* 分组名用小字弱色，名称用正文色：让"页面 / 动作 / 位置与显示"一眼分得开 */
+.palette-group {
+    -fx-font-size: 0.846em;
+    -fx-text-fill: -color-text-secondary;
+    -fx-min-width: 76;
+}
+
+.palette-label {
+    -fx-font-size: 1.077em;
+    -fx-text-fill: -color-text-primary;
+}
+
+.palette-list .list-cell:filled:selected .palette-label {
+    -fx-text-fill: -color-primary;
+    -fx-font-weight: bold;
+}
+
+/* ============================================================
+   页签（TabPane）
+   ============================================================ */
+/* V1/V2 早期完全没有给 TabPane 写样式，于是它一直是 JavaFX 的默认外观：
+   灰色标签条 + 白底蓝字方框，与整页的卡片风格格格不入。
+   这里改成"下划线式"页签：无边框、选中项用主色下划线 + 主色文字。 */
+.tab-pane {
+    -fx-tab-min-height: 32;
+    -fx-tab-max-height: 32;
+    /* 关掉 JavaFX 的默认切换动画：它不是"好看"，而是"点了之后要等一下" */
+    -fx-open-tab-animation: NONE;
+    -fx-close-tab-animation: NONE;
+}
+
+.tab-pane > .tab-header-area {
+    -fx-padding: 0 0 0 0;
+}
+
+/* 标签条的底色：默认是灰色一块，这里去掉，让它和页面背景连成一体 */
+.tab-pane > .tab-header-area > .tab-header-background {
+    -fx-background-color: -color-bg;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent transparent transparent transparent;
+    -fx-border-width: 0 0 2 0;
+    -fx-padding: 8 16 8 16;
+    -fx-cursor: hand;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:hover {
+    -fx-background-color: -color-hover;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent transparent -color-primary transparent;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab .tab-label {
+    -fx-text-fill: -color-text-secondary;
+    -fx-font-size: 1.077em;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:hover .tab-label {
+    -fx-text-fill: -color-text-primary;
+}
+
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .tab-label {
+    -fx-text-fill: -color-primary;
+    -fx-font-weight: bold;
+}
+
+/* JavaFX 默认会在选中页签上画一圈蓝色焦点环，与下划线打架 */
+.tab-pane > .tab-header-area > .headers-region > .tab:selected .focus-indicator {
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+}
+
+/* 内容区不再自带一层白底：页面自己用卡片组织内容 */
+.tab-pane > .tab-content-area {
+    -fx-background-color: transparent;
+    -fx-padding: 16 0 0 0;
+}
+
+/* ============================================================
+   图表（线 / 柱 / 饼）
+   ============================================================ */
+/* 图例圆点：默认取 modena 的 CHART_COLOR_n（橙/黄…），而折线用的是本项目的
+   语义序列色，于是出现"线是绿的、图例点却是橙的"。主题文件已接管 CHART_COLOR_n，
+   这里再显式写一遍，双保险。 */
+.default-color0.chart-legend-item-symbol { -fx-background-color: -color-chart-1; }
+.default-color1.chart-legend-item-symbol { -fx-background-color: -color-chart-2; }
+.default-color2.chart-legend-item-symbol { -fx-background-color: -color-chart-3; }
+.default-color3.chart-legend-item-symbol { -fx-background-color: -color-chart-4; }
+.default-color4.chart-legend-item-symbol { -fx-background-color: -color-chart-5; }
+.default-color5.chart-legend-item-symbol { -fx-background-color: -color-chart-6; }
+.default-color6.chart-legend-item-symbol { -fx-background-color: -color-chart-7; }
+.default-color7.chart-legend-item-symbol { -fx-background-color: -color-chart-8; }
+
+/* 图表文字：坐标轴刻度、图例文字都跟随主题（默认是 modena 的深灰，深色主题下看不见） */
+.chart-legend,
+.chart-legend-item,
+.chart-legend-item .label {
+    -fx-text-fill: -color-text-secondary;
+}
+
+.chart-axis,
+.chart-axis .axis-label,
+.axis {
+    -fx-tick-label-fill: -color-text-secondary;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.axis .axis-label {
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* 网格线与坐标轴：默认是浅灰实线，深色主题下刺眼；改成更淡的虚线感觉（用透明度表达层次） */
+.chart-vertical-grid-lines,
+.chart-horizontal-grid-lines {
+    -fx-stroke: -color-border;
+    -fx-stroke-dash-array: 2 4;
+}
+
+.chart-plot-background {
+    -fx-background-color: transparent;
+}
+
+/* 线/柱的语义色（收入绿 / 支出红）—— 由控制器挂样式类，见 DashboardController.series(...) */
+.chart-series-line.series-income { -fx-stroke: -color-income; }
+.chart-series-line.series-expense { -fx-stroke: -color-expense; }
+.chart-bar.series-income { -fx-bar-fill: -color-income; }
+.chart-bar.series-expense { -fx-bar-fill: -color-expense; }
+
+/* 饼图的连线与标签：标签在切片多的时候会互相重叠成一团（V2 实测过），
+   因此控制器改成"不画标签、用图例列出每项的金额与占比"。这里保留样式以防将来少量切片时启用。 */
+.chart-pie-label {
+    -fx-fill: -color-text-primary;
+    -fx-font-size: 0.962em;
+}
+
+.chart-pie-label-line {
+    -fx-stroke: -color-border;
+}
+
+/* ============================================================
+   折叠面板（TitledPane，例如「记一笔」里的「更多」）
+   ============================================================ */
+/* 之前完全没给它写样式，于是它保持 JavaFX 默认外观：直角、灰色边框、实心三角，
+   放在圆角卡片里一眼就能看出"这不是同一套设计"。 */
+.titled-pane {
+    -fx-text-fill: -color-text-secondary;
+}
+
+.titled-pane > .title {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-padding: 8 12 8 12;
+    -fx-font-size: 0.962em;
+}
+
+.titled-pane > .title:hover {
+    -fx-background-color: -color-hover;
+}
+
+.titled-pane > .title > .text {
+    -fx-fill: -color-text-secondary;
+}
+
+/* 展开箭头（默认是一个实心三角，颜色由 -fx-mark-color 决定） */
+.titled-pane > .title > .arrow-button > .arrow {
+    -fx-background-color: -color-text-secondary;
+    -fx-padding: 4;
+}
+
+.titled-pane > .content {
+    -fx-background-color: transparent;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 12;
+}
+
+/* 表头右侧的填充区（列数少、表较宽时会出现）：
+   不写这条就会在表头右侧留下"一条孤立的线 + 一块白"，看起来像没画完。
+   注意：这里刻意**不**用"列宽自动铺满"来消除它——那会在窄窗口下把 8 列挤成每列 90px，
+   把内容截成省略号（实测过），比一块空白区糟得多。 */
+.table-view .column-header-background > .filler,
+.table-view .filler {
+    -fx-background-color: -color-header-bg;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+/* ============================================================
+   表格（现代数据表：行高 36 / 表头 40 / 选中行左侧主色条）
+   ============================================================ */
+
+/* 表格卡：表格自带表头与边框，卡片只负责把它和页面背景分开，因此内边距为 0 */
+.table-card {
+    -fx-padding: 0;
+}
+
+/* 表格卡里若有标题，标题需要自己留出内边距（卡片内边距是 0） */
+.table-card-title {
+    -fx-padding: 16 16 0 16;
+}
+
+/* 筛选卡：一屏控件扎堆的地方，卡片把它和表格分成"条件"与"结果"两块 */
+.filter-card {
+    -fx-padding: 16;
+}
+
+/* ============================================================
+   账户卡片（账户页左侧网格）
+   ============================================================ */
+.account-card {
+    -fx-background-color: -color-surface;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 12 16 12 16;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.06), 8, 0, 0, 2);
+}
+
+.account-card:hover {
+    -fx-border-color: -color-primary;
+}
+
+/* 选中态：描边 + 淡底 + 左侧 3px 主色条（与侧边栏选中态同一种表达语言） */
+.account-card-selected {
+    -fx-border-color: -color-primary;
+    -fx-background-color: -color-primary-soft;
+    -fx-border-width: 1 1 1 3;
+}
+
+/* 已停用账户：整体弱化，但仍可点开查看（历史数据完整） */
+.account-card-inactive {
+    -fx-opacity: 0.6;
+}
+
+.account-card-name {
+    -fx-font-size: 1.077em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.account-card-balance {
+    -fx-font-size: 1.692em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.account-card-meta {
+    -fx-font-size: 0.846em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* 账户卡的「本月 ±金额」：只管字号，颜色由 kpi-income / kpi-expense 决定
+   （所以这里**不能**写 -fx-text-fill，否则会把正负色盖掉） */
+.account-card-delta {
+    -fx-font-size: 0.846em;
+}
+
+/* 已作废的账单：整行弱化。
+   V1 的控制器早就在加这个类名，但 CSS 里一直<没有>对应规则——也就是说这个类名从未生效过，
+   作废行看起来和正常行一模一样，只能靠"状态"列去分辨。这里把它补上。 */
+.voided-row {
+    -fx-opacity: 0.55;
+}
+
+.voided-row .table-cell {
+    -fx-text-fill: -color-text-secondary;
+}
+.table-view {
+    -fx-background-color: -color-surface;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-table-cell-border-color: transparent;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: -color-header-bg;
+}
+
+.table-view .column-header {
+    -fx-pref-height: 40;
+    /* 背景必须显式指定并清掉 JavaFX 的多层内边距：
+       modena 会在列头上再压一层 body-color，只设置 .column-header-background 是看不见的 */
+    -fx-background-color: -color-header-bg;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+/* 表头文字**左对齐**，与单元格的默认左对齐一致。
+   JavaFX 默认把表头文字居中，而单元格左对齐；列一宽（列宽拉伸后）两者能差 48~110px，
+   实测看起来就像"表格没对齐"。（金额列由 Tables.rightAlignedHeader 单独右对齐。） */
+/* 右对齐列的表头标签（Tables.rightAlignedHeader 放进去的）：只需右对齐，颜色字号沿用下面这条 */
+.column-header-label {
+    -fx-text-fill: -color-text-secondary;
+    -fx-font-size: 0.962em;
+    -fx-font-weight: bold;
+}
+
+.table-view .column-header .label {
+    -fx-text-fill: -color-text-secondary;
+    -fx-font-size: 0.962em;
+    -fx-font-weight: bold;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.table-row-cell {
+    -fx-cell-size: 36;
+    -fx-border-color: transparent transparent -color-border transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-background-color: -color-surface;
+}
+
+.table-row-cell:odd {
+    -fx-background-color: -color-surface-alt;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: -color-hover;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: -color-selected;
+    /* 选中行的左侧 3px 主色条：与侧边栏选中态同一语言 */
+    -fx-border-color: transparent transparent -color-border -color-primary;
+    -fx-border-width: 0 0 1 3;
+}
+
+/* 单元格自己的文字颜色必须单独写：
+   JavaFX 里行（TableRow）的 -fx-text-fill 不会传给单元格（TableCell 是独立控件），
+   只写上面那条会出现"选中行只剩下淡蓝底、文字却几乎看不见"的问题（实测截图里出现过）。
+
+   :focused 也要写：modena 对"表格获得键盘焦点"时的选中行有单独一套规则，
+   不覆盖就会在点过表格之后突然变成另一套颜色。 */
+.table-cell {
+    -fx-text-fill: -color-text-primary;
+    -fx-border-color: transparent transparent transparent transparent;
+}
+
+.table-row-cell:selected .table-cell,
+.table-view:focused .table-row-cell:selected .table-cell,
+.table-row-cell:selected:focused .table-cell {
+    -fx-text-fill: -color-text-primary;
+}
+
+.table-row-cell:hover .table-cell {
+    -fx-text-fill: -color-text-primary;
+}
+
+/* 表格整体：去掉 JavaFX 默认那圈外边框与"获得焦点时"的蓝色描边 */
+.table-view,
+.table-view:focused {
+    -fx-background-color: -color-surface;
+    -fx-background-insets: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+}
+
+.table-view .virtual-flow,
+.table-view .clipped-container,
+.table-view .sheet {
+    -fx-background-color: transparent;
+}
+
+.table-view .placeholder .label {
+    -fx-text-fill: -color-text-secondary;
+    -fx-font-size: 1.077em;
+}
+
+/* ============================================================
+   空状态与加载遮罩
+   ============================================================ */
+.empty-state {
+    -fx-padding: 32;
+}
+
+.empty-state-icon {
+    -fx-font-size: 2.615em;
+}
+
+.empty-state-title {
+    -fx-font-size: 1.154em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.empty-state-hint {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+    -fx-text-alignment: center;
+}
+
+.loading-overlay {
+    -fx-background-color: -color-bg;
+    -fx-opacity: 0.86;
+}
+
+.loading-label {
+    -fx-font-size: 1.077em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* ============================================================
+   输入与错误提示（G-45：错误要能一眼看到，但不清空用户输入）
+   ============================================================ */
+.money-field {
+    -fx-alignment: CENTER_RIGHT;
+}
+
+.field-error {
+    -fx-border-color: -color-danger;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 8;
+}
+
+.field-error-label {
+    -fx-text-fill: -color-danger;
+    -fx-font-size: 0.962em;
+}
+
+/* 占位符文字（"搜索备注…"、"0.00"）：JavaFX 默认用的是 derive(白,-30%) = #B2B2B2，
+   在白底上只有 2.1:1 —— 实测截图里这两处是最看不清的文字。改成与次要文字同色。 */
+.text-field, .text-area, .money-field {
+    -fx-prompt-text-fill: -color-text-secondary;
+}
+
+.text-field, .combo-box, .date-field, .date-picker {
+    -fx-background-color: -color-surface;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+    -fx-font-size: 1.077em;
+}
+
+.text-field:focused, .combo-box:focused, .date-picker:focused {
+    -fx-border-color: -color-primary;
+    -fx-border-width: 1.5;
+}
+
+/* 输入框下方的辅助说明（"请输入 0.01 ~ 99999999.99"） */
+.field-helper {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* ============================================================
+   对话框
+   ============================================================ */
+.dialog-pane {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 16;
+    -fx-border-radius: 16;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.18), 24, 0, 0, 8);
+    -fx-padding: 8;
+}
+
+.dialog-pane .content.label,
+.dialog-pane .header-panel .label {
+    -fx-text-fill: -color-text-primary;
+}
+
+.dialog-pane .header-panel {
+    -fx-background-color: transparent;
+}
+
+.dialog-pane .header-panel .label {
+    -fx-font-size: 1.154em;
+    -fx-font-weight: bold;
+}
+
+.dialog-pane .button {
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+}
+
+/* ============================================================
+   Toast 浮层
+   ============================================================ */
+.toast-layer {
+    -fx-padding: 0 24 48 0;
+}
+
+.toast {
+    -fx-background-color: -color-surface;
+    -fx-text-fill: -color-text-primary;
+    -fx-font-size: 1.077em;
+    -fx-padding: 12 16 12 16;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-border-width: 0 0 0 4;
+    -fx-border-color: -color-primary;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.16), 12, 0, 0, 3);
+}
+
+.toast-info {
+    -fx-border-color: -color-primary;
+}
+
+.toast-warn {
+    -fx-border-color: -color-warn;
+}
+
+.toast-error {
+    -fx-border-color: -color-danger;
+}
+
+/* ============================================================
+   页面容器与分栏
+   ============================================================ */
+.page-root {
+    -fx-background-color: -color-bg;
+}
+
+.page-split {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.page-split > .split-pane-divider {
+    -fx-background-color: -color-border;
+    /* 1px 结构线：这是"线的粗细"而不是"间距"，因此不参与间距刻度（测试里显式豁免） */
+    -fx-padding: 0 1 0 1;
+}
+
+/* V2 页面容器：内容由卡片承载，容器本身不再铺一层白底。
+   背景交给 .content 的 -color-bg，卡片才"浮"得起来（白卡片压在白底上是看不见的）。
+   全部 12 个页面在 V2.0-C 里都已迁移到这个类；旧的 .page-pane（白底 + 16 内边距）
+   已没有任何使用者，因此直接删除而不是留着等它慢慢变成"不知道能不能动"的遗留。 */
+.page-pane-flat {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.page-scroll {
+    -fx-background-color: transparent;
+}
+
+.page-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+/* ============================================================
+   预算分级（80% / 100% / 120%，BR-705）
+   分级同时体现在文字与进度条上：只靠颜色区分，色觉障碍用户就看不出差别。
+   ============================================================ */
+.budget-normal {
+    -fx-text-fill: -color-ok;
+}
+
+.budget-warn {
+    -fx-text-fill: -color-warn;
+}
+
+.budget-alert {
+    -fx-text-fill: -color-expense;
+}
+
+.budget-severe {
+    -fx-text-fill: -color-danger;
+    -fx-font-weight: bold;
+}
+
+.progress-bar.budget-normal > .bar {
+    -fx-background-color: -color-ok;
+}
+
+.progress-bar.budget-warn > .bar {
+    -fx-background-color: -color-warn;
+}
+
+.progress-bar.budget-alert > .bar {
+    -fx-background-color: -color-expense;
+}
+
+.progress-bar.budget-severe > .bar {
+    -fx-background-color: -color-danger;
+}
+
+/* 进度条统一形态（圆角、无边框、细高度） */
+.progress-bar {
+    -fx-pref-height: 8;
+}
+
+.progress-bar > .track {
+    -fx-background-color: -color-hover;
+    -fx-background-radius: 4;
+}
+
+.progress-bar > .bar {
+    -fx-background-radius: 4;
+    -fx-background-insets: 0;
+    -fx-padding: 4;
+}
+
+/* 停用 / 已结束的行：弱化但不置灰到看不见（信息仍然要能读） */
+.row-inactive {
+    -fx-text-fill: -color-text-secondary;
+    -fx-opacity: 0.72;
+}
+
+.overdue-label {
+    -fx-text-fill: -color-danger;
+}
+
+/* ============================================================
+   图表（四条纪律）
+   ① 背景与网格线弱化，避免"框"比数据抢眼；
+   ② 序列色来自主题色板（-color-chart-N），浅色/深色各自一套；
+   ③ 语义序列（收入/支出/转账）用显式样式类，保证颜色与含义一致；
+   ④ 不做 3D、不做渐变、不做复杂动画——清楚比炫技重要。
+   ============================================================ */
+.chart {
+    -fx-padding: 8;
+}
+
+.chart-plot-background {
+    -fx-background-color: -color-surface;
+}
+
+.chart-vertical-grid-lines,
+.chart-horizontal-grid-lines {
+    -fx-stroke: -color-border;
+    -fx-stroke-dash-array: 2 4;
+}
+
+.chart-legend {
+    -fx-background-color: transparent;
+}
+
+.chart-legend-item {
+    -fx-text-fill: -color-text-primary;
+    -fx-font-size: 0.962em;
+}
+
+.chart-title {
+    -fx-text-fill: -color-text-primary;
+    -fx-font-size: 1.154em;
+    -fx-font-weight: bold;
+}
+
+.axis {
+    -fx-tick-label-fill: -color-text-secondary;
+    -fx-font-size: 0.962em;
+}
+
+.axis .axis-label {
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* 折线/面积图：语义序列（控制器给 Series 加这些样式类） */
+.chart-series-line.series-income {
+    -fx-stroke: -color-income;
+    -fx-stroke-width: 2;
+}
+
+.chart-series-line.series-expense {
+    -fx-stroke: -color-expense;
+    -fx-stroke-width: 2;
+}
+
+.chart-series-line.series-transfer {
+    -fx-stroke: -color-transfer;
+    -fx-stroke-width: 2;
+}
+
+/* 柱状图：语义序列 */
+.chart-bar.series-expense {
+    -fx-bar-fill: -color-expense;
+}
+
+.chart-bar.series-income {
+    -fx-bar-fill: -color-income;
+}
+
+/* 默认色板（分类占比等按序取色） */
+.default-color0.chart-series-line { -fx-stroke: -color-chart-1; }
+.default-color1.chart-series-line { -fx-stroke: -color-chart-2; }
+.default-color2.chart-series-line { -fx-stroke: -color-chart-3; }
+.default-color3.chart-series-line { -fx-stroke: -color-chart-4; }
+
+.default-color0.chart-bar { -fx-bar-fill: -color-chart-1; }
+.default-color1.chart-bar { -fx-bar-fill: -color-chart-2; }
+.default-color2.chart-bar { -fx-bar-fill: -color-chart-3; }
+.default-color3.chart-bar { -fx-bar-fill: -color-chart-4; }
+
+.default-color0.chart-pie { -fx-pie-color: -color-chart-1; }
+.default-color1.chart-pie { -fx-pie-color: -color-chart-2; }
+.default-color2.chart-pie { -fx-pie-color: -color-chart-3; }
+.default-color3.chart-pie { -fx-pie-color: -color-chart-4; }
+.default-color4.chart-pie { -fx-pie-color: -color-chart-5; }
+.default-color5.chart-pie { -fx-pie-color: -color-chart-6; }
+.default-color6.chart-pie { -fx-pie-color: -color-chart-7; }
+.default-color7.chart-pie { -fx-pie-color: -color-chart-8; }
+
+/* 折线图的数据点：默认隐藏（点太密会糊成一片），hover 时显示 */
+.chart-line-symbol {
+    -fx-background-radius: 4;
+    -fx-padding: 4;
+}
+
+.chart-pie-label {
+    -fx-fill: -color-text-primary;
+    -fx-font-size: 0.962em;
+}
+
+.chart-pie-label-line {
+    -fx-stroke: -color-border;
+}

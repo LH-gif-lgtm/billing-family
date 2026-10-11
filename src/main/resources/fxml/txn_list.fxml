@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    P-04 账单列表：筛选（关键词/日期/类型/状态/账户/分类/成员）+ 排序白名单 + 分页 + 批量操作。
+
+    V2 改动（见 docs/V2_UI_AUDIT.md P1-05/P1-06）：
+      · 筛选条与表格各收进一张卡片——V1 里筛选控件直接漂在页面上，和表格没有任何视觉分组；
+      · 金额列按方向着色（收入绿 / 支出红 / 转账蓝紫）并右对齐。这不是装饰：
+        一屏账单里最常做的判断是"这是进还是出"，颜色能把这件事从"逐行读符号"变成"扫一眼";
+      · 空结果用 EmptyState（图标 + 一句人话 + 「清空筛选」动作），而不是一句灰色提示。
+
+    页脚同时显示两组合计并写明口径——这不是重复，而是两个不同的问题（见 TxnListViewModel 类注释）。
+-->
+<?import com.billing.ui.control.DateField?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.txn.TxnListController"
+           styleClass="page-root">
+
+    <VBox styleClass="page-pane, page-pane-flat" spacing="16">
+
+        <HBox alignment="CENTER_LEFT" spacing="12">
+            <Label text="筛选" styleClass="section-title"/>
+            <Label fx:id="summaryLabel" styleClass="hint-label"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnSearch" text="查询" styleClass="secondary-button"/>
+            <Button fx:id="btnClearFilters" text="清空筛选" styleClass="ghost-button"/>
+        </HBox>
+
+        <VBox styleClass="card, filter-card" spacing="12">
+            <FlowPane fx:id="filterPane" hgap="12" vgap="12" prefWrapLength="1100">
+                <TextField fx:id="keywordField" promptText="搜索备注…" prefWidth="180"/>
+                <DateField fx:id="dateFromPicker" promptText="开始日期"/>
+                <DateField fx:id="dateToPicker" promptText="结束日期"/>
+                <ComboBox fx:id="typeBox" prefWidth="140"/>
+                <ComboBox fx:id="statusBox" prefWidth="150"/>
+                <ComboBox fx:id="accountBox" prefWidth="160"/>
+                <ComboBox fx:id="categoryBox" prefWidth="170"/>
+                <ComboBox fx:id="memberBox" prefWidth="140"/>
+                <ComboBox fx:id="sortBox" prefWidth="200"/>
+            </FlowPane>
+        </VBox>
+
+        <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+            <TableView fx:id="txnTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="colTime" text="时间" prefWidth="150"/>
+                    <TableColumn fx:id="colType" text="类型" prefWidth="60"/>
+                    <TableColumn fx:id="colAccount" text="账户" prefWidth="150"/>
+                    <TableColumn fx:id="colCategory" text="分类" prefWidth="130"/>
+                    <TableColumn fx:id="colRemark" text="备注" prefWidth="170"/>
+                    <TableColumn fx:id="colMember" text="成员" prefWidth="70"/>
+                    <TableColumn fx:id="colAmount" text="金额" prefWidth="120"/>
+                    <TableColumn fx:id="colStatus" text="状态" prefWidth="70"/>
+                </columns>
+            </TableView>
+        </VBox>
+
+        <VBox spacing="4">
+            <Label fx:id="footerLabel" styleClass="hint-label"/>
+            <Label fx:id="statsFooterLabel" styleClass="hint-label"/>
+        </VBox>
+
+        <HBox spacing="12" alignment="CENTER_LEFT" styleClass="toolbar">
+            <Button fx:id="btnPrevious" text="上一页" styleClass="secondary-button"/>
+            <Label fx:id="pageLabel" styleClass="hint-label"/>
+            <Button fx:id="btnNext" text="下一页" styleClass="secondary-button"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnDetail" text="查看详情" styleClass="secondary-button"/>
+            <Button fx:id="btnEdit" text="编辑" styleClass="secondary-button"/>
+            <Button fx:id="btnUnvoid" text="撤销作废" styleClass="secondary-button"/>
+            <Button fx:id="btnVoid" text="作废" styleClass="danger-button"/>
+            <Button fx:id="btnBatchVoid" text="批量作废所选" styleClass="danger-button"/>
+        </HBox>
+        <Label fx:id="selectionHintLabel" styleClass="hint-label" wrapText="true"/>
+    </VBox>
+
+    <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">
+        <Label text="正在查询…" styleClass="loading-label"/>
+    </VBox>
+
+</StackPane>

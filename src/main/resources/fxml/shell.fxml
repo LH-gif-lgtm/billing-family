@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    Billing 主窗口骨架（P-01，见 docs/DESIGN.md §5.1、docs/V2_UI_DESIGN.md §10）
+
+    V2 布局：左侧导航（品牌 + 主操作 + 分组菜单 + 底部状态）/ 顶栏（当前页面名 + 本月心跳 + 主题）/
+    内容区 + Toast 浮层 / 状态栏。
+    文案一律由 ShellController 从 Messages 注入，FXML 中不写死用户可见文字。
+-->
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Pane?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.billing.ui.shell.ShellController"
+            styleClass="shell">
+
+    <top>
+        <StackPane styleClass="topbar-scene">
+            <Pane styleClass="landscape-art" mouseTransparent="true">
+                <Region styleClass="landscape-cloud, cloud-one" layoutX="310" layoutY="12"/>
+                <Region styleClass="landscape-cloud, cloud-two" layoutX="720" layoutY="28"/>
+                <Region styleClass="landscape-hill, hill-far" layoutX="500" layoutY="48"/>
+                <Region styleClass="landscape-hill, hill-near" layoutX="850" layoutY="54"/>
+            </Pane>
+            <HBox styleClass="topbar" alignment="CENTER_LEFT" spacing="16">
+                <VBox spacing="2">
+                    <Label fx:id="pageTitleLabel" styleClass="topbar-title"/>
+                    <Label text="我的家 · 数据只在本机" styleClass="topbar-context"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <!-- 月度数字仍由控制器维护，供现有行为与诊断使用；总览已有独立金额卡，顶栏不再重复展示。 -->
+                <HBox styleClass="kpi-group" spacing="16" visible="false" managed="false">
+                    <Label fx:id="monthIncomeLabel" styleClass="kpi"/>
+                    <Label fx:id="monthExpenseLabel" styleClass="kpi"/>
+                    <Label fx:id="monthBalanceLabel" styleClass="kpi"/>
+                </HBox>
+                <HBox styleClass="local-identity" alignment="CENTER_LEFT" spacing="10">
+                    <Label text="⌂" styleClass="identity-mark"/>
+                    <VBox spacing="1">
+                        <Label text="我的家" styleClass="identity-name"/>
+                        <Label text="本地管理员" styleClass="identity-role"/>
+                    </VBox>
+                </HBox>
+                <Button fx:id="btnTheme" styleClass="theme-button" onAction="#onToggleTheme"/>
+            </HBox>
+        </StackPane>
+    </top>
+
+    <left>
+        <VBox styleClass="sidebar" spacing="8">
+            <!-- 品牌区：品牌进侧边栏，顶栏留给"我现在在哪" -->
+            <HBox styleClass="brand-box" spacing="10" alignment="CENTER_LEFT">
+                <StackPane styleClass="brand-mark">
+                    <Label text="⌂" styleClass="brand-mark-glyph"/>
+                </StackPane>
+                <VBox spacing="2">
+                    <Label fx:id="brandLabel" styleClass="brand"/>
+                    <Label fx:id="taglineLabel" styleClass="tagline"/>
+                </VBox>
+            </HBox>
+            <!-- 全局主操作：记账软件里最高频的动作，做成侧边栏里的实心主按钮 -->
+            <Button fx:id="btnNewTxn" styleClass="nav-primary-action" maxWidth="Infinity"
+                    onAction="#onNewTxn"/>
+            <!-- 分组导航（由 ShellController 按 NavItem.group 填充：日常 / 分析 / 系统） -->
+            <VBox fx:id="navBox" spacing="2"/>
+            <Region VBox.vgrow="ALWAYS"/>
+            <!-- 底部状态：数据库状态（原状态栏信息之一，放在最贴近"数据"的地方） -->
+            <VBox styleClass="nav-footer" spacing="4">
+                <VBox styleClass="household-slot" spacing="2">
+                    <Label text="当前家庭" styleClass="nav-status"/>
+                    <Label text="我的家 · 本地管理员" styleClass="household-name"/>
+                </VBox>
+                <Label fx:id="dbStatusLabel" styleClass="nav-status" wrapText="true"/>
+            </VBox>
+        </VBox>
+    </left>
+
+    <center>
+        <StackPane styleClass="content-stack">
+            <VBox fx:id="contentArea" styleClass="content" spacing="10"/>
+            <VBox fx:id="toastLayer" styleClass="toast-layer"
+                  alignment="BOTTOM_RIGHT" spacing="8" pickOnBounds="false"
+                  StackPane.alignment="BOTTOM_RIGHT"/>
+        </StackPane>
+    </center>
+
+    <bottom>
+        <HBox styleClass="statusbar" alignment="CENTER_LEFT" spacing="16">
+            <Label fx:id="pendingStatusLabel" styleClass="clickable"/>
+            <Label fx:id="backupStatusLabel"/>
+            <Label fx:id="dataLocationLabel"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="versionLabel"/>
+        </HBox>
+    </bottom>
+
+</BorderPane>
