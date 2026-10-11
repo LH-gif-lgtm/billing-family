@@ -26,6 +26,7 @@ import com.billing.service.validation.ValidationResult;
 import com.billing.service.validation.Validators;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,12 +75,13 @@ public final class RecurringService {
     private final TxManager transactions;
     private final AuditService audit;
     private final SettingService settings;
+    private final Clock clock;
 
     public RecurringService(RecurringRuleRepository rules, RecurringOccurrenceRepository occurrences,
                             AccountRepository accounts, CategoryRepository categories,
                             MemberRepository members, TxnRepository txns,
                             TransactionService transactionService, TxManager transactions,
-                            AuditService audit, SettingService settings) {
+                            AuditService audit, SettingService settings, Clock clock) {
         this.rules = rules;
         this.occurrences = occurrences;
         this.accounts = accounts;
@@ -90,6 +92,7 @@ public final class RecurringService {
         this.transactions = transactions;
         this.audit = audit;
         this.settings = settings;
+        this.clock = java.util.Objects.requireNonNull(clock, "clock");
     }
 
     // =====================================================================
@@ -113,7 +116,7 @@ public final class RecurringService {
                             "startDate", startDate.toString()));
             return newId;
         });
-        log.info("已新增固定账单 {}（{}，{}）", id, name.strip(), rule.describeSchedule());
+        log.info("已新增固定账单 {}", id);
         return id;
     }
 
@@ -152,7 +155,7 @@ public final class RecurringService {
                             "nextDueDate", updated.nextDueDate().toString()));
             return null;
         });
-        log.info("已修改固定账单 {}（{}）", ruleId, updated.describeSchedule());
+        log.info("已修改固定账单 {}", ruleId);
     }
 
     /** 暂停：不再生成草稿，已生成的待确认草稿仍然保留（用户仍可处理）。 */
@@ -178,7 +181,7 @@ public final class RecurringService {
         if (!existing.isPaused()) {
             throw new BusinessException(String.format("「%s」不是暂停状态，无需恢复。", existing.name()));
         }
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         LocalDate nextDue = existing.occurrenceAt(existing.indexAtOrAfter(today));
         if (existing.endDate() != null && nextDue.isAfter(existing.endDate())) {
             // 暂停期间已经越过结束日期：直接结束，而不是恢复出一条永远不生成的规则
@@ -237,7 +240,7 @@ public final class RecurringService {
                     Map.of("deleted", true));
             return null;
         });
-        log.info("已删除固定账单规则 {}（{}）", ruleId, existing.name());
+        log.info("已删除固定账单规则 {}", ruleId);
     }
 
     private void changeStatus(RecurringRule rule, RecurringStatus status) {
@@ -419,7 +422,7 @@ public final class RecurringService {
                     String.format("这条待确认账单已经处理过了（%s）。", occurrence.status().label()),
                     "请刷新列表查看最新状态。");
         }
-        LocalDateTime handledAt = Formatters.now();
+        LocalDateTime handledAt = now();
         long txnId = transactions.inTransaction(() -> {
             long id = transactionService.createFromRecurring(command,
                     TransactionService.recurringToken(occurrenceId));
@@ -458,7 +461,7 @@ public final class RecurringService {
                     "请刷新列表查看最新状态。");
         }
         transactions.inTransaction(() -> {
-            if (!occurrences.markSkipped(occurrenceId, reason.strip(), Formatters.now())) {
+            if (!occurrences.markSkipped(occurrenceId, reason.strip(), now())) {
                 throw new BusinessException("这条待确认账单已被处理，本次没有重复处理。",
                         "请刷新列表查看最新状态。");
             }
@@ -467,7 +470,7 @@ public final class RecurringService {
                     Map.of("status", OccurrenceStatus.SKIPPED.dbValue(), "reason", reason.strip()));
             return null;
         });
-        log.info("待确认账单 {} 已跳过：{}", occurrenceId, reason.strip());
+        log.info("待确认账单 {} 已跳过", occurrenceId);
     }
 
     /**
@@ -478,9 +481,9 @@ public final class RecurringService {
      */
     public int expireOldDrafts(int days) {
         int keepDays = Math.max(1, days);
-        LocalDate before = LocalDate.now().minusDays(keepDays);
+        LocalDate before = LocalDate.now(clock).minusDays(keepDays);
         int expired = transactions.inTransaction(() -> {
-            int count = occurrences.expirePendingBefore(before, Formatters.now());
+            int count = occurrences.expirePendingBefore(before, now());
             if (count > 0) {
                 audit.success(AuditAction.RECURRING_EXPIRE, AuditLog.TargetType.RECURRING_OCCURRENCE,
                         null, Map.of("pendingBefore", before.toString()),
@@ -490,6 +493,10 @@ public final class RecurringService {
         });
         log.info("已把 {} 之前未处理的 {} 条草稿标记为已过期", before, expired);
         return expired;
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock).withNano(0);
     }
 
     // =====================================================================

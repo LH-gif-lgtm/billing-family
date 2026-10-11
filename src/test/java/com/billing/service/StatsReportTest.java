@@ -284,7 +284,7 @@ class StatsReportTest extends ServiceTestBase {
     @DisplayName("T-Stats-10：总览的警告汇总把待确认账单与预算提醒都算进来")
     void dashboardAlertsAggregateBothSources() {
         seedMixedMonth();
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(TEST_CLOCK);
         recurringService.createRule("房租", TxnType.EXPENSE, Money.parse("3000"), cashAccountId,
                 rentCategoryId, null, com.billing.domain.RecurrenceFrequency.MONTHLY, 1,
                 today.minusMonths(1), null, null);

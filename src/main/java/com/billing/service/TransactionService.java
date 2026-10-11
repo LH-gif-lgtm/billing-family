@@ -25,6 +25,7 @@ import com.billing.repository.TxnRepository;
 import com.billing.service.validation.ValidationResult;
 import com.billing.service.validation.Validators;
 import java.time.LocalDateTime;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -81,11 +82,12 @@ public final class TransactionService {
     private final AuditService audit;
     private final SettingService settings;
     private final SafetySnapshotService snapshots;
+    private final Clock clock;
 
     public TransactionService(TxnRepository txns, AccountRepository accounts,
                               CategoryRepository categories, MemberRepository members,
                               TxManager transactions, AuditService audit, SettingService settings,
-                              SafetySnapshotService snapshots) {
+                              SafetySnapshotService snapshots, Clock clock) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -94,6 +96,7 @@ public final class TransactionService {
         this.audit = audit;
         this.settings = settings;
         this.snapshots = snapshots;
+        this.clock = java.util.Objects.requireNonNull(clock, "clock");
     }
 
     // =====================================================================
@@ -110,8 +113,7 @@ public final class TransactionService {
         if (command.submitToken() != null && !command.submitToken().isBlank()) {
             Optional<Txn> existing = txns.findBySubmitToken(command.submitToken());
             if (existing.isPresent()) {
-                log.info("重复提交已拦截（令牌 {}），返回已保存的账单 {}",
-                        command.submitToken(), existing.get().id());
+            log.info("重复提交已拦截，返回已保存的账单 {}", existing.get().id());
                 return SaveOutcome.duplicateSubmission(existing.get().id());
             }
         }
@@ -129,7 +131,7 @@ public final class TransactionService {
             audit.success(AuditAction.TXN_CREATE, AuditLog.TargetType.TXN, newId, null, saved);
             return newId;
         });
-        log.info("已记账：账单 {}（{}）", id, command.describe());
+        log.info("已记账：账单 {}", id);
         return SaveOutcome.saved(id);
     }
 
@@ -211,7 +213,7 @@ public final class TransactionService {
     public long createFromRecurring(TransactionCommand command, String submitToken) {
         Optional<Txn> already = txns.findBySubmitToken(submitToken);
         if (already.isPresent()) {
-            log.info("固定账单重复确认已拦截（令牌 {}），返回既有账单 {}", submitToken, already.get().id());
+            log.info("固定账单重复确认已拦截，返回既有账单 {}", already.get().id());
             return already.get().id();
         }
         validate(command);
@@ -223,7 +225,7 @@ public final class TransactionService {
             audit.success(AuditAction.TXN_CREATE, AuditLog.TargetType.TXN, newId, null, saved);
             return newId;
         });
-        log.info("固定账单已确认入账：账单 {}（{}）", id, command.describe());
+        log.info("固定账单已确认入账：账单 {}", id);
         return id;
     }
 
@@ -264,7 +266,7 @@ public final class TransactionService {
             audit.success(AuditAction.TXN_UPDATE, AuditLog.TargetType.TXN, txnId, existing, updated);
             return null;
         });
-        log.info("已修改账单 {}（{}）", txnId, command.describe());
+        log.info("已修改账单 {}", txnId);
         return SaveOutcome.saved(txnId);
     }
 
@@ -289,7 +291,7 @@ public final class TransactionService {
         if (existing.isVoid()) {
             throw new BusinessException("这笔账单已经是作废状态。", "无需再次作废。");
         }
-        LocalDateTime voidedAt = Formatters.now();
+        LocalDateTime voidedAt = now();
         transactions.inTransaction(() -> {
             if (!txns.markVoid(txnId, reason.strip(), voidedAt)) {
                 // 影响行数为 0 说明它已被并发作废：明确报错，绝不静默成功（BR-318）
@@ -301,7 +303,7 @@ public final class TransactionService {
                     Map.of("status", TxnStatus.VOID.dbValue(), "voidReason", reason.strip()));
             return null;
         });
-        log.info("已作废账单 {}：{}", txnId, reason.strip());
+        log.info("已作废账单 {}", txnId);
     }
 
     /** 撤销作废（BR-312）：恢复为正常并重新应用余额效应。 */
@@ -322,7 +324,7 @@ public final class TransactionService {
                     Map.of("status", TxnStatus.NORMAL.dbValue()));
             return null;
         });
-        log.info("已撤销作废账单 {}（原作废原因：{}）", txnId, existing.voidReason());
+        log.info("已撤销作废账单 {}", txnId);
     }
 
     // =====================================================================
@@ -358,7 +360,7 @@ public final class TransactionService {
                     .orElseThrow(() -> new BusinessException("找不到系统分类「余额调整」，数据库可能不完整。",
                             "请到「数据安全」执行数据库检查。"));
             Txn txn = new Txn(null, delta.isPositive() ? TxnType.INCOME : TxnType.EXPENSE,
-                    delta.abs(), accountId, null, category.id(), null, Formatters.now(),
+                    delta.abs(), accountId, null, category.id(), null, now(),
                     remark == null || remark.isBlank()
                             ? String.format("余额调整：系统 %s → 实际 %s",
                                     current.balanceMinor().format(), actualBalance.format())
@@ -371,8 +373,7 @@ public final class TransactionService {
                     Map.of("systemBalanceMinor", current.balanceMinor().toMinor()),
                     Map.of("actualBalanceMinor", actualBalance.toMinor(),
                             "deltaMinor", delta.toMinor(), "txnId", id));
-            log.info("余额调整：账户 {} {}（系统 {} → 实际 {}）", accountId, delta.format(),
-                    current.balanceMinor().format(), actualBalance.format());
+            log.info("余额调整已完成：账单 {}", id);
             return SaveOutcome.saved(id);
         });
     }
@@ -420,7 +421,7 @@ public final class TransactionService {
         List<Long> targets = txnIds.stream().distinct().toList();
         java.nio.file.Path snapshot = existingSnapshot != null
                 ? existingSnapshot : snapshots.beforeOperation("BATCH");
-        LocalDateTime voidedAt = Formatters.now();
+        LocalDateTime voidedAt = now();
 
         // **整批一个事务**：要么整批都作废，要么一笔都不作废。
         // 原实现在循环里逐笔开事务，中途失败会留下"作废了一半"的账本——
@@ -669,7 +670,7 @@ public final class TransactionService {
         if (command.txnTime() == null) {
             return Optional.empty();
         }
-        LocalDateTime now = Formatters.now();
+        LocalDateTime now = now();
         int futureDays = settings.getInt(KEY_FUTURE_WARN_DAYS, 1);
         if (command.txnTime().isAfter(now.plusDays(futureDays))) {
             return Optional.of(SaveOutcome.Warning.of(SaveOutcome.Warning.Kind.ABNORMAL_DATE,
@@ -693,6 +694,10 @@ public final class TransactionService {
                             Formatters.toDisplay(command.txnTime()), pastYears)));
         }
         return Optional.empty();
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock).withNano(0);
     }
 
     /** G-17：这笔操作会让某个账户余额变成负数。 */

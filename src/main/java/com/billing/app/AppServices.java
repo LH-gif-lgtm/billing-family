@@ -30,6 +30,7 @@ import com.billing.service.ReportService;
 import com.billing.service.SafetySnapshotService;
 import com.billing.service.SettingService;
 import com.billing.service.TransactionService;
+import java.time.Clock;
 
 /**
  * 服务与仓储的装配（唯一装配点的一部分，见 docs/DESIGN.md §3.2）。
@@ -144,6 +145,14 @@ public final class AppServices {
 
     /** 按上方的依赖顺序装配全部仓储与服务。 */
     public static AppServices create(Database database, AppPaths paths, String appVersion) {
+        return create(database, paths, appVersion, Clock.systemDefaultZone());
+    }
+
+    /**
+     * 按指定时钟装配全部服务。生产环境使用系统时钟；测试传入固定时钟，避免月初、年末等
+     * 边界让同一组业务数据落入不同统计周期。
+     */
+    public static AppServices create(Database database, AppPaths paths, String appVersion, Clock clock) {
         TxnRepository txns = new TxnRepository(database.connections());
         AccountRepository accounts = new AccountRepository(database.connections());
         CategoryRepository categories = new CategoryRepository(database.connections());
@@ -167,13 +176,13 @@ public final class AppServices {
                 database.transactions(), audit);
         MemberService memberService = new MemberService(members, txns, database.transactions(), audit);
         TransactionService transactionService = new TransactionService(txns, accounts, categories,
-                members, database.transactions(), audit, settings, snapshots);
+                members, database.transactions(), audit, settings, snapshots, clock);
         BudgetService budgetService = new BudgetService(budgets, categories, txns,
                 database.transactions(), audit, settings);
         // 固定账单依赖记账服务：确认草稿 = 用同一套校验与余额效应生成一笔账单
         RecurringService recurringService = new RecurringService(recurringRules, recurringOccurrences,
                 accounts, categories, members, txns, transactionService, database.transactions(),
-                audit, settings);
+                audit, settings, clock);
 
         // 备份与恢复：恢复需要关闭/重开连接，因此通过 RestoreTarget 注入运行时配合
         BackupRecordRepository backupRecords = new BackupRecordRepository(database.connections());
@@ -186,7 +195,7 @@ public final class AppServices {
         ImportService importService = new ImportService(
                 new ImportBatchRepository(database.connections()),
                 new ImportProfileRepository(database.connections()), txns, accounts, categories,
-                members, transactionService, database.transactions(), audit, snapshots);
+                members, transactionService, database.transactions(), audit, snapshots, clock);
         ExportService exportService = new ExportService(txns);
 
         // 报表只看数据、不写数据，依赖上面全部聚合查询能力

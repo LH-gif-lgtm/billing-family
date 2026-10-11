@@ -118,7 +118,7 @@ class ConsistencyFuzzTest extends ServiceTestBase {
             }
 
             // 统计口径：只有"支出 + 正常 + 计入统计"能进支出合计
-            Money statsExpense = transactionService.statsTotalsForMonth(LocalDate.now()).stream()
+            Money statsExpense = transactionService.statsTotalsForMonth(LocalDate.now(TEST_CLOCK)).stream()
                     .filter(total -> total.type() == TxnType.EXPENSE)
                     .map(TxnRepository.AmountByType::total)
                     .findFirst().orElse(Money.ZERO);
@@ -128,7 +128,7 @@ class ConsistencyFuzzTest extends ServiceTestBase {
                             + "）必须等于按流水逐笔累加的结果（" + ledgerExpense.format() + "）");
 
             // 余额调整不会被算进收入（这是 INV-5 最容易破的一处）
-            Money statsIncome = transactionService.statsTotalsForMonth(LocalDate.now()).stream()
+            Money statsIncome = transactionService.statsTotalsForMonth(LocalDate.now(TEST_CLOCK)).stream()
                     .filter(total -> total.type() == TxnType.INCOME)
                     .map(TxnRepository.AmountByType::total)
                     .findFirst().orElse(Money.ZERO);
@@ -143,7 +143,7 @@ class ConsistencyFuzzTest extends ServiceTestBase {
         long accountId = random.nextBoolean() ? cashAccountId : bankAccountId;
         long categoryId = expenseCategoryIds.get(random.nextInt(expenseCategoryIds.size()));
         Money amount = Money.ofMinor(100 + random.nextInt(50_000));
-        LocalDateTime when = LocalDateTime.now().minusDays(random.nextInt(20))
+        LocalDateTime when = LocalDateTime.now(TEST_CLOCK).minusDays(random.nextInt(14))
                 .withHour(random.nextInt(23)).withMinute(random.nextInt(59));
         TransactionCommand command = random.nextInt(5) == 0
                 ? TransactionCommand.income(amount, accountId, salaryCategoryId, when)
@@ -194,7 +194,7 @@ class ConsistencyFuzzTest extends ServiceTestBase {
         Money amount = Money.ofMinor(100 + random.nextInt(20_000));
         SaveOutcome outcome = transactionService.create(TransactionCommand
                 .transfer(amount, forward ? bankAccountId : cashAccountId,
-                        forward ? cashAccountId : bankAccountId, LocalDateTime.now())
+                        forward ? cashAccountId : bankAccountId, LocalDateTime.now(TEST_CLOCK))
                 .confirmedByUser());
         journal.add("转账 " + outcome.txnId());
     }

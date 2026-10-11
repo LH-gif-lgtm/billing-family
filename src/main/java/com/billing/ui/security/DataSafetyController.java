@@ -5,6 +5,7 @@ import com.billing.backup.RestoreService;
 import com.billing.domain.BackupType;
 import com.billing.infra.OsIntegration;
 import com.billing.ui.PageController;
+import com.billing.ui.FxBackgroundTasks;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.control.EmptyState;
 import com.billing.ui.UiErrors;
@@ -226,14 +227,7 @@ public class DataSafetyController implements PageController {
         if (typed.isEmpty()) {
             return;
         }
-        try {
-            RestoreService.RestoreResult result = viewModel.restore(row.id(), typed.get());
-            showRestartNotice("恢复完成", result.describe()
-                    + "\n\n程序需要重新打开才能使用恢复后的数据（现在这个窗口里的数据来自旧库）。");
-        } catch (RuntimeException e) {
-            UiErrors.show(window(), e);
-            onShow();
-        }
+        runRestoreAction(() -> viewModel.restore(row.id(), typed.get()), "恢复完成");
     }
 
     /** 回滚到"上一次恢复之前"（E-32）。 */
@@ -251,13 +245,24 @@ public class DataSafetyController implements PageController {
         if (typed.isEmpty()) {
             return;
         }
-        try {
-            RestoreService.RestoreResult result = viewModel.rollbackToReplaced(fileName, typed.get());
-            showRestartNotice("已回滚到恢复之前", result.describe()
-                    + "\n\n程序需要重新打开才能看到回滚后的数据。");
-        } catch (RuntimeException e) {
-            UiErrors.show(window(), e);
+        runRestoreAction(() -> viewModel.rollbackToReplaced(fileName, typed.get()),
+                "已回滚到恢复之前");
+    }
+
+    private void runRestoreAction(java.util.function.Supplier<RestoreService.RestoreResult> action,
+            String title) {
+        if (loading.get()) {
+            return;
         }
+        loading.set(true);
+        FxBackgroundTasks.submit(action, result -> {
+            loading.set(false);
+            showRestartNotice(title, result.describe()
+                    + "\n\n程序需要重新打开才能使用恢复后的数据。");
+        }, error -> {
+            loading.set(false);
+            UiErrors.show(window(), error);
+        });
     }
 
     /**
@@ -282,15 +287,20 @@ public class DataSafetyController implements PageController {
     }
 
     private void runAction(java.util.function.Supplier<String> action) {
-        try {
-            String message = action.get();
+        if (loading.get()) {
+            return;
+        }
+        loading.set(true);
+        FxBackgroundTasks.submit(action, message -> {
+            loading.set(false);
             if (message != null && !message.isBlank()) {
                 ToastCenter.show(message);
             }
             onShow();
-        } catch (RuntimeException e) {
-            UiErrors.show(window(), e);
-        }
+        }, error -> {
+            loading.set(false);
+            UiErrors.show(window(), error);
+        });
     }
 
     private Window window() {

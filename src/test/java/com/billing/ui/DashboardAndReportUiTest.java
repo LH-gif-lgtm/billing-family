@@ -22,6 +22,9 @@ import com.billing.ui.viewmodel.ReportViewModel;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +41,9 @@ import org.junit.jupiter.api.io.TempDir;
  * 这种问题只有在这一层才能被发现。
  */
 class DashboardAndReportUiTest {
+
+    private static final Clock TEST_CLOCK = Clock.fixed(
+            Instant.parse("2026-09-23T04:00:00Z"), ZoneId.of("Asia/Shanghai"));
 
     @TempDir
     Path temp;
@@ -58,7 +64,7 @@ class DashboardAndReportUiTest {
     void setUp() {
         paths = TempDb.paths(temp);
         database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
-        services = AppServices.create(database, paths, AppVersion.VERSION);
+        services = AppServices.create(database, paths, AppVersion.VERSION, TEST_CLOCK);
         cashId = services.accounts().findByName("现金").orElseThrow().id();
         bankId = services.accounts().insert(Account.create("银行卡", AccountType.BANK_CARD,
                 Money.parse("2000")));
@@ -257,20 +263,20 @@ class DashboardAndReportUiTest {
         for (int i = 0; i < 4; i++) {
             services.transactionService().create(TransactionCommand
                     .expense(Money.parse("10.00"), cashId, smallCategoryIds.get(i),
-                            LocalDateTime.now().minusDays(i + 1))
+                            LocalDateTime.now(TEST_CLOCK).minusDays(i + 1))
                     .confirmedByUser());
         }
         services.transactionService().create(TransactionCommand
                 .expense(Money.parse("5000.00"), cashId, rentId,
-                        LocalDateTime.now().minusDays(10))
+                        LocalDateTime.now(TEST_CLOCK).minusDays(10))
                 .confirmedByUser());
         services.transactionService().create(TransactionCommand
                 .expense(Money.parse("1500.00"), cashId, foodId,
-                        LocalDateTime.now().minusDays(11))
+                        LocalDateTime.now(TEST_CLOCK).minusDays(11))
                 .confirmedByUser());
 
         DashboardViewModel viewModel = new DashboardViewModel(services.dashboardService());
-        viewModel.reload(LocalDate.now());
+        viewModel.reload(LocalDate.now(TEST_CLOCK));
 
         Money total = viewModel.expenseCategoryTotal();
         var raw = viewModel.expenseByCategory();

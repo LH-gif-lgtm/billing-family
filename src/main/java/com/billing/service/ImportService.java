@@ -33,6 +33,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -88,11 +89,13 @@ public final class ImportService {
     private final TxManager transactions;
     private final AuditService audit;
     private final SafetySnapshotService snapshots;
+    private final Clock clock;
 
     public ImportService(ImportBatchRepository batches, ImportProfileRepository profiles,
                          TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
                          MemberRepository members, TransactionService transactionService,
-                         TxManager transactions, AuditService audit, SafetySnapshotService snapshots) {
+                         TxManager transactions, AuditService audit, SafetySnapshotService snapshots,
+                         Clock clock) {
         this.batches = batches;
         this.profiles = profiles;
         this.txns = txns;
@@ -103,6 +106,7 @@ public final class ImportService {
         this.transactions = transactions;
         this.audit = audit;
         this.snapshots = snapshots;
+        this.clock = java.util.Objects.requireNonNull(clock, "clock");
     }
 
     // =====================================================================
@@ -144,7 +148,7 @@ public final class ImportService {
         ImportPreview preview = new ImportPreview(file.getFileName().toString(), file.toString(),
                 sha256, source.format(), source.rows().size(), parsed, withDuplicates,
                 source.headers());
-        log.info("导入预览：{}（{}）", preview.describe(), String.join("；", source.notes()));
+        log.info("导入预览完成：有效 {} 行", preview.validCount());
         return preview;
     }
 
@@ -421,9 +425,9 @@ public final class ImportService {
         Optional<ImportBatch> previous = preview.fileSha256() == null ? Optional.empty()
                 : batches.findLatestBySha256(preview.fileSha256());
         LocalDate minDate = preview.importableRows().stream().map(row -> row.txnTime().toLocalDate())
-                .min(LocalDate::compareTo).orElse(LocalDate.now());
+                .min(LocalDate::compareTo).orElse(LocalDate.now(clock));
         LocalDate maxDate = preview.importableRows().stream().map(row -> row.txnTime().toLocalDate())
-                .max(LocalDate::compareTo).orElse(LocalDate.now());
+                .max(LocalDate::compareTo).orElse(LocalDate.now(clock));
 
         Path snapshot = snapshots.beforeOperation("IMPORT");
         ImportBatch batch = ImportBatch.running(preview.fileName(), preview.filePath(),
@@ -434,7 +438,7 @@ public final class ImportService {
                 long id = batches.insert(batch);
                 transactionService.importRows(preview.importableRows(), id);
                 batches.update(batch.succeeded(preview.validCount(), preview.warningRowCount(),
-                        snapshot.getFileName().toString(), Formatters.now())
+                        snapshot.getFileName().toString(), now())
                         .withId(id));
                 audit.success(AuditAction.IMPORT, AuditLog.TargetType.TXN, null,
                         Map.of("file", preview.fileName(),
@@ -468,7 +472,7 @@ public final class ImportService {
                 long id = batches.insert(batch);
                 batches.update(batch.failed(preview.errorRowCount() + 1,
                         String.format("导入失败，已全部回滚：%s", failure.getMessage()),
-                        Formatters.now()).withId(id));
+                        now()).withId(id));
                 return id;
             });
             audit.failure(AuditAction.IMPORT, AuditLog.TargetType.IMPORT_BATCH, batchId, null,
@@ -542,7 +546,7 @@ public final class ImportService {
         TransactionService.BatchVoidResult voided = transactions.inTransaction(() -> {
             TransactionService.BatchVoidResult result =
                     transactionService.voidBatch(txnIds, "撤销导入（" + trimmed + "）", snapshot);
-            batches.update(batch.reverted(trimmed, Formatters.now()));
+            batches.update(batch.reverted(trimmed, now()));
             audit.success(AuditAction.IMPORT_UNDO, AuditLog.TargetType.TXN, null,
                     Map.of("batchId", batchId, "status", batch.status().dbValue()),
                     Map.of("status", ImportBatchStatus.REVERTED.dbValue(), "voided", result.voided(),
@@ -551,6 +555,10 @@ public final class ImportService {
         });
         log.info("已撤销导入批次 {}：作废 {} 笔、跳过 {} 笔", batchId, voided.voided(), voided.skipped());
         return new RevertResult(voided.voided(), voided.skipped(), snapshot);
+    }
+
+    private LocalDateTime now() {
+        return LocalDateTime.now(clock).withNano(0);
     }
 
     // =====================================================================
@@ -591,11 +599,11 @@ public final class ImportService {
         return transactions.inTransaction(() -> {
             if (existing.isPresent()) {
                 profiles.update(existing.get().withMapping(mappingJson, null));
-                log.info("已更新导入档案：{}", trimmed);
+        log.info("已更新导入档案 {}", existing.orElseThrow().id());
                 return existing.get().id();
             }
             long id = profiles.insert(ImportProfile.create(trimmed, format, mappingJson, null));
-            log.info("已保存导入档案：{}", trimmed);
+        log.info("已保存导入档案 {}", id);
             return id;
         });
     }

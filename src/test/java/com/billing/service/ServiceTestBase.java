@@ -18,6 +18,9 @@ import com.billing.repository.StatsQueries;
 import com.billing.repository.TxnRepository;
 import com.billing.support.TempDb;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,6 +32,9 @@ import org.junit.jupiter.api.io.TempDir;
  * 这样测试里暴露出的循环依赖问题就是生产环境的问题，而不是测试自己编出来的结构。
  */
 abstract class ServiceTestBase {
+
+    protected static final Clock TEST_CLOCK = Clock.fixed(
+            Instant.parse("2026-09-23T04:00:00Z"), ZoneId.of("Asia/Shanghai"));
 
     @TempDir
     Path temp;
@@ -83,7 +89,7 @@ abstract class ServiceTestBase {
 
         // 刻意复用生产装配（AppServices），而不是在测试里重新 new 一遍：
         // 这样"装配顺序错了"这类问题会在测试阶段暴露，而不是等打包运行才发现。
-        AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
+        AppServices services = AppServices.create(database, paths, AppVersion.VERSION, TEST_CLOCK);
         accounts = services.accounts();
         categories = services.categories();
         members = services.members();

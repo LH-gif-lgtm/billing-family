@@ -3,6 +3,7 @@ package com.billing.ui.importer;
 import com.billing.app.AppContext;
 import com.billing.infra.OsIntegration;
 import com.billing.ui.PageController;
+import com.billing.ui.FxBackgroundTasks;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.control.EmptyState;
 import com.billing.ui.UiErrors;
@@ -223,15 +224,20 @@ public class ImportExportController implements PageController {
     }
 
     private void runAction(java.util.function.Supplier<String> action) {
-        try {
-            String message = action.get();
+        if (loading.get()) {
+            return;
+        }
+        loading.set(true);
+        FxBackgroundTasks.submit(action, message -> {
+            loading.set(false);
             if (message != null && !message.isBlank()) {
                 ToastCenter.show(message);
             }
             onShow();
-        } catch (RuntimeException e) {
-            UiErrors.show(window(), e);
-        }
+        }, error -> {
+            loading.set(false);
+            UiErrors.show(window(), error);
+        });
     }
 
     private Window window() {

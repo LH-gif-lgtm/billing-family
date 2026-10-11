@@ -175,7 +175,7 @@ class RecurringServiceTest extends ServiceTestBase {
 
         recurringService.resume(ruleId);
         LocalDate nextDue = recurringService.requireRule(ruleId).nextDueDate();
-        assertFalse(nextDue.isBefore(LocalDate.now()), "恢复后下次到期日必须落在今天之后");
+        assertFalse(nextDue.isBefore(LocalDate.now(TEST_CLOCK)), "恢复后下次到期日必须落在今天之后");
 
         recurringService.generateDue(nextDue);
         assertEquals(2, recurringService.occurrencesOf(ruleId).size());
@@ -184,11 +184,11 @@ class RecurringServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("T-Rec-12（BR-809）：暂停 6 个月后恢复不会补发 6 条历史草稿")
     void resumeDoesNotBackfillHistory() {
-        long ruleId = monthlyRule(LocalDate.now().minusMonths(6), null);
+        long ruleId = monthlyRule(LocalDate.now(TEST_CLOCK).minusMonths(6), null);
         recurringService.pause(ruleId);
         recurringService.resume(ruleId);
 
-        RecurringService.GenerationResult result = recurringService.generateDue(LocalDate.now());
+        RecurringService.GenerationResult result = recurringService.generateDue(LocalDate.now(TEST_CLOCK));
         assertTrue(result.created() <= 2,
                 "恢复后最多生成当前这一期（可能因日期先后多一期），绝不能补 6 期：" + result.created());
     }
@@ -257,8 +257,8 @@ class RecurringServiceTest extends ServiceTestBase {
     void expireOldDrafts() {
         long ruleId = recurringService.createRule("每日通勤", TxnType.EXPENSE, Money.parse("10"),
                 cashAccountId, waterCategoryId, null, RecurrenceFrequency.DAILY, 1,
-                LocalDate.now().minusDays(10), null, null);
-        recurringService.generateDue(LocalDate.now());
+                LocalDate.now(TEST_CLOCK).minusDays(10), null, null);
+        recurringService.generateDue(LocalDate.now(TEST_CLOCK));
         assertEquals(11, recurringService.pendingCount(), "10 天前到今天共 11 期");
 
         int expired = recurringService.expireOldDrafts(5);
