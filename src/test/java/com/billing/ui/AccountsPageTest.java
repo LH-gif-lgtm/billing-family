@@ -15,6 +15,8 @@ import com.billing.domain.Account;
 import com.billing.domain.AccountType;
 import com.billing.domain.CategoryType;
 import com.billing.domain.Money;
+import com.billing.domain.DataVisibility;
+import com.billing.service.AccountService;
 import com.billing.service.TransactionCommand;
 import com.billing.support.TempDb;
 import java.nio.file.Path;
@@ -79,6 +81,11 @@ class AccountsPageTest {
         AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
         AppContext.install(AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null,
                 database, services));
+        long identityId = services.authenticationService().identities().get(0).id();
+        services.authenticationService().initializeCredential(identityId, "PIN",
+                "482913".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(identityId, "482913".toCharArray()));
     }
 
     @AfterEach
@@ -105,7 +112,9 @@ class AccountsPageTest {
         // 先建好第二个账户再停用「现金」：业务规则不允许把最后一个启用账户也停掉
         seedAccountsAndActivity();
         long cash = AppContext.current().services().accounts().findByName("现金").orElseThrow().id();
-        AppContext.current().services().accountService().deactivate(cash);
+        var services = AppContext.current().services();
+        services.familyFinanceService().setAccountActive(
+                services.securitySession().requireCurrent(), cash, false);
 
         Parent page = loadAccountsPage();
         List<Node> cards = cardsOf(page);
@@ -154,7 +163,8 @@ class AccountsPageTest {
         // 制造"一个新用户把默认账户删了、还没建自己的账户"的状态
         AppServices services = AppContext.current().services();
         long cash = services.accounts().findByName("现金").orElseThrow().id();
-        services.accountService().deleteIfEmpty(cash);
+        services.familyFinanceService().deleteEmptyAccount(
+                services.securitySession().requireCurrent(), cash);
 
         Parent page = loadAccountsPage();
         List<Node> cards = cardsOf(page);
@@ -172,16 +182,18 @@ class AccountsPageTest {
     private int seedAccountsAndActivity() {
         AppServices services = AppContext.current().services();
         long cash = services.accounts().findByName("现金").orElseThrow().id();
-        long bank = services.accounts().insert(Account.create("工资卡", AccountType.BANK_CARD,
-                Money.parse("8000.00")));
+        long bank = services.familyFinanceService().createAccount(
+                services.securitySession().requireCurrent(),
+                new AccountService.CreateCommand("工资卡", AccountType.BANK_CARD,
+                        Money.parse("8000.00"), null), DataVisibility.PRIVATE);
         long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
                 .orElseThrow().id();
-        services.transactionService().create(TransactionCommand
-                .expense(Money.parse("120.00"), bank, food, LocalDate.now().atTime(12, 0))
-                .confirmedByUser());
-        services.transactionService().create(TransactionCommand
-                .expense(Money.parse("30.00"), cash, food, LocalDate.now().atTime(18, 0))
-                .confirmedByUser());
+        services.familyFinanceService().createTransaction(services.securitySession().requireCurrent(),
+                TransactionCommand.expense(Money.parse("120.00"), bank, food,
+                        LocalDate.now().atTime(12, 0)).confirmedByUser(), DataVisibility.PRIVATE);
+        services.familyFinanceService().createTransaction(services.securitySession().requireCurrent(),
+                TransactionCommand.expense(Money.parse("30.00"), cash, food,
+                        LocalDate.now().atTime(18, 0)).confirmedByUser(), DataVisibility.PRIVATE);
         // 卡片数量按"全部账户"算：停用的账户也留在列表里（否则无法再启用）
         return services.accountService().list().size();
     }

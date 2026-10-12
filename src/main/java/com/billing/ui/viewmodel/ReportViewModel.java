@@ -5,11 +5,13 @@ import com.billing.domain.BudgetPeriod;
 import com.billing.domain.CategoryStat;
 import com.billing.domain.CategoryType;
 import com.billing.domain.DateRange;
-import com.billing.domain.MemberStat;
 import com.billing.domain.Money;
 import com.billing.domain.PeriodTotals;
 import com.billing.domain.TrendPoint;
-import com.billing.service.ReportService;
+import com.billing.repository.AuthorizedFamilyFinanceRepository;
+import com.billing.security.SecuritySession;
+import com.billing.service.CategoryService;
+import com.billing.service.FamilyFinanceService;
 import java.time.LocalDate;
 import java.util.List;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -53,7 +55,9 @@ public final class ReportViewModel {
     public record MonthRow(String label, String incomeText, String expenseText, String netText) {
     }
 
-    private final ReportService reports;
+    private final FamilyFinanceService reports;
+    private final CategoryService categories;
+    private final SecuritySession session;
 
     private final ObservableList<CategoryRow> expenseCategories = FXCollections.observableArrayList();
     private final ObservableList<CategoryRow> incomeCategories = FXCollections.observableArrayList();
@@ -72,8 +76,11 @@ public final class ReportViewModel {
     private List<CategoryStat> expenseStats = List.of();
     private PeriodTotals totals = PeriodTotals.EMPTY;
 
-    public ReportViewModel(ReportService reports) {
+    public ReportViewModel(FamilyFinanceService reports, CategoryService categories,
+            SecuritySession session) {
         this.reports = reports;
+        this.categories = categories;
+        this.session = session;
     }
 
     public ObservableList<CategoryRow> expenseCategories() {
@@ -154,40 +161,51 @@ public final class ReportViewModel {
 
     /** 重新取数（切换月份、切换页签、页面显示时都调用它；不做缓存，避免看到过期数字）。 */
     public void refresh() {
+        var actor = session.requireCurrent();
         DateRange month = DateRange.ofMonth(periodKey);
-        totals = reports.totals(month);
+        totals = reports.totals(actor, month);
         periodText.set(month.label());
         totalsText.set(String.format("收入 %s · 支出 %s · %s",
                 totals.income().format(), totals.expense().format(), totals.netText()));
 
-        expenseStats = reports.categoryStats(month, CategoryType.EXPENSE);
-        Money expenseTotal = reports.categoryTotal(expenseStats);
+        expenseStats = categoryStats(actor, month, CategoryType.EXPENSE);
+        Money expenseTotal = total(expenseStats);
         expenseCategories.setAll(expenseStats.stream()
                 .map(stat -> new CategoryRow(stat.path(), stat.amount().format(),
                         stat.sharePercent(expenseTotal) + "%", stat.count()))
                 .toList());
         catalogSummary(expenseTotal);
 
-        List<CategoryStat> incomeStats = reports.categoryStats(month, CategoryType.INCOME);
-        Money incomeTotal = reports.categoryTotal(incomeStats);
+        List<CategoryStat> incomeStats = categoryStats(actor, month, CategoryType.INCOME);
+        Money incomeTotal = total(incomeStats);
         incomeCategories.setAll(incomeStats.stream()
                 .map(stat -> new CategoryRow(stat.path(), stat.amount().format(),
                         stat.sharePercent(incomeTotal) + "%", stat.count()))
                 .toList());
 
-        monthTrend = reports.dailyTrend(month);
-        accountRows.setAll(reports.accountStats(month).stream()
-                .map(ReportViewModel::toAccountRow).toList());
-        memberRows.setAll(toMemberRows(reports.memberStats(month)));
+        monthTrend = reports.dailyTotals(actor, month).stream()
+                .map(row -> TrendPoint.of(row.key(), Money.ofMinor(row.firstMinor()),
+                        Money.ofMinor(row.secondOrCount())))
+                .toList();
+        accountRows.setAll(reports.accounts(actor, false).stream()
+                .map(account -> new AccountRow(account.name(), account.type().label(), "—", "—", "—",
+                        "—", "—", account.balanceMinor().format(), account.balanceMinor().isNegative()))
+                .toList());
+        memberRows.setAll(toMemberRows(reports.memberTotals(actor, month)));
 
         DateRange yearRange = DateRange.ofYear(year());
         yearText.set(String.format("%d 年 · 收入 %s · 支出 %s",
-                year(), reports.yearTotals(year()).income().format(),
-                reports.yearTotals(year()).expense().format()));
-        monthRows.setAll(reports.yearlyTrend(year()).stream()
-                .map(point -> new MonthRow(point.label(), point.income().format(),
-                        point.expense().format(), netText(point)))
-                .toList());
+                year(), reports.totals(actor, DateRange.ofYear(year())).income().format(),
+                reports.totals(actor, DateRange.ofYear(year())).expense().format()));
+        monthRows.setAll(java.util.stream.IntStream.rangeClosed(1, 12)
+                .mapToObj(monthNumber -> {
+                    DateRange range = DateRange.ofMonth(LocalDate.of(year(), monthNumber, 1));
+                    PeriodTotals value = reports.totals(actor, range);
+                    TrendPoint point = TrendPoint.of(monthNumber + " 月",
+                            value.income(), value.expense());
+                    return new MonthRow(point.label(), point.income().format(),
+                            point.expense().format(), netText(point));
+                }).toList());
     }
 
     private void catalogSummary(Money expenseTotal) {
@@ -198,13 +216,34 @@ public final class ReportViewModel {
                         expenseStats.get(0).sharePercent(expenseTotal)));
     }
 
-    private List<MemberRow> toMemberRows(List<MemberStat> stats) {
-        Money total = reports.memberExpenseTotal(stats);
+    private List<MemberRow> toMemberRows(
+            List<AuthorizedFamilyFinanceRepository.MemberAggregateRow> stats) {
+        Money total = stats.stream().map(row -> Money.ofMinor(row.expenseMinor()))
+                .reduce(Money.ZERO, Money::add);
         return stats.stream()
-                .map(stat -> new MemberRow(stat.name(), stat.income().format(),
-                        stat.expense().format(), stat.net().format(),
-                        stat.expenseSharePercent(total) + "%", stat.isUnspecified()))
+                .map(stat -> {
+                    Money income = Money.ofMinor(stat.incomeMinor());
+                    Money expense = Money.ofMinor(stat.expenseMinor());
+                    return new MemberRow(stat.name(), income.format(), expense.format(),
+                            income.subtract(expense).format(), Money.sharePercent(expense, total) + "%",
+                            stat.memberId() == null);
+                })
                 .toList();
+    }
+
+    private List<CategoryStat> categoryStats(com.billing.security.AccessContext actor,
+            DateRange range, CategoryType type) {
+        com.billing.domain.TxnType txnType = type == CategoryType.INCOME
+                ? com.billing.domain.TxnType.INCOME : com.billing.domain.TxnType.EXPENSE;
+        return reports.categoryTotals(actor, range, txnType).stream().map(row -> {
+            long id = Long.parseLong(row.key());
+            return new CategoryStat(id, categories.pathOf(id), type,
+                    Money.ofMinor(row.firstMinor()), row.secondOrCount());
+        }).toList();
+    }
+
+    private static Money total(List<CategoryStat> stats) {
+        return stats.stream().map(CategoryStat::amount).reduce(Money.ZERO, Money::add);
     }
 
     private static AccountRow toAccountRow(AccountStat stat) {

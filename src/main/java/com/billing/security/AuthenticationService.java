@@ -118,6 +118,17 @@ public final class AuthenticationService {
         return repository.insertIdentity(memberId, role, now());
     }
 
+    public void changeRole(AccessContext actor, long identityId, FamilyRole role) {
+        requireAdmin(actor);
+        requireRecentVerification(actor);
+        UserIdentity target = requireIdentity(identityId);
+        if (target.role() == FamilyRole.ADMIN && role != FamilyRole.ADMIN
+                && repository.activeAdminCount() <= 1) {
+            throw new BusinessException("家庭至少需要保留一位启用中的管理员。");
+        }
+        repository.updateIdentity(identityId, role, target.status(), target.requiresSetup(), now());
+    }
+
     public void requireAdmin(AccessContext context) {
         if (context.role() != FamilyRole.ADMIN) throw new AccessDeniedException();
     }

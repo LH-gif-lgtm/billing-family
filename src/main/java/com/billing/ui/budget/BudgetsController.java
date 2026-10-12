@@ -65,7 +65,8 @@ public class BudgetsController implements PageController {
     private void initialize() {
         AppContext context = AppContext.current();
         viewModel = new BudgetViewModel(context.services().budgetService(),
-                context.services().categoryService());
+                context.services().categoryService(), context.services().familyFinanceService(),
+                context.services().securitySession());
 
         budgetTable.setItems(viewModel.rows());
         colBudgetName.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().name()));

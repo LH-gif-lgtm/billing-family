@@ -74,7 +74,9 @@ public class ImportExportController implements PageController {
         AppContext context = AppContext.current();
         viewModel = new ImportExportViewModel(context.services().importService(),
                 context.services().exportService(), context.services().accountService(),
-                context.services().categoryService());
+                context.services().categoryService(), context.services().authorizedExportService(),
+                context.services().privilegedOperations(), context.services().familyFinanceService(),
+                context.services().securitySession());
 
         initBatchTable();
         initProfileTable();
@@ -187,7 +189,14 @@ public class ImportExportController implements PageController {
                 "为什么撤销这次导入？", "导错了文件",
                 input -> input == null || input.isBlank() ? Optional.of("请填写原因") : Optional.empty(),
                 "撤销");
-        reason.ifPresent(text -> runAction(() -> viewModel.undo(row.id(), text)));
+        reason.ifPresent(text -> {
+            var services = AppContext.current().services();
+            var verified = com.billing.ui.security.MemberLoginDialog.reverify(
+                    window(), services.securitySession().requireCurrent());
+            if (verified.isEmpty()) return;
+            services.securitySession().adoptReverified(verified.get());
+            runAction(() -> viewModel.undo(row.id(), text));
+        });
     }
 
     private void deleteSelectedProfile() {

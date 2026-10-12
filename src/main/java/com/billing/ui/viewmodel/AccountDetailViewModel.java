@@ -8,6 +8,8 @@ import com.billing.domain.TxnType;
 import com.billing.domain.TxnView;
 import com.billing.service.AccountService;
 import com.billing.service.TransactionService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
 import java.time.LocalDate;
 import java.util.List;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -35,6 +37,8 @@ public final class AccountDetailViewModel {
 
     private final AccountService accountService;
     private final TransactionService transactionService;
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
 
     private final ObservableList<BreakdownRow> breakdown = FXCollections.observableArrayList();
     private final ObservableList<TxnRow> transactions = FXCollections.observableArrayList();
@@ -46,6 +50,16 @@ public final class AccountDetailViewModel {
     public AccountDetailViewModel(AccountService accountService, TransactionService transactionService) {
         this.accountService = accountService;
         this.transactionService = transactionService;
+        this.familyFinance = null;
+        this.session = null;
+    }
+
+    public AccountDetailViewModel(AccountService accountService, TransactionService transactionService,
+            FamilyFinanceService familyFinance, SecuritySession session) {
+        this.accountService = accountService;
+        this.transactionService = transactionService;
+        this.familyFinance = familyFinance;
+        this.session = session;
     }
 
     public ObservableList<BreakdownRow> breakdown() {
@@ -85,8 +99,19 @@ public final class AccountDetailViewModel {
 
     /** 加载指定账户的构成与流水（最近 200 笔）。 */
     public void load(long accountId) {
-        com.billing.domain.Account account = accountService.require(accountId);
+        com.billing.domain.Account account = familyFinance == null ? accountService.require(accountId)
+                : familyFinance.account(session.requireCurrent(), accountId);
         title.set(String.format("%s %s", account.name(), account.type().label()));
+
+        if (familyFinance != null) {
+            breakdown.setAll(new BreakdownRow("当前可见余额", account.balanceMinor().format(),
+                    account.balanceMinor().toMinor(), account.balanceMinor().isNegative()));
+            computedBalanceText.set(account.balanceMinor().format());
+            adjustmentsNote.set("余额构成受交易隐私权限保护，仅展示当前可见账户余额");
+            consistencyWarning.set("");
+            loadTransactions(accountId);
+            return;
+        }
 
         BalanceBreakdown parts = accountService.breakdown(accountId);
         breakdown.setAll(
@@ -117,17 +142,20 @@ public final class AccountDetailViewModel {
                 .includeVoided(true)
                 .pageSize(200)
                 .build();
-        PageResult<TxnView> page = transactionService.search(query);
+        PageResult<TxnView> page = familyFinance == null ? transactionService.search(query)
+                : familyFinance.transactions(session.requireCurrent(), query);
         transactions.setAll(page.items().stream().map(this::toRow).toList());
     }
 
     /** 固定日期范围的统计口径合计（供详情区顶部展示，后续报表页会复用同一口径）。 */
     public List<TxnView> recent(int limit) {
-        PageResult<TxnView> page = transactionService.search(TxnQuery.builder()
+        TxnQuery query = TxnQuery.builder()
                 .dateFrom(LocalDate.now().minusMonths(1))
                 .includeVoided(true)
                 .pageSize(limit)
-                .build());
+                .build();
+        PageResult<TxnView> page = familyFinance == null ? transactionService.search(query)
+                : familyFinance.transactions(session.requireCurrent(), query);
         return page.items();
     }
 

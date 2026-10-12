@@ -5,6 +5,8 @@ import com.billing.domain.Money;
 import com.billing.service.AccountService;
 import com.billing.service.SaveOutcome;
 import com.billing.service.TransactionService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
 import com.billing.ui.control.MoneyInput;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -25,6 +27,8 @@ public final class BalanceAdjustViewModel {
 
     private final AccountService accountService;
     private final TransactionService transactionService;
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
 
     private final ReadOnlyStringWrapper accountTitle = new ReadOnlyStringWrapper("");
     private final ReadOnlyStringWrapper systemBalanceText = new ReadOnlyStringWrapper("");
@@ -39,7 +43,23 @@ public final class BalanceAdjustViewModel {
     public BalanceAdjustViewModel(AccountService accountService, TransactionService transactionService) {
         this.accountService = accountService;
         this.transactionService = transactionService;
+        this.familyFinance = null;
+        this.session = null;
         actualBalanceInput.addListener((observable, old, now) -> refreshDelta());
+    }
+
+    public BalanceAdjustViewModel(AccountService accountService, TransactionService transactionService,
+            FamilyFinanceService familyFinance, SecuritySession session) {
+        this.accountService = accountService;
+        this.transactionService = transactionService;
+        this.familyFinance = familyFinance;
+        this.session = session;
+        actualBalanceInput.addListener((observable, old, now) -> refreshDelta());
+    }
+
+    private Account account() {
+        return familyFinance == null ? accountService.require(accountId)
+                : familyFinance.account(session.requireCurrent(), accountId);
     }
 
     public ReadOnlyStringProperty accountTitleProperty() {
@@ -78,7 +98,7 @@ public final class BalanceAdjustViewModel {
     /** 打开对话框时载入账户信息。 */
     public void load(long accountId) {
         this.accountId = accountId;
-        Account account = accountService.require(accountId);
+        Account account = account();
         accountTitle.set(String.format("调整「%s」的余额", account.name()));
         systemBalanceText.set("系统当前余额：" + account.balanceMinor().format());
         actualBalanceInput.set(account.balanceMinor().toPlainString());
@@ -89,7 +109,7 @@ public final class BalanceAdjustViewModel {
     /** 重新读取系统余额（对话框每次打开都刷新，避免显示过期数字）。 */
     public void refreshSystemBalance() {
         if (accountId > 0) {
-            systemBalanceText.set("系统当前余额：" + accountService.require(accountId).balanceMinor().format());
+            systemBalanceText.set("系统当前余额：" + account().balanceMinor().format());
             refreshDelta();
         }
     }
@@ -100,7 +120,7 @@ public final class BalanceAdjustViewModel {
         if (actual == null) {
             return java.util.Optional.empty();
         }
-        return java.util.Optional.of(accountService.adjustmentDelta(accountId, actual));
+        return java.util.Optional.of(actual.subtract(account().balanceMinor()));
     }
 
     public boolean canConfirm() {
@@ -117,10 +137,12 @@ public final class BalanceAdjustViewModel {
                 new com.billing.infra.ValidationException(java.util.List.of(
                         new com.billing.infra.ValidationException.FieldError("actualBalance",
                                 errorText.get().isEmpty() ? "请输入实际余额" : errorText.get()))));
-        SaveOutcome outcome = transactionService.adjustBalance(accountId, actual, remarkInput.get());
+        SaveOutcome outcome = familyFinance == null
+                ? transactionService.adjustBalance(accountId, actual, remarkInput.get())
+                : familyFinance.adjustBalance(session.requireCurrent(), accountId, actual, remarkInput.get());
         return String.format("已生成余额调整账单 %s，账户余额现已为 %s",
                 transactionService.require(outcome.txnId()).amountMinor().format(),
-                accountService.require(accountId).balanceMinor().format());
+                account().balanceMinor().format());
     }
 
     private java.util.Optional<Money> parseActual() {
@@ -147,7 +169,7 @@ public final class BalanceAdjustViewModel {
             deltaHint.set("");
             return;
         }
-        Money delta = accountService.adjustmentDelta(accountId, parsed.value().orElseThrow());
+        Money delta = parsed.value().orElseThrow().subtract(account().balanceMinor());
         if (delta.isZero()) {
             deltaText.set("无需调整");
             deltaHint.set("实际余额与系统记录一致，确认后不会有任何变化（不会生成账单）。");

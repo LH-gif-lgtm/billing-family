@@ -6,6 +6,8 @@ import com.billing.infra.BusinessException;
 import com.billing.infra.Formatters;
 import com.billing.service.RecurringService;
 import com.billing.service.TransactionCommand;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -48,6 +50,8 @@ public final class PendingViewModel {
     }
 
     private final RecurringService recurringService;
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
 
     private final ObservableList<PendingRow> rows = FXCollections.observableArrayList();
     private final ReadOnlyStringWrapper summaryText = new ReadOnlyStringWrapper("");
@@ -55,6 +59,15 @@ public final class PendingViewModel {
 
     public PendingViewModel(RecurringService recurringService) {
         this.recurringService = recurringService;
+        this.familyFinance = null;
+        this.session = null;
+    }
+
+    public PendingViewModel(RecurringService recurringService, FamilyFinanceService familyFinance,
+            SecuritySession session) {
+        this.recurringService = recurringService;
+        this.familyFinance = familyFinance;
+        this.session = session;
     }
 
     public ObservableList<PendingRow> rows() {
@@ -73,10 +86,18 @@ public final class PendingViewModel {
     /** 刷新：先按当前日期生成到期草稿（幂等），再列出待确认项。 */
     public void reload() {
         LocalDate today = LocalDate.now();
-        RecurringService.GenerationResult result = recurringService.generateDue(today);
-        generateNoticeText.set(result.hasNewDrafts() || !result.notices().isEmpty()
-                ? result.describe() : "");
-        rows.setAll(recurringService.listPending().stream()
+        List<RecurringService.PendingRow> pending;
+        if (familyFinance == null) {
+            RecurringService.GenerationResult result = recurringService.generateDue(today);
+            generateNoticeText.set(result.hasNewDrafts() || !result.notices().isEmpty()
+                    ? result.describe() : "");
+            pending = recurringService.listPending();
+        } else {
+            familyFinance.generateDueRecurring(session.requireCurrent(), today);
+            generateNoticeText.set("");
+            pending = familyFinance.pendingRecurringRows(session.requireCurrent());
+        }
+        rows.setAll(pending.stream()
                 .map(row -> toRow(row, today))
                 .toList());
         if (rows.isEmpty()) {
@@ -99,7 +120,8 @@ public final class PendingViewModel {
         TransactionCommand command = new TransactionCommand(row.rule().txnType(), amount,
                 row.rule().accountId(), null, row.rule().categoryId(), row.rule().memberId(), when,
                 remark == null || remark.isBlank() ? row.rule().name() : remark.strip(), null, true);
-        long txnId = recurringService.confirm(occurrenceId, command);
+        long txnId = familyFinance == null ? recurringService.confirm(occurrenceId, command)
+                : familyFinance.confirmRecurring(session.requireCurrent(), occurrenceId, command);
         reload();
         return String.format("已按 %s 入账（%s），账单编号 %d，可在「账单」里查看",
                 amount.format(), row.rule().name(), txnId);
@@ -108,14 +130,16 @@ public final class PendingViewModel {
     /** 跳过本次（原因必填）。 */
     public String skip(long occurrenceId, String reason) {
         RecurringService.PendingRow row = requireRow(occurrenceId);
-        recurringService.skip(occurrenceId, reason);
+        if (familyFinance == null) recurringService.skip(occurrenceId, reason);
+        else familyFinance.skipRecurring(session.requireCurrent(), occurrenceId, reason);
         reload();
         return String.format("已跳过 %s（%s）", row.occurrence().dueDate(), reason.strip());
     }
 
     /** 清理过期草稿。 */
     public String expireOld(int days) {
-        int expired = recurringService.expireOldDrafts(days);
+        int expired = familyFinance == null ? recurringService.expireOldDrafts(days)
+                : familyFinance.expireRecurring(session.requireCurrent(), days);
         reload();
         return expired == 0
                 ? String.format("没有超过 %d 天仍未处理的待确认账单", days)
@@ -145,7 +169,10 @@ public final class PendingViewModel {
     }
 
     private RecurringService.PendingRow requireRow(long occurrenceId) {
-        return recurringService.listPending().stream()
+        List<RecurringService.PendingRow> pending = familyFinance == null
+                ? recurringService.listPending()
+                : familyFinance.pendingRecurringRows(session.requireCurrent());
+        return pending.stream()
                 .filter(row -> row.occurrence().id() == occurrenceId)
                 .findFirst()
                 .orElseThrow(() -> new BusinessException(

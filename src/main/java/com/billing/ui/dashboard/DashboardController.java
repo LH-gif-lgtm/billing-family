@@ -85,7 +85,9 @@ public class DashboardController implements PageController {
 
     @FXML
     private void initialize() {
-        viewModel = new DashboardViewModel(AppContext.current().services().dashboardService());
+        var services = AppContext.current().services();
+        viewModel = new DashboardViewModel(services.familyFinanceService(), services.categoryService(),
+                services.securitySession());
 
         monthLabel.textProperty().bind(viewModel.monthLabelProperty());
         alertLabel.textProperty().bind(viewModel.alertTextProperty());

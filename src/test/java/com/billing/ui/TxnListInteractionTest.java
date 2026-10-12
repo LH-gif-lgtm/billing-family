@@ -73,6 +73,10 @@ class TxnListInteractionTest {
         services = AppServices.create(database, paths, AppVersion.VERSION);
         AppContext.install(AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null,
                 database, services));
+        long identityId = services.authenticationService().identities().get(0).id();
+        services.authenticationService().initializeCredential(identityId, "PIN", "482913".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(identityId, "482913".toCharArray()));
         seed();
     }
 
@@ -190,19 +194,20 @@ class TxnListInteractionTest {
         long salary = services.categoryService().resolveByName("工资", CategoryType.INCOME)
                 .orElseThrow().id();
         LocalDate today = LocalDate.now();
-        services.transactionService().create(TransactionCommand
+        var actor = services.securitySession().requireCurrent();
+        services.familyFinanceService().createTransaction(actor, TransactionCommand
                 .expense(com.billing.domain.Money.parse("68.00"), cash, food, today.atTime(12, 0))
-                .withRemark("超市买菜").confirmedByUser());
-        services.transactionService().create(TransactionCommand
+                .withRemark("超市买菜").confirmedByUser(), com.billing.domain.DataVisibility.PRIVATE);
+        services.familyFinanceService().createTransaction(actor, TransactionCommand
                 .expense(com.billing.domain.Money.parse("35.50"), cash, food,
                         today.minusDays(1).atTime(19, 0))
-                .withRemark("超市买水果").confirmedByUser());
-        services.transactionService().create(TransactionCommand
+                .withRemark("超市买水果").confirmedByUser(), com.billing.domain.DataVisibility.PRIVATE);
+        services.familyFinanceService().createTransaction(actor, TransactionCommand
                 .expense(com.billing.domain.Money.parse("22.00"), cash, food,
                         today.minusDays(2).atTime(8, 0))
-                .withRemark("路边早餐").confirmedByUser());
-        services.transactionService().create(TransactionCommand
+                .withRemark("路边早餐").confirmedByUser(), com.billing.domain.DataVisibility.PRIVATE);
+        services.familyFinanceService().createTransaction(actor, TransactionCommand
                 .income(com.billing.domain.Money.parse("18500.00"), cash, salary, today.atTime(9, 0))
-                .withRemark("月薪").confirmedByUser());
+                .withRemark("月薪").confirmedByUser(), com.billing.domain.DataVisibility.PRIVATE);
     }
 }

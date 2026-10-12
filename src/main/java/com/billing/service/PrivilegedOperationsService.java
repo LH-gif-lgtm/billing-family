@@ -5,8 +5,11 @@ import com.billing.backup.RestoreService;
 import com.billing.domain.BackupRecord;
 import com.billing.domain.BackupType;
 import com.billing.domain.ImportPreview;
+import com.billing.domain.AuditLog;
+import com.billing.domain.PageResult;
 import com.billing.security.AccessContext;
 import com.billing.security.AuthenticationService;
+import java.nio.file.Path;
 
 /** High-risk operations boundary: admin role and recent credential verification are mandatory. */
 public final class PrivilegedOperationsService {
@@ -14,13 +17,18 @@ public final class PrivilegedOperationsService {
     private final BackupService backups;
     private final RestoreService restore;
     private final ImportService imports;
+    private final SettingService settings;
+    private final AuditService audit;
 
     public PrivilegedOperationsService(AuthenticationService authentication, BackupService backups,
-            RestoreService restore, ImportService imports) {
+            RestoreService restore, ImportService imports, SettingService settings,
+            AuditService audit) {
         this.authentication = authentication;
         this.backups = backups;
         this.restore = restore;
         this.imports = imports;
+        this.settings = settings;
+        this.audit = audit;
     }
 
     public BackupRecord createBackup(AccessContext actor, String note) {
@@ -34,6 +42,32 @@ public final class PrivilegedOperationsService {
         return restore.restore(recordId, confirmation);
     }
 
+    public RestoreService.RestoreResult rollbackRestore(AccessContext actor,
+            String replacedFileName, String confirmation) {
+        authorize(actor);
+        return restore.rollbackToReplaced(replacedFileName, confirmation);
+    }
+
+    public int verifyBackups(AccessContext actor) {
+        authorize(actor);
+        return backups.verifyAll();
+    }
+
+    public BackupService.CleanupResult cleanupBackups(AccessContext actor) {
+        authorize(actor);
+        return backups.cleanup();
+    }
+
+    public void deleteBackup(AccessContext actor, long recordId, String reason) {
+        authorize(actor);
+        backups.deleteManually(recordId, reason);
+    }
+
+    public BackupRecord adoptBackup(AccessContext actor, Path file, BackupType type) {
+        authorize(actor);
+        return backups.adoptOrphan(file, type);
+    }
+
     public ImportService.ImportResult executeImport(AccessContext actor, ImportPreview preview,
             Long profileId) {
         authorize(actor);
@@ -43,6 +77,17 @@ public final class PrivilegedOperationsService {
     public ImportService.RevertResult undoImport(AccessContext actor, long batchId, String reason) {
         authorize(actor);
         return imports.undoBatch(batchId, reason);
+    }
+
+    public void setDailyBackupEnabled(AccessContext actor, boolean enabled) {
+        authorize(actor);
+        settings.setBoolean("backup.daily.enabled", enabled);
+    }
+
+    public PageResult<AuditLog> auditLogs(AccessContext actor, int page, int pageSize) {
+        authentication.requireActiveSession(actor);
+        authentication.requireAdmin(actor);
+        return audit.query(null, null, null, null, null, page, pageSize);
     }
 
     private void authorize(AccessContext actor) {

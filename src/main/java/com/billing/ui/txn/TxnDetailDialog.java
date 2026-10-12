@@ -5,6 +5,8 @@ import com.billing.domain.Txn;
 import com.billing.domain.TxnView;
 import com.billing.infra.Formatters;
 import com.billing.service.TransactionService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
 import java.util.List;
 import com.billing.ui.control.EmptyState;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -28,10 +30,16 @@ import javafx.stage.Window;
 public final class TxnDetailDialog extends Dialog<Void> {
 
     public TxnDetailDialog(Window owner, TransactionService transactionService, long txnId) {
+        this(owner, transactionService, null, null, txnId);
+    }
+
+    public TxnDetailDialog(Window owner, TransactionService transactionService,
+            FamilyFinanceService familyFinance, SecuritySession session, long txnId) {
         if (owner != null) {
             initOwner(owner);
         }
-        TxnView view = transactionService.detail(txnId);
+        TxnView view = familyFinance == null ? transactionService.detail(txnId)
+                : familyFinance.transaction(session.requireCurrent(), txnId);
         Txn txn = view.txn();
 
         setTitle("账单详情");

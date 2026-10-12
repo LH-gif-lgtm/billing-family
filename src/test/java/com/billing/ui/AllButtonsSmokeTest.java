@@ -125,6 +125,10 @@ class AllButtonsSmokeTest {
         services = AppServices.create(database, paths, AppVersion.VERSION);
         AppContext.install(AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null,
                 database, services));
+        long identityId = services.authenticationService().identities().get(0).id();
+        services.authenticationService().initializeCredential(identityId, "PIN", "482913".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(identityId, "482913".toCharArray()));
         seed();
     }
 

@@ -5,6 +5,8 @@ import com.billing.domain.AccountType;
 import com.billing.domain.Money;
 import com.billing.service.AccountService;
 import com.billing.service.TransactionService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
 import java.util.List;
 import java.util.Optional;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -36,6 +38,8 @@ public final class AccountListViewModel {
 
     private final AccountService accountService;
     private final TransactionService transactionService;
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
 
     private final ObservableList<AccountRow> activeAccounts = FXCollections.observableArrayList();
     private final ObservableList<AccountRow> inactiveAccounts = FXCollections.observableArrayList();
@@ -46,6 +50,16 @@ public final class AccountListViewModel {
     public AccountListViewModel(AccountService accountService, TransactionService transactionService) {
         this.accountService = accountService;
         this.transactionService = transactionService;
+        this.familyFinance = null;
+        this.session = null;
+    }
+
+    public AccountListViewModel(AccountService accountService, TransactionService transactionService,
+            FamilyFinanceService familyFinance, SecuritySession session) {
+        this.accountService = accountService;
+        this.transactionService = transactionService;
+        this.familyFinance = familyFinance;
+        this.session = session;
     }
 
     public ObservableList<AccountRow> activeAccounts() {
@@ -78,10 +92,12 @@ public final class AccountListViewModel {
 
     /** 重新加载账户列表与总资产。 */
     public void reload() {
-        List<Account> all = accountService.list();
+        List<Account> all = familyFinance == null ? accountService.list()
+                : familyFinance.accounts(session.requireCurrent(), false);
         activeAccounts.setAll(all.stream().filter(Account::isActive).map(this::toRow).toList());
         inactiveAccounts.setAll(all.stream().filter(account -> !account.isActive()).map(this::toRow).toList());
-        Money total = accountService.totalAssets();
+        Money total = familyFinance == null ? accountService.totalAssets()
+                : familyFinance.visibleAssets(session.requireCurrent());
         totalAssetsText.set("总资产 " + total.format());
         summaryText.set(String.format("共 %d 个账户（启用 %d、停用 %d）",
                 all.size(), activeAccounts.size(), inactiveAccounts.size()));
@@ -94,33 +110,41 @@ public final class AccountListViewModel {
 
     /** 停用账户；返回给用户看的提示。 */
     public String deactivate(long accountId) {
-        Account account = accountService.require(accountId);
-        accountService.deactivate(accountId);
+        Account account = familyFinance == null ? accountService.require(accountId)
+                : familyFinance.account(session.requireCurrent(), accountId);
+        if (familyFinance == null) accountService.deactivate(accountId);
+        else familyFinance.setAccountActive(session.requireCurrent(), accountId, false);
         reload();
         return "已停用账户「" + account.name() + "」，历史记录仍然保留";
     }
 
     /** 重新启用账户。 */
     public String activate(long accountId) {
-        Account account = accountService.require(accountId);
-        accountService.activate(accountId);
+        Account account = familyFinance == null ? accountService.require(accountId)
+                : familyFinance.account(session.requireCurrent(), accountId);
+        if (familyFinance == null) accountService.activate(accountId);
+        else familyFinance.setAccountActive(session.requireCurrent(), accountId, true);
         reload();
         return "已启用账户「" + account.name() + "」";
     }
 
     /** 删除空账户（有账单或余额不为 0 时由 Service 拒绝，并给出出路）。 */
     public String delete(long accountId) {
-        Account account = accountService.require(accountId);
-        accountService.deleteIfEmpty(accountId);
+        Account account = familyFinance == null ? accountService.require(accountId)
+                : familyFinance.account(session.requireCurrent(), accountId);
+        if (familyFinance == null) accountService.deleteIfEmpty(accountId);
+        else familyFinance.deleteEmptyAccount(session.requireCurrent(), accountId);
         reload();
         return "已删除空账户「" + account.name() + "」";
     }
 
     /** 该账户是否可以被删除（用于界面禁用按钮并给出原因，而不是让用户点了才被拒）。 */
     public Optional<String> deleteDisabledReason(long accountId) {
-        Account account = accountService.require(accountId);
-        long references = transactionService.search(com.billing.domain.TxnQuery.builder()
-                .accountId(accountId).pageSize(1).build()).totalCount();
+        Account account = familyFinance == null ? accountService.require(accountId)
+                : familyFinance.account(session.requireCurrent(), accountId);
+        var query = com.billing.domain.TxnQuery.builder().accountId(accountId).pageSize(1).build();
+        long references = familyFinance == null ? transactionService.search(query).totalCount()
+                : familyFinance.transactions(session.requireCurrent(), query).totalCount();
         if (references > 0) {
             return Optional.of(String.format("该账户已被 %d 笔账单使用，只能停用不能删除", references));
         }

@@ -66,9 +66,10 @@ class TxnEditInteractionTest {
     @BeforeAll
     static void startToolkit() {
         try {
-            Platform.startup(() -> { });
+            Platform.startup(() -> Platform.setImplicitExit(false));
             toolkitAvailable = true;
         } catch (IllegalStateException alreadyStarted) {
+            Platform.runLater(() -> Platform.setImplicitExit(false));
             toolkitAvailable = true;
         } catch (Throwable noDisplay) {
             toolkitAvailable = false;
@@ -83,6 +84,10 @@ class TxnEditInteractionTest {
         services = AppServices.create(database, paths, AppVersion.VERSION);
         AppContext.install(AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null,
                 database, services));
+        long identityId = services.authenticationService().identities().get(0).id();
+        services.authenticationService().initializeCredential(identityId, "PIN", "482913".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(identityId, "482913".toCharArray()));
         // 给默认账户「现金」先记一笔收入。
         // 不这么做的话，支出会让余额变成负数 → 触发"余额将变成负数，确定吗"的确认框
         // → showAndWait 把界面线程堵在那里，测试直接超时（这是刻意的产品行为，不是缺陷）。
@@ -94,15 +99,31 @@ class TxnEditInteractionTest {
         long cash = services.accounts().findByName("现金").orElseThrow().id();
         long salary = services.categoryService().resolveByName("工资", CategoryType.INCOME)
                 .orElseThrow().id();
-        services.transactionService().create(com.billing.service.TransactionCommand
+        services.familyFinanceService().createTransaction(services.securitySession().requireCurrent(),
+                com.billing.service.TransactionCommand
                 .income(com.billing.domain.Money.parse("1000.00"), cash, salary,
                         java.time.LocalDateTime.now().minusDays(3))
                 .withRemark("交互测试用初始资金")
-                .confirmedByUser());
+                .confirmedByUser(), com.billing.domain.DataVisibility.PRIVATE);
     }
 
     @AfterEach
     void closeDatabase() {
+        if (toolkitAvailable) {
+            CountDownLatch closed = new CountDownLatch(1);
+            Platform.runLater(() -> {
+                try {
+                    closeDialogs();
+                } finally {
+                    closed.countDown();
+                }
+            });
+            try {
+                closed.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+            }
+        }
         if (database != null) {
             database.close();
         }

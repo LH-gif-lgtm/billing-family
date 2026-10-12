@@ -31,6 +31,13 @@ public enum AuditAction {
     MEMBER_UPDATE("修改成员"),
     MEMBER_DEACTIVATE("停用成员"),
     MEMBER_DEFAULT_CHANGE("切换默认成员"),
+    IDENTITY_CREATE("创建登录身份"),
+    IDENTITY_DEACTIVATE("停用登录身份"),
+    IDENTITY_ROLE_CHANGE("修改成员角色"),
+    PRIVACY_GRANT("授予隐私访问"),
+    PRIVACY_REVOKE("撤销隐私访问"),
+    VISIBILITY_CHANGE("修改数据可见性"),
+    SAVINGS_GOAL_CREATE("新增储蓄目标"),
 
     BUDGET_CREATE("新增预算"),
     BUDGET_UPDATE("修改预算"),

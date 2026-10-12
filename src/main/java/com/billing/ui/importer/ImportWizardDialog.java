@@ -501,6 +501,14 @@ public final class ImportWizardDialog extends Dialog<String> {
                 if (saveProfileCheck.isSelected() && !profileNameField.getText().isBlank()) {
                     profileId = saveProfile();
                 }
+                var services = com.billing.app.AppContext.current().services();
+                var verified = com.billing.ui.security.MemberLoginDialog.reverify(
+                        owner, services.securitySession().requireCurrent());
+                if (verified.isEmpty()) {
+                    resultLabel.setText("已取消：导入前需要再次验证管理员身份。");
+                    return;
+                }
+                services.securitySession().adoptReverified(verified.get());
                 com.billing.service.ImportService.ImportResult result = viewModel.execute(profileId);
                 resultLabel.setText(result.describe());
                 resultDetail.setText(String.format("批次编号 %d。如果导错了，可以在「导入」页选中这个批次整批撤销。",

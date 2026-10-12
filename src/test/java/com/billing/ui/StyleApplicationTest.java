@@ -92,6 +92,10 @@ class StyleApplicationTest {
         AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
         AppContext.install(AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null,
                 database, services));
+        long identityId = services.authenticationService().identities().get(0).id();
+        services.authenticationService().initializeCredential(identityId, "PIN", "482913".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(identityId, "482913".toCharArray()));
         seed(services);
     }
 
@@ -388,20 +392,22 @@ class StyleApplicationTest {
 
     private void seed(AppServices services) {
         long cash = services.accounts().findByName("现金").orElseThrow().id();
-        services.accounts().insert(Account.create("工资卡", AccountType.BANK_CARD,
-                Money.parse("18000.00")));
+        services.familyFinanceService().createAccount(services.securitySession().requireCurrent(),
+                new com.billing.service.AccountService.CreateCommand("工资卡",
+                        AccountType.BANK_CARD, Money.parse("18000.00"), null),
+                com.billing.domain.DataVisibility.PRIVATE);
         long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
                 .orElseThrow().id();
         long salary = services.categoryService().resolveByName("工资", CategoryType.INCOME)
                 .orElseThrow().id();
         LocalDate today = LocalDate.now();
         for (int i = 0; i < 5; i++) {
-            services.transactionService().create(TransactionCommand
+            services.familyFinanceService().createTransaction(services.securitySession().requireCurrent(), TransactionCommand
                     .expense(Money.parse("68.00"), cash, food, today.minusDays(i).atTime(12, 0))
-                    .confirmedByUser());
+                    .confirmedByUser(), com.billing.domain.DataVisibility.PRIVATE);
         }
-        services.transactionService().create(TransactionCommand
+        services.familyFinanceService().createTransaction(services.securitySession().requireCurrent(), TransactionCommand
                 .income(Money.parse("18500.00"), cash, salary, today.atTime(9, 0))
-                .confirmedByUser());
+                .confirmedByUser(), com.billing.domain.DataVisibility.PRIVATE);
     }
 }

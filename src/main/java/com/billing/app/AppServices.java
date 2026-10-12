@@ -32,6 +32,7 @@ import com.billing.service.DashboardService;
 import com.billing.service.MemberService;
 import com.billing.service.PrivilegedOperationsService;
 import com.billing.service.FamilyFinanceService;
+import com.billing.service.FamilyCollaborationService;
 import com.billing.service.RecurringService;
 import com.billing.service.ReportService;
 import com.billing.service.SafetySnapshotService;
@@ -123,6 +124,7 @@ public final class AppServices {
     private final PrivilegedOperationsService privilegedOperations;
     private final FamilyFinanceService familyFinanceService;
     private final AuthorizedExportService authorizedExportService;
+    private final FamilyCollaborationService familyCollaborationService;
 
     private AppServices(TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
                         MemberRepository members, BudgetRepository budgets,
@@ -142,7 +144,8 @@ public final class AppServices {
                         SecuritySession securitySession,
                         PrivilegedOperationsService privilegedOperations,
                         FamilyFinanceService familyFinanceService,
-                        AuthorizedExportService authorizedExportService) {
+                        AuthorizedExportService authorizedExportService,
+                        FamilyCollaborationService familyCollaborationService) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -175,6 +178,7 @@ public final class AppServices {
         this.privilegedOperations = privilegedOperations;
         this.familyFinanceService = familyFinanceService;
         this.authorizedExportService = authorizedExportService;
+        this.familyCollaborationService = familyCollaborationService;
     }
 
     /** 按上方的依赖顺序装配全部仓储与服务。 */
@@ -241,13 +245,17 @@ public final class AppServices {
                 members, transactionService, database.transactions(), audit, snapshots, clock);
         ExportService exportService = new ExportService(txns);
         PrivilegedOperationsService privilegedOperations = new PrivilegedOperationsService(
-                authenticationService, backupService, restoreService, importService);
+                authenticationService, backupService, restoreService, importService, settings, audit);
         FamilyFinanceService familyFinanceService = new FamilyFinanceService(
                 new AuthorizedFamilyFinanceRepository(database.connections()), authorizedFinanceQueries,
                 familySecurity, authenticationService, accessControlService, accountService,
-                transactionService, budgetService, database.transactions(), clock);
+                transactionService, budgetService, database.transactions(), clock, audit,
+                recurringService, categoryService, memberService);
         AuthorizedExportService authorizedExportService = new AuthorizedExportService(
                 authorizedFinanceQueries, exportService);
+        FamilyCollaborationService familyCollaborationService = new FamilyCollaborationService(
+                familySecurity, authenticationService, accessControlService, memberService, audit,
+                database.transactions(), clock);
 
         // 报表只看数据、不写数据，依赖上面全部聚合查询能力
         StatsQueries stats = new StatsQueries(database.connections());
@@ -261,7 +269,7 @@ public final class AppServices {
                 reportService, dashboardService, importService, exportService, backupRecords,
                 backupService, restoreService, familySecurity, authenticationService,
                 accessControlService, authorizedFinanceQueries, securitySession, privilegedOperations,
-                familyFinanceService, authorizedExportService);
+                familyFinanceService, authorizedExportService, familyCollaborationService);
     }
 
     public TxnRepository txns() {
@@ -391,4 +399,8 @@ public final class AppServices {
     public FamilyFinanceService familyFinanceService() { return familyFinanceService; }
 
     public AuthorizedExportService authorizedExportService() { return authorizedExportService; }
+
+    public FamilyCollaborationService familyCollaborationService() {
+        return familyCollaborationService;
+    }
 }

@@ -16,6 +16,10 @@ import com.billing.infra.Formatters;
 import com.billing.service.AccountService;
 import com.billing.service.CategoryService;
 import com.billing.service.ExportService;
+import com.billing.service.AuthorizedExportService;
+import com.billing.service.PrivilegedOperationsService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
 import com.billing.service.ImportService;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -65,6 +69,10 @@ public final class ImportExportViewModel {
     private final ExportService exportService;
     private final AccountService accountService;
     private final CategoryService categoryService;
+    private final AuthorizedExportService authorizedExport;
+    private final PrivilegedOperationsService privilegedOperations;
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
 
     private final ObservableList<BatchRow> batches = FXCollections.observableArrayList();
     private final ObservableList<ProfileRow> profiles = FXCollections.observableArrayList();
@@ -85,6 +93,25 @@ public final class ImportExportViewModel {
         this.exportService = exportService;
         this.accountService = accountService;
         this.categoryService = categoryService;
+        this.authorizedExport = null;
+        this.privilegedOperations = null;
+        this.familyFinance = null;
+        this.session = null;
+    }
+
+    public ImportExportViewModel(ImportService importService, ExportService exportService,
+            AccountService accountService, CategoryService categoryService,
+            AuthorizedExportService authorizedExport,
+            PrivilegedOperationsService privilegedOperations,
+            FamilyFinanceService familyFinance, SecuritySession session) {
+        this.importService = importService;
+        this.exportService = exportService;
+        this.accountService = accountService;
+        this.categoryService = categoryService;
+        this.authorizedExport = authorizedExport;
+        this.privilegedOperations = privilegedOperations;
+        this.familyFinance = familyFinance;
+        this.session = session;
     }
 
     public ObservableList<BatchRow> batches() {
@@ -290,14 +317,17 @@ public final class ImportExportViewModel {
         if (preview == null) {
             throw new BusinessException("请先预览并确认要导入的内容。", "回到上一步重新预览。");
         }
-        lastResult = importService.execute(preview, profileId);
+        lastResult = privilegedOperations == null ? importService.execute(preview, profileId)
+                : privilegedOperations.executeImport(session.requireCurrent(), preview, profileId);
         reload();
         return lastResult;
     }
 
     /** 撤销某个批次。 */
     public String undo(long batchId, String reason) {
-        ImportService.RevertResult result = importService.undoBatch(batchId, reason);
+        ImportService.RevertResult result = privilegedOperations == null
+                ? importService.undoBatch(batchId, reason)
+                : privilegedOperations.undoImport(session.requireCurrent(), batchId, reason);
         reload();
         return result.describe();
     }
@@ -336,14 +366,18 @@ public final class ImportExportViewModel {
 
     /** 导出当前筛选/范围（CSV）。 */
     public String exportCsv(com.billing.domain.TxnQuery query, Path exportDir) {
-        ExportService.ExportResult result = exportService.exportCsv(query, exportDir);
+        ExportService.ExportResult result = authorizedExport == null
+                ? exportService.exportCsv(query, exportDir)
+                : authorizedExport.exportCsv(session.requireCurrent(), query, exportDir);
         reload();
         return result.describe();
     }
 
     /** 导出为 Excel。 */
     public String exportXlsx(com.billing.domain.TxnQuery query, Path exportDir) {
-        ExportService.ExportResult result = exportService.exportXlsx(query, exportDir);
+        ExportService.ExportResult result = authorizedExport == null
+                ? exportService.exportXlsx(query, exportDir)
+                : authorizedExport.exportXlsx(session.requireCurrent(), query, exportDir);
         reload();
         return result.describe();
     }
@@ -365,7 +399,8 @@ public final class ImportExportViewModel {
 
     /** 可选的账户（映射页的默认账户下拉）。 */
     public List<Account> selectableAccounts() {
-        return accountService.listActive();
+        return familyFinance == null ? accountService.listActive()
+                : familyFinance.accounts(session.requireCurrent(), true);
     }
 
     /** 全量导出用的查询（不限时间，按时间倒序）。 */

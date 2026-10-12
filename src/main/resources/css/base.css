@@ -261,6 +261,12 @@
     -fx-text-fill: -color-text-secondary;
 }
 
+.family-identity-banner {
+    -fx-background-color: linear-gradient(to right, -color-primary-soft, -color-surface);
+    -fx-border-width: 1 1 1 4;
+    -fx-border-color: -color-border -color-border -color-border -color-primary;
+}
+
 .theme-button {
     -fx-background-color: -color-surface;
     -fx-text-fill: -color-primary;

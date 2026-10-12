@@ -102,7 +102,9 @@ public class ReportsController implements PageController {
 
     @FXML
     private void initialize() {
-        viewModel = new ReportViewModel(AppContext.current().services().reportService());
+        var services = AppContext.current().services();
+        viewModel = new ReportViewModel(services.familyFinanceService(), services.categoryService(),
+                services.securitySession());
 
         periodLabel.textProperty().bind(viewModel.periodTextProperty());
         totalsLabel.textProperty().bind(viewModel.totalsTextProperty());
@@ -252,9 +254,12 @@ public class ReportsController implements PageController {
             AppContext context = AppContext.current();
             var query = com.billing.service.ExportService.monthQuery(
                     com.billing.domain.BudgetPeriod.MONTH.startOf(viewModel.periodKey()), null, true);
+            var actor = context.services().securitySession().requireCurrent();
             var result = xlsx
-                    ? context.services().exportService().exportXlsx(query, context.paths().exportDir())
-                    : context.services().exportService().exportCsv(query, context.paths().exportDir());
+                    ? context.services().authorizedExportService().exportXlsx(actor, query,
+                            context.paths().exportDir())
+                    : context.services().authorizedExportService().exportCsv(actor, query,
+                            context.paths().exportDir());
             com.billing.ui.ToastCenter.show(result.describe());
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);

@@ -4,6 +4,7 @@ import com.billing.app.AppContext;
 import com.billing.app.AppPaths;
 import com.billing.app.AppVersion;
 import com.billing.domain.AuditLog;
+import com.billing.domain.FamilyRole;
 import com.billing.infra.Formatters;
 import com.billing.infra.OsIntegration;
 import com.billing.ui.PageController;
@@ -11,6 +12,7 @@ import com.billing.ui.ToastCenter;
 import com.billing.ui.control.EmptyState;
 import com.billing.ui.UiErrors;
 import com.billing.ui.shell.ThemeManager;
+import com.billing.ui.security.MemberLoginDialog;
 import java.util.List;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -161,8 +163,7 @@ public class SettingsController implements PageController {
         });
         dailyBackupCheck.selectedProperty().addListener((observable, was, now) -> {
             if (!syncing) {
-                context.services().settings().setBoolean("backup.daily.enabled", now);
-                ToastCenter.show(now ? "已开启每日自动备份" : "已关闭每日自动备份（仍可手动备份）");
+                changeDailyBackup(was, now);
             }
         });
 
@@ -187,6 +188,10 @@ public class SettingsController implements PageController {
                         context.services().settings().getDouble("ui.font.scale", 1.0))));
                 dailyBackupCheck.setSelected(context.services().settings()
                         .getBoolean("backup.daily.enabled", true));
+                boolean admin = context.services().securitySession().requireCurrent().role()
+                        == FamilyRole.ADMIN;
+                dailyBackupCheck.setDisable(!admin);
+                tabLogs.setDisable(!admin);
             } finally {
                 syncing = false;
             }
@@ -212,12 +217,45 @@ public class SettingsController implements PageController {
     /** 读操作日志（最近 {@value #LOG_LIMIT} 条，按时间倒序）。 */
     private void loadLogs() {
         try {
-            List<AuditLog> logs = AppContext.current().services().audit()
-                    .query(null, null, null, null, null, 1, LOG_LIMIT).items();
+            var services = AppContext.current().services();
+            if (services.securitySession().requireCurrent().role() != FamilyRole.ADMIN) {
+                logTable.setItems(FXCollections.observableArrayList());
+                return;
+            }
+            List<AuditLog> logs = services.privilegedOperations()
+                    .auditLogs(services.securitySession().requireCurrent(), 1, LOG_LIMIT).items();
             logTable.setItems(FXCollections.observableArrayList(
                     logs.stream().map(SettingsController::toRow).toList()));
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);
+        }
+    }
+
+    private void changeDailyBackup(boolean previous, boolean enabled) {
+        var services = AppContext.current().services();
+        try {
+            var verified = MemberLoginDialog.reverify(window(),
+                    services.securitySession().requireCurrent());
+            if (verified.isEmpty()) {
+                restoreDailyBackupSelection(previous);
+                return;
+            }
+            services.securitySession().adoptReverified(verified.get());
+            services.privilegedOperations().setDailyBackupEnabled(
+                    services.securitySession().requireCurrent(), enabled);
+            ToastCenter.show(enabled ? "已开启每日自动备份" : "已关闭每日自动备份（仍可手动备份）");
+        } catch (RuntimeException e) {
+            restoreDailyBackupSelection(previous);
+            UiErrors.show(window(), e);
+        }
+    }
+
+    private void restoreDailyBackupSelection(boolean selected) {
+        syncing = true;
+        try {
+            dailyBackupCheck.setSelected(selected);
+        } finally {
+            syncing = false;
         }
     }
 

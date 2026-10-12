@@ -177,12 +177,60 @@ class FamilySecurityTest {
             services.authenticationService().initializeCredential(adminId, "PIN", "482913".toCharArray());
             AccessContext admin = services.authenticationService().authenticate(adminId, "482913".toCharArray());
             assertDoesNotThrow(() -> services.privilegedOperations().createBackup(admin, "权限测试"));
+            assertDoesNotThrow(() -> services.privilegedOperations()
+                    .setDailyBackupEnabled(admin, false));
+            assertDoesNotThrow(() -> services.privilegedOperations().auditLogs(admin, 1, 20));
 
             AccessContext stale = new AccessContext(admin.sessionId(), admin.identityId(), admin.householdId(),
                     admin.memberId(), admin.role(), admin.authenticatedAt(),
                     admin.lastVerifiedAt().minusMinutes(6));
             assertThrows(com.billing.infra.BusinessException.class,
                     () -> services.privilegedOperations().createBackup(stale, "不应创建"));
+            assertThrows(com.billing.infra.BusinessException.class,
+                    () -> services.privilegedOperations().setDailyBackupEnabled(stale, true));
+        }
+    }
+
+    @Test
+    void reverifiedSessionReplacesAndRevokesPreviousSession() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp),
+                    AppVersion.VERSION, CLOCK);
+            long adminId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(adminId, "PIN",
+                    "482913".toCharArray());
+            AccessContext original = services.authenticationService().authenticate(adminId,
+                    "482913".toCharArray());
+            services.securitySession().switchTo(original);
+            AccessContext verified = services.authenticationService().reverify(original,
+                    "482913".toCharArray());
+            services.securitySession().adoptReverified(verified);
+
+            assertEquals(verified.sessionId(), services.securitySession().requireCurrent().sessionId());
+            assertThrows(AccessDeniedException.class,
+                    () -> services.authorizedFinanceQueries().countTransactions(original,
+                            TxnQuery.all()));
+            assertDoesNotThrow(() -> services.authorizedFinanceQueries()
+                    .countTransactions(verified, TxnQuery.all()));
+        }
+    }
+
+    @Test
+    void lastActiveAdministratorCannotBeDemoted() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp),
+                    AppVersion.VERSION, CLOCK);
+            long adminId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(adminId, "PIN",
+                    "482913".toCharArray());
+            AccessContext admin = services.authenticationService().authenticate(adminId,
+                    "482913".toCharArray());
+
+            assertThrows(com.billing.infra.BusinessException.class,
+                    () -> services.familyCollaborationService().changeRole(admin, adminId,
+                            FamilyRole.MEMBER));
         }
     }
 }

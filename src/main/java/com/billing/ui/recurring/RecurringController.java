@@ -86,8 +86,10 @@ public class RecurringController implements PageController {
         AppContext context = AppContext.current();
         ruleViewModel = new RecurringViewModel(context.services().recurringService(),
                 context.services().accountService(), context.services().categoryService(),
-                context.services().memberService());
-        pendingViewModel = new PendingViewModel(context.services().recurringService());
+                context.services().memberService(), context.services().familyFinanceService(),
+                context.services().securitySession());
+        pendingViewModel = new PendingViewModel(context.services().recurringService(),
+                context.services().familyFinanceService(), context.services().securitySession());
 
         initRuleTable();
         initPendingTable();

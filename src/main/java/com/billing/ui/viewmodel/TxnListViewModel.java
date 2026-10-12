@@ -11,6 +11,10 @@ import com.billing.service.AccountService;
 import com.billing.service.CategoryService;
 import com.billing.service.MemberService;
 import com.billing.service.TransactionService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
+import com.billing.domain.DateRange;
+import com.billing.domain.PeriodTotals;
 import com.billing.service.validation.ValidationResult;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -77,6 +81,8 @@ public final class TxnListViewModel {
     private final AccountService accountService;
     private final CategoryService categoryService;
     private final MemberService memberService;
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
 
     private final ObservableList<TxnRow> rows = FXCollections.observableArrayList();
     private final ObservableList<SortOption> sortOptions = FXCollections.observableArrayList(
@@ -113,6 +119,20 @@ public final class TxnListViewModel {
         this.accountService = accountService;
         this.categoryService = categoryService;
         this.memberService = memberService;
+        this.familyFinance = null;
+        this.session = null;
+        sortOption.set(sortOptions.get(0));
+    }
+
+    public TxnListViewModel(TransactionService transactionService, AccountService accountService,
+            CategoryService categoryService, MemberService memberService,
+            FamilyFinanceService familyFinance, SecuritySession session) {
+        this.transactionService = transactionService;
+        this.accountService = accountService;
+        this.categoryService = categoryService;
+        this.memberService = memberService;
+        this.familyFinance = familyFinance;
+        this.session = session;
         sortOption.set(sortOptions.get(0));
     }
 
@@ -221,7 +241,8 @@ public final class TxnListViewModel {
 
     /** 按当前条件重新查询。 */
     public void reload() {
-        PageResult<TxnView> result = transactionService.search(toQuery());
+        PageResult<TxnView> result = familyFinance == null ? transactionService.search(toQuery())
+                : familyFinance.transactions(session.requireCurrent(), toQuery());
         rows.setAll(result.items().stream().map(this::toRow).toList());
         totalCount = result.totalCount();
         totalPages = result.totalPages();
@@ -267,6 +288,18 @@ public final class TxnListViewModel {
 
     private void refreshFooters() {
         TxnQuery query = toQuery();
+        if (familyFinance != null) {
+            List<TxnView> listed = familyFinance.transactions(session.requireCurrent(), query.toBuilder()
+                    .page(1).pageSize(TxnRepository.MAX_EXPORT_ROWS).build()).items();
+            footerText.set(String.format("当前筛选合计：收入 %s · 支出 %s · 转账 %s",
+                    amountOfViews(listed, TxnType.INCOME), amountOfViews(listed, TxnType.EXPENSE),
+                    amountOfViews(listed, TxnType.TRANSFER)));
+            LocalDate month = dateFrom.get() == null ? LocalDate.now() : dateFrom.get();
+            PeriodTotals totals = familyFinance.totals(session.requireCurrent(), DateRange.ofMonth(month));
+            statsFooterText.set(String.format("%s 统计口径：收入 %s · 支出 %s（不含转账与余额调整）",
+                    Formatters.monthKey(month), totals.income().format(), totals.expense().format()));
+            return;
+        }
         List<TxnRepository.AmountByType> listed = transactionService.listedTotals(query);
         footerText.set(String.format("本页筛选合计：收入 %s · 支出 %s · 转账 %s",
                 amountOf(listed, TxnType.INCOME), amountOf(listed, TxnType.EXPENSE),
@@ -285,12 +318,20 @@ public final class TxnListViewModel {
                 .map(row -> row.total().format()).findFirst().orElse("¥0.00");
     }
 
+    private String amountOfViews(List<TxnView> views, TxnType type) {
+        long total = views.stream().filter(view -> view.txn().txnType() == type)
+                .mapToLong(view -> view.txn().amountMinor().toMinor()).sum();
+        return com.billing.domain.Money.ofMinor(total).format();
+    }
+
     // ================= 单笔动作 =================
 
     /** 作废一笔；返回提示文案。 */
     public String voidOne(long txnId, String reason) {
-        TxnView view = transactionService.detail(txnId);
-        transactionService.voidTxn(txnId, reason);
+        TxnView view = familyFinance == null ? transactionService.detail(txnId)
+                : familyFinance.transaction(session.requireCurrent(), txnId);
+        if (familyFinance == null) transactionService.voidTxn(txnId, reason);
+        else familyFinance.voidTransaction(session.requireCurrent(), txnId, reason);
         reload();
         return String.format("已作废这笔 %s 的「%s」账单，余额已回退",
                 view.txn().amountMinor().format(),
@@ -299,14 +340,17 @@ public final class TxnListViewModel {
 
     /** 撤销作废；返回提示文案。 */
     public String unvoidOne(long txnId) {
-        transactionService.unvoid(txnId);
+        if (familyFinance == null) transactionService.unvoid(txnId);
+        else familyFinance.unvoidTransaction(session.requireCurrent(), txnId);
         reload();
         return "已撤销作废，这笔账单重新计入余额与统计";
     }
 
     /** 批量作废（P-07）：由 Service 负责事前快照与单事务（G-31）。 */
     public String voidSelected(List<Long> txnIds, String reason) {
-        TransactionService.BatchVoidResult result = transactionService.voidBatch(txnIds, reason);
+        TransactionService.BatchVoidResult result = familyFinance == null
+                ? transactionService.voidBatch(txnIds, reason)
+                : familyFinance.voidTransactions(session.requireCurrent(), txnIds, reason);
         reload();
         return result.describe();
     }
@@ -321,7 +365,8 @@ public final class TxnListViewModel {
         long total = 0;
         int count = 0;
         for (Long id : txnIds) {
-            TxnView view = transactionService.detail(id);
+            TxnView view = familyFinance == null ? transactionService.detail(id)
+                    : familyFinance.transaction(session.requireCurrent(), id);
             total += view.txn().amountMinor().toMinor();
             count++;
         }
@@ -340,7 +385,8 @@ public final class TxnListViewModel {
 
     /** 可选的账户/分类/成员（供筛选下拉使用）。 */
     public List<com.billing.domain.Account> filterAccounts() {
-        return accountService.list();
+        return familyFinance == null ? accountService.list()
+                : familyFinance.accounts(session.requireCurrent(), false);
     }
 
     public List<Category> filterCategories() {
@@ -351,13 +397,16 @@ public final class TxnListViewModel {
     }
 
     public List<com.billing.domain.Member> filterMembers() {
-        return memberService.list();
+        return familyFinance == null ? memberService.list()
+                : List.of(memberService.require(session.requireCurrent().memberId()));
     }
 
     /** 供导出的取数（阶段 12 的导出复用同一批筛选条件）。 */
     public List<TxnView> fetchAllForExport() {
-        return transactionService.search(toQuery().toBuilder()
-                .pageSize(TxnRepository.MAX_EXPORT_ROWS).build()).items();
+        TxnQuery query = toQuery().toBuilder().page(1)
+                .pageSize(TxnRepository.MAX_EXPORT_ROWS).build();
+        return familyFinance == null ? transactionService.search(query).items()
+                : familyFinance.transactions(session.requireCurrent(), query).items();
     }
 
     private TxnRow toRow(TxnView view) {

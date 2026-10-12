@@ -44,9 +44,13 @@
                 <HBox styleClass="local-identity" alignment="CENTER_LEFT" spacing="10">
                     <Label text="⌂" styleClass="identity-mark"/>
                     <VBox spacing="1">
-                        <Label text="我的家" styleClass="identity-name"/>
-                        <Label text="本地管理员" styleClass="identity-role"/>
+                        <Label fx:id="identityNameLabel" text="当前成员" styleClass="identity-name"/>
+                        <Label fx:id="identityRoleLabel" text="本地身份" styleClass="identity-role"/>
                     </VBox>
+                    <Button fx:id="btnSwitchMember" text="切换" styleClass="quiet-button"
+                            onAction="#onSwitchMember"/>
+                    <Button fx:id="btnLogout" text="退出" styleClass="quiet-button"
+                            onAction="#onLogout"/>
                 </HBox>
                 <Button fx:id="btnTheme" styleClass="theme-button" onAction="#onToggleTheme"/>
             </HBox>

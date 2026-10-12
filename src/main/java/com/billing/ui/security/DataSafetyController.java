@@ -82,7 +82,8 @@ public class DataSafetyController implements PageController {
         viewModel = new DataSafetyViewModel(context.services().backupService(),
                 context.services().restoreService(), context.services().accountService(),
                 context.services().settings(), context.paths().dataDir(),
-                context.paths().backupDir());
+                context.paths().backupDir(), context.services().privilegedOperations(),
+                context.services().familyFinanceService(), context.services().securitySession());
 
         initBackupTable();
         initResidueTable();
@@ -254,6 +255,9 @@ public class DataSafetyController implements PageController {
         if (loading.get()) {
             return;
         }
+        if (!reverify()) {
+            return;
+        }
         loading.set(true);
         FxBackgroundTasks.submit(action, result -> {
             loading.set(false);
@@ -290,6 +294,9 @@ public class DataSafetyController implements PageController {
         if (loading.get()) {
             return;
         }
+        if (!reverify()) {
+            return;
+        }
         loading.set(true);
         FxBackgroundTasks.submit(action, message -> {
             loading.set(false);
@@ -305,5 +312,14 @@ public class DataSafetyController implements PageController {
 
     private Window window() {
         return tabPane.getScene() == null ? null : tabPane.getScene().getWindow();
+    }
+
+    private boolean reverify() {
+        var services = AppContext.current().services();
+        Optional<com.billing.security.AccessContext> verified = MemberLoginDialog.reverify(
+                window(), services.securitySession().requireCurrent());
+        if (verified.isEmpty()) return false;
+        services.securitySession().adoptReverified(verified.get());
+        return true;
     }
 }

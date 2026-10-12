@@ -7,6 +7,9 @@ import com.billing.domain.CategoryType;
 import com.billing.domain.Money;
 import com.billing.service.BudgetService;
 import com.billing.service.CategoryService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
+import com.billing.domain.DataVisibility;
 import java.time.LocalDate;
 import java.util.List;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -63,6 +66,8 @@ public final class BudgetViewModel {
 
     private final BudgetService budgetService;
     private final CategoryService categoryService;
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
 
     private final ObservableList<BudgetRow> rows = FXCollections.observableArrayList();
     private final ReadOnlyStringWrapper periodText = new ReadOnlyStringWrapper("");
@@ -74,6 +79,16 @@ public final class BudgetViewModel {
     public BudgetViewModel(BudgetService budgetService, CategoryService categoryService) {
         this.budgetService = budgetService;
         this.categoryService = categoryService;
+        this.familyFinance = null;
+        this.session = null;
+    }
+
+    public BudgetViewModel(BudgetService budgetService, CategoryService categoryService,
+            FamilyFinanceService familyFinance, SecuritySession session) {
+        this.budgetService = budgetService;
+        this.categoryService = categoryService;
+        this.familyFinance = familyFinance;
+        this.session = session;
     }
 
     public ObservableList<BudgetRow> rows() {
@@ -97,10 +112,18 @@ public final class BudgetViewModel {
     }
 
     public void reload() {
-        List<BudgetUsage> usages = budgetService.list(periodType, periodKey);
+        List<BudgetUsage> usages = familyFinance == null ? budgetService.list(periodType, periodKey)
+                : familyFinance.budgetUsages(session.requireCurrent(), periodType, periodKey);
         rows.setAll(usages.stream().map(BudgetViewModel::toRow).toList());
         periodText.set(periodType == BudgetPeriod.MONTH ? periodKey : periodKey + " 年");
-        summaryText.set(budgetService.summary(periodType, periodKey));
+        if (familyFinance == null) {
+            summaryText.set(budgetService.summary(periodType, periodKey));
+        } else {
+            long attention = usages.stream().filter(BudgetUsage::needsAttention).count();
+            summaryText.set(usages.isEmpty() ? "当前范围尚未设置预算"
+                    : String.format("共 %d 项可见预算%s", usages.size(),
+                            attention == 0 ? "，执行情况正常" : "，其中 " + attention + " 项需要关注"));
+        }
     }
 
     /** 切到上一个周期（上一个月 / 上一年）。 */
@@ -135,30 +158,40 @@ public final class BudgetViewModel {
      */
     public String save(Long budgetId, Long categoryId, Money amount, int warnPercent,
                        int alertPercent, int severePercent, String remark) {
-        BudgetUsage usage = budgetService.save(periodType, periodKey, categoryId, amount,
-                warnPercent, alertPercent, severePercent, remark);
+        Budget budget;
+        if (familyFinance == null) {
+            budget = budgetService.save(periodType, periodKey, categoryId, amount,
+                    warnPercent, alertPercent, severePercent, remark).budget();
+        } else {
+            budget = familyFinance.saveBudget(session.requireCurrent(), periodType, periodKey,
+                    categoryId, amount, warnPercent, alertPercent, severePercent, remark,
+                    DataVisibility.PRIVATE);
+        }
         reload();
-        return String.format("已保存 %s 的预算：%s", usage.categoryPath(), usage.budget().amount().format());
+        return String.format("已保存 %s 的预算：%s", accountNameOf(budget), budget.amount().format());
     }
 
     public String delete(long budgetId) {
-        Budget budget = budgetService.require(budgetId);
-        budgetService.delete(budgetId);
+        Budget budget = requireBudget(budgetId);
+        if (familyFinance == null) budgetService.delete(budgetId);
+        else familyFinance.deleteBudget(session.requireCurrent(), budgetId);
         reload();
         return "已删除预算（" + accountNameOf(budget) + "）";
     }
 
     public String setActive(long budgetId, boolean active) {
-        budgetService.setStatus(budgetId, active
+        if (familyFinance == null) budgetService.setStatus(budgetId, active
                 ? com.billing.domain.ActiveStatus.ACTIVE
                 : com.billing.domain.ActiveStatus.INACTIVE);
+        else familyFinance.setBudgetActive(session.requireCurrent(), budgetId, active);
         reload();
         return active ? "已启用该预算" : "已停用该预算（不再显示进度，数据保留）";
     }
 
     /** 复制上一个周期的预算（BR-708：只在用户点击时发生）。 */
     public String copyFromPreviousPeriod() {
-        int copied = budgetService.copyFromPreviousPeriod(periodType, periodKey);
+        int copied = familyFinance == null ? budgetService.copyFromPreviousPeriod(periodType, periodKey)
+                : familyFinance.copyPreviousBudgets(session.requireCurrent(), periodType, periodKey);
         reload();
         return copied == 0
                 ? "上一个周期没有可复制的预算，或本周期已经都有了"
@@ -195,6 +228,13 @@ public final class BudgetViewModel {
 
     private String accountNameOf(Budget budget) {
         return budget.isTotal() ? "总预算" : categoryService.pathOf(budget.categoryId());
+    }
+
+    private Budget requireBudget(long budgetId) {
+        if (familyFinance == null) return budgetService.require(budgetId);
+        return familyFinance.budgets(session.requireCurrent(), periodType, periodKey).stream()
+                .filter(budget -> budget.id() == budgetId).findFirst()
+                .orElseThrow(com.billing.security.AccessDeniedException::new);
     }
 
     private static BudgetRow toRow(BudgetUsage usage) {

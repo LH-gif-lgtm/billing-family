@@ -64,6 +64,10 @@ public class ShellController {
     @FXML private Label monthBalanceLabel;
     @FXML private Button btnTheme;
     @FXML private Button btnNewTxn;
+    @FXML private Label identityNameLabel;
+    @FXML private Label identityRoleLabel;
+    @FXML private Button btnSwitchMember;
+    @FXML private Button btnLogout;
     @FXML private Label dbStatusLabel;
     @FXML private Label pendingStatusLabel;
     @FXML private Label backupStatusLabel;
@@ -91,10 +95,68 @@ public class ShellController {
         PageNavigator.installNewTxn(this::newTxnShortcut);
 
         buildNavigation();
+        initIdentityControls();
         initThemeButton();
         initMonthSummary();
         initStatusBar();
         select(navButtons.containsKey(NavItem.DASHBOARD) ? NavItem.DASHBOARD : NavItem.ACCOUNT);
+    }
+
+    private void initIdentityControls() {
+        var session = AppContext.current().services().securitySession();
+        session.onClearSensitiveState(() -> {
+            pageLoader.clear();
+            contentArea.getChildren().clear();
+            currentItem = null;
+        });
+        refreshIdentity();
+        boolean smoke = SmokeMode.enabled();
+        btnSwitchMember.setVisible(!smoke);
+        btnSwitchMember.setManaged(!smoke);
+        btnLogout.setVisible(!smoke);
+        btnLogout.setManaged(!smoke);
+    }
+
+    private void refreshIdentity() {
+        var services = AppContext.current().services();
+        var current = services.securitySession().currentOrNull();
+        if (current == null) {
+            identityNameLabel.setText(SmokeMode.enabled() ? "界面验证" : "未登录");
+            identityRoleLabel.setText(SmokeMode.enabled() ? "安全演示模式" : "请选择家庭成员");
+            return;
+        }
+        String name = services.members().findById(current.memberId())
+                .map(com.billing.domain.Member::name).orElse("成员 " + current.memberId());
+        identityNameLabel.setText(name);
+        identityRoleLabel.setText(switch (current.role()) {
+            case ADMIN -> "家庭管理员";
+            case MEMBER -> "普通成员";
+            case GUEST -> "访客 · 只读";
+        });
+    }
+
+    @FXML
+    private void onSwitchMember() {
+        var selected = com.billing.ui.security.MemberLoginDialog.show(window());
+        if (selected.isEmpty()) return;
+        AppContext.current().services().securitySession().switchTo(selected.get());
+        refreshIdentity();
+        select(NavItem.DASHBOARD);
+        toasts.info("已切换成员，旧成员的页面状态与敏感缓存已清除");
+    }
+
+    @FXML
+    private void onLogout() {
+        var services = AppContext.current().services();
+        services.securitySession().logout();
+        var login = com.billing.ui.security.MemberLoginDialog.show(window());
+        if (login.isEmpty()) {
+            javafx.application.Platform.exit();
+            return;
+        }
+        services.securitySession().switchTo(login.get());
+        refreshIdentity();
+        select(NavItem.DASHBOARD);
     }
 
     /** 供窗口/导航使用：当前场景所属窗口（用于对话框的 owner）。 */
@@ -313,8 +375,13 @@ public class ShellController {
             return;
         }
         try {
-            com.billing.domain.PeriodTotals totals = context.services().dashboardService()
-                    .currentMonthTotals(java.time.LocalDate.now());
+            var actor = context.services().securitySession().currentOrNull();
+            if (actor == null) {
+                showPlaceholderMonthSummary("尚未登录");
+                return;
+            }
+            com.billing.domain.PeriodTotals totals = context.services().familyFinanceService()
+                    .totals(actor, com.billing.domain.DateRange.ofMonth(java.time.LocalDate.now()));
             monthIncomeLabel.setText("本月收入 " + totals.income().format());
             monthExpenseLabel.setText("本月支出 " + totals.expense().format());
             monthBalanceLabel.setText("本月" + totals.netText());
@@ -381,7 +448,12 @@ public class ShellController {
             return;
         }
         try {
-            long pending = context.services().recurringService().pendingCount();
+            var actor = context.services().securitySession().currentOrNull();
+            if (actor == null) {
+                pendingStatusLabel.setText(Messages.Status.PENDING_NONE);
+                return;
+            }
+            long pending = context.services().familyFinanceService().pendingRecurringCount(actor);
             pendingStatusLabel.setText(pending == 0
                     ? Messages.Status.PENDING_NONE
                     : String.format(Messages.Status.PENDING_COUNT_TEMPLATE, pending));

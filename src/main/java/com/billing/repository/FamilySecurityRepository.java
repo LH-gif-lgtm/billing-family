@@ -220,6 +220,32 @@ public final class FamilySecurityRepository {
         } catch (SQLException e) { throw failure("撤销隐私授权失败", e); }
     }
 
+    public List<PrivacyGrantRow> activeGrantsOwnedBy(long ownerMemberId, LocalDateTime now) {
+        String sql = "SELECT pg.id,pg.grantee_identity_id,pg.resource_type,pg.resource_id,m.name "
+                + "FROM privacy_grant pg JOIN user_identity i ON i.id=pg.grantee_identity_id "
+                + "JOIN member m ON m.id=i.member_id WHERE pg.owner_member_id=? "
+                + "AND pg.revoked_at IS NULL AND (pg.expires_at IS NULL OR pg.expires_at>?) "
+                + "ORDER BY pg.id DESC";
+        List<PrivacyGrantRow> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            ps.setLong(1, ownerMemberId);
+            ps.setString(2, Formatters.toDb(now));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(new PrivacyGrantRow(rs.getLong(1), rs.getLong(2),
+                        SecuredResourceType.valueOf(rs.getString(3)), rs.getLong(4), rs.getString(5)));
+            }
+            return result;
+        } catch (SQLException e) { throw failure("读取隐私授权失败", e); }
+    }
+
+    public long activeAdminCount() {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT COUNT(*) FROM user_identity WHERE role='ADMIN' AND status='ACTIVE'");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0;
+        } catch (SQLException e) { throw failure("检查管理员数量失败", e); }
+    }
+
     private UserIdentity mapIdentity(ResultSet rs) throws SQLException {
         return new UserIdentity(rs.getLong("id"), rs.getLong("household_id"), rs.getLong("member_id"),
                 FamilyRole.valueOf(rs.getString("role")), IdentityStatus.valueOf(rs.getString("status")),
@@ -236,4 +262,6 @@ public final class FamilySecurityRepository {
             byte[] hash, int failedAttempts, LocalDateTime lockedUntil) { }
     public record ResourceAccess(SecuredResourceType type, long resourceId, long householdId,
             long ownerMemberId, DataVisibility visibility) { }
+    public record PrivacyGrantRow(long id, long granteeIdentityId, SecuredResourceType resourceType,
+            long resourceId, String granteeName) { }
 }

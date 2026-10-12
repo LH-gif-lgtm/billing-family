@@ -15,6 +15,7 @@ import com.billing.domain.DataVisibility;
 import com.billing.domain.DateRange;
 import com.billing.domain.FamilyRole;
 import com.billing.domain.Money;
+import com.billing.domain.RecurrenceFrequency;
 import com.billing.domain.TxnQuery;
 import com.billing.service.AccountService;
 import com.billing.service.ExportService;
@@ -123,6 +124,90 @@ class FamilyFinanceAuthorizationTest {
                             TransactionCommand.transfer(Money.parse("10"), privateAccount, shared,
                                     LocalDateTime.of(2026, 10, 11, 11, 0)).confirmedByUser(),
                             DataVisibility.PRIVATE));
+        }
+    }
+
+    @Test
+    void budgetUsageUsesOnlyAuthorizedTransactionsAndPrivateBudgetCannotBeOverwritten() {
+        try (Fixture fixture = fixture()) {
+            long account = fixture.services.familyFinanceService().createAccount(fixture.member,
+                    new AccountService.CreateCommand("个人日常", AccountType.CASH, Money.ZERO, null),
+                    DataVisibility.PRIVATE);
+            long category = fixture.services.categories().findAll().stream()
+                    .filter(item -> item.type() == CategoryType.EXPENSE && item.level() == 2)
+                    .findFirst().orElseThrow().id();
+            fixture.services.familyFinanceService().saveBudget(fixture.member, BudgetPeriod.MONTH,
+                    "2026-10", category, Money.parse("500"), 80, 100, 120, null,
+                    DataVisibility.PRIVATE);
+            fixture.services.familyFinanceService().createTransaction(fixture.member,
+                    TransactionCommand.expense(Money.parse("123.45"), account, category,
+                            LocalDateTime.of(2026, 10, 11, 8, 0)).confirmedByUser(),
+                    DataVisibility.PRIVATE);
+
+            assertEquals(Money.parse("123.45"), fixture.services.familyFinanceService()
+                    .budgetUsages(fixture.member, BudgetPeriod.MONTH, "2026-10")
+                    .get(0).used());
+            assertTrue(fixture.services.familyFinanceService()
+                    .budgetUsages(fixture.admin, BudgetPeriod.MONTH, "2026-10").isEmpty());
+            assertThrows(AccessDeniedException.class,
+                    () -> fixture.services.familyFinanceService().saveBudget(fixture.admin,
+                            BudgetPeriod.MONTH, "2026-10", category, Money.parse("999"),
+                            80, 100, 120, null, DataVisibility.FAMILY));
+        }
+    }
+
+    @Test
+    void recurringDraftAndConfirmedTransactionKeepPrivateOwnership() {
+        try (Fixture fixture = fixture()) {
+            long account = fixture.services.familyFinanceService().createAccount(fixture.member,
+                    new AccountService.CreateCommand("固定支出账户", AccountType.CASH,
+                            Money.parse("1000"), null), DataVisibility.PRIVATE);
+            long category = fixture.services.categories().findAll().stream()
+                    .filter(item -> item.type() == CategoryType.EXPENSE && item.level() == 2)
+                    .findFirst().orElseThrow().id();
+            fixture.services.familyFinanceService().createRecurringRule(fixture.member,
+                    "私人月费", com.billing.domain.TxnType.EXPENSE, Money.parse("20"), account,
+                    category, RecurrenceFrequency.MONTHLY, 1, LocalDate.of(2026, 10, 11),
+                    null, null, DataVisibility.PRIVATE);
+            fixture.services.familyFinanceService().generateDueRecurring(fixture.member,
+                    LocalDate.of(2026, 10, 11));
+
+            assertEquals(1, fixture.services.familyFinanceService()
+                    .pendingRecurringCount(fixture.member));
+            assertEquals(0, fixture.services.familyFinanceService()
+                    .pendingRecurringCount(fixture.admin));
+            var pending = fixture.services.familyFinanceService()
+                    .pendingRecurringRows(fixture.member).get(0);
+            TransactionCommand command = TransactionCommand.expense(Money.parse("20"), account,
+                    category, LocalDateTime.of(2026, 10, 11, 9, 0)).confirmedByUser();
+            fixture.services.familyFinanceService().confirmRecurring(fixture.member,
+                    pending.occurrence().id(), command);
+
+            assertEquals(1, fixture.services.familyFinanceService()
+                    .transactions(fixture.member, TxnQuery.all()).totalCount());
+            assertEquals(0, fixture.services.familyFinanceService()
+                    .transactions(fixture.admin, TxnQuery.all()).totalCount());
+        }
+    }
+
+    @Test
+    void guestCannotWriteAndMemberCannotAdministerIdentities() {
+        try (Fixture fixture = fixture()) {
+            long guestMember = fixture.services.memberService().create("访客", null);
+            long guestIdentity = fixture.services.authenticationService().registerIdentity(
+                    fixture.admin, guestMember, FamilyRole.GUEST);
+            fixture.services.authenticationService().initializeCredential(guestIdentity, "PIN",
+                    "246802".toCharArray());
+            AccessContext guest = fixture.services.authenticationService().authenticate(
+                    guestIdentity, "246802".toCharArray());
+
+            assertThrows(AccessDeniedException.class,
+                    () -> fixture.services.familyFinanceService().createAccount(guest,
+                            new AccountService.CreateCommand("越权账户", AccountType.CASH,
+                                    Money.ZERO, null), DataVisibility.PRIVATE));
+            assertThrows(AccessDeniedException.class,
+                    () -> fixture.services.familyCollaborationService().createMember(
+                            fixture.member, "越权成员", FamilyRole.MEMBER));
         }
     }
 

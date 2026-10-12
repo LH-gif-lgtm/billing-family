@@ -9,6 +9,9 @@ import com.billing.domain.TxnType;
 import com.billing.domain.TxnView;
 import com.billing.infra.Formatters;
 import com.billing.service.DashboardService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.service.CategoryService;
+import com.billing.security.SecuritySession;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +47,9 @@ public final class DashboardViewModel {
     }
 
     private final DashboardService dashboardService;
+    private final FamilyFinanceService familyFinance;
+    private final CategoryService categories;
+    private final SecuritySession session;
 
     private final ObservableList<KpiCard> cards = FXCollections.observableArrayList();
     private final ObservableList<RecentRow> recent = FXCollections.observableArrayList();
@@ -59,6 +65,17 @@ public final class DashboardViewModel {
 
     public DashboardViewModel(DashboardService dashboardService) {
         this.dashboardService = dashboardService;
+        this.familyFinance = null;
+        this.categories = null;
+        this.session = null;
+    }
+
+    public DashboardViewModel(FamilyFinanceService familyFinance, CategoryService categories,
+            SecuritySession session) {
+        this.dashboardService = null;
+        this.familyFinance = familyFinance;
+        this.categories = categories;
+        this.session = session;
     }
 
     public ObservableList<KpiCard> cards() {
@@ -143,6 +160,10 @@ public final class DashboardViewModel {
 
     /** 刷新整个页面。{@code today} 由外部传入，便于测试固定到某一天。 */
     public void reload(LocalDate today) {
+        if (familyFinance != null) {
+            reloadAuthorized(today);
+            return;
+        }
         DashboardService.Snapshot snapshot = dashboardService.snapshot(today);
         monthTotals = snapshot.monthTotals();
         monthLabel.set(snapshot.month().label());
@@ -155,6 +176,74 @@ public final class DashboardViewModel {
         dailyTrend = snapshot.dailyTrend();
         expenseByCategory = snapshot.expenseByCategory();
         balanceShares = snapshot.balanceShares();
+    }
+
+    private void reloadAuthorized(LocalDate today) {
+        var actor = session.currentOrNull();
+        if (actor == null) {
+            monthTotals = PeriodTotals.EMPTY;
+            monthLabel.set(com.billing.domain.DateRange.ofMonth(today).label());
+            alertText.set("请先登录家庭成员");
+            recentTitle.set("最近账单");
+            cards.setAll(
+                    new KpiCard("本月收入", "—", "登录后显示", "kpi-normal"),
+                    new KpiCard("本月支出", "—", "登录后显示", "kpi-normal"),
+                    new KpiCard("本月结余", "—", "登录后显示", "kpi-normal"),
+                    new KpiCard("账户总资产", "—", "登录后显示", "kpi-normal"),
+                    new KpiCard("待确认账单", "—", "登录后显示", "kpi-normal"),
+                    new KpiCard("预算", "—", "登录后显示", "kpi-normal"));
+            recent.clear();
+            monthlyTrend = List.of();
+            dailyTrend = List.of();
+            expenseByCategory = List.of();
+            balanceShares = List.of();
+            return;
+        }
+        com.billing.domain.DateRange month = com.billing.domain.DateRange.ofMonth(today);
+        monthTotals = familyFinance.totals(actor, month);
+        monthLabel.set(month.label());
+
+        long pending = familyFinance.pendingRecurringCount(actor);
+        var visibleBudgets = familyFinance.budgets(actor, com.billing.domain.BudgetPeriod.MONTH,
+                com.billing.domain.BudgetPeriod.MONTH.keyOf(today));
+        Money assets = familyFinance.visibleAssets(actor);
+        cards.setAll(
+                new KpiCard("本月收入", monthTotals.income().format(), monthTotals.incomeCount() + " 笔", "kpi-income"),
+                new KpiCard("本月支出", monthTotals.expense().format(), monthTotals.expenseCount() + " 笔", "kpi-expense"),
+                new KpiCard("本月结余", monthTotals.net().format(), monthTotals.netText(), "kpi-net"),
+                new KpiCard("账户总资产", assets.format(), "仅统计当前成员可见账户", "kpi-asset"),
+                new KpiCard("待确认账单", String.valueOf(pending), pending == 0 ? "没有待处理" : "点击「固定账单」处理",
+                        pending > 0 ? "kpi-alert" : "kpi-normal"),
+                new KpiCard("预算", String.valueOf(visibleBudgets.size()), "当前成员可见预算", "kpi-normal"));
+        alertText.set(pending > 0 ? "有待确认账单需要处理" : "没有需要注意的事项");
+
+        var recentPage = familyFinance.transactions(actor, com.billing.domain.TxnQuery.builder()
+                .includeVoided(true).pageSize(8).build());
+        recent.setAll(recentPage.items().stream().map(DashboardViewModel::toRow).toList());
+        recentTitle.set(String.format("最近 %d 笔账单", recent.size()));
+
+        dailyTrend = familyFinance.dailyTotals(actor, month).stream()
+                .map(row -> TrendPoint.of(row.key(), Money.ofMinor(row.firstMinor()),
+                        Money.ofMinor(row.secondOrCount()))).toList();
+        monthlyTrend = java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(number -> {
+            var range = com.billing.domain.DateRange.ofMonth(LocalDate.of(today.getYear(), number, 1));
+            PeriodTotals value = familyFinance.totals(actor, range);
+            return TrendPoint.of(number + "月", value.income(), value.expense());
+        }).toList();
+        expenseByCategory = familyFinance.categoryTotals(actor, month, TxnType.EXPENSE).stream()
+                .map(row -> {
+                    long id = Long.parseLong(row.key());
+                    return new CategoryStat(id, categories.pathOf(id), CategoryType.EXPENSE,
+                            Money.ofMinor(row.firstMinor()), row.secondOrCount());
+                }).toList();
+
+        var positive = familyFinance.accounts(actor, true).stream()
+                .filter(account -> account.balanceMinor().isPositive()).toList();
+        Money positiveTotal = positive.stream().map(com.billing.domain.Account::balanceMinor)
+                .reduce(Money.ZERO, Money::add);
+        balanceShares = positive.stream().map(account -> new DashboardService.BalanceShare(
+                account.name(), account.balanceMinor(), Money.shareBasisPoints(account.balanceMinor(), positiveTotal)))
+                .toList();
     }
 
     /** 便捷方法：按"今天"刷新。 */

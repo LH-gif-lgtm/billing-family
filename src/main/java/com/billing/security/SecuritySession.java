@@ -32,6 +32,14 @@ public final class SecuritySession {
         current = next;
     }
 
+    /** Replace the current session after a successful second-factor prompt without clearing pages. */
+    public void adoptReverified(AccessContext verified) {
+        authentication.requireActiveSession(verified);
+        AccessContext previous = current;
+        current = verified;
+        authentication.logout(previous);
+    }
+
     public void logout() {
         AccessContext previous = current;
         current = null;

@@ -56,6 +56,7 @@ class DashboardAndReportUiTest {
     private long foodId;
     private long rentId;
     private long salaryId;
+    private com.billing.security.AccessContext actor;
 
     /** 固定基准日，避免测试结果随"今天是几号"变化。 */
     private static final LocalDate TODAY = LocalDate.of(2026, 9, 20);
@@ -71,6 +72,12 @@ class DashboardAndReportUiTest {
         foodId = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE).orElseThrow().id();
         rentId = services.categoryService().resolveByName("房租", CategoryType.EXPENSE).orElseThrow().id();
         salaryId = services.categoryService().resolveByName("工资", CategoryType.INCOME).orElseThrow().id();
+        long identityId = services.authenticationService().identities().get(0).id();
+        services.authenticationService().initializeCredential(identityId, "PIN", "482913".toCharArray());
+        actor = services.authenticationService().authenticate(identityId, "482913".toCharArray());
+        services.securitySession().switchTo(actor);
+        services.accessControlService().assign(actor, com.billing.domain.SecuredResourceType.ACCOUNT,
+                bankId, actor.memberId(), com.billing.domain.DataVisibility.PRIVATE);
     }
 
     @AfterEach
@@ -89,7 +96,7 @@ class DashboardAndReportUiTest {
 
         DashboardViewModel dashboard = new DashboardViewModel(services.dashboardService());
         dashboard.reload(TODAY);
-        ReportViewModel report = new ReportViewModel(services.reportService());
+        ReportViewModel report = authorizedReport();
         report.selectMonth("2026-09");
 
         assertEquals(6, dashboard.cards().size(), "六张指标卡：收入/支出/结余/总资产/待确认/预算");
@@ -171,18 +178,15 @@ class DashboardAndReportUiTest {
     @DisplayName("财务分析：切换月份会重新取数，分类占比合计为 100%")
     void reportPeriodSwitchingAndShares() {
         seedSeptember();
-        services.transactionService().create(TransactionCommand
-                .expense(Money.parse("700"), cashId, foodId, LocalDate.of(2026, 8, 10).atTime(12, 0))
-                .confirmedByUser());
+        create(TransactionCommand
+                .expense(Money.parse("700"), cashId, foodId, LocalDate.of(2026, 8, 10).atTime(12, 0)));
 
-        ReportViewModel report = new ReportViewModel(services.reportService());
+        ReportViewModel report = authorizedReport();
         report.currentMonth();
         report.selectMonth("2026-09");
         assertEquals("2026 年 9 月", report.periodTextProperty().get());
         assertEquals(2, report.expenseCategories().size());
-        assertEquals(2, report.memberRows().size(), "我（工资那笔） + 未指定（其余支出）");
-        assertTrue(report.memberRows().stream().anyMatch(ReportViewModel.MemberRow::unspecified),
-                "未指定成员必须单独成行");
+        assertEquals(1, report.memberRows().size(), "授权写入统一归属当前成员");
 
         report.previousMonth();
         assertEquals("2026 年 8 月", report.periodTextProperty().get());
@@ -200,7 +204,7 @@ class DashboardAndReportUiTest {
     void reportYearAndAccountTabs() {
         seedSeptember();
 
-        ReportViewModel report = new ReportViewModel(services.reportService());
+        ReportViewModel report = authorizedReport();
         report.selectMonth("2026-09");
 
         assertEquals(12, report.monthRows().size());
@@ -213,7 +217,7 @@ class DashboardAndReportUiTest {
         ReportViewModel.AccountRow cash = report.accountRows().stream()
                 .filter(row -> row.name().equals("现金")).findFirst().orElseThrow();
         // 现金：期初 0，支出 1800（买菜 800 + 房租 1000），转入 5000，调整 +200 → 期末 3400
-        assertEquals("¥0.00", cash.openingText());
+        assertEquals("—", cash.openingText(), "权限报表不通过余额变化反推私人流水");
         assertEquals("¥3,400.00", cash.closingText());
         assertFalse(cash.negative());
     }
@@ -235,7 +239,13 @@ class DashboardAndReportUiTest {
     }
 
     private void create(TransactionCommand command) {
-        services.transactionService().create(command.confirmedByUser());
+        services.familyFinanceService().createTransaction(actor, command.confirmedByUser(),
+                com.billing.domain.DataVisibility.PRIVATE);
+    }
+
+    private ReportViewModel authorizedReport() {
+        return new ReportViewModel(services.familyFinanceService(), services.categoryService(),
+                services.securitySession());
     }
 
     private static DashboardViewModel.KpiCard card(DashboardViewModel dashboard, String title) {

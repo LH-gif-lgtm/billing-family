@@ -10,6 +10,7 @@ import com.billing.domain.DateRange;
 import com.billing.domain.Money;
 import com.billing.domain.PeriodTotals;
 import com.billing.domain.RecurringRule;
+import com.billing.domain.RecurringOccurrence;
 import com.billing.domain.SavingsGoal;
 import com.billing.domain.SavingsGoalStatus;
 import com.billing.domain.SecuredResourceType;
@@ -82,6 +83,43 @@ public final class AuthorizedFamilyFinanceRepository {
         } catch (SQLException e) { throw failure("读取授权预算失败", e); }
     }
 
+    public Optional<Long> budgetId(BudgetPeriod period, String key, Long categoryId) {
+        String sql = "SELECT id FROM budget WHERE period_type=? AND period_key=? AND "
+                + (categoryId == null ? "category_id IS NULL" : "category_id=?");
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            ps.setString(1, period.dbValue());
+            ps.setString(2, key);
+            if (categoryId != null) ps.setLong(3, categoryId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(rs.getLong(1)) : Optional.empty();
+            }
+        } catch (SQLException e) { throw failure("检查预算归属失败", e); }
+    }
+
+    public Money budgetSpent(AccessContext actor, Budget budget, LocalDateTime now) {
+        DateRange range = budget.periodType() == BudgetPeriod.MONTH
+                ? DateRange.ofMonth(budget.periodKey())
+                : DateRange.ofYear(Integer.parseInt(budget.periodKey()));
+        String categoryClause = budget.categoryId() == null ? ""
+                : " AND (v.category_id=? OR v.category_parent_id=?)";
+        String sql = "SELECT IFNULL(SUM(v.amount_minor),0) FROM v_txn_detail v JOIN resource_access ra ON ra.resource_type='TXN' AND ra.resource_id=v.id WHERE status='NORMAL' AND exclude_from_stats=0 AND v.txn_type='EXPENSE' "
+                + "AND v.txn_time>=? AND v.txn_time<?" + categoryClause + " AND "
+                + visible("ra", "TXN", "v.id");
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            JdbcSupport.setDateTime(ps, 1, range.from().atStartOfDay());
+            JdbcSupport.setDateTime(ps, 2, range.toExclusive().atStartOfDay());
+            int index = 3;
+            if (budget.categoryId() != null) {
+                ps.setLong(index++, budget.categoryId());
+                ps.setLong(index++, budget.categoryId());
+            }
+            bindVisibility(ps, index, actor, now);
+            try (ResultSet rs = ps.executeQuery()) {
+                return Money.ofMinor(rs.next() ? rs.getLong(1) : 0);
+            }
+        } catch (SQLException e) { throw failure("统计授权预算用额失败", e); }
+    }
+
     public List<RecurringRule> recurringRules(AccessContext actor, LocalDateTime now) {
         String sql = "SELECT r.* FROM recurring_rule r JOIN resource_access ra "
                 + "ON ra.resource_type='RECURRING_RULE' AND ra.resource_id=r.id WHERE "
@@ -92,6 +130,61 @@ public final class AuthorizedFamilyFinanceRepository {
             try (ResultSet rs = ps.executeQuery()) { while (rs.next()) result.add(RowMappers.toRecurringRule(rs)); }
             return result;
         } catch (SQLException e) { throw failure("读取授权固定账单失败", e); }
+    }
+
+    public long pendingRecurringCount(AccessContext actor, LocalDateTime now) {
+        String sql = "SELECT COUNT(*) FROM recurring_occurrence o JOIN recurring_rule r ON r.id=o.rule_id "
+                + "JOIN resource_access ra ON ra.resource_type='RECURRING_RULE' AND ra.resource_id=r.id "
+                + "WHERE o.status='PENDING' AND " + visible("ra", "RECURRING_RULE", "r.id");
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            bindVisibility(ps, 1, actor, now);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? rs.getLong(1) : 0; }
+        } catch (SQLException e) { throw failure("统计授权固定账单失败", e); }
+    }
+
+    public List<RecurringOccurrence> pendingRecurringOccurrences(AccessContext actor,
+            LocalDateTime now) {
+        String sql = "SELECT o.* FROM recurring_occurrence o JOIN recurring_rule r ON r.id=o.rule_id "
+                + "JOIN resource_access ra ON ra.resource_type='RECURRING_RULE' AND ra.resource_id=r.id "
+                + "WHERE o.status='PENDING' AND " + visible("ra", "RECURRING_RULE", "r.id")
+                + " ORDER BY o.due_date,o.rule_id";
+        List<RecurringOccurrence> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            bindVisibility(ps, 1, actor, now);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(RowMappers.toRecurringOccurrence(rs));
+            }
+            return result;
+        } catch (SQLException e) { throw failure("读取授权固定账单草稿失败", e); }
+    }
+
+    public Optional<RecurringRule> recurringRuleForOccurrence(AccessContext actor,
+            long occurrenceId, LocalDateTime now) {
+        String sql = "SELECT r.* FROM recurring_occurrence o JOIN recurring_rule r ON r.id=o.rule_id "
+                + "JOIN resource_access ra ON ra.resource_type='RECURRING_RULE' AND ra.resource_id=r.id "
+                + "WHERE o.id=? AND " + visible("ra", "RECURRING_RULE", "r.id");
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            ps.setLong(1, occurrenceId);
+            bindVisibility(ps, 2, actor, now);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(RowMappers.toRecurringRule(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) { throw failure("读取授权固定账单草稿失败", e); }
+    }
+
+    public int expirePendingRecurring(AccessContext actor, LocalDate before,
+            LocalDateTime handledAt, LocalDateTime now) {
+        String sql = "UPDATE recurring_occurrence SET status='EXPIRED',handled_at=? "
+                + "WHERE status='PENDING' AND due_date<? AND id IN (SELECT o.id FROM recurring_occurrence o "
+                + "JOIN recurring_rule r ON r.id=o.rule_id JOIN resource_access ra "
+                + "ON ra.resource_type='RECURRING_RULE' AND ra.resource_id=r.id WHERE "
+                + visible("ra", "RECURRING_RULE", "r.id") + ")";
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            JdbcSupport.setDateTime(ps, 1, handledAt);
+            JdbcSupport.setDate(ps, 2, before);
+            bindVisibility(ps, 3, actor, now);
+            return ps.executeUpdate();
+        } catch (SQLException e) { throw failure("清理授权固定账单草稿失败", e); }
     }
 
     public PeriodTotals periodTotals(AccessContext actor, DateRange range, LocalDateTime now) {
@@ -136,6 +229,31 @@ public final class AuthorizedFamilyFinanceRepository {
             }
             return result;
         } catch (SQLException e) { throw failure("统计授权趋势失败", e); }
+    }
+
+    public List<MemberAggregateRow> memberTotals(AccessContext actor, DateRange range,
+            LocalDateTime now) {
+        String sql = "SELECT v.member_id,COALESCE(v.member_name,'未指定'),"
+                + "SUM(CASE WHEN v.txn_type='INCOME' THEN v.amount_minor ELSE 0 END),"
+                + "SUM(CASE WHEN v.txn_type='EXPENSE' THEN v.amount_minor ELSE 0 END),COUNT(*) "
+                + "FROM v_txn_detail v JOIN resource_access ra ON ra.resource_type='TXN' "
+                + "AND ra.resource_id=v.id WHERE status='NORMAL' AND exclude_from_stats=0 "
+                + "AND v.txn_type<>'TRANSFER' AND v.txn_time>=? AND v.txn_time<? AND "
+                + visible("ra", "TXN", "v.id") + " GROUP BY v.member_id,v.member_name ORDER BY 4 DESC";
+        List<MemberAggregateRow> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            JdbcSupport.setDateTime(ps, 1, range.from().atStartOfDay());
+            JdbcSupport.setDateTime(ps, 2, range.toExclusive().atStartOfDay());
+            bindVisibility(ps, 3, actor, now);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Long memberId = rs.getObject(1) == null ? null : rs.getLong(1);
+                    result.add(new MemberAggregateRow(memberId, rs.getString(2), rs.getLong(3),
+                            rs.getLong(4), rs.getLong(5)));
+                }
+            }
+            return result;
+        } catch (SQLException e) { throw failure("统计授权成员收支失败", e); }
     }
 
     public List<SavingsGoal> goals(AccessContext actor, LocalDateTime now) {
@@ -215,4 +333,6 @@ public final class AuthorizedFamilyFinanceRepository {
     }
 
     public record AggregateRow(String key, long firstMinor, long secondOrCount) { }
+    public record MemberAggregateRow(Long memberId, String name, long incomeMinor,
+            long expenseMinor, long count) { }
 }

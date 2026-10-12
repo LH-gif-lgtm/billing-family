@@ -9,6 +9,7 @@ import com.billing.ui.shell.ShellController;
 import java.io.IOException;
 import java.net.URL;
 import java.util.Objects;
+import java.util.Optional;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -67,6 +68,15 @@ public class BillingApplication extends Application {
             return;
         }
         try {
+            if (!com.billing.ui.shell.SmokeMode.enabled()) {
+                Optional<com.billing.security.AccessContext> login =
+                        com.billing.ui.security.MemberLoginDialog.show(stage);
+                if (login.isEmpty()) {
+                    Platform.exit();
+                    return;
+                }
+                context.services().securitySession().switchTo(login.get());
+            }
             FXMLLoader loader = new FXMLLoader(Objects.requireNonNull(
                     getClass().getResource(SHELL_FXML), "缺少界面文件: " + SHELL_FXML));
             Parent root = loader.load();

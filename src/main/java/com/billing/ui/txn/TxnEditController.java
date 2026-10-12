@@ -71,7 +71,8 @@ public class TxnEditController implements PageController {
     private void initialize() {
         AppServices services = AppContext.current().services();
         viewModel = new TxnEditViewModel(services.transactionService(), services.accountService(),
-                services.categoryService(), services.memberService());
+                services.categoryService(), services.memberService(), services.familyFinanceService(),
+                services.securitySession());
 
         buildTypeButtons();
         configurePickers();

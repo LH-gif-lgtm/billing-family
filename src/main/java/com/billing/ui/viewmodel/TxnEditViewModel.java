@@ -15,6 +15,9 @@ import com.billing.service.MemberService;
 import com.billing.service.SaveOutcome;
 import com.billing.service.TransactionCommand;
 import com.billing.service.TransactionService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
+import com.billing.domain.DataVisibility;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -71,6 +74,8 @@ public final class TxnEditViewModel {
     private final AccountService accountService;
     private final CategoryService categoryService;
     private final MemberService memberService;
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
 
     private final ObjectProperty<TxnType> type =
             new SimpleObjectProperty<>(TxnType.EXPENSE);
@@ -113,7 +118,26 @@ public final class TxnEditViewModel {
         this.accountService = accountService;
         this.categoryService = categoryService;
         this.memberService = memberService;
+        this.familyFinance = null;
+        this.session = null;
 
+        installTypeListener();
+    }
+
+    public TxnEditViewModel(TransactionService transactionService, AccountService accountService,
+            CategoryService categoryService, MemberService memberService,
+            FamilyFinanceService familyFinance, SecuritySession session) {
+        this.transactionService = transactionService;
+        this.accountService = accountService;
+        this.categoryService = categoryService;
+        this.memberService = memberService;
+        this.familyFinance = familyFinance;
+        this.session = session;
+
+        installTypeListener();
+    }
+
+    private void installTypeListener() {
         type.addListener((observable, old, now) -> {
             transfer.set(now == TxnType.TRANSFER);
             if (now == TxnType.TRANSFER) {
@@ -228,7 +252,8 @@ public final class TxnEditViewModel {
 
     /** 载入一笔账单用于修改。 */
     public void loadForEdit(long txnId) {
-        Txn txn = transactionService.require(txnId);
+        Txn txn = familyFinance == null ? transactionService.require(txnId)
+                : familyFinance.transaction(session.requireCurrent(), txnId).txn();
         editing.set(true);
         editingTxnId = txnId;
         submitToken = txn.submitToken() == null ? UUID.randomUUID().toString() : txn.submitToken();
@@ -239,10 +264,12 @@ public final class TxnEditViewModel {
         timeText.set(txn.txnTime().toLocalTime().format(
                 java.time.format.DateTimeFormatter.ofPattern("HH:mm")));
         reloadPickers();
-        accountService.list().stream().filter(a -> a.id().equals(txn.accountId()))
+        List<Account> visibleAccounts = familyFinance == null ? accountService.list()
+                : familyFinance.accounts(session.requireCurrent(), false);
+        visibleAccounts.stream().filter(a -> a.id().equals(txn.accountId()))
                 .findFirst().ifPresent(account::set);
         if (txn.targetAccountId() != null) {
-            accountService.list().stream().filter(a -> a.id().equals(txn.targetAccountId()))
+            visibleAccounts.stream().filter(a -> a.id().equals(txn.targetAccountId()))
                     .findFirst().ifPresent(targetAccount::set);
         } else {
             targetAccount.set(null);
@@ -254,7 +281,9 @@ public final class TxnEditViewModel {
             category.set(null);
         }
         if (txn.memberId() != null) {
-            memberService.list().stream().filter(m -> m.id().equals(txn.memberId()))
+            (familyFinance == null ? memberService.list()
+                    : List.of(memberService.require(session.requireCurrent().memberId())))
+                    .stream().filter(m -> m.id().equals(txn.memberId()))
                     .findFirst().ifPresent(member::set);
         }
         // 载入完成后再记快照：此前每个 set 都会被算成"用户改了东西"
@@ -263,8 +292,10 @@ public final class TxnEditViewModel {
 
     /** 重新载入下拉数据（账户/分类/成员可能在别的页面被改过）。 */
     public void reloadPickers() {
-        accounts.setAll(accountService.listActive());
-        members.setAll(memberService.listActive());
+        accounts.setAll(familyFinance == null ? accountService.listActive()
+                : familyFinance.accounts(session.requireCurrent(), true));
+        members.setAll(familyFinance == null ? memberService.listActive()
+                : List.of(memberService.require(session.requireCurrent().memberId())));
         reloadCategories();
         reloadRecentPicks();
     }
@@ -288,10 +319,11 @@ public final class TxnEditViewModel {
         recentCategories.clear();
         recentAccounts.clear();
         try {
-            List<com.billing.domain.TxnView> recent = transactionService
-                    .search(com.billing.domain.TxnQuery.builder()
-                            .page(1).pageSize(RECENT_SCAN_SIZE).build())
-                    .items();
+            var query = com.billing.domain.TxnQuery.builder()
+                    .page(1).pageSize(RECENT_SCAN_SIZE).build();
+            List<com.billing.domain.TxnView> recent = familyFinance == null
+                    ? transactionService.search(query).items()
+                    : familyFinance.transactions(session.requireCurrent(), query).items();
 
             Map<Long, Integer> categoryHits = new LinkedHashMap<>();
             Map<Long, Integer> accountHits = new LinkedHashMap<>();
@@ -388,8 +420,7 @@ public final class TxnEditViewModel {
     /** 第一次提交：可能返回"需要确认"。 */
     public SaveOutcome save() {
         TransactionCommand command = toCommand();
-        SaveOutcome outcome = editing.get() ? transactionService.update(editingTxnId, command)
-                : transactionService.create(command);
+        SaveOutcome outcome = save(command);
         if (outcome.isSaved()) {
             markSaved();
         }
@@ -399,12 +430,21 @@ public final class TxnEditViewModel {
     /** 用户确认警示后再次提交（沿用同一个令牌，因此不会产生第二笔）。 */
     public SaveOutcome saveConfirmed() {
         TransactionCommand command = toCommand().confirmedByUser();
-        SaveOutcome outcome = editing.get() ? transactionService.update(editingTxnId, command)
-                : transactionService.create(command);
+        SaveOutcome outcome = save(command);
         if (outcome.isSaved()) {
             markSaved();
         }
         return outcome;
+    }
+
+    private SaveOutcome save(TransactionCommand command) {
+        if (familyFinance == null) {
+            return editing.get() ? transactionService.update(editingTxnId, command)
+                    : transactionService.create(command);
+        }
+        return editing.get()
+                ? familyFinance.updateTransaction(session.requireCurrent(), editingTxnId, command)
+                : familyFinance.createTransaction(session.requireCurrent(), command, DataVisibility.PRIVATE);
     }
 
     /** 保存成功后的提示文案。 */

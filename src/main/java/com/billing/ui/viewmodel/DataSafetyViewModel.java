@@ -8,6 +8,9 @@ import com.billing.domain.BackupType;
 import com.billing.infra.Formatters;
 import com.billing.service.AccountService;
 import com.billing.service.SettingService;
+import com.billing.service.PrivilegedOperationsService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
 import java.nio.file.Path;
 import java.util.List;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -48,6 +51,9 @@ public final class DataSafetyViewModel {
     private final SettingService settings;
     private final Path dataDir;
     private final Path backupDir;
+    private final PrivilegedOperationsService privilegedOperations;
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
 
     private final ObservableList<BackupRow> backups = FXCollections.observableArrayList();
     private final ObservableList<String> orphans = FXCollections.observableArrayList();
@@ -64,6 +70,24 @@ public final class DataSafetyViewModel {
         this.settings = settings;
         this.dataDir = dataDir;
         this.backupDir = backupDir;
+        this.privilegedOperations = null;
+        this.familyFinance = null;
+        this.session = null;
+    }
+
+    public DataSafetyViewModel(BackupService backupService, RestoreService restoreService,
+            AccountService accountService, SettingService settings, Path dataDir, Path backupDir,
+            PrivilegedOperationsService privilegedOperations, FamilyFinanceService familyFinance,
+            SecuritySession session) {
+        this.backupService = backupService;
+        this.restoreService = restoreService;
+        this.accountService = accountService;
+        this.settings = settings;
+        this.dataDir = dataDir;
+        this.backupDir = backupDir;
+        this.privilegedOperations = privilegedOperations;
+        this.familyFinance = familyFinance;
+        this.session = session;
     }
 
     public ObservableList<BackupRow> backups() {
@@ -118,8 +142,10 @@ public final class DataSafetyViewModel {
 
     /** 立即备份。 */
     public String backupNow(String note) {
-        BackupRecord record = backupService.backup(BackupType.MANUAL, "MANUAL",
-                note == null || note.isBlank() ? "手动备份" : note.strip());
+        String cleanNote = note == null || note.isBlank() ? "手动备份" : note.strip();
+        BackupRecord record = privilegedOperations == null
+                ? backupService.backup(BackupType.MANUAL, "MANUAL", cleanNote)
+                : privilegedOperations.createBackup(session.requireCurrent(), cleanNote);
         reload();
         return String.format("已生成备份 %s（%s，%d 笔账单）", record.fileName(),
                 record.fileSizeText(), record.txnCount());
@@ -127,14 +153,16 @@ public final class DataSafetyViewModel {
 
     /** 全部体检一遍。 */
     public String verifyAll() {
-        int valid = backupService.verifyAll();
+        int valid = privilegedOperations == null ? backupService.verifyAll()
+                : privilegedOperations.verifyBackups(session.requireCurrent());
         reload();
         return String.format("体检完成：%d 份备份可用", valid);
     }
 
     /** 按保留策略清理。 */
     public String cleanup() {
-        BackupService.CleanupResult result = backupService.cleanup();
+        BackupService.CleanupResult result = privilegedOperations == null ? backupService.cleanup()
+                : privilegedOperations.cleanupBackups(session.requireCurrent());
         reload();
         return result.describe();
     }
@@ -144,7 +172,8 @@ public final class DataSafetyViewModel {
         BackupRecord record = backupService.requireRecord(recordId)
                 .orElseThrow(() -> new com.billing.infra.BusinessException(
                         "找不到这条备份记录。", "请刷新列表后重试。"));
-        backupService.deleteManually(recordId, reason);
+        if (privilegedOperations == null) backupService.deleteManually(recordId, reason);
+        else privilegedOperations.deleteBackup(session.requireCurrent(), recordId, reason);
         reload();
         return String.format("已删除备份 %s", record.fileName());
     }
@@ -152,7 +181,8 @@ public final class DataSafetyViewModel {
     /** 把孤儿文件纳入管理。 */
     public String adoptOrphan(String fileName, BackupType type) {
         Path file = backupDir.resolve(fileName);
-        BackupRecord record = backupService.adoptOrphan(file, type);
+        BackupRecord record = privilegedOperations == null ? backupService.adoptOrphan(file, type)
+                : privilegedOperations.adoptBackup(session.requireCurrent(), file, type);
         reload();
         return String.format("已把 %s 纳入管理（%s）", record.fileName(),
                 record.canRestore() ? "校验通过" : "校验未通过");
@@ -168,7 +198,8 @@ public final class DataSafetyViewModel {
         BackupRecord record = backupService.requireRecord(recordId)
                 .orElseThrow(() -> new com.billing.infra.BusinessException(
                         "找不到这条备份记录。", "请刷新列表后重试。"));
-        long current = accountService.list().size();
+        long current = familyFinance == null ? accountService.list().size()
+                : familyFinance.accounts(session.requireCurrent(), false).size();
         return String.format("""
                 即将用这份备份替换当前账本：
 
@@ -188,7 +219,9 @@ public final class DataSafetyViewModel {
      * @param confirmation 用户手输的确认词，必须是「恢复」
      */
     public RestoreService.RestoreResult restore(long recordId, String confirmation) {
-        RestoreService.RestoreResult result = restoreService.restore(recordId, confirmation);
+        RestoreService.RestoreResult result = privilegedOperations == null
+                ? restoreService.restore(recordId, confirmation)
+                : privilegedOperations.restore(session.requireCurrent(), recordId, confirmation);
         reload();
         return result;
     }
@@ -196,7 +229,10 @@ public final class DataSafetyViewModel {
     /** 回滚到"上一次恢复之前"（E-32）。 */
     public RestoreService.RestoreResult rollbackToReplaced(String replacedFileName,
                                                           String confirmation) {
-        return restoreService.rollbackToReplaced(replacedFileName, confirmation);
+        return privilegedOperations == null
+                ? restoreService.rollbackToReplaced(replacedFileName, confirmation)
+                : privilegedOperations.rollbackRestore(session.requireCurrent(), replacedFileName,
+                        confirmation);
     }
 
     /** 保留策略的当前配置文案。 */

@@ -86,7 +86,8 @@ public class TxnListController implements PageController {
     private void initialize() {
         AppServices services = AppContext.current().services();
         viewModel = new TxnListViewModel(services.transactionService(), services.accountService(),
-                services.categoryService(), services.memberService());
+                services.categoryService(), services.memberService(), services.familyFinanceService(),
+                services.securitySession());
 
         configureFilters();
         configureTable();
@@ -441,8 +442,9 @@ public class TxnListController implements PageController {
             return;
         }
         try {
-            new TxnDetailDialog(window(), AppContext.current().services().transactionService(),
-                    row.id()).showAndWait();
+            var services = AppContext.current().services();
+            new TxnDetailDialog(window(), services.transactionService(), services.familyFinanceService(),
+                    services.securitySession(), row.id()).showAndWait();
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);
         }

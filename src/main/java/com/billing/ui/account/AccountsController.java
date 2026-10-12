@@ -91,9 +91,12 @@ public class AccountsController implements PageController {
     @FXML
     private void initialize() {
         var services = AppContext.current().services();
-        listViewModel = new AccountListViewModel(services.accountService(), services.transactionService());
-        detailViewModel = new AccountDetailViewModel(services.accountService(), services.transactionService());
-        adjustViewModel = new BalanceAdjustViewModel(services.accountService(), services.transactionService());
+        listViewModel = new AccountListViewModel(services.accountService(), services.transactionService(),
+                services.familyFinanceService(), services.securitySession());
+        detailViewModel = new AccountDetailViewModel(services.accountService(), services.transactionService(),
+                services.familyFinanceService(), services.securitySession());
+        adjustViewModel = new BalanceAdjustViewModel(services.accountService(), services.transactionService(),
+                services.familyFinanceService(), services.securitySession());
 
         configureBreakdownTable();
         configureTransactionTable();
@@ -127,15 +130,7 @@ public class AccountsController implements PageController {
      */
     private void loadMonthStats() {
         monthStats = new HashMap<>();
-        try {
-            for (AccountStat stat : AppContext.current().services().reportService()
-                    .accountStats(DateRange.ofMonth(LocalDate.now()))) {
-                monthStats.put(stat.accountId(), stat);
-            }
-        } catch (RuntimeException e) {
-            org.slf4j.LoggerFactory.getLogger(AccountsController.class)
-                    .debug("读取本月账户变化失败（不显示该行即可）：{}", e.toString());
-        }
+        // 账户月度变化包含流水构成；阶段二按交易权限隔离后，不再从旧全量报表旁路读取。
     }
 
     /**
@@ -301,7 +296,10 @@ public class AccountsController implements PageController {
     private void addAccount() {
         try {
             new AccountEditDialog(window(), null).showAndWait().ifPresent(result -> {
-                long id = AppContext.current().services().accountService().create(result.create());
+                var services = AppContext.current().services();
+                long id = services.familyFinanceService().createAccount(
+                        services.securitySession().requireCurrent(), result.create(),
+                        com.billing.domain.DataVisibility.PRIVATE);
                 onShow();
                 selectAccount(id);
                 toast("已新增账户「" + result.name().strip() + "」");
@@ -317,9 +315,12 @@ public class AccountsController implements PageController {
             return;
         }
         try {
-            var account = AppContext.current().services().accountService().require(row.id());
+            var services = AppContext.current().services();
+            var account = services.familyFinanceService().account(
+                    services.securitySession().requireCurrent(), row.id());
             new AccountEditDialog(window(), account).showAndWait().ifPresent(result -> {
-                AppContext.current().services().accountService().update(result.update());
+                services.familyFinanceService().updateAccount(
+                        services.securitySession().requireCurrent(), result.update());
                 onShow();
                 selectAccount(row.id());
                 toast("已保存账户「" + result.name().strip() + "」");

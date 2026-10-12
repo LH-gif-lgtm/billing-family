@@ -46,7 +46,7 @@ class FxmlLoadTest {
     private static final List<NavItem> IMPLEMENTED = List.of(NavItem.DASHBOARD, NavItem.ACCOUNT,
             NavItem.CATEGORY, NavItem.MEMBER, NavItem.NEW_TXN, NavItem.TXN, NavItem.BUDGET,
             NavItem.RECURRING, NavItem.REPORT, NavItem.IMPORT,
-            NavItem.SECURITY, NavItem.SETTINGS);
+            NavItem.SECURITY, NavItem.SETTINGS, NavItem.FAMILY);
 
     private static boolean toolkitAvailable;
 
@@ -75,6 +75,10 @@ class FxmlLoadTest {
         AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
         AppContext.install(AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null,
                 database, services));
+        long identityId = services.authenticationService().identities().get(0).id();
+        services.authenticationService().initializeCredential(identityId, "PIN", "482913".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(identityId, "482913".toCharArray()));
     }
 
     @AfterEach
@@ -277,20 +281,28 @@ class FxmlLoadTest {
                 com.billing.domain.CategoryType.EXPENSE).orElseThrow().id();
         long rentId = services.categoryService().resolveByName("房租",
                 com.billing.domain.CategoryType.EXPENSE).orElseThrow().id();
-        services.accounts().insert(com.billing.domain.Account.create("银行卡",
-                com.billing.domain.AccountType.BANK_CARD, com.billing.domain.Money.parse("2000")));
-        services.transactionService().create(com.billing.service.TransactionCommand
+        var actor = services.securitySession().requireCurrent();
+        services.familyFinanceService().createAccount(actor,
+                new com.billing.service.AccountService.CreateCommand("银行卡",
+                        com.billing.domain.AccountType.BANK_CARD,
+                        com.billing.domain.Money.parse("2000"), null),
+                com.billing.domain.DataVisibility.PRIVATE);
+        services.familyFinanceService().createTransaction(actor, com.billing.service.TransactionCommand
                 .expense(com.billing.domain.Money.parse("68"), cashId, foodId,
                         java.time.LocalDateTime.now())
-                .withRemark("界面加载用例").confirmedByUser());
-        services.budgetService().save(com.billing.domain.BudgetPeriod.MONTH,
+                .withRemark("界面加载用例").confirmedByUser(),
+                com.billing.domain.DataVisibility.PRIVATE);
+        services.familyFinanceService().saveBudget(actor, com.billing.domain.BudgetPeriod.MONTH,
                 com.billing.domain.BudgetPeriod.MONTH.keyOf(java.time.LocalDate.now()), null,
-                com.billing.domain.Money.parse("3000"), 80, 100, 120, null);
-        services.recurringService().createRule("房租", com.billing.domain.TxnType.EXPENSE,
-                com.billing.domain.Money.parse("3000"), cashId, rentId, null,
+                com.billing.domain.Money.parse("3000"), 80, 100, 120, null,
+                com.billing.domain.DataVisibility.PRIVATE);
+        services.familyFinanceService().createRecurringRule(actor, "房租",
+                com.billing.domain.TxnType.EXPENSE,
+                com.billing.domain.Money.parse("3000"), cashId, rentId,
                 com.billing.domain.RecurrenceFrequency.MONTHLY, 1,
-                java.time.LocalDate.now().minusMonths(1), null, null);
-        services.recurringService().generateDue(java.time.LocalDate.now());
+                java.time.LocalDate.now().minusMonths(1), null, null,
+                com.billing.domain.DataVisibility.PRIVATE);
+        services.familyFinanceService().generateDueRecurring(actor, java.time.LocalDate.now());
     }
 
     /** 在 FX 线程上触发页面刷新，把刷新中的异常原样带回测试线程。 */

@@ -13,6 +13,9 @@ import com.billing.service.AccountService;
 import com.billing.service.CategoryService;
 import com.billing.service.MemberService;
 import com.billing.service.RecurringService;
+import com.billing.service.FamilyFinanceService;
+import com.billing.security.SecuritySession;
+import com.billing.domain.DataVisibility;
 import java.time.LocalDate;
 import java.util.List;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -88,6 +91,8 @@ public final class RecurringViewModel {
     private final AccountService accountService;
     private final CategoryService categoryService;
     private final MemberService memberService;
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
 
     private final ObservableList<RuleRow> rules = FXCollections.observableArrayList();
     private final ReadOnlyStringWrapper summaryText = new ReadOnlyStringWrapper("");
@@ -98,6 +103,19 @@ public final class RecurringViewModel {
         this.accountService = accountService;
         this.categoryService = categoryService;
         this.memberService = memberService;
+        this.familyFinance = null;
+        this.session = null;
+    }
+
+    public RecurringViewModel(RecurringService recurringService, AccountService accountService,
+            CategoryService categoryService, MemberService memberService,
+            FamilyFinanceService familyFinance, SecuritySession session) {
+        this.recurringService = recurringService;
+        this.accountService = accountService;
+        this.categoryService = categoryService;
+        this.memberService = memberService;
+        this.familyFinance = familyFinance;
+        this.session = session;
     }
 
     public ObservableList<RuleRow> rules() {
@@ -109,44 +127,56 @@ public final class RecurringViewModel {
     }
 
     public void reload() {
-        rules.setAll(recurringService.listRules().stream().map(this::toRow).toList());
+        List<RecurringRule> visible = familyFinance == null ? recurringService.listRules()
+                : familyFinance.recurringRules(session.requireCurrent());
+        rules.setAll(visible.stream().map(this::toRow).toList());
         long active = rules.stream().filter(RuleRow::active).count();
         summaryText.set(String.format("共 %d 条固定账单，其中 %d 条生效中；待确认 %d 笔",
-                rules.size(), active, recurringService.pendingCount()));
+                rules.size(), active, familyFinance == null ? recurringService.pendingCount()
+                        : familyFinance.pendingRecurringCount(session.requireCurrent())));
     }
 
     /** 立即检查到期并生成草稿（可以随便点：同一期只会有一条草稿）。 */
     public String generateNow() {
+        if (familyFinance != null) {
+            familyFinance.generateDueRecurring(session.requireCurrent(), LocalDate.now());
+            reload();
+            return "已检查到期固定账单，仅显示当前成员有权查看的待确认项";
+        }
         RecurringService.GenerationResult result = recurringService.generateDue(LocalDate.now());
         reload();
         return result.describe();
     }
 
     public String pause(long ruleId) {
-        RecurringRule rule = recurringService.requireRule(ruleId);
-        recurringService.pause(ruleId);
+        RecurringRule rule = requireRule(ruleId);
+        if (familyFinance == null) recurringService.pause(ruleId);
+        else familyFinance.setRecurringStatus(session.requireCurrent(), ruleId, RecurringStatus.PAUSED);
         reload();
         return String.format("已暂停「%s」，暂停期间不再生成待确认账单", rule.name());
     }
 
     public String resume(long ruleId) {
-        RecurringRule rule = recurringService.requireRule(ruleId);
-        recurringService.resume(ruleId);
+        RecurringRule rule = requireRule(ruleId);
+        if (familyFinance == null) recurringService.resume(ruleId);
+        else familyFinance.setRecurringStatus(session.requireCurrent(), ruleId, RecurringStatus.ACTIVE);
         reload();
         return String.format("已恢复「%s」，下次到期日 %s",
-                rule.name(), recurringService.requireRule(ruleId).nextDueDate());
+                rule.name(), requireRule(ruleId).nextDueDate());
     }
 
     public String end(long ruleId) {
-        RecurringRule rule = recurringService.requireRule(ruleId);
-        recurringService.end(ruleId);
+        RecurringRule rule = requireRule(ruleId);
+        if (familyFinance == null) recurringService.end(ruleId);
+        else familyFinance.setRecurringStatus(session.requireCurrent(), ruleId, RecurringStatus.ENDED);
         reload();
         return String.format("已结束「%s」，不再生成新的待确认账单", rule.name());
     }
 
     public String delete(long ruleId) {
-        RecurringRule rule = recurringService.requireRule(ruleId);
-        recurringService.deleteRule(ruleId);
+        RecurringRule rule = requireRule(ruleId);
+        if (familyFinance == null) recurringService.deleteRule(ruleId);
+        else familyFinance.deleteRecurringRule(session.requireCurrent(), ruleId);
         reload();
         return String.format("已删除固定账单「%s」", rule.name());
     }
@@ -155,19 +185,28 @@ public final class RecurringViewModel {
     public String create(String name, TxnType txnType, Money amount, long accountId, Long categoryId,
                          Long memberId, RecurrenceFrequency frequency, int intervalCount,
                          LocalDate startDate, LocalDate endDate, String remark) {
-        long ruleId = recurringService.createRule(name, txnType, amount, accountId, categoryId,
-                memberId, frequency, intervalCount, startDate, endDate, remark);
+        long ruleId = familyFinance == null
+                ? recurringService.createRule(name, txnType, amount, accountId, categoryId,
+                        memberId, frequency, intervalCount, startDate, endDate, remark)
+                : familyFinance.createRecurringRule(session.requireCurrent(), name, txnType, amount,
+                        accountId, categoryId, frequency, intervalCount, startDate, endDate, remark,
+                        DataVisibility.PRIVATE);
         reload();
         return String.format("已新增固定账单「%s」，下次到期日 %s", name.strip(),
-                recurringService.requireRule(ruleId).nextDueDate());
+                requireRule(ruleId).nextDueDate());
     }
 
     /** 修改规则；返回提示。 */
     public String update(long ruleId, String name, TxnType txnType, Money amount, long accountId,
                          Long categoryId, Long memberId, RecurrenceFrequency frequency,
                          int intervalCount, LocalDate startDate, LocalDate endDate, String remark) {
-        recurringService.updateRule(ruleId, name, txnType, amount, accountId, categoryId, memberId,
-                frequency, intervalCount, startDate, endDate, remark);
+        if (familyFinance == null) {
+            recurringService.updateRule(ruleId, name, txnType, amount, accountId, categoryId, memberId,
+                    frequency, intervalCount, startDate, endDate, remark);
+        } else {
+            familyFinance.updateRecurringRule(session.requireCurrent(), ruleId, name, txnType, amount,
+                    accountId, categoryId, frequency, intervalCount, startDate, endDate, remark);
+        }
         reload();
         return String.format("已保存固定账单「%s」", name.strip());
     }
@@ -191,7 +230,9 @@ public final class RecurringViewModel {
 
     /** 某条规则的草稿数量（删除前的说明）。 */
     public long draftCount(long ruleId) {
-        return recurringService.draftCount(ruleId);
+        if (familyFinance == null) return recurringService.draftCount(ruleId);
+        return familyFinance.pendingRecurringOccurrences(session.requireCurrent()).stream()
+                .filter(item -> item.ruleId() == ruleId).count();
     }
 
     public int generateLimitPerRun() {
@@ -199,7 +240,8 @@ public final class RecurringViewModel {
     }
 
     public List<Account> accounts() {
-        return accountService.listActive();
+        return familyFinance == null ? accountService.listActive()
+                : familyFinance.accounts(session.requireCurrent(), true);
     }
 
     public List<Category> expenseCategories() {
@@ -211,7 +253,8 @@ public final class RecurringViewModel {
     }
 
     public List<Member> members() {
-        return memberService.listActive();
+        return familyFinance == null ? memberService.listActive()
+                : List.of(memberService.require(session.requireCurrent().memberId()));
     }
 
     private RuleRow toRow(RecurringRule rule) {
@@ -219,13 +262,14 @@ public final class RecurringViewModel {
                 accountNameOf(rule), categoryPathOf(rule), memberNameOf(rule),
                 rule.describeFrequency(), rule.describeSchedule(), rule.nextDueDate().toString(),
                 rule.status().label(), rule.isActive(), rule.isPaused(), rule.isEnded(),
-                recurringService.draftCount(rule.id()), rule.remark() == null ? "" : rule.remark(),
+                draftCount(rule.id()), rule.remark() == null ? "" : rule.remark(),
                 rule.txnType(), rule.amount(), rule.accountId(), rule.categoryId(), rule.memberId(),
                 rule.frequency(), rule.intervalCount(), rule.startDate(), rule.endDate());
     }
 
     private String accountNameOf(RecurringRule rule) {
-        return accountService.require(rule.accountId()).name();
+        return (familyFinance == null ? accountService.require(rule.accountId())
+                : familyFinance.account(session.requireCurrent(), rule.accountId())).name();
     }
 
     private String categoryPathOf(RecurringRule rule) {
@@ -239,5 +283,12 @@ public final class RecurringViewModel {
 
     private String memberNameOf(RecurringRule rule) {
         return rule.memberId() == null ? "" : memberService.require(rule.memberId()).name();
+    }
+
+    private RecurringRule requireRule(long ruleId) {
+        if (familyFinance == null) return recurringService.requireRule(ruleId);
+        return familyFinance.recurringRules(session.requireCurrent()).stream()
+                .filter(rule -> rule.id() == ruleId).findFirst()
+                .orElseThrow(com.billing.security.AccessDeniedException::new);
     }
 }
