@@ -80,6 +80,10 @@ public final class ExportService {
     public ExportResult exportCsv(TxnQuery query, Path exportDir) {
         List<TxnView> rows = fetchRows(query);
         boolean truncated = isTruncated(query);
+        return writeCsv(query, exportDir, rows, truncated);
+    }
+
+    ExportResult writeCsv(TxnQuery query, Path exportDir, List<TxnView> rows, boolean truncated) {
         Path file = uniqueFile(exportDir, baseName(query), ".csv");
         try (OutputStream output = Files.newOutputStream(file);
              BufferedWriter writer = new BufferedWriter(
@@ -102,6 +106,10 @@ public final class ExportService {
     public ExportResult exportXlsx(TxnQuery query, Path exportDir) {
         List<TxnView> rows = fetchRows(query);
         boolean truncated = isTruncated(query);
+        return writeXlsx(query, exportDir, rows, truncated);
+    }
+
+    ExportResult writeXlsx(TxnQuery query, Path exportDir, List<TxnView> rows, boolean truncated) {
         Path file = uniqueFile(exportDir, baseName(query), ".xlsx");
         // 只保留 100 行在内存里，其余溢出到临时文件（BR-919）
         try (SXSSFWorkbook workbook = new SXSSFWorkbook(100)) {

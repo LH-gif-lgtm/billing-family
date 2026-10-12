@@ -6,6 +6,7 @@ import com.billing.backup.BackupService;
 import com.billing.backup.RestoreService;
 import com.billing.repository.AccountRepository;
 import com.billing.repository.AuthorizedTxnRepository;
+import com.billing.repository.AuthorizedFamilyFinanceRepository;
 import com.billing.repository.AuditLogRepository;
 import com.billing.repository.BackupRecordRepository;
 import com.billing.repository.BudgetRepository;
@@ -21,6 +22,7 @@ import com.billing.repository.StatsQueries;
 import com.billing.repository.TxnRepository;
 import com.billing.service.AccountService;
 import com.billing.service.AuthorizedFinanceQueryService;
+import com.billing.service.AuthorizedExportService;
 import com.billing.service.AuditService;
 import com.billing.service.BudgetService;
 import com.billing.service.CategoryService;
@@ -29,6 +31,7 @@ import com.billing.service.ImportService;
 import com.billing.service.DashboardService;
 import com.billing.service.MemberService;
 import com.billing.service.PrivilegedOperationsService;
+import com.billing.service.FamilyFinanceService;
 import com.billing.service.RecurringService;
 import com.billing.service.ReportService;
 import com.billing.service.SafetySnapshotService;
@@ -118,6 +121,8 @@ public final class AppServices {
     private final AuthorizedFinanceQueryService authorizedFinanceQueries;
     private final SecuritySession securitySession;
     private final PrivilegedOperationsService privilegedOperations;
+    private final FamilyFinanceService familyFinanceService;
+    private final AuthorizedExportService authorizedExportService;
 
     private AppServices(TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
                         MemberRepository members, BudgetRepository budgets,
@@ -135,7 +140,9 @@ public final class AppServices {
                         AccessControlService accessControlService,
                         AuthorizedFinanceQueryService authorizedFinanceQueries,
                         SecuritySession securitySession,
-                        PrivilegedOperationsService privilegedOperations) {
+                        PrivilegedOperationsService privilegedOperations,
+                        FamilyFinanceService familyFinanceService,
+                        AuthorizedExportService authorizedExportService) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -166,6 +173,8 @@ public final class AppServices {
         this.authorizedFinanceQueries = authorizedFinanceQueries;
         this.securitySession = securitySession;
         this.privilegedOperations = privilegedOperations;
+        this.familyFinanceService = familyFinanceService;
+        this.authorizedExportService = authorizedExportService;
     }
 
     /** 按上方的依赖顺序装配全部仓储与服务。 */
@@ -233,6 +242,12 @@ public final class AppServices {
         ExportService exportService = new ExportService(txns);
         PrivilegedOperationsService privilegedOperations = new PrivilegedOperationsService(
                 authenticationService, backupService, restoreService, importService);
+        FamilyFinanceService familyFinanceService = new FamilyFinanceService(
+                new AuthorizedFamilyFinanceRepository(database.connections()), authorizedFinanceQueries,
+                familySecurity, authenticationService, accessControlService, accountService,
+                transactionService, budgetService, database.transactions(), clock);
+        AuthorizedExportService authorizedExportService = new AuthorizedExportService(
+                authorizedFinanceQueries, exportService);
 
         // 报表只看数据、不写数据，依赖上面全部聚合查询能力
         StatsQueries stats = new StatsQueries(database.connections());
@@ -245,7 +260,8 @@ public final class AppServices {
                 categoryService, memberService, transactionService, budgetService, recurringService,
                 reportService, dashboardService, importService, exportService, backupRecords,
                 backupService, restoreService, familySecurity, authenticationService,
-                accessControlService, authorizedFinanceQueries, securitySession, privilegedOperations);
+                accessControlService, authorizedFinanceQueries, securitySession, privilegedOperations,
+                familyFinanceService, authorizedExportService);
     }
 
     public TxnRepository txns() {
@@ -371,4 +387,8 @@ public final class AppServices {
     public SecuritySession securitySession() { return securitySession; }
 
     public PrivilegedOperationsService privilegedOperations() { return privilegedOperations; }
+
+    public FamilyFinanceService familyFinanceService() { return familyFinanceService; }
+
+    public AuthorizedExportService authorizedExportService() { return authorizedExportService; }
 }
