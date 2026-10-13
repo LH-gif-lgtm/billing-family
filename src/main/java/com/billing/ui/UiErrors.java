@@ -55,7 +55,7 @@ public final class UiErrors {
         log.debug("错误对话框内容：\n{}", message);
 
         Alert alert = new Alert(Alert.AlertType.ERROR);
-        if (owner != null) {
+        if (owner != null && owner.getScene() != null) {
             alert.initOwner(owner);
         }
         alert.setTitle("操作失败");

@@ -33,6 +33,22 @@ config/app.properties
 test.db
 
 # ============================================================
+#  阶段三截图验收的中间产物
+#  整屏抓屏里含有桌面上其他程序的画面，且可以用
+#  tools/ui-capture/postprocess.py 从零再生成，因此不入库；
+#  入库的是裁剪后的窗口图、对照图与参考图（docs/screenshots/**/{window,compare,reference}）
+# ============================================================
+docs/screenshots/phase3-final/*.png
+docs/screenshots/phase3-final/*.properties
+docs/screenshots/phase3-final/_superseded-*/
+# 运行截图会显示本机数据目录；保留在本地作为验收证据，但不进入版本库。
+# 这些目录均可由 UiSnapshotTool + postprocess.py 从隔离测试账本重新生成。
+docs/screenshots/phase3-dashboard-v1/
+docs/screenshots/phase3-final/window/
+docs/screenshots/phase3-final/compare/
+
+
+# ============================================================
 #  IDE / 编辑器
 # ============================================================
 .idea/

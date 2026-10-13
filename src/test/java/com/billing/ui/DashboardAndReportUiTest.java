@@ -172,6 +172,26 @@ class DashboardAndReportUiTest {
         assertTrue(dashboard.expenseByCategory().isEmpty());
     }
 
+    @Test
+    @DisplayName("总览页：储蓄目标只从授权服务读取并使用精确金额计算进度")
+    void dashboardShowsAuthorizedSavingsGoals() {
+        services.familyFinanceService().createSavingsGoal(actor, "家庭旅行",
+                Money.parse("10000.00"), Money.parse("3250.00"),
+                TODAY.plusMonths(6), com.billing.domain.DataVisibility.PRIVATE);
+
+        DashboardViewModel dashboard = new DashboardViewModel(
+                services.familyFinanceService(), services.categoryService(),
+                services.securitySession());
+        dashboard.reload(TODAY);
+
+        assertEquals(1, dashboard.goals().size());
+        DashboardViewModel.GoalRow goal = dashboard.goals().get(0);
+        assertEquals("家庭旅行", goal.name());
+        assertEquals(33, goal.percent(), "3250 / 10000 应按统一整数占比规则四舍五入为 33%");
+        assertTrue(goal.progressText().contains("¥3,250.00"));
+        assertTrue(goal.meta().contains("个人隐私"));
+    }
+
     // ================= 财务分析 =================
 
     @Test

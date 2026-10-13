@@ -4,6 +4,7 @@ import com.billing.domain.CategoryStat;
 import com.billing.domain.CategoryType;
 import com.billing.domain.Money;
 import com.billing.domain.PeriodTotals;
+import com.billing.domain.SavingsGoalStatus;
 import com.billing.domain.TrendPoint;
 import com.billing.domain.TxnType;
 import com.billing.domain.TxnView;
@@ -46,6 +47,18 @@ public final class DashboardViewModel {
                             boolean counted) {
     }
 
+    /** 当前身份有权查看的一项储蓄目标。百分比沿用 Money 的整数占比算法。 */
+    public record GoalRow(String name, String progressText, int percent, String meta) {
+
+        /**
+         * ProgressBar 需要 0..1 的比例，而 percent 是 0..100 的整数展示百分比。
+         * 这是「百分比 → 比例」的展示换算，与金额（元↔分）无关。
+         */
+        public double ratio() {
+            return percent * 0.01;
+        }
+    }
+
     private final DashboardService dashboardService;
     private final FamilyFinanceService familyFinance;
     private final CategoryService categories;
@@ -53,6 +66,7 @@ public final class DashboardViewModel {
 
     private final ObservableList<KpiCard> cards = FXCollections.observableArrayList();
     private final ObservableList<RecentRow> recent = FXCollections.observableArrayList();
+    private final ObservableList<GoalRow> goals = FXCollections.observableArrayList();
     private final ReadOnlyStringWrapper monthLabel = new ReadOnlyStringWrapper("");
     private final ReadOnlyStringWrapper alertText = new ReadOnlyStringWrapper("");
     private final ReadOnlyStringWrapper recentTitle = new ReadOnlyStringWrapper("最近账单");
@@ -84,6 +98,10 @@ public final class DashboardViewModel {
 
     public ObservableList<RecentRow> recent() {
         return recent;
+    }
+
+    public ObservableList<GoalRow> goals() {
+        return goals;
     }
 
     public ReadOnlyStringProperty monthLabelProperty() {
@@ -172,6 +190,7 @@ public final class DashboardViewModel {
 
         cards.setAll(buildCards(snapshot));
         recent.setAll(snapshot.recentTxns().stream().map(DashboardViewModel::toRow).toList());
+        goals.clear();
         monthlyTrend = snapshot.monthlyTrend();
         dailyTrend = snapshot.dailyTrend();
         expenseByCategory = snapshot.expenseByCategory();
@@ -193,6 +212,7 @@ public final class DashboardViewModel {
                     new KpiCard("待确认账单", "—", "登录后显示", "kpi-normal"),
                     new KpiCard("预算", "—", "登录后显示", "kpi-normal"));
             recent.clear();
+            goals.clear();
             monthlyTrend = List.of();
             dailyTrend = List.of();
             expenseByCategory = List.of();
@@ -244,6 +264,24 @@ public final class DashboardViewModel {
         balanceShares = positive.stream().map(account -> new DashboardService.BalanceShare(
                 account.name(), account.balanceMinor(), Money.shareBasisPoints(account.balanceMinor(), positiveTotal)))
                 .toList();
+
+        goals.setAll(familyFinance.savingsGoals(actor).stream()
+                .filter(goal -> goal.status() == SavingsGoalStatus.ACTIVE)
+                .limit(3)
+                .map(goal -> {
+                    int progress = Math.max(0, Math.min(100,
+                            Money.sharePercent(goal.saved(), goal.target())));
+                    String date = goal.targetDate() == null ? "未设置目标日期"
+                            : "目标日期 " + goal.targetDate();
+                    String visibility = switch (goal.visibility()) {
+                        case FAMILY -> "家庭公开";
+                        case PERSONAL_SHARED -> "个人公开";
+                        case PRIVATE -> "个人隐私";
+                    };
+                    return new GoalRow(goal.name(),
+                            goal.saved().format() + " / " + goal.target().format(),
+                            progress, visibility + " · " + date);
+                }).toList());
     }
 
     /** 便捷方法：按"今天"刷新。 */

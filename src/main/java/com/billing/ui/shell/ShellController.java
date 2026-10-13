@@ -24,6 +24,7 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
@@ -59,6 +60,7 @@ public class ShellController {
     @FXML private Label pageTitleLabel;
     @FXML private Label brandLabel;
     @FXML private Label taglineLabel;
+    @FXML private StackPane brandMark;
     @FXML private Label monthIncomeLabel;
     @FXML private Label monthExpenseLabel;
     @FXML private Label monthBalanceLabel;
@@ -66,6 +68,7 @@ public class ShellController {
     @FXML private Button btnNewTxn;
     @FXML private Label identityNameLabel;
     @FXML private Label identityRoleLabel;
+    @FXML private StackPane identityMark;
     @FXML private Button btnSwitchMember;
     @FXML private Button btnLogout;
     @FXML private Label dbStatusLabel;
@@ -92,6 +95,8 @@ public class ShellController {
         taglineLabel.setText(Messages.App.TAGLINE);
         btnNewTxn.setText(Messages.Action.NEW_TXN);
         btnNewTxn.setGraphic(AppIcon.of("plus", 16, 2.2));
+        brandMark.getChildren().setAll(AppIcon.of("dashboard", 24, 2.0));
+        identityMark.getChildren().setAll(AppIcon.of("dashboard", 18, 1.8));
         PageNavigator.installNewTxn(this::newTxnShortcut);
 
         buildNavigation();

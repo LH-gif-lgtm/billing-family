@@ -32,8 +32,8 @@ public class BillingApplication extends Application {
     private static final String THEME_DEFAULT = "/css/theme-light.css";
     private static final String BASE_STYLE = "/css/base.css";
 
-    private static final double WINDOW_WIDTH = 1180;
-    private static final double WINDOW_HEIGHT = 720;
+    private static final double WINDOW_WIDTH = 1440;
+    private static final double WINDOW_HEIGHT = 900;
     private static final double WINDOW_MIN_WIDTH = 980;
     private static final double WINDOW_MIN_HEIGHT = 620;
 

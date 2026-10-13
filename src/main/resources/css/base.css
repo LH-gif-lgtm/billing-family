@@ -45,7 +45,7 @@
 .topbar {
     -fx-background-color: transparent;
     -fx-padding: 16 24 16 24;
-    -fx-min-height: 88;
+    -fx-min-height: 112;
 }
 
 /* 应用唯一的表现性元素：一条克制的四季窗景。 */
@@ -150,6 +150,7 @@
     -fx-background-color: -color-sidebar;
     -fx-padding: 16 12 12 12;
     -fx-min-width: 184;
+    -fx-pref-width: 220;
     -fx-border-color: transparent -color-border transparent transparent;
     -fx-border-width: 0 1 0 0;
 }
@@ -246,8 +247,15 @@
 }
 
 .identity-mark {
-    -fx-font-size: 1.462em;
-    -fx-text-fill: -color-primary;
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-background-color: -color-primary-soft;
+    -fx-background-radius: 12;
+}
+
+.identity-mark .app-icon,
+.brand-mark .app-icon {
+    -fx-stroke: -color-primary;
 }
 
 .identity-name {
@@ -644,6 +652,207 @@
 .insight-card-secondary {
     -fx-effect: null;
     -fx-background-color: -color-surface-alt;
+}
+
+/* ============================================================
+   V2.0 阶段三 · 家庭财务驾驶舱
+   装饰只集中在 hero；业务卡片保持安静、可读、可比较。
+   ============================================================ */
+.dashboard-canvas {
+    -fx-padding: 0 0 24 0;
+}
+
+.dashboard-hero {
+    -fx-min-height: 136;
+    -fx-background-color: linear-gradient(to right, -color-surface, -color-primary-soft);
+    -fx-background-radius: 16;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.10), 12, 0.12, 0, 3);
+    -fx-padding: 0;
+}
+
+.dashboard-hero-content {
+    -fx-padding: 16 20 16 20;
+}
+
+.dashboard-hero-art {
+    -fx-opacity: 0.72;
+}
+
+.hero-sun {
+    -fx-pref-width: 48;
+    -fx-pref-height: 48;
+    -fx-background-radius: 16;
+    -fx-background-color: -color-hero-sun;
+}
+
+.hero-cloud {
+    -fx-pref-height: 24;
+    -fx-background-radius: 16;
+    -fx-background-color: -color-cloud;
+}
+
+.hero-cloud-left { -fx-pref-width: 112; }
+.hero-cloud-right { -fx-pref-width: 84; }
+
+.hero-hill {
+    -fx-pref-height: 48;
+    -fx-background-radius: 16 16 0 0;
+}
+
+.hero-hill-far {
+    -fx-pref-width: 360;
+    -fx-background-color: -color-hill-far;
+}
+
+.hero-hill-near {
+    -fx-pref-width: 320;
+    -fx-background-color: -color-hill-near;
+}
+
+.hero-house {
+    -fx-pref-width: 72;
+    -fx-pref-height: 56;
+    -fx-background-radius: 8 8 0 0;
+    -fx-background-color: -color-hero-house;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+}
+
+.hero-roof {
+    -fx-pref-width: 96;
+    -fx-pref-height: 32;
+    -fx-background-radius: 16 16 4 4;
+    -fx-background-color: -color-hero-roof;
+    -fx-rotate: -2;
+}
+
+.hero-tree {
+    -fx-pref-width: 32;
+    -fx-pref-height: 56;
+    -fx-background-radius: 16;
+    -fx-background-color: -color-hero-tree;
+}
+
+.month-calendar {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 16;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.08), 8, 0.10, 0, 2);
+}
+
+.calendar-year {
+    -fx-font-size: 0.846em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-primary;
+}
+
+.calendar-month {
+    -fx-font-size: 2.615em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.dashboard-state-banner {
+    -fx-background-color: -color-warn-bg;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-warn;
+    -fx-border-radius: 12;
+    -fx-padding: 12 16 12 16;
+}
+
+.state-title {
+    -fx-font-size: 1.077em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.state-message {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.dashboard-recent-card,
+.dashboard-goals-card {
+    -fx-min-height: 308;
+}
+
+.chart-empty {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 12;
+    -fx-padding: 16;
+}
+
+.chart-empty-label {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.empty-title {
+    -fx-font-size: 1.077em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.empty-description {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.goal-item {
+    -fx-background-color: -color-surface-alt;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-padding: 12;
+}
+
+.goal-name {
+    -fx-font-size: 1.077em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.goal-value,
+.goal-percent {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-primary;
+}
+
+.goal-percent { -fx-font-weight: bold; }
+
+.goal-meta {
+    -fx-font-size: 0.846em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.goal-progress {
+    -fx-pref-height: 8;
+    -fx-accent: -color-primary;
+}
+
+.goal-progress > .track {
+    -fx-background-color: -color-progress-track;
+    -fx-background-radius: 4;
+}
+
+.goal-progress > .bar {
+    -fx-background-color: -color-primary-bg;
+    -fx-background-radius: 4;
+    -fx-padding: 4;
+}
+
+.dashboard-goal-empty {
+    -fx-min-height: 200;
+    -fx-background-color: -color-surface-alt;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-padding: 24;
 }
 
 /* 记一笔：每一段都先回答一个生活化问题，减少传统表单的压迫感。 */

@@ -33,7 +33,7 @@ public final class MemberLoginDialog {
         if (options.isEmpty()) return Optional.empty();
 
         ChoiceDialog<Option> chooser = new ChoiceDialog<>(options.get(0), options);
-        chooser.initOwner(owner);
+        initOwnerWhenReady(chooser, owner);
         chooser.setTitle("家庭成员登录");
         chooser.setHeaderText("选择正在使用 Billing 的家庭成员");
         chooser.setContentText("成员");
@@ -79,7 +79,7 @@ public final class MemberLoginDialog {
 
     private static Dialog<char[]> secretDialog(Window owner, boolean setup) {
         Dialog<char[]> dialog = new Dialog<>();
-        dialog.initOwner(owner);
+        initOwnerWhenReady(dialog, owner);
         dialog.setTitle(setup ? "设置本地 PIN" : "成员登录");
         dialog.setHeaderText(setup ? "首次使用：设置 4–12 位数字 PIN" : "输入本地 PIN 或密码");
         PasswordField first = new PasswordField();
@@ -102,6 +102,17 @@ public final class MemberLoginDialog {
             return first.getText().toCharArray();
         });
         return dialog;
+    }
+
+    /**
+     * 应用首次登录发生在主 Scene 装配之前。部分 JavaFX 版本对“没有 Scene 的 Stage”调用
+     * {@code Dialog.initOwner} 会在内部直接空指针；此时让登录框作为独立模态窗口显示即可。
+     * 主窗口已经显示后的成员切换和二次验证仍会正常绑定 owner。
+     */
+    private static void initOwnerWhenReady(Dialog<?> dialog, Window owner) {
+        if (owner != null && owner.getScene() != null) {
+            dialog.initOwner(owner);
+        }
     }
 
     private record Option(UserIdentity identity, String name) {

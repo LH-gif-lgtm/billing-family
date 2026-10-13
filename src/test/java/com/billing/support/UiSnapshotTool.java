@@ -73,6 +73,9 @@ class UiSnapshotTool {
      */
     private static final String HOME_ENV = "BILLING_SNAPSHOT_HOME";
 
+    /** 可选：把临时演示账本保留在指定目录，供真实窗口启动与截图验收。 */
+    private static final String FIXTURE_HOME_ENV = "BILLING_SNAPSHOT_FIXTURE_HOME";
+
     /** 截图尺寸：默认窗口尺寸与"用户把窗口拉大"两种情况都要看到。 */
     private static final int[][] SIZES = {{1280, 800}, {1600, 1000}};
 
@@ -82,6 +85,15 @@ class UiSnapshotTool {
     private static final List<String> FAILURES = new ArrayList<>();
 
     private static boolean toolkitAvailable;
+
+    static {
+        // 必须在 AWT 第一次被使用之前设置。系统缩放 150% 时，AWT 默认把屏幕尺寸报成"逻辑尺寸"
+        // （2560×1600 的屏报成 1707×1067），于是 Robot 抓到的"整屏"其实是被操作系统缩过的画面，
+        // 既不是物理像素，也对应不上窗口在屏幕上的真实位置。钉成 1 后，抓屏拿到的是 2560×1600
+        // 的原始像素；被测程序仍按 1.5 倍渲染（用户平时看到的样子），两者的差值由状态文件里的
+        // ui.scale 在后处理时换算。
+        System.setProperty("sun.java2d.uiScale", "1");
+    }
 
     @org.junit.jupiter.api.BeforeAll
     static void startToolkit() {
@@ -116,12 +128,16 @@ class UiSnapshotTool {
             return;
         }
 
-        Path temp = Files.createTempDirectory("billing-snapshot-");
+        String fixtureHome = System.getenv(FIXTURE_HOME_ENV);
+        boolean keepFixture = fixtureHome != null && !fixtureHome.isBlank();
+        Path temp = keepFixture ? Path.of(fixtureHome).toAbsolutePath()
+                : Files.createTempDirectory("billing-snapshot-");
+        Files.createDirectories(temp);
         try {
             // ---------- 有数据的账本：最常被看到的状态，必须好看且信息完整 ----------
             Path richDir = temp.resolve("rich");
             Database rich = TempDb.freshDatabase(richDir);
-            AppContext.install(context(TempDb.paths(richDir), rich));
+            AppContext.install(temporaryContext(TempDb.paths(richDir), rich));
             seedRichData(AppContext.current().services());
 
             renderShell(outputDir, "01-shell-dashboard-light", ThemeManager.THEME_LIGHT, 0);
@@ -144,7 +160,7 @@ class UiSnapshotTool {
             // ---------- 空账本：空状态是"用户第一次打开软件"看到的画面，不能是白板 ----------
             Path emptyDir = temp.resolve("empty");
             Database empty = TempDb.freshDatabase(emptyDir);
-            AppContext.install(context(TempDb.paths(emptyDir), empty));
+            AppContext.install(temporaryContext(TempDb.paths(emptyDir), empty));
             renderShell(outputDir, "10-shell-empty-light", ThemeManager.THEME_LIGHT, 0);
             for (NavItem item : List.of(NavItem.DASHBOARD, NavItem.TXN, NavItem.ACCOUNT,
                     NavItem.BUDGET, NavItem.RECURRING)) {
@@ -159,8 +175,373 @@ class UiSnapshotTool {
             org.junit.jupiter.api.Assertions.assertTrue(FAILURES.isEmpty(),
                     "以下页面渲染失败：" + FAILURES);
         } finally {
-            bestEffortDelete(temp);
+            if (!keepFixture) {
+                bestEffortDelete(temp);
+            }
         }
+    }
+
+    /** 真实窗口验收要跑的窗口尺寸，逗号分隔，例如 {@code 1440x900,1586x992}。 */
+    private static final String LIVE_SIZES_ENV = "BILLING_LIVE_SIZES";
+
+    /** 默认只跑产品默认窗口尺寸。 */
+    private static final String LIVE_SIZE_DEFAULT = "1440x900";
+
+    /**
+     * 可选的真实窗口验收：以隔离的演示账本启动真实程序，走首次登录、错误提示和重新登录，
+     * 再从交互桌面抓取**窗口原始像素**；与上面的未显示节点快照严格区分。
+     *
+     * <p>仅在同时指定 {@code BILLING_LIVE_CAPTURE_DIR} 与 {@code BILLING_LIVE_HOME} 时运行。
+     * 可用 {@code BILLING_LIVE_SIZES} 指定多个窗口尺寸，每个尺寸重新启动一次程序。
+     *
+     * <h2>与上一版的三处差别（都是为了让截图本身可信）</h2>
+     * <ol>
+     *   <li><b>坐标系。</b>两侧都关闭 DPI 虚拟化，测试进程的 {@code Robot} 坐标与窗口坐标
+     *       落在同一套 1:1 物理像素上，因此子进程报出的窗口矩形可以直接当作抓屏矩形。
+     *       系统缩放 150% 时若不这么做，"1440×900 的窗口"在抓屏里既不是 1440×900 个像素，
+     *       也不对应窗口的真实内容。</li>
+     *   <li><b>遮挡。</b>由被测程序把自己的窗口置顶（见 {@code CaptureLauncher}），
+     *       而不是指望抓屏时恰好没有别的窗口在前面。</li>
+     *   <li><b>日志编码。</b>子进程 stdout 钉成 UTF-8，读取侧再用容错解码器兜底：
+     *       中文日志按错误编码解会抛 {@code MalformedInputException}，
+     *       那会让"截图其实已经成功"的验收在最后一步假失败。</li>
+     * </ol>
+     */
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("真实窗口登录与屏幕截图（手动启用）")
+    void captureLiveLoginAndDashboard() throws Exception {
+        String captureDir = System.getenv("BILLING_LIVE_CAPTURE_DIR");
+        String fixtureHome = System.getenv("BILLING_LIVE_HOME");
+        org.junit.jupiter.api.Assumptions.assumeTrue(captureDir != null && !captureDir.isBlank()
+                && fixtureHome != null && !fixtureHome.isBlank(), "未请求真实窗口验收");
+        org.junit.jupiter.api.Assertions.assertTrue(toolkitAvailable, "JavaFX 图形环境不可用");
+        Path home = Path.of(fixtureHome).toAbsolutePath();
+        org.junit.jupiter.api.Assertions.assertTrue(
+                Files.isRegularFile(home.resolve("data").resolve("billing.db")),
+                "只能在显式指定的临时演示账本上执行登录验收");
+        Path out = Path.of(captureDir).toAbsolutePath();
+        Files.createDirectories(out);
+
+        java.awt.Dimension screen = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
+        System.out.printf("截图进程看到的桌面：%d x %d%n", screen.width, screen.height);
+        org.junit.jupiter.api.Assertions.assertTrue(screen.width >= 1600,
+                "截图进程必须运行在 1:1 物理像素下（-Dsun.java2d.uiScale=1），"
+                        + "否则抓到的窗口像素被系统缩放虚拟化：实际 "
+                        + screen.width + "x" + screen.height);
+
+        for (int[] size : liveSizes()) {
+            captureAtSize(out, home, size, screen);
+        }
+    }
+
+    /** 按一个窗口尺寸完整跑一遍：启动 → 首次登录 → 错误提示 → 重新登录 → 首页抓图。 */
+    private void captureAtSize(Path out, Path home, int[] size, java.awt.Dimension screen)
+            throws Exception {
+        String tag = size[0] + "x" + size[1];
+        // 同一个尺寸可能对着"有数据"和"空账本"各跑一遍，文件名必须带账本身份才不会被覆盖
+        String ledger = home.getParent() == null
+                ? "ledger" : home.getParent().getFileName().toString();
+        String prefix = ledger + "-" + tag;
+        Path runLog = home.resolve("logs").resolve("live-capture-" + prefix + ".log");
+        Path stateFile = home.resolve("logs").resolve("live-capture-state-" + prefix + ".properties");
+        Path stopFile = stateFile.resolveSibling(stateFile.getFileName() + ".stop");
+        Files.deleteIfExists(stateFile);
+        Files.deleteIfExists(stopFile);
+
+        String javaExecutable = Path.of(System.getProperty("java.home"), "bin", "java").toString();
+        ProcessBuilder builder = new ProcessBuilder(javaExecutable,
+                // 刻意不给 JavaFX 关 HiDPI：用户平时看到的就是 1.5 倍渲染，
+                // 关掉它会得到"字和控件都小三分之一"的画面，那是截图方式造成的失真，不是界面真相。
+                "-Dsun.java2d.uiScale=1",
+                // 子进程 stdout 在 Windows 上默认按控制台代码页写出；钉成 UTF-8 后中文日志才能被解出来
+                "-Dstdout.encoding=UTF-8",
+                "-Dstderr.encoding=UTF-8",
+                "-Dfile.encoding=UTF-8",
+                "-Duser.dir=" + home.toAbsolutePath(),
+                "-Dbilling.capture.state=" + stateFile.toAbsolutePath(),
+                "-Dbilling.capture.width=" + size[0],
+                "-Dbilling.capture.height=" + size[1],
+                "-cp", System.getProperty("java.class.path"),
+                CaptureLauncher.class.getName());
+        builder.redirectErrorStream(true);
+        builder.redirectOutput(runLog.toFile());
+
+        Process process = builder.start();
+        java.awt.Robot robot = new java.awt.Robot();
+        robot.setAutoDelay(90);
+        try {
+            // 只按一次 ALT：操作系统会因此解除"禁止后台进程抢占前台"的限制，
+            // 之后 CaptureLauncher 的置顶与前置才能真正生效（否则按键可能落到别的程序上）
+            tap(robot, java.awt.event.KeyEvent.VK_ALT);
+
+            // ① 成员选择：等它真的拿到焦点再抓，避免抓到"还没画完"的一帧
+            awaitFocusedWindow(stateFile, "家庭成员登录", 40);
+            settle();
+            snapshot(robot, screen, stateFile, out, "00-member-choice-" + prefix);
+            activateControl(robot, stateFile, "Button", 6);
+
+            // ② PIN 对话框：JavaFX 默认把焦点给按钮栏，必须先 TAB 到输入框，
+            //    否则输进去的数字根本没进输入框，而画面看起来跟"输错了"一模一样
+            awaitFocusedWindow(stateFile, "成员登录", 40);
+            settle();
+            snapshot(robot, screen, stateFile, out, "01-pin-dialog-" + prefix);
+
+            // ③ 故意输错一次，验收"凭据错误"这条路径
+            focusControl(robot, stateFile, "PasswordField", 6);
+            typeDigits(robot, "000000");
+            settle();
+            snapshot(robot, screen, stateFile, out, "01b-pin-typed-" + prefix);
+            activateControl(robot, stateFile, "Button", 4);
+            awaitFocusedWindow(stateFile, "操作失败", 40);
+            settle();
+            snapshot(robot, screen, stateFile, out, "02-invalid-pin-" + prefix);
+
+            // ④ 关掉错误提示，等 PIN 对话框重新出现，再用正确 PIN 登录
+            dismissErrorAlert(robot, stateFile, 40);
+            awaitFocusedWindow(stateFile, "成员登录", 40);
+            settle();
+            focusControl(robot, stateFile, "PasswordField", 6);
+            typeDigits(robot, "482913");
+            settle();
+            snapshot(robot, screen, stateFile, out, "02b-retry-typed-" + prefix);
+            activateControl(robot, stateFile, "Button", 4);
+
+            awaitMainWindow(stateFile, 60);
+            // 首页出现后可能先弹一条模态提示（例如"已完成启动自动备份"）。
+            // 不关掉它，抓到的"首页截图"里最显眼的会是提示框而不是首页。
+            dismissStartupNotices(robot, stateFile);
+            // 首页要在拿到登录态之后加载真实授权数据（图表、储蓄目标），给它一点时间收敛
+            Thread.sleep(3500);
+            snapshot(robot, screen, stateFile, out, "03-dashboard-" + prefix);
+
+            String console = readLeniently(runLog);
+            org.junit.jupiter.api.Assertions.assertTrue(console.contains("主窗口已显示"),
+                    "登录后未正常显示真实主窗口；参见子进程日志：" + runLog);
+            org.junit.jupiter.api.Assertions.assertFalse(console.contains("NullPointerException"),
+                    "首次登录仍出现空指针；参见子进程日志：" + runLog);
+            org.junit.jupiter.api.Assertions.assertFalse(console.contains("MalformedInputException"),
+                    "子进程仍有编码异常；参见子进程日志：" + runLog);
+            System.out.printf("真实窗口验收完成：%s，日志 %s%n", prefix, runLog);
+        } finally {
+            Files.deleteIfExists(stopFile);
+            Files.createFile(stopFile);
+            if (!process.waitFor(20, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                process.waitFor(10, TimeUnit.SECONDS);
+            }
+            Files.deleteIfExists(stopFile);
+        }
+    }
+
+    /** 解析 {@code BILLING_LIVE_SIZES}；未设置时用产品默认窗口尺寸。 */
+    private static List<int[]> liveSizes() {
+        String raw = System.getenv(LIVE_SIZES_ENV);
+        if (raw == null || raw.isBlank()) {
+            raw = LIVE_SIZE_DEFAULT;
+        }
+        List<int[]> sizes = new ArrayList<>();
+        for (String token : raw.split(",")) {
+            String[] parts = token.strip().toLowerCase(java.util.Locale.ROOT).split("x");
+            if (parts.length != 2) {
+                throw new IllegalArgumentException(LIVE_SIZES_ENV + " 格式应为 宽x高,宽x高：" + raw);
+            }
+            sizes.add(new int[] {Integer.parseInt(parts[0].strip()),
+                    Integer.parseInt(parts[1].strip())});
+        }
+        return sizes;
+    }
+
+    /** 等子进程报出"主窗口已出现"——它是登录通过并 show() 之后才会有的唯一信号。 */
+    private static void awaitMainWindow(Path stateFile, int seconds) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + seconds * 1000L;
+        while (System.currentTimeMillis() < deadline) {
+            java.util.Properties state = readState(stateFile);
+            if (Boolean.parseBoolean(state.getProperty("main.present", "false"))) {
+                return;
+            }
+            Thread.sleep(250);
+        }
+        throw new AssertionError("登录后 " + seconds + " 秒内没有出现主窗口；状态文件：" + stateFile);
+    }
+
+    /** 读子进程写的状态文件（UTF-8，由 CaptureLauncher 原子重写）。 */
+    private static java.util.Properties readState(Path stateFile) {
+        java.util.Properties state = new java.util.Properties();
+        try (var reader = Files.newBufferedReader(stateFile, StandardCharsets.UTF_8)) {
+            state.load(reader);
+        } catch (Exception notYet) {
+            // 第一个轮询周期之前文件还不存在，属于正常情况
+        }
+        return state;
+    }
+
+    /**
+     * 按 UTF-8 读文本，遇到坏字节替换而不是抛异常。
+     *
+     * <p>这里的取舍是刻意的：日志解码失败说明"日志读得不够全"，不等于"截图没成功"。
+     * 让解码异常把一次已经拿到证据的验收判成失败，比少读几行日志危险得多。
+     */
+    private static String readLeniently(Path file) throws Exception {
+        byte[] bytes = Files.readAllBytes(file);
+        var decoder = StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(java.nio.charset.CodingErrorAction.REPLACE)
+                .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPLACE);
+        return decoder.decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+    }
+
+    /**
+     * 等某个窗口标题拿到焦点。
+     *
+     * <p>流程用"当前哪个窗口有焦点"驱动，而不是用固定 {@code sleep} 驱动：
+     * 登录要跑 PBKDF2，耗时随机器负载浮动，写死等待时间要么不够（偶发失败），
+     * 要么白等（每次都慢）。标题来自被测程序自报的状态文件，因此这里等的确实是界面状态。
+     */
+    private static void awaitFocusedWindow(Path stateFile, String expectedTitle, int seconds)
+            throws InterruptedException {
+        long deadline = System.currentTimeMillis() + seconds * 1000L;
+        while (System.currentTimeMillis() < deadline) {
+            java.util.Properties state = readState(stateFile);
+            if (expectedTitle.equals(state.getProperty("focused.title"))) {
+                return;
+            }
+            Thread.sleep(200);
+        }
+        throw new AssertionError("等待窗口「" + expectedTitle + "」获得焦点超时（" + seconds + " 秒）；"
+                + "当前持有焦点的窗口："
+                + readState(stateFile).getProperty("focused.title", "（无）"));
+    }
+
+    /**
+     * 关掉 {@code UiErrors} 的错误提示。
+     *
+     * <p><b>为什么不能用回车</b>：这个提示框的内容是一个只读 {@code TextArea}，
+     * 而 {@code TextArea} 会把回车当作换行自己吃掉，默认按钮因此永远收不到它。
+     * 提示框上有 {@code CANCEL_CLOSE} 的「关闭」按钮，所以 ESC 才是正解；
+     * 万一某个版本改了按钮配置，再退到"TAB 把焦点移到按钮栏 + 空格激活"。
+     */
+    private static void dismissErrorAlert(java.awt.Robot robot, Path stateFile, int seconds)
+            throws Exception {
+        long deadline = System.currentTimeMillis() + seconds * 1000L;
+        int attempt = 0;
+        while (System.currentTimeMillis() < deadline) {
+            String title = readState(stateFile).getProperty("focused.title", "");
+            if (!title.isBlank() && !"操作失败".equals(title)) {
+                return;
+            }
+            // 标题读不到（窗口正在交接）时只等，不乱按键：此时按下的键会落到下一个窗口上
+            if ("操作失败".equals(title)) {
+                if (attempt < 3) {
+                    tap(robot, java.awt.event.KeyEvent.VK_ESCAPE);
+                } else {
+                    tap(robot, java.awt.event.KeyEvent.VK_TAB);
+                    tap(robot, java.awt.event.KeyEvent.VK_SPACE);
+                }
+                attempt++;
+            }
+            Thread.sleep(600);
+        }
+        throw new AssertionError("错误提示没有在 " + seconds + " 秒内关闭");
+    }
+
+    /** 等一帧界面稳定：焦点落到输入框、布局收敛都需要一点时间，抢在中间按键会丢字。 */
+    private static void settle() throws InterruptedException {
+        Thread.sleep(700);
+    }
+
+    /**
+     * 关掉首页出现后的启动提示（自动备份结果、时间异常、恢复残留等）。
+     *
+     * <p>判据是"焦点是否回到了主窗口"：没有提示时该方法什么都不做，
+     * 而不是"假定一定有提示"——否则一次没有提示的正常启动会被当成失败。
+     * 最多尝试若干次后直接返回：提示没关掉时首页仍然会被抓下来，
+     * 那只是一张"带提示框的首页"，不该让整轮验收失败。
+     *
+     * <p>用回车而不是空格：这类提示的按钮栏里可能有"打开数据目录"这类会真的执行动作的按钮，
+     * 空格会激活"当前焦点按钮"，万一是它就会弹出资源管理器。回车只会走默认按钮（确定/关闭）。
+     */
+    private static void dismissStartupNotices(java.awt.Robot robot, Path stateFile)
+            throws InterruptedException {
+        String mainTitle = com.billing.infra.Messages.App.WINDOW_TITLE;
+        Thread.sleep(2000);
+        for (int i = 0; i < 5; i++) {
+            String title = readState(stateFile).getProperty("focused.title", "");
+            if (mainTitle.equals(title)) {
+                return;
+            }
+            tap(robot, java.awt.event.KeyEvent.VK_ENTER);
+            Thread.sleep(900);
+        }
+    }
+
+    /**
+     * 把焦点移到指定类型的控件上，再用空格激活它。
+     *
+     * <p>为什么不用"回车提交"：JavaFX 里回车会不会走到默认按钮，取决于当前焦点控件是否把它吃掉
+     * （{@code TextArea} 就会，这也是上一版验收卡在错误提示上的原因）。TAB 找控件是确定的。
+     *
+     * <p>为什么从输入框往后遇到的第一个按钮就是确认按钮：TAB 按场景图顺序遍历，
+     * 内容区排在按钮栏之前，而按钮栏里第一个就是确认按钮。所以"先 TAB 到输入框、输入完再 TAB 到
+     * 按钮"不会误触到旁边的取消。
+     */
+    private static void activateControl(java.awt.Robot robot, Path stateFile, String nodeType,
+                                       int tries) throws Exception {
+        focusControl(robot, stateFile, nodeType, tries);
+        tap(robot, java.awt.event.KeyEvent.VK_SPACE);
+    }
+
+    /** TAB 直到焦点落在指定类型的控件上；停不下来就报错并带上当前焦点，不静默继续。 */
+    private static void focusControl(java.awt.Robot robot, Path stateFile, String nodeType,
+                                     int tries) throws Exception {
+        for (int i = 0; i <= tries; i++) {
+            if (nodeType.equals(focusOwnerType(stateFile))) {
+                return;
+            }
+            tap(robot, java.awt.event.KeyEvent.VK_TAB);
+            Thread.sleep(400);
+        }
+        throw new AssertionError("按 TAB " + tries + " 次仍未把焦点移到 " + nodeType
+                + "；当前焦点是 " + readState(stateFile).getProperty("focused.node", "（未知）"));
+    }
+
+    private static String focusOwnerType(Path stateFile) {
+        String node = readState(stateFile).getProperty("focused.node", "");
+        int hash = node.indexOf('#');
+        return hash < 0 ? node : node.substring(0, hash);
+    }
+
+    /**
+     * 抓一张整屏，并把"这一刻的窗口几何"一起存下来。
+     *
+     * <p>为什么抓整屏再裁，而不是直接抓窗口矩形：窗口矩形要在<b>测试进程</b>里用，
+     * 而它来自<b>子进程</b>的 JavaFX 逻辑坐标（1.5 倍缩放下的 1440×900）。
+     * 两个进程交替读写的这一刻，窗口可能正在交接，直接抓矩形很容易抓到"上一扇窗的位置"。
+     * 抓整屏 + 同一时刻的状态快照，把裁剪推迟到证据已经落盘之后，就不存在这个竞态。
+     *
+     * <p>对话框与主窗口都是置顶的（见 {@code CaptureLauncher}），因此整屏里的应用窗口
+     * 不会被别的程序遮挡，裁剪出来就是窗口自身的内容。
+     */
+    private static void snapshot(java.awt.Robot robot, java.awt.Dimension screen, Path stateFile,
+                                 Path out, String name) throws Exception {
+        javax.imageio.ImageIO.write(robot.createScreenCapture(new java.awt.Rectangle(screen)),
+                "png", out.resolve(name + ".png").toFile());
+        Files.copy(stateFile, out.resolve(name + ".properties"),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static void tap(java.awt.Robot robot, int key) {
+        robot.keyPress(key);
+        robot.keyRelease(key);
+    }
+
+    private static void typeDigits(java.awt.Robot robot, String digits) {
+        for (int i = 0; i < digits.length(); i++) {
+            tap(robot, java.awt.event.KeyEvent.VK_0 + digits.charAt(i) - '0');
+        }
+    }
+
+    private static void captureDesktop(java.awt.Robot robot, java.awt.Rectangle bounds, Path target)
+            throws java.io.IOException {
+        javax.imageio.ImageIO.write(robot.createScreenCapture(bounds), "png", target.toFile());
     }
 
     // ==================================================================
@@ -176,7 +557,7 @@ class UiSnapshotTool {
     private void renderExistingLedger(Path outputDir, Path home) throws Exception {
         AppPaths paths = AppPaths.resolve(home, home.resolve("_fallback"));
         Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
-        AppContext.install(context(paths, database));
+        AppContext.install(readOnlyContext(paths, database));
         try {
             System.out.printf("对着现有账本渲染：%s（账单 %d 笔）%n",
                     paths.databaseFile(),
@@ -333,7 +714,18 @@ class UiSnapshotTool {
     // 环境与数据
     // ==================================================================
 
-    private AppContext context(AppPaths paths, Database database) {
+    private AppContext temporaryContext(AppPaths paths, Database database) {
+        AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
+        long identityId = services.authenticationService().identities().get(0).id();
+        services.authenticationService().initializeCredential(identityId, "PIN", "482913".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(identityId, "482913".toCharArray()));
+        return AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null, database,
+                services);
+    }
+
+    /** 现有账本严格只读走查：不知道用户凭据，因此不创建、不修改任何身份信息。 */
+    private AppContext readOnlyContext(AppPaths paths, Database database) {
         AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
         return AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null, database,
                 services);
@@ -359,14 +751,22 @@ class UiSnapshotTool {
      */
     private static void seedRichData(AppServices services) {
         long cash = services.accounts().findByName("现金").orElseThrow().id();
-        long bank = services.accounts().insert(Account.create("工资卡", AccountType.BANK_CARD,
-                Money.parse("18650.00")));
-        long wechat = services.accounts().insert(Account.create("微信零钱", AccountType.WECHAT,
-                Money.parse("386.50")));
-        long alipay = services.accounts().insert(Account.create("支付宝", AccountType.ALIPAY,
-                Money.parse("1240.00")));
-        services.accounts().insert(Account.create("信用卡", AccountType.OTHER,
-                Money.parse("2380.00")));
+        var actor = services.securitySession().currentOrNull();
+        var finance = services.familyFinanceService();
+        services.accessControlService().assign(actor, com.billing.domain.SecuredResourceType.ACCOUNT,
+                cash, actor.memberId(), com.billing.domain.DataVisibility.FAMILY);
+        long bank = finance.createAccount(actor,
+                new com.billing.service.AccountService.CreateCommand("工资卡", AccountType.BANK_CARD,
+                        Money.parse("18650.00"), null),
+                com.billing.domain.DataVisibility.FAMILY);
+        long wechat = finance.createAccount(actor,
+                new com.billing.service.AccountService.CreateCommand("微信零钱", AccountType.WECHAT,
+                        Money.parse("386.50"), null),
+                com.billing.domain.DataVisibility.FAMILY);
+        long alipay = finance.createAccount(actor,
+                new com.billing.service.AccountService.CreateCommand("支付宝", AccountType.ALIPAY,
+                        Money.parse("1240.00"), null),
+                com.billing.domain.DataVisibility.PRIVATE);
 
         long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
                 .orElseThrow().id();
@@ -384,42 +784,39 @@ class UiSnapshotTool {
         String[] amounts = {"68.50", "125.00", "43.20", "210.00", "86.30", "320.00", "55.00",
                 "148.60", "92.40", "260.00", "77.50", "130.00", "61.80", "240.00"};
         for (int i = 0; i < dayOffsets.length; i++) {
-            services.transactionService().create(TransactionCommand
+            finance.createTransaction(actor, TransactionCommand
                     .expense(Money.parse(amounts[i]), i % 3 == 0 ? wechat : cash,
                             i % 4 == 0 ? meal : food, today.plusDays(dayOffsets[i]).atTime(12, 30))
                     .withRemark(i % 3 == 0 ? "午餐" : "超市买菜")
-                    .confirmedByUser());
+                    .confirmedByUser(), com.billing.domain.DataVisibility.FAMILY);
         }
         for (int monthsAgo = 0; monthsAgo < 4; monthsAgo++) {
-            services.transactionService().create(TransactionCommand
+            finance.createTransaction(actor, TransactionCommand
                     .income(Money.parse("16800.00"), bank, salary,
                             today.minusMonths(monthsAgo).withDayOfMonth(10).atTime(9, 0))
-                    .withRemark("月薪").confirmedByUser());
-            services.transactionService().create(TransactionCommand
+                    .withRemark("月薪").confirmedByUser(), com.billing.domain.DataVisibility.FAMILY);
+            finance.createTransaction(actor, TransactionCommand
                     .expense(Money.parse("4800.00"), bank, rent,
                             today.minusMonths(monthsAgo).withDayOfMonth(5).atTime(10, 0))
-                    .withRemark("房租").confirmedByUser());
+                    .withRemark("房租").confirmedByUser(), com.billing.domain.DataVisibility.FAMILY);
         }
-        services.transactionService().create(TransactionCommand
+        finance.createTransaction(actor, TransactionCommand
                 .income(Money.parse("5000.00"), alipay, bonus, today.minusDays(8).atTime(15, 40))
-                .withRemark("季度奖金").confirmedByUser());
+                .withRemark("季度奖金").confirmedByUser(), com.billing.domain.DataVisibility.PRIVATE);
         // 转账：账户页与账单页都要能看到"转账"这个方向（它既不是收入也不是支出）
-        services.transactionService().create(TransactionCommand
-                .transfer(Money.parse("3000.00"), bank, alipay, today.minusDays(3).atTime(20, 10))
-                .withRemark("转生活费").confirmedByUser());
+        finance.createTransaction(actor, TransactionCommand
+                .transfer(Money.parse("3000.00"), bank, wechat, today.minusDays(3).atTime(20, 10))
+                .withRemark("转生活费").confirmedByUser(), com.billing.domain.DataVisibility.FAMILY);
 
-        services.budgetService().save(BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today), null,
-                Money.parse("6000.00"), 80, 100, 120, null);
-        services.budgetService().save(BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today), food,
-                Money.parse("1500.00"), 80, 100, 120, null);
-        services.budgetService().save(BudgetPeriod.YEAR, BudgetPeriod.YEAR.keyOf(today), null,
-                Money.parse("80000.00"), 80, 100, 120, null);
-
-        services.recurringService().createRule("房租", TxnType.EXPENSE, Money.parse("4800.00"),
-                bank, rent, null, RecurrenceFrequency.MONTHLY, 5, today.minusMonths(2), null, null);
-        services.recurringService().createRule("宽带续费", TxnType.EXPENSE, Money.parse("120.00"),
-                alipay, food, null, RecurrenceFrequency.MONTHLY, 20, today.minusMonths(1), null, null);
-        services.recurringService().generateDue(today);
+        finance.saveBudget(actor, BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today), null,
+                Money.parse("12000.00"), 80, 100, 120, "家庭月预算",
+                com.billing.domain.DataVisibility.FAMILY);
+        finance.createSavingsGoal(actor, "全家旅行", Money.parse("30000.00"),
+                Money.parse("18600.00"), today.plusMonths(5),
+                com.billing.domain.DataVisibility.FAMILY);
+        finance.createSavingsGoal(actor, "孩子教育金", Money.parse("50000.00"),
+                Money.parse("12500.00"), today.plusYears(2),
+                com.billing.domain.DataVisibility.PERSONAL_SHARED);
     }
 
     // ==================================================================

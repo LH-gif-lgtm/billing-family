@@ -26,10 +26,12 @@ import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
@@ -54,6 +56,13 @@ public class DashboardController implements PageController {
     @FXML private Label alertLabel;
     @FXML private Label attentionTitle;
     @FXML private Label recentTitle;
+    @FXML private Label calendarYearLabel;
+    @FXML private Label calendarMonthLabel;
+    @FXML private Label identityLabel;
+    @FXML private Label scopeLabel;
+    @FXML private HBox stateBanner;
+    @FXML private Label stateTitle;
+    @FXML private Label stateMessage;
     @FXML private HBox metricPane;
     @FXML private javafx.scene.layout.HBox attentionPane;
     @FXML private LineChart<String, Number> monthlyChart;
@@ -64,13 +73,22 @@ public class DashboardController implements PageController {
     @FXML private CategoryAxis dailyXAxis;
     @FXML private NumberAxis dailyYAxis;
     @FXML private PieChart balanceChart;
+    @FXML private VBox monthlyEmpty;
+    @FXML private VBox categoryEmpty;
+    @FXML private Label dailyEmpty;
+    @FXML private Label balanceEmpty;
+    @FXML private VBox goalPane;
+    @FXML private VBox goalEmpty;
     @FXML private TableView<DashboardViewModel.RecentRow> recentTable;
     @FXML private TableColumn<DashboardViewModel.RecentRow, String> colRecentTime;
     @FXML private TableColumn<DashboardViewModel.RecentRow, String> colRecentSummary;
     @FXML private TableColumn<DashboardViewModel.RecentRow, String> colRecentAmount;
     @FXML private TableColumn<DashboardViewModel.RecentRow, String> colRecentSource;
     @FXML private javafx.scene.control.Button btnRefresh;
+    @FXML private javafx.scene.control.Button btnQuickEntry;
+    @FXML private javafx.scene.control.Button btnRetry;
     @FXML private javafx.scene.control.Button btnAllTxn;
+    @FXML private javafx.scene.control.Button btnAllGoals;
 
     /**
      * 饼图最多画几个分类（其余合并为「其他」）。
@@ -105,7 +123,14 @@ public class DashboardController implements PageController {
         installRecentTableEmptyState();
 
         btnRefresh.setOnAction(event -> onShow());
+        btnRetry.setOnAction(event -> onShow());
+        btnQuickEntry.setOnAction(event -> PageNavigator.open(NavItem.NEW_TXN));
         btnAllTxn.setOnAction(event -> PageNavigator.open(NavItem.TXN));
+        btnAllGoals.setOnAction(event -> PageNavigator.open(NavItem.FAMILY));
+        monthlyChart.setCursor(javafx.scene.Cursor.HAND);
+        categoryChart.setCursor(javafx.scene.Cursor.HAND);
+        monthlyChart.setOnMouseClicked(event -> PageNavigator.open(NavItem.TXN));
+        categoryChart.setOnMouseClicked(event -> PageNavigator.open(NavItem.TXN));
     }
 
     /**
@@ -125,15 +150,97 @@ public class DashboardController implements PageController {
     @Override
     public void onShow() {
         loading.set(true);
+        btnRefresh.setDisable(true);
+        hideState();
         try {
             viewModel.reload();
+            renderIdentity();
             renderKpiCards();
             renderCharts();
+            renderGoals();
+            renderAccessState();
         } catch (RuntimeException e) {
+            showState("暂时无法读取家庭财务数据",
+                    "账本数据没有被修改。请稍后重试；技术详情已写入本地日志。", true);
             UiErrors.show(window(), e);
         } finally {
             loading.set(false);
+            btnRefresh.setDisable(false);
         }
+    }
+
+    private void renderIdentity() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        calendarYearLabel.setText(String.valueOf(today.getYear()));
+        calendarMonthLabel.setText(today.getMonthValue() + "月");
+
+        var services = AppContext.current().services();
+        var actor = services.securitySession().currentOrNull();
+        if (actor == null) {
+            identityLabel.setText("尚未登录");
+            scopeLabel.setText("登录后显示当前身份有权查看的数据");
+            return;
+        }
+        String name = services.members().findById(actor.memberId())
+                .map(com.billing.domain.Member::name).orElse("成员 " + actor.memberId());
+        String role = switch (actor.role()) {
+            case ADMIN -> "家庭管理员";
+            case MEMBER -> "普通成员";
+            case GUEST -> "访客 · 只读";
+        };
+        identityLabel.setText(name + " · " + role);
+        scopeLabel.setText("仅显示当前身份有权查看的数据");
+    }
+
+    private void renderAccessState() {
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null) {
+            showState("需要登录家庭成员",
+                    "为保护个人隐私，未登录时不会显示金额、数量、图表或账单明细。", false);
+        }
+    }
+
+    private void showState(String title, String message, boolean retry) {
+        stateTitle.setText(title);
+        stateMessage.setText(message);
+        btnRetry.setVisible(retry);
+        btnRetry.setManaged(retry);
+        stateBanner.setVisible(true);
+        stateBanner.setManaged(true);
+    }
+
+    private void hideState() {
+        stateBanner.setVisible(false);
+        stateBanner.setManaged(false);
+    }
+
+    private void renderGoals() {
+        goalPane.getChildren().setAll(viewModel.goals().stream().map(this::buildGoalCard).toList());
+        boolean empty = viewModel.goals().isEmpty();
+        goalEmpty.setVisible(empty);
+        goalEmpty.setManaged(empty);
+    }
+
+    private VBox buildGoalCard(DashboardViewModel.GoalRow goal) {
+        Label name = new Label(goal.name());
+        name.getStyleClass().add("goal-name");
+        Label value = new Label(goal.progressText());
+        value.getStyleClass().add("goal-value");
+        Label percent = new Label(goal.percent() + "%");
+        percent.getStyleClass().add("goal-percent");
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        HBox header = new HBox(8, name, spacer, percent);
+        header.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+        ProgressBar progress = new ProgressBar(goal.ratio());
+        progress.setMaxWidth(Double.MAX_VALUE);
+        progress.getStyleClass().add("goal-progress");
+        Label meta = new Label(goal.meta());
+        meta.getStyleClass().add("goal-meta");
+        meta.setWrapText(true);
+        VBox card = new VBox(4, header, value, progress, meta);
+        card.getStyleClass().add("goal-item");
+        return card;
     }
 
     /** 把 6 张卡片按"用户要不要动手"分成两组：主数字与需要处理。 */
@@ -250,6 +357,11 @@ public class DashboardController implements PageController {
         }
         monthlyChart.getData().setAll(List.of(income, expense));
         monthlyChart.setLegendVisible(true);
+        boolean empty = viewModel.monthlyTrend().stream()
+                .allMatch(point -> point.income().isZero() && point.expense().isZero());
+        monthlyEmpty.setVisible(empty);
+        monthlyEmpty.setManaged(empty);
+        monthlyChart.setOpacity(empty ? 0.18 : 1.0);
     }
 
     private void renderDailyTrend() {
@@ -258,6 +370,10 @@ public class DashboardController implements PageController {
             expense.getData().add(new XYChart.Data<>(point.label(), chartValue(point.expense())));
         }
         dailyChart.getData().setAll(List.of(expense));
+        boolean empty = viewModel.dailyTrend().stream().allMatch(point -> point.expense().isZero());
+        dailyEmpty.setVisible(empty);
+        dailyEmpty.setManaged(empty);
+        dailyChart.setOpacity(empty ? 0.18 : 1.0);
     }
 
     /**
@@ -292,6 +408,10 @@ public class DashboardController implements PageController {
                         chartValue(stat.amount()).doubleValue()))
                 .toList();
         categoryChart.setData(FXCollections.observableArrayList(data));
+        boolean empty = data.isEmpty();
+        categoryEmpty.setVisible(empty);
+        categoryEmpty.setManaged(empty);
+        categoryChart.setOpacity(empty ? 0.18 : 1.0);
         applyPieStyle(categoryChart, data.isEmpty()
                 ? "本月还没有支出"
                 : "本月支出合计 " + total.format() + "（按分类，其余项已合并为「其他」）");
@@ -302,6 +422,10 @@ public class DashboardController implements PageController {
                 .map(share -> new PieChart.Data(share.label(), chartValue(share.balance()).doubleValue()))
                 .toList();
         balanceChart.setData(FXCollections.observableArrayList(data));
+        boolean empty = data.isEmpty();
+        balanceEmpty.setVisible(empty);
+        balanceEmpty.setManaged(empty);
+        balanceChart.setOpacity(empty ? 0.18 : 1.0);
         applyPieStyle(balanceChart, data.isEmpty() ? "还没有正余额的账户" : "");
     }
 

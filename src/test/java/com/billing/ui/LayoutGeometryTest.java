@@ -162,29 +162,21 @@ class LayoutGeometryTest {
     }
 
     @Test
-    @DisplayName("总览页：四张图表卡排成整齐的两列两行，列宽相等")
-    void chartCardsFormATwoColumnGrid() throws Exception {
+    @DisplayName("总览页：两张主图形成 55/45 主次布局，原有次级图表仍保持两列")
+    void chartCardsFollowDashboardHierarchy() throws Exception {
         Parent shell = loadShellWithPulses();
-        GridPane grid = (GridPane) lookup(shell, "#monthlyChart").getParent().getParent();
-        assertTrue(grid instanceof GridPane, "图表容器应当是 GridPane");
+        GridPane primary = (GridPane) lookup(shell, "#primaryInsights");
+        List<Node> mainCards = new ArrayList<>(primary.getChildren());
+        assertEquals(2, mainCards.size(), "首屏只保留趋势和分类两张主图");
+        assertTrue(bounds(mainCards.get(0)).getWidth() > bounds(mainCards.get(1)).getWidth(),
+                "趋势图应比分类图更宽，形成 55/45 的主次层级");
+        assertEquals(bounds(mainCards.get(0)).getMinY(), bounds(mainCards.get(1)).getMinY(), TOLERANCE,
+                "两张主图必须顶部对齐");
 
-        List<Node> cards = new ArrayList<>(grid.getChildren());
-        assertEquals(4, cards.size(), "图表卡应当是 4 张");
-
-        Set<Long> columnXs = new LinkedHashSet<>();
-        Set<Long> rowYs = new LinkedHashSet<>();
-        for (Node card : cards) {
-            columnXs.add(Math.round(bounds(card).getMinX()));
-            rowYs.add(Math.round(bounds(card).getMinY()));
-        }
-        assertEquals(2, columnXs.size(), "卡片应排成 2 列，实际列位置：" + columnXs);
-        assertEquals(2, rowYs.size(), "卡片应排成 2 行，实际行位置：" + rowYs);
-
-        List<Node> row0 = cards.stream()
-                .filter(card -> Math.round(bounds(card).getMinY()) == rowYs.iterator().next())
-                .toList();
-        assertEquals(2, row0.size());
-        assertEqualWidths(row0, "同一行的图表卡");
+        GridPane secondary = (GridPane) lookup(shell, "#secondaryInsights");
+        List<Node> secondaryCards = new ArrayList<>(secondary.getChildren());
+        assertEquals(2, secondaryCards.size(), "近 30 天与账户分布两项能力必须保留");
+        assertEqualWidths(secondaryCards, "次级图表卡");
     }
 
     @Test

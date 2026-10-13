@@ -57,6 +57,11 @@
     -color-card-expense: #fae6d8;
     -color-card-net: #e7f1f5;
     -color-card-asset: #ece9f4;
+    -color-hero-sun: #f4d98a;
+    -color-hero-house: #f7e6c6;
+    -color-hero-roof: #d98972;
+    -color-hero-tree: #86ac7d;
+    -color-progress-track: #e5dcc6;
 
     /* ============================================================
        JavaFX 内置配色（modena）接管 —— "配色漏底"的根治办法
