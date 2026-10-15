@@ -51,11 +51,18 @@
 /* 应用唯一的表现性元素：一条克制的四季窗景。 */
 .topbar-scene {
     -fx-background-color: linear-gradient(to bottom, -color-sky-top, -color-sky-bottom);
+    -fx-background-image: url("../images/dashboard/top/top-sky-mountains-2x.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center bottom;
+    -fx-background-size: cover;
     -fx-border-color: transparent transparent -color-border transparent;
     -fx-border-width: 0 0 1 0;
 }
 
-.landscape-art { -fx-opacity: 0.72; }
+.landscape-art { -fx-opacity: 1; }
+
+.top-house-illustration { -fx-opacity: 0.96; }
+.top-cats-illustration { -fx-opacity: 1; }
 
 .landscape-cloud {
     -fx-background-color: -color-cloud;
@@ -120,14 +127,12 @@
 }
 
 .brand-mark {
-    -fx-background-color: -color-primary-soft;
-    -fx-background-radius: 16;
-    -fx-border-color: -color-primary;
-    -fx-border-radius: 16;
-    -fx-min-width: 44;
-    -fx-min-height: 44;
-    -fx-pref-width: 44;
-    -fx-pref-height: 44;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-min-width: 72;
+    -fx-min-height: 52;
+    -fx-pref-width: 72;
+    -fx-pref-height: 52;
 }
 
 .brand-mark-glyph {
@@ -677,7 +682,11 @@
 }
 
 .dashboard-hero-art {
-    -fx-opacity: 0.72;
+    -fx-opacity: 0.66;
+    -fx-background-image: url("../images/dashboard/month/month-landscape-2x.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center bottom;
+    -fx-background-size: cover;
 }
 
 .hero-sun {
@@ -736,23 +745,37 @@
 }
 
 .month-calendar {
-    -fx-background-color: -color-surface;
-    -fx-background-radius: 16;
-    -fx-border-color: -color-border;
-    -fx-border-radius: 16;
-    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.08), 8, 0.10, 0, 2);
+    -fx-min-width: 150;
+    -fx-min-height: 120;
+    -fx-pref-width: 150;
+    -fx-pref-height: 120;
+    -fx-background-color: transparent;
+    -fx-background-image: url("../images/dashboard/month/month-calendar-2x.png");
+    -fx-background-repeat: no-repeat;
+    -fx-background-position: center;
+    -fx-background-size: contain;
 }
 
 .calendar-year {
     -fx-font-size: 0.846em;
     -fx-font-weight: bold;
     -fx-text-fill: -color-primary;
+    -fx-translate-y: 10;
 }
 
 .calendar-month {
     -fx-font-size: 2.615em;
     -fx-font-weight: bold;
     -fx-text-fill: -color-text-primary;
+    -fx-translate-y: 10;
+}
+
+.dashboard-card-illustration {
+    -fx-opacity: 0.92;
+}
+
+.chart-empty-art {
+    -fx-opacity: 0.94;
 }
 
 .dashboard-state-banner {

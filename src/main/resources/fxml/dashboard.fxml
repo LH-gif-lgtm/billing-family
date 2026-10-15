@@ -11,6 +11,8 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -33,17 +35,7 @@
 
             <!-- 阶段三视觉签名：家庭月历窗景。装饰不承载业务含义，也不接收鼠标事件。 -->
             <StackPane styleClass="dashboard-hero" minHeight="136">
-                <Pane styleClass="dashboard-hero-art" mouseTransparent="true">
-                    <Region styleClass="hero-sun" layoutX="720" layoutY="12"/>
-                    <Region styleClass="hero-cloud, hero-cloud-left" layoutX="330" layoutY="20"/>
-                    <Region styleClass="hero-cloud, hero-cloud-right" layoutX="790" layoutY="38"/>
-                    <Region styleClass="hero-hill, hero-hill-far" layoutX="520" layoutY="74"/>
-                    <Region styleClass="hero-hill, hero-hill-near" layoutX="760" layoutY="82"/>
-                    <Region styleClass="hero-house" layoutX="890" layoutY="42"/>
-                    <Region styleClass="hero-roof" layoutX="878" layoutY="28"/>
-                    <Region styleClass="hero-tree, hero-tree-one" layoutX="840" layoutY="54"/>
-                    <Region styleClass="hero-tree, hero-tree-two" layoutX="982" layoutY="58"/>
-                </Pane>
+                <Pane styleClass="dashboard-hero-art" mouseTransparent="true"/>
                 <HBox alignment="CENTER_LEFT" spacing="20" styleClass="dashboard-hero-content">
                     <StackPane styleClass="month-calendar" minWidth="112" minHeight="104">
                         <VBox alignment="CENTER" spacing="0">
@@ -135,6 +127,12 @@
                         <PieChart fx:id="categoryChart" prefHeight="260" animated="false"/>
                         <VBox fx:id="categoryEmpty" visible="false" managed="false"
                               styleClass="chart-empty" alignment="CENTER" spacing="4">
+                            <ImageView fitWidth="160" fitHeight="96" preserveRatio="true"
+                                       smooth="true" mouseTransparent="true" styleClass="chart-empty-art">
+                                <image>
+                                    <Image url="@../images/dashboard/chart/chart-empty-2x.png"/>
+                                </image>
+                            </ImageView>
                             <Label text="本月还没有支出" styleClass="empty-title"/>
                             <Label text="分类分布会在有支出后出现" styleClass="empty-description"/>
                         </VBox>

@@ -30,8 +30,11 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
@@ -279,7 +282,7 @@ public class DashboardController implements PageController {
      * 内容长短不同就会得到 276 / 236 这种参差不齐的宽度——四张卡齐不齐，
      * 是这一整块看起来是否整齐的全部原因（{@code LayoutGeometryTest} 守着这条）。
      */
-    private VBox buildMetricCard(DashboardViewModel.KpiCard card, int count) {
+    private StackPane buildMetricCard(DashboardViewModel.KpiCard card, int count) {
         Label title = new Label(card.title());
         title.getStyleClass().add("metric-title");
         Label value = new Label(card.value());
@@ -288,7 +291,16 @@ public class DashboardController implements PageController {
         hint.getStyleClass().add("metric-hint");
         hint.setWrapText(true);
 
-        VBox box = new VBox(4, title, value, hint);
+        VBox content = new VBox(4, title, value, hint);
+        content.getStyleClass().add("metric-card-content");
+        content.setMaxWidth(Double.MAX_VALUE);
+        content.setMaxHeight(Double.MAX_VALUE);
+
+        ImageView artwork = metricArtwork(card);
+        StackPane box = new StackPane(artwork, content);
+        content.maxWidthProperty().bind(box.widthProperty().subtract(96));
+        StackPane.setAlignment(artwork, javafx.geometry.Pos.BOTTOM_RIGHT);
+        StackPane.setAlignment(content, javafx.geometry.Pos.CENTER_LEFT);
         box.getStyleClass().addAll("metric-card", "dashboard-metric-card");
         if (card.title().contains("收入")) {
             box.getStyleClass().add("metric-income-card");
@@ -313,7 +325,7 @@ public class DashboardController implements PageController {
      * <p>待确认账单与预算提醒都能直接点进对应页面处理，省得用户自己找——
      * "告诉你有事"却不给路的提示，等于把活推回给用户。
      */
-    private VBox buildAttentionCard(DashboardViewModel.KpiCard card, int count) {
+    private StackPane buildAttentionCard(DashboardViewModel.KpiCard card, int count) {
         Label title = new Label(card.title());
         title.getStyleClass().add("metric-title");
         Label value = new Label(card.value());
@@ -322,10 +334,22 @@ public class DashboardController implements PageController {
         hint.getStyleClass().add("metric-hint");
         hint.setWrapText(true);
 
-        VBox box = new VBox(4, title, value, hint);
+        VBox content = new VBox(4, title, value, hint);
+        content.getStyleClass().add("metric-card-content");
+        content.setMaxWidth(Double.MAX_VALUE);
+        content.setMaxHeight(Double.MAX_VALUE);
+
+        boolean pending = card.title().startsWith("待确认");
+        ImageView artwork = illustration(
+                pending ? "/images/dashboard/alerts/alert-pending-2x.png"
+                        : "/images/dashboard/alerts/alert-budget-2x.png",
+                pending ? 174 : 220, 86);
+        StackPane box = new StackPane(artwork, content);
+        content.maxWidthProperty().bind(box.widthProperty().subtract(192));
+        StackPane.setAlignment(artwork, javafx.geometry.Pos.BOTTOM_RIGHT);
+        StackPane.setAlignment(content, javafx.geometry.Pos.CENTER_LEFT);
         box.getStyleClass().addAll("metric-card", "attention-card");
-        box.getStyleClass().add(card.title().startsWith("待确认")
-                ? "attention-card-warn" : "attention-card-calm");
+        box.getStyleClass().add(pending ? "attention-card-warn" : "attention-card-calm");
         // 与主数字卡同一套等宽做法：铺满整行，不留半边空白
         if (count > 0) {
             double gaps = attentionPane.getSpacing() * (count - 1);
@@ -339,6 +363,36 @@ public class DashboardController implements PageController {
                     card.title().startsWith("待确认") ? NavItem.RECURRING : NavItem.BUDGET));
         }
         return box;
+    }
+
+    /** 卡片插画只负责装饰；金额、标题和权限范围仍来自当前 ViewModel。 */
+    private ImageView metricArtwork(DashboardViewModel.KpiCard card) {
+        if (card.title().contains("收入")) {
+            return illustration("/images/dashboard/kpi/kpi-income-2x.png", 104, 80);
+        }
+        if (card.title().contains("支出")) {
+            return illustration("/images/dashboard/kpi/kpi-expense-2x.png", 96, 80);
+        }
+        if (card.title().contains("结余")) {
+            return illustration("/images/dashboard/kpi/kpi-net-2x.png", 120, 80);
+        }
+        return illustration("/images/dashboard/kpi/kpi-assets-2x.png", 112, 88);
+    }
+
+    private ImageView illustration(String resource, double width, double height) {
+        java.net.URL url = DashboardController.class.getResource(resource);
+        if (url == null) {
+            throw new IllegalStateException("首页插画资源不存在：" + resource);
+        }
+        ImageView view = new ImageView(new Image(url.toExternalForm()));
+        view.setFitWidth(width);
+        view.setFitHeight(height);
+        view.setPreserveRatio(true);
+        view.setSmooth(true);
+        view.setMouseTransparent(true);
+        view.setPickOnBounds(false);
+        view.getStyleClass().add("dashboard-card-illustration");
+        return view;
     }
 
     private void renderCharts() {

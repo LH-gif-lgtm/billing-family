@@ -95,7 +95,6 @@ public class ShellController {
         taglineLabel.setText(Messages.App.TAGLINE);
         btnNewTxn.setText(Messages.Action.NEW_TXN);
         btnNewTxn.setGraphic(AppIcon.of("plus", 16, 2.2));
-        brandMark.getChildren().setAll(AppIcon.of("dashboard", 24, 2.0));
         identityMark.getChildren().setAll(AppIcon.of("dashboard", 18, 1.8));
         PageNavigator.installNewTxn(this::newTxnShortcut);
 
