@@ -80,16 +80,15 @@
                             <Label fx:id="monthExpenseLabel" styleClass="kpi"/>
                             <Label fx:id="monthBalanceLabel" styleClass="kpi"/>
                         </HBox>
-                        <HBox styleClass="local-identity" alignment="CENTER_LEFT" spacing="10">
+                        <HBox fx:id="identityCard" styleClass="local-identity, identity-summary"
+                              alignment="CENTER_LEFT" spacing="10" onMouseClicked="#onOpenProfile"
+                              accessibleText="打开个人中心">
                             <StackPane fx:id="identityMark" styleClass="identity-mark"/>
                             <VBox spacing="1">
                                 <Label fx:id="identityNameLabel" text="当前成员" styleClass="identity-name"/>
                                 <Label fx:id="identityRoleLabel" text="本地身份" styleClass="identity-role"/>
                             </VBox>
-                            <Button fx:id="btnSwitchMember" text="切换" styleClass="quiet-button"
-                                    onAction="#onSwitchMember"/>
-                            <Button fx:id="btnLogout" text="退出" styleClass="quiet-button"
-                                    onAction="#onLogout"/>
+                            <StackPane fx:id="identityChevron" styleClass="identity-chevron"/>
                         </HBox>
                         <Button fx:id="btnTheme" styleClass="theme-button" onAction="#onToggleTheme"/>
                     </HBox>

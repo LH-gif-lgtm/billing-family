@@ -238,6 +238,11 @@ class AllButtonsSmokeTest {
         }
 
         for (Button button : buttons.get()) {
+            // 身份切换和退出会启动独立登录窗口并改变全局会话；它们由登录/会话专项测试覆盖，
+            // 页面按钮冒烟测试不应在遍历过程中销毁后续页面的测试身份。
+            if ("btnProfileSwitch".equals(button.getId()) || "btnProfileLogout".equals(button.getId())) {
+                continue;
+            }
             pressOne(item, button);
         }
         // 页面必须还活着：加载遮罩收起、根节点还在场景里

@@ -1431,6 +1431,252 @@
 }
 
 /* ============================================================
+   当前身份入口与个人中心
+   顶栏只承担“查看当前身份并进入个人中心”，切换和退出集中在独立页面。
+   ============================================================ */
+.identity-summary {
+    -fx-cursor: hand;
+}
+
+.identity-summary:hover {
+    -fx-background-color: -color-hover;
+    -fx-border-color: -color-primary;
+}
+
+.identity-chevron {
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+}
+
+.identity-chevron .app-icon {
+    -fx-stroke: -color-text-secondary;
+}
+
+.profile-scroll,
+.profile-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.profile-page {
+    -fx-padding: 24;
+}
+
+.profile-hero {
+    -fx-background-color: linear-gradient(to right, -color-primary-soft, -color-surface);
+    -fx-padding: 24;
+    -fx-min-height: 136;
+}
+
+.profile-avatar {
+    -fx-min-width: 72;
+    -fx-min-height: 72;
+    -fx-pref-width: 72;
+    -fx-pref-height: 72;
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 16;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+}
+
+.profile-avatar .app-icon {
+    -fx-stroke: -color-primary;
+}
+
+.profile-eyebrow {
+    -fx-font-size: 0.846em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.profile-name {
+    -fx-font-size: 1.692em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.profile-role {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-primary;
+    -fx-font-weight: bold;
+}
+
+.profile-session-status {
+    -fx-max-width: 320;
+    -fx-text-fill: -color-text-secondary;
+    -fx-text-alignment: right;
+}
+
+.profile-action-card {
+    -fx-padding: 24;
+    -fx-min-height: 188;
+}
+
+.profile-switch-card {
+    -fx-background-color: linear-gradient(to bottom right, -color-surface, -color-primary-soft);
+}
+
+.profile-action-button {
+    -fx-min-height: 40;
+}
+
+.profile-family-card {
+    -fx-padding: 24;
+}
+
+/* ============================================================
+   独立登录窗口
+   暖系本地场景是登录页唯一的视觉重点，其余控件保持克制和高可读性。
+   ============================================================ */
+.login-root {
+    -fx-background-color: -color-bg;
+    -fx-padding: 32;
+}
+
+.login-sky {
+    -fx-background-image: url("../images/dashboard/top/top-sky-mountains-2x.png");
+    -fx-background-size: cover;
+    -fx-background-position: center bottom;
+    -fx-opacity: 0.64;
+}
+
+.login-window {
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(255,255,255,0.82);
+    -fx-border-radius: 16;
+    -fx-effect: dropshadow(gaussian, rgba(58,50,38,0.22), 30, 0.12, 0, 10);
+}
+
+.login-brand-panel {
+    -fx-background-color: linear-gradient(to bottom, rgba(220,235,229,0.94), rgba(255,250,240,0.96));
+    -fx-background-radius: 16 0 0 16;
+    -fx-padding: 32;
+    -fx-alignment: top-center;
+}
+
+.login-brand-title {
+    -fx-font-size: 2em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.login-brand-copy {
+    -fx-font-size: 1.077em;
+    -fx-text-fill: -color-text-secondary;
+    -fx-text-alignment: center;
+}
+
+.login-local-note {
+    -fx-background-color: rgba(255,255,255,0.72);
+    -fx-background-radius: 12;
+    -fx-padding: 12;
+}
+
+.login-security-mark {
+    -fx-min-width: 36;
+    -fx-min-height: 36;
+    -fx-background-color: -color-primary-soft;
+    -fx-background-radius: 16;
+}
+
+.login-security-mark .app-icon {
+    -fx-stroke: -color-primary;
+}
+
+.login-local-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-primary;
+}
+
+.login-local-copy {
+    -fx-font-size: 0.846em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.login-form-panel {
+    -fx-padding: 32;
+}
+
+.login-title {
+    -fx-font-size: 1.692em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.login-subtitle,
+.login-privacy-note {
+    -fx-text-fill: -color-text-secondary;
+}
+
+.login-privacy-note {
+    -fx-font-size: 0.962em;
+    -fx-background-color: -color-primary-soft;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+}
+
+.login-member-card {
+    -fx-background-color: -color-surface;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-padding: 12 16 12 16;
+    -fx-alignment: center-left;
+    -fx-text-alignment: left;
+    -fx-content-display: left;
+    -fx-graphic-text-gap: 12;
+    -fx-text-fill: -color-text-primary;
+    -fx-cursor: hand;
+}
+
+.login-member-card:hover {
+    -fx-background-color: -color-hover;
+    -fx-border-color: -color-primary;
+}
+
+.login-member-card:selected {
+    -fx-background-color: -color-primary-soft;
+    -fx-border-color: -color-primary;
+    -fx-border-width: 2;
+    -fx-font-weight: bold;
+}
+
+.login-member-card .app-icon {
+    -fx-stroke: -color-primary;
+}
+
+.login-selected-name {
+    -fx-font-size: 1.077em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-primary;
+}
+
+.login-selected-role {
+    -fx-text-fill: -color-text-secondary;
+}
+
+.login-secret-field {
+    -fx-min-height: 44;
+    -fx-font-size: 1.077em;
+}
+
+.login-error {
+    -fx-text-fill: -color-danger;
+    -fx-background-color: -color-danger-bg;
+    -fx-background-radius: 8;
+    -fx-padding: 8 12 8 12;
+}
+
+.login-main-button {
+    -fx-min-width: 132;
+    -fx-min-height: 40;
+}
+
+.login-back-button {
+    -fx-padding: 8 0 8 0;
+    -fx-alignment: center-left;
+}
+
+/* ============================================================
    折叠面板（TitledPane，例如「记一笔」里的「更多」）
    ============================================================ */
 /* 之前完全没给它写样式，于是它保持 JavaFX 默认外观：直角、灰色边框、实心三角，

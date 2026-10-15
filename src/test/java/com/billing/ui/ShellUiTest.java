@@ -2,6 +2,7 @@ package com.billing.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.billing.app.AppConfig;
@@ -101,6 +102,9 @@ class ShellUiTest {
         assertNotNull(shell.lookup("#pageTitleLabel"), "顶栏页面标题应存在");
         assertNotNull(shell.lookup("#btnTheme"), "顶栏主题按钮应存在");
         assertNotNull(shell.lookup("#btnNewTxn"), "侧边栏主操作按钮应存在");
+        assertNotNull(shell.lookup("#identityCard"), "顶栏身份摘要应能打开个人中心");
+        assertNull(shell.lookup("#btnSwitchMember"), "切换成员不应继续挤在顶栏");
+        assertNull(shell.lookup("#btnLogout"), "退出登录不应继续挤在顶栏");
         assertNotNull(shell.lookup("#dbStatusLabel"), "侧边栏数据库状态应存在");
         assertNotNull(shell.lookup("#versionLabel"), "状态栏版本号应存在");
         assertEquals(1, shell.lookupAll(".nav-primary-action").size(),

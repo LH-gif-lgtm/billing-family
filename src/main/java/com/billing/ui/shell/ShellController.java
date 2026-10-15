@@ -69,8 +69,7 @@ public class ShellController {
     @FXML private Label identityNameLabel;
     @FXML private Label identityRoleLabel;
     @FXML private StackPane identityMark;
-    @FXML private Button btnSwitchMember;
-    @FXML private Button btnLogout;
+    @FXML private StackPane identityChevron;
     @FXML private Label dbStatusLabel;
     @FXML private Label pendingStatusLabel;
     @FXML private Label backupStatusLabel;
@@ -95,8 +94,10 @@ public class ShellController {
         taglineLabel.setText(Messages.App.TAGLINE);
         btnNewTxn.setText(Messages.Action.NEW_TXN);
         btnNewTxn.setGraphic(AppIcon.of("plus", 16, 2.2));
-        identityMark.getChildren().setAll(AppIcon.of("dashboard", 18, 1.8));
+        identityMark.getChildren().setAll(AppIcon.of("member", 18, 1.8));
+        identityChevron.getChildren().setAll(AppIcon.of("arrow-right", 14, 1.8));
         PageNavigator.installNewTxn(this::newTxnShortcut);
+        PageNavigator.installIdentityActions(this::switchMember, this::logout);
 
         buildNavigation();
         initIdentityControls();
@@ -114,11 +115,6 @@ public class ShellController {
             currentItem = null;
         });
         refreshIdentity();
-        boolean smoke = SmokeMode.enabled();
-        btnSwitchMember.setVisible(!smoke);
-        btnSwitchMember.setManaged(!smoke);
-        btnLogout.setVisible(!smoke);
-        btnLogout.setManaged(!smoke);
     }
 
     private void refreshIdentity() {
@@ -139,8 +135,7 @@ public class ShellController {
         });
     }
 
-    @FXML
-    private void onSwitchMember() {
+    private void switchMember() {
         var selected = com.billing.ui.security.MemberLoginDialog.show(window());
         if (selected.isEmpty()) return;
         AppContext.current().services().securitySession().switchTo(selected.get());
@@ -149,8 +144,7 @@ public class ShellController {
         toasts.info("已切换成员，旧成员的页面状态与敏感缓存已清除");
     }
 
-    @FXML
-    private void onLogout() {
+    private void logout() {
         var services = AppContext.current().services();
         services.securitySession().logout();
         var login = com.billing.ui.security.MemberLoginDialog.show(window());
@@ -161,6 +155,11 @@ public class ShellController {
         services.securitySession().switchTo(login.get());
         refreshIdentity();
         select(NavItem.DASHBOARD);
+    }
+
+    @FXML
+    private void onOpenProfile() {
+        select(NavItem.PROFILE);
     }
 
     /** 供窗口/导航使用：当前场景所属窗口（用于对话框的 owner）。 */

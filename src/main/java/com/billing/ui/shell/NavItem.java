@@ -1,7 +1,7 @@
 package com.billing.ui.shell;
 
 /**
- * 一级导航项（固定 12 项，见 docs/DESIGN.md §4）。
+ * 一级导航项（含阶段二家庭协作与个人中心，见 docs/DESIGN.md §4）。
  *
  * <p>把"模块做什么"与"计划在第几阶段实现"写进枚举，而不是散落在各处注释里：
  * 骨架阶段尚未实现的模块在界面上禁用并显示计划阶段，用户与开发者看到的进度完全一致。
@@ -22,6 +22,7 @@ public enum NavItem {
     BUDGET("预算", "月度 / 年度 · 总预算 / 分类预算，80% / 100% / 120% 三级提醒", 10, "/fxml/budgets.fxml", "budget", NavGroup.ANALYSIS),
     RECURRING("固定账单", "房租、宽带等周期性账单：到期生成待确认草稿，确认后才入账", 10, "/fxml/recurring.fxml", "recurring", NavGroup.ANALYSIS),
     IMPORT("数据导入", "Excel / CSV 导入向导：解析 → 校验 → 预览 → 备份 → 事务导入", 12, "/fxml/import.fxml", "import", NavGroup.ANALYSIS),
+    PROFILE("个人中心", "查看当前身份、切换家庭成员并安全退出登录", 3, "/fxml/profile.fxml", "member", NavGroup.SYSTEM),
     SECURITY("数据安全", "备份、恢复、数据库检查、余额体检与数据修复", 13, "/fxml/security.fxml", "security", NavGroup.SYSTEM),
     SETTINGS("设置", "数据管理（位置/备份/恢复）、显示主题、备份策略、操作日志", 15, "/fxml/settings.fxml", "settings", NavGroup.SYSTEM);
 

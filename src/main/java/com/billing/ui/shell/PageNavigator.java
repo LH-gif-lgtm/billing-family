@@ -19,6 +19,8 @@ public final class PageNavigator {
     private static volatile Consumer<NavItem> navigator;
     private static volatile LongConsumer editTxnOpener;
     private static volatile Runnable newTxnAction;
+    private static volatile Runnable switchMemberAction;
+    private static volatile Runnable logoutAction;
 
     private PageNavigator() {
     }
@@ -37,6 +39,30 @@ public final class PageNavigator {
      */
     public static void installNewTxn(Runnable action) {
         newTxnAction = action;
+    }
+
+    /** 由外壳装配身份操作，个人中心无需持有 ShellController 实例。 */
+    public static void installIdentityActions(Runnable switchMember, Runnable logout) {
+        switchMemberAction = switchMember;
+        logoutAction = logout;
+    }
+
+    public static void switchMember() {
+        Runnable action = switchMemberAction;
+        if (action == null) {
+            log.info("[身份] 切换成员");
+            return;
+        }
+        action.run();
+    }
+
+    public static void logout() {
+        Runnable action = logoutAction;
+        if (action == null) {
+            log.info("[身份] 退出登录");
+            return;
+        }
+        action.run();
     }
 
     /** 打开「记一笔」并开始一笔新账（与 {@code Ctrl+N} 同一条路径）。 */

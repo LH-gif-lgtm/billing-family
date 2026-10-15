@@ -46,7 +46,7 @@ class FxmlLoadTest {
     private static final List<NavItem> IMPLEMENTED = List.of(NavItem.DASHBOARD, NavItem.ACCOUNT,
             NavItem.CATEGORY, NavItem.MEMBER, NavItem.NEW_TXN, NavItem.TXN, NavItem.BUDGET,
             NavItem.RECURRING, NavItem.REPORT, NavItem.IMPORT,
-            NavItem.SECURITY, NavItem.SETTINGS, NavItem.FAMILY);
+            NavItem.SECURITY, NavItem.SETTINGS, NavItem.FAMILY, NavItem.PROFILE);
 
     private static boolean toolkitAvailable;
 
@@ -101,6 +101,38 @@ class FxmlLoadTest {
                     item.label() + " 页面应已记录控制器（用于 onShow 刷新）");
             assertTrue(page.getStyleClass().contains("page-root"),
                     item.label() + " 页面缺少 page-root 样式类");
+        }
+    }
+
+    @Test
+    @DisplayName("独立登录页能够加载并包含成员选择与凭据步骤")
+    void standaloneLoginSurfaceLoads() throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                var loader = new javafx.fxml.FXMLLoader(
+                        FxmlLoadTest.class.getResource("/fxml/login.fxml"));
+                Parent login = loader.load();
+                var scene = new javafx.scene.Scene(login, 820, 580);
+                scene.getStylesheets().addAll(
+                        FxmlLoadTest.class.getResource("/css/theme-light.css").toExternalForm(),
+                        FxmlLoadTest.class.getResource("/css/base.css").toExternalForm());
+                login.applyCss();
+                login.layout();
+                assertNotNull(login.lookup("#memberStep"), "登录页应先显示成员选择步骤");
+                assertNotNull(login.lookup("#secretStep"), "登录页应包含 PIN/密码验证步骤");
+                assertNotNull(login.lookup("#secretField"), "登录页应使用密码输入控件");
+                assertNotNull(login.lookup("#btnLogin"), "登录页应有明确的安全登录按钮");
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(20, TimeUnit.SECONDS), "登录页加载超时");
+        if (failure.get() != null) {
+            throw new AssertionError("独立登录页加载失败", failure.get());
         }
     }
 

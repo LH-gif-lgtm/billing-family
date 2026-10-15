@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane xmlns="http://javafx.com/javafx"
+            xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.billing.ui.profile.ProfileController"
+            fitToWidth="true" hbarPolicy="NEVER" styleClass="page-root, profile-scroll">
+    <content>
+        <VBox styleClass="profile-page" spacing="16">
+            <HBox styleClass="card, profile-hero" alignment="CENTER_LEFT" spacing="20">
+                <StackPane fx:id="profileAvatar" styleClass="profile-avatar"/>
+                <VBox spacing="5">
+                    <Label text="当前成员" styleClass="profile-eyebrow"/>
+                    <Label fx:id="profileName" text="当前成员" styleClass="profile-name"/>
+                    <Label fx:id="profileRole" text="本地身份" styleClass="profile-role"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <VBox spacing="5" alignment="CENTER_RIGHT">
+                    <Label text="安全状态" styleClass="profile-eyebrow"/>
+                    <Label fx:id="sessionStatus" wrapText="true" styleClass="profile-session-status"/>
+                </VBox>
+            </HBox>
+
+            <Label text="身份与登录" styleClass="section-title"/>
+            <HBox spacing="16">
+                <VBox styleClass="card, profile-action-card, profile-switch-card"
+                      spacing="10" HBox.hgrow="ALWAYS">
+                    <Label text="切换家庭成员" styleClass="card-title"/>
+                    <Label text="选择另一位成员并验证 PIN 或本地密码。切换后会立即清除上一位成员的页面状态和敏感缓存。"
+                           wrapText="true" styleClass="hint-label"/>
+                    <Region VBox.vgrow="ALWAYS"/>
+                    <Button fx:id="btnProfileSwitch" text="切换成员" onAction="#onSwitchMember"
+                            maxWidth="Infinity" styleClass="primary-button, profile-action-button"/>
+                </VBox>
+
+                <VBox styleClass="card, profile-action-card" spacing="10" HBox.hgrow="ALWAYS">
+                    <Label text="退出当前身份" styleClass="card-title"/>
+                    <Label text="结束当前登录会话。再次进入账本前，需要重新选择成员并完成身份验证。"
+                           wrapText="true" styleClass="hint-label"/>
+                    <Region VBox.vgrow="ALWAYS"/>
+                    <Button fx:id="btnProfileLogout" text="退出登录" onAction="#onLogout"
+                            maxWidth="Infinity" styleClass="danger-button, profile-action-button"/>
+                </VBox>
+            </HBox>
+
+            <VBox styleClass="card, profile-family-card" spacing="10">
+                <Label text="家庭权限与隐私" styleClass="card-title"/>
+                <Label text="成员角色、个人隐私授权和账户可见性继续在家庭中心统一管理。管理员不会默认获得其他成员的私人数据。"
+                       wrapText="true" styleClass="hint-label"/>
+                <Button fx:id="btnFamilyPermissions" text="打开家庭中心"
+                        onAction="#onFamilyPermissions" styleClass="secondary-button"/>
+            </VBox>
+        </VBox>
+    </content>
+</ScrollPane>

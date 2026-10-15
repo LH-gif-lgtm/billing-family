@@ -1,20 +1,22 @@
 package com.billing.ui.security;
 
 import com.billing.app.AppContext;
-import com.billing.domain.UserIdentity;
 import com.billing.security.AccessContext;
 import com.billing.ui.UiErrors;
-import java.util.ArrayList;
-import java.util.List;
+import java.io.IOException;
 import java.util.Optional;
 import javafx.geometry.Insets;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
-import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.layout.VBox;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
 import javafx.stage.Window;
 
 /** Blocking local login used before any financial page is materialized. */
@@ -22,41 +24,36 @@ public final class MemberLoginDialog {
     private MemberLoginDialog() { }
 
     public static Optional<AccessContext> show(Window owner) {
-        var services = AppContext.current().services();
-        List<Option> options = new ArrayList<>();
-        for (UserIdentity identity : services.authenticationService().identities()) {
-            if (identity.status() == com.billing.domain.IdentityStatus.INACTIVE) continue;
-            String name = services.members().findById(identity.memberId())
-                    .map(com.billing.domain.Member::name).orElse("成员 " + identity.memberId());
-            options.add(new Option(identity, name));
+        boolean hasActiveIdentity = AppContext.current().services().authenticationService().identities()
+                .stream().anyMatch(identity -> identity.status()
+                        != com.billing.domain.IdentityStatus.INACTIVE);
+        if (!hasActiveIdentity) {
+            return Optional.empty();
         }
-        if (options.isEmpty()) return Optional.empty();
-
-        ChoiceDialog<Option> chooser = new ChoiceDialog<>(options.get(0), options);
-        initOwnerWhenReady(chooser, owner);
-        chooser.setTitle("家庭成员登录");
-        chooser.setHeaderText("选择正在使用 Billing 的家庭成员");
-        chooser.setContentText("成员");
-        Optional<Option> selected = chooser.showAndWait();
-        if (selected.isEmpty()) return Optional.empty();
-        Option option = selected.get();
-
-        while (true) {
-            Dialog<char[]> secretDialog = secretDialog(owner, option.identity().requiresSetup());
-            Optional<char[]> secret = secretDialog.showAndWait();
-            if (secret.isEmpty()) return Optional.empty();
-            try {
-                if (option.identity().requiresSetup()) {
-                    services.authenticationService().initializeCredential(option.identity().id(), "PIN",
-                            secret.get());
-                }
-                return Optional.of(services.authenticationService().authenticate(option.identity().id(),
-                        secret.get()));
-            } catch (RuntimeException failure) {
-                UiErrors.show(owner, failure);
-            } finally {
-                java.util.Arrays.fill(secret.get(), '\0');
+        try {
+            FXMLLoader loader = new FXMLLoader(MemberLoginDialog.class.getResource("/fxml/login.fxml"));
+            Parent root = loader.load();
+            LoginController controller = loader.getController();
+            Stage login = new Stage();
+            login.setTitle("家庭成员登录");
+            login.initModality(Modality.APPLICATION_MODAL);
+            if (owner != null && owner.getScene() != null) {
+                login.initOwner(owner);
             }
+            Scene scene = new Scene(root, 820, 580);
+            scene.getStylesheets().addAll(
+                    MemberLoginDialog.class.getResource("/css/theme-light.css").toExternalForm(),
+                    MemberLoginDialog.class.getResource("/css/base.css").toExternalForm());
+            login.setScene(scene);
+            login.setMinWidth(760);
+            login.setMinHeight(540);
+            login.setResizable(false);
+            controller.configure(login);
+            login.setOnShown(event -> login.centerOnScreen());
+            login.showAndWait();
+            return controller.result();
+        } catch (IOException failure) {
+            throw new IllegalStateException("无法加载成员登录界面。", failure);
         }
     }
 
@@ -113,9 +110,5 @@ public final class MemberLoginDialog {
         if (owner != null && owner.getScene() != null) {
             dialog.initOwner(owner);
         }
-    }
-
-    private record Option(UserIdentity identity, String name) {
-        @Override public String toString() { return name + " · " + identity.role().name(); }
     }
 }

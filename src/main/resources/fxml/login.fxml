@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.security.LoginController"
+           styleClass="login-root">
+    <StackPane styleClass="login-sky" mouseTransparent="true"/>
+    <HBox styleClass="login-window" maxWidth="780" maxHeight="520">
+        <VBox styleClass="login-brand-panel" prefWidth="300" spacing="12">
+            <ImageView fitWidth="190" fitHeight="142" preserveRatio="true" smooth="true">
+                <image>
+                    <Image url="@../images/dashboard/brand/sidebar-home-2x.png"/>
+                </image>
+            </ImageView>
+            <Label text="家庭账本" styleClass="login-brand-title"/>
+            <Label text="一起认真生活，也安心记下每一笔。" wrapText="true"
+                   styleClass="login-brand-copy"/>
+            <Region VBox.vgrow="ALWAYS"/>
+            <HBox spacing="8" alignment="CENTER_LEFT" styleClass="login-local-note">
+                <StackPane fx:id="securityMark" styleClass="login-security-mark"/>
+                <VBox spacing="2">
+                    <Label text="完全离线" styleClass="login-local-title"/>
+                    <Label text="财务数据只保存在这台电脑" styleClass="login-local-copy"/>
+                </VBox>
+            </HBox>
+        </VBox>
+
+        <StackPane styleClass="login-form-panel" HBox.hgrow="ALWAYS">
+            <VBox fx:id="memberStep" spacing="16">
+                <VBox spacing="5">
+                    <Label text="欢迎回家" styleClass="login-title"/>
+                    <Label text="请选择当前使用账本的家庭成员" styleClass="login-subtitle"/>
+                </VBox>
+                <VBox fx:id="memberList" spacing="8" VBox.vgrow="ALWAYS"/>
+                <Label text="切换成员后，每个人只会看到自己有权访问的数据。"
+                       wrapText="true" styleClass="login-privacy-note"/>
+                <HBox spacing="8" alignment="CENTER_RIGHT">
+                    <Button text="取消" onAction="#onCancel" styleClass="ghost-button"/>
+                    <Button fx:id="btnContinue" text="下一步" onAction="#onContinue"
+                            defaultButton="true" disable="true" styleClass="secondary-button, login-main-button"/>
+                </HBox>
+            </VBox>
+
+            <VBox fx:id="secretStep" spacing="14" visible="false" managed="false">
+                <Button text="返回选择成员" onAction="#onBack" styleClass="ghost-button, login-back-button"/>
+                <VBox spacing="4">
+                    <Label fx:id="secretTitle" text="欢迎回来" styleClass="login-title"/>
+                    <HBox spacing="6">
+                        <Label fx:id="selectedName" styleClass="login-selected-name"/>
+                        <Label fx:id="selectedRole" styleClass="login-selected-role"/>
+                    </HBox>
+                    <Label fx:id="secretHint" wrapText="true" styleClass="login-subtitle"/>
+                </VBox>
+                <VBox spacing="8">
+                    <Label text="PIN 或本地密码" styleClass="field-label"/>
+                    <PasswordField fx:id="secretField" promptText="PIN 或密码"
+                                   onAction="#onLogin" styleClass="login-secret-field"/>
+                    <PasswordField fx:id="confirmField" promptText="再次输入 PIN"
+                                   onAction="#onLogin" visible="false" managed="false"
+                                   styleClass="login-secret-field"/>
+                    <Label fx:id="errorLabel" wrapText="true" styleClass="login-error"/>
+                </VBox>
+                <Region VBox.vgrow="ALWAYS"/>
+                <HBox spacing="8" alignment="CENTER_RIGHT">
+                    <Button text="取消" onAction="#onCancel" styleClass="ghost-button"/>
+                    <Button fx:id="btnLogin" text="安全登录" onAction="#onLogin"
+                            defaultButton="true" styleClass="primary-button, login-main-button"/>
+                </HBox>
+            </VBox>
+        </StackPane>
+    </HBox>
+</StackPane>
