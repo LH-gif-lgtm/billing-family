@@ -1,5 +1,11 @@
 # Billing 桌面首页高保真复刻材料包
 
+## 首页第二轮精修
+
+- [验收记录](refinement-round2/HOMEPAGE_REFINEMENT_ROUND2.md)
+- [1586×992 JavaFX 实现图](refinement-round2/javafx-dashboard-final-1586x992.png)
+- [参考图与实现图并排对照](refinement-round2/reference-left-javafx-right-3172x992.png)
+
 整理时间：2026-10-13
 
 分支：`phase3-ui-upgrade`

@@ -98,9 +98,15 @@ public final class LoginController {
         memberStep.setManaged(false);
         secretStep.setVisible(true);
         secretStep.setManaged(true);
-        stage.setTitle("成员登录");
+        stage.setTitle("家庭成员登录");
         hideError();
-        Platform.runLater(secretField::requestFocus);
+        // 新步骤刚切换为可见时，默认按钮会先取得焦点。等布局完成后再把焦点
+        // 交给凭据输入框，键盘用户可以直接输入，也让自动化截图稳定复现真实流程。
+        Platform.runLater(() -> {
+            secretStep.applyCss();
+            secretStep.layout();
+            Platform.runLater(secretField::requestFocus);
+        });
     }
 
     @FXML

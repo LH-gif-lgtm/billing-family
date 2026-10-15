@@ -282,7 +282,7 @@ class UiSnapshotTool {
 
             // ② PIN 对话框：JavaFX 默认把焦点给按钮栏，必须先 TAB 到输入框，
             //    否则输进去的数字根本没进输入框，而画面看起来跟"输错了"一模一样
-            awaitFocusedWindow(stateFile, "成员登录", 40);
+            awaitFocusedWindow(stateFile, "家庭成员登录", 40);
             settle();
             snapshot(robot, screen, stateFile, out, "01-pin-dialog-" + prefix);
 
@@ -298,7 +298,7 @@ class UiSnapshotTool {
 
             // ④ 关掉错误提示，等 PIN 对话框重新出现，再用正确 PIN 登录
             dismissErrorAlert(robot, stateFile, 40);
-            awaitFocusedWindow(stateFile, "成员登录", 40);
+            awaitFocusedWindow(stateFile, "家庭成员登录", 40);
             settle();
             focusControl(robot, stateFile, "PasswordField", 6);
             typeDigits(robot, "482913");

@@ -31,13 +31,13 @@
            styleClass="page-root, dashboard-root">
 
     <ScrollPane fitToWidth="true" styleClass="page-scroll, dashboard-scroll">
-        <VBox styleClass="page-pane, page-pane-flat, dashboard-canvas" spacing="16">
+        <VBox styleClass="page-pane, page-pane-flat, dashboard-canvas" spacing="24">
 
             <!-- 阶段三视觉签名：家庭月历窗景。装饰不承载业务含义，也不接收鼠标事件。 -->
-            <StackPane styleClass="dashboard-hero" minHeight="136">
+            <StackPane styleClass="dashboard-hero" minHeight="136" prefHeight="136">
                 <Pane styleClass="dashboard-hero-art" mouseTransparent="true"/>
-                <HBox alignment="CENTER_LEFT" spacing="20" styleClass="dashboard-hero-content">
-                    <StackPane styleClass="month-calendar" minWidth="112" minHeight="104">
+                <HBox alignment="CENTER_LEFT" spacing="16" styleClass="dashboard-hero-content">
+                    <StackPane styleClass="month-calendar" minWidth="128" minHeight="104">
                         <VBox alignment="CENTER" spacing="0">
                             <Label fx:id="calendarYearLabel" styleClass="calendar-year"/>
                             <Label fx:id="calendarMonthLabel" styleClass="calendar-month"/>
@@ -72,7 +72,7 @@
                 <Button fx:id="btnRetry" text="重新加载" styleClass="secondary-button"/>
             </HBox>
 
-            <VBox spacing="8">
+            <VBox spacing="12">
                 <HBox alignment="CENTER_LEFT" spacing="12">
                     <Label fx:id="attentionTitle" styleClass="section-title"/>
                     <Label text="先处理重要的事，再看本月全貌" styleClass="hint-label"/>
@@ -80,7 +80,7 @@
                 <HBox fx:id="attentionPane" spacing="16"/>
             </VBox>
 
-            <VBox spacing="8">
+            <VBox spacing="12">
                 <HBox alignment="CENTER_LEFT" spacing="12">
                     <Label text="本月概览" styleClass="section-title"/>
                     <Label text="收入、支出、结余与当前可见账户资产" styleClass="hint-label"/>
@@ -103,7 +103,7 @@
                         <Label text="点击查看账单" styleClass="metric-hint"/>
                     </HBox>
                     <StackPane>
-                        <LineChart fx:id="monthlyChart" prefHeight="260" createSymbols="false"
+                        <LineChart fx:id="monthlyChart" prefHeight="200" createSymbols="false"
                                    legendVisible="true" animated="false">
                             <xAxis><CategoryAxis fx:id="monthlyXAxis"/></xAxis>
                             <yAxis><NumberAxis fx:id="monthlyYAxis"/></yAxis>
@@ -124,7 +124,7 @@
                         <Label text="仅含可见账单" styleClass="metric-hint"/>
                     </HBox>
                     <StackPane>
-                        <PieChart fx:id="categoryChart" prefHeight="260" animated="false"/>
+                        <PieChart fx:id="categoryChart" prefHeight="200" animated="false"/>
                         <VBox fx:id="categoryEmpty" visible="false" managed="false"
                               styleClass="chart-empty" alignment="CENTER" spacing="4">
                             <ImageView fitWidth="160" fitHeight="96" preserveRatio="true"

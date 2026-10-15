@@ -44,8 +44,9 @@
    ============================================================ */
 .topbar {
     -fx-background-color: transparent;
-    -fx-padding: 16 24 16 24;
-    -fx-min-height: 112;
+    -fx-padding: 16 32 16 40;
+    -fx-min-height: 130;
+    -fx-pref-height: 130;
 }
 
 /* 应用唯一的表现性元素：一条克制的四季窗景。 */
@@ -91,13 +92,13 @@
 /* 顶栏主标题：回答"我现在在哪"。字号比页面内的 .page-title 小一号——
    同一个页面名不该在顶栏和内容区各出现一次同样醒目的大字。 */
 .topbar-title {
-    -fx-font-size: 2em;
+    -fx-font-size: 2.615em;
     -fx-font-weight: bold;
     -fx-text-fill: -color-text-primary;
 }
 
 .topbar-context {
-    -fx-font-size: 0.962em;
+    -fx-font-size: 1.077em;
     -fx-text-fill: -color-text-secondary;
 }
 
@@ -116,23 +117,23 @@
 }
 
 .brand {
-    -fx-font-size: 1.462em;
+    -fx-font-size: 1.692em;
     -fx-font-weight: bold;
     -fx-text-fill: -color-text-primary;
 }
 
 /* 品牌区：V2 从顶栏移到侧边栏顶部 */
 .brand-box {
-    -fx-padding: 8 8 16 8;
+    -fx-padding: 0 8 16 8;
 }
 
 .brand-mark {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
-    -fx-min-width: 72;
-    -fx-min-height: 52;
-    -fx-pref-width: 72;
-    -fx-pref-height: 52;
+    -fx-min-width: 116;
+    -fx-min-height: 76;
+    -fx-pref-width: 116;
+    -fx-pref-height: 76;
 }
 
 .brand-mark-glyph {
@@ -142,7 +143,7 @@
 }
 
 .tagline {
-    -fx-font-size: 0.962em;
+    -fx-font-size: 1.077em;
     -fx-text-fill: -color-text-secondary;
 }
 
@@ -153,9 +154,9 @@
 
 .sidebar {
     -fx-background-color: -color-sidebar;
-    -fx-padding: 16 12 12 12;
-    -fx-min-width: 184;
-    -fx-pref-width: 220;
+    -fx-padding: 16;
+    -fx-min-width: 220;
+    -fx-pref-width: 240;
     -fx-border-color: transparent -color-border transparent transparent;
     -fx-border-width: 0 1 0 0;
 }
@@ -249,6 +250,8 @@
     -fx-border-color: -color-border;
     -fx-border-radius: 16;
     -fx-padding: 8 16 8 12;
+    -fx-min-width: 188;
+    -fx-pref-width: 188;
 }
 
 .identity-mark {
@@ -286,7 +289,9 @@
     -fx-border-color: -color-border;
     -fx-border-radius: 16;
     -fx-background-radius: 16;
-    -fx-padding: 8 12 8 12;
+    -fx-padding: 12 16 12 16;
+    -fx-min-width: 112;
+    -fx-font-size: 1.077em;
     -fx-cursor: hand;
 }
 
@@ -309,7 +314,7 @@
 }
 
 .content {
-    -fx-padding: 20 24 24 24;
+    -fx-padding: 16 32 24 32;
 }
 
 .page-title {
@@ -549,7 +554,7 @@
 }
 
 .ledger-metric {
-    -fx-padding: 12 16 12 16;
+    -fx-padding: 16;
     -fx-border-color: transparent -color-border transparent transparent;
     -fx-border-width: 0 1 0 0;
     -fx-min-height: 92;
@@ -622,9 +627,9 @@
 }
 
 .dashboard-metric-card {
-    -fx-min-height: 116;
+    -fx-min-height: 132;
     -fx-padding: 16 20 16 20;
-    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.07), 10, 0.1, 0, 2);
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.09), 12, 0.12, 0, 3);
 }
 
 .metric-income-card { -fx-background-color: -color-card-income; }
@@ -632,12 +637,49 @@
 .metric-net-card { -fx-background-color: -color-card-net; }
 .metric-asset-card { -fx-background-color: -color-card-asset; }
 
+.metric-asset-card .metric-value {
+    -fx-font-size: 1.692em;
+}
+
 .dashboard-metric-card .metric-value {
+    -fx-font-size: 1.692em;
+}
+
+.dashboard-metric-card.metric-asset-card .metric-value {
     -fx-font-size: 1.462em;
 }
 
+.dashboard-metric-card .metric-card-content {
+    -fx-alignment: center-left;
+}
+
+.metric-symbol {
+    -fx-min-width: 48;
+    -fx-min-height: 48;
+    -fx-pref-width: 48;
+    -fx-pref-height: 48;
+    -fx-max-width: 48;
+    -fx-max-height: 48;
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 16;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 16;
+}
+
+.metric-symbol-label {
+    -fx-font-size: 2em;
+    -fx-font-weight: bold;
+}
+
+.metric-symbol-income .metric-symbol-label { -fx-text-fill: -color-income; }
+.metric-symbol-expense .metric-symbol-label { -fx-text-fill: -color-expense; }
+.metric-symbol-net .metric-symbol-label { -fx-text-fill: -color-primary; }
+.metric-symbol-asset .metric-symbol-label { -fx-text-fill: -color-primary; }
+
 .attention-card {
-    -fx-min-height: 104;
+    -fx-min-height: 124;
+    -fx-padding: 16 20 16 20;
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.08), 12, 0.12, 0, 3);
 }
 
 .attention-card-warn {
@@ -650,8 +692,9 @@
 }
 
 .insight-card-primary {
-    -fx-border-width: 1 1 1 3;
-    -fx-border-color: -color-border -color-border -color-border -color-primary;
+    -fx-border-width: 1;
+    -fx-border-color: -color-border;
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.08), 12, 0.10, 0, 3);
 }
 
 .insight-card-secondary {
@@ -673,16 +716,16 @@
     -fx-background-radius: 16;
     -fx-border-color: -color-border;
     -fx-border-radius: 16;
-    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.10), 12, 0.12, 0, 3);
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.11), 14, 0.12, 0, 4);
     -fx-padding: 0;
 }
 
 .dashboard-hero-content {
-    -fx-padding: 16 20 16 20;
+    -fx-padding: 12 20 12 20;
 }
 
 .dashboard-hero-art {
-    -fx-opacity: 0.66;
+    -fx-opacity: 0.82;
     -fx-background-image: url("../images/dashboard/month/month-landscape-2x.png");
     -fx-background-repeat: no-repeat;
     -fx-background-position: center bottom;
@@ -745,10 +788,10 @@
 }
 
 .month-calendar {
-    -fx-min-width: 150;
-    -fx-min-height: 120;
-    -fx-pref-width: 150;
-    -fx-pref-height: 120;
+    -fx-min-width: 128;
+    -fx-min-height: 104;
+    -fx-pref-width: 128;
+    -fx-pref-height: 104;
     -fx-background-color: transparent;
     -fx-background-image: url("../images/dashboard/month/month-calendar-2x.png");
     -fx-background-repeat: no-repeat;
@@ -760,14 +803,14 @@
     -fx-font-size: 0.846em;
     -fx-font-weight: bold;
     -fx-text-fill: -color-primary;
-    -fx-translate-y: 10;
+    -fx-translate-y: 8;
 }
 
 .calendar-month {
-    -fx-font-size: 2.615em;
+    -fx-font-size: 2em;
     -fx-font-weight: bold;
     -fx-text-fill: -color-text-primary;
-    -fx-translate-y: 10;
+    -fx-translate-y: 8;
 }
 
 .dashboard-card-illustration {
@@ -824,6 +867,10 @@
 .empty-description {
     -fx-font-size: 0.962em;
     -fx-text-fill: -color-text-secondary;
+}
+
+.dashboard-root .section-title {
+    -fx-font-size: 1.462em;
 }
 
 .goal-item {

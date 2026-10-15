@@ -21,21 +21,21 @@
             styleClass="shell">
 
     <left>
-        <VBox styleClass="sidebar" spacing="8">
-            <HBox styleClass="brand-box" spacing="10" alignment="CENTER_LEFT">
+        <VBox styleClass="sidebar" spacing="10">
+            <VBox styleClass="brand-box" spacing="2" alignment="CENTER">
                 <StackPane fx:id="brandMark" styleClass="brand-mark">
-                    <ImageView fitWidth="72" fitHeight="52" preserveRatio="true"
+                    <ImageView fitWidth="116" fitHeight="76" preserveRatio="true"
                                smooth="true" mouseTransparent="true">
                         <image>
                             <Image url="@../images/dashboard/brand/sidebar-home-2x.png"/>
                         </image>
                     </ImageView>
                 </StackPane>
-                <VBox spacing="2">
+                <VBox spacing="2" alignment="CENTER">
                     <Label fx:id="brandLabel" styleClass="brand"/>
                     <Label fx:id="taglineLabel" styleClass="tagline"/>
                 </VBox>
-            </HBox>
+            </VBox>
             <Button fx:id="btnNewTxn" styleClass="nav-primary-action" maxWidth="Infinity"
                     onAction="#onNewTxn"/>
             <VBox fx:id="navBox" spacing="2"/>

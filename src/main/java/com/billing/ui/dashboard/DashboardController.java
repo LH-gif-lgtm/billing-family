@@ -191,8 +191,8 @@ public class DashboardController implements PageController {
             case MEMBER -> "普通成员";
             case GUEST -> "访客 · 只读";
         };
-        identityLabel.setText(name + " · " + role);
-        scopeLabel.setText("仅显示当前身份有权查看的数据");
+        identityLabel.setText("完全离线");
+        scopeLabel.setText(name + " · " + role + "，仅显示当前身份有权查看的数据");
     }
 
     private void renderAccessState() {
@@ -291,14 +291,25 @@ public class DashboardController implements PageController {
         hint.getStyleClass().add("metric-hint");
         hint.setWrapText(true);
 
-        VBox content = new VBox(4, title, value, hint);
+        VBox copy = new VBox(4, title, value, hint);
+        copy.setMaxWidth(Double.MAX_VALUE);
+        HBox content = new HBox(12, metricSymbol(card), copy);
+        HBox.setHgrow(copy, javafx.scene.layout.Priority.ALWAYS);
+        content.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         content.getStyleClass().add("metric-card-content");
         content.setMaxWidth(Double.MAX_VALUE);
         content.setMaxHeight(Double.MAX_VALUE);
 
         ImageView artwork = metricArtwork(card);
         StackPane box = new StackPane(artwork, content);
-        content.maxWidthProperty().bind(box.widthProperty().subtract(96));
+        // 插画固定在右下角，只为它预留少量安全距离；预留过宽会让 150% 缩放下
+        // 的金额被省略成“¥21,8…”，这对财务首页不可接受。
+        content.maxWidthProperty().bind(javafx.beans.binding.Bindings.when(
+                        box.widthProperty().lessThan(260))
+                .then(box.widthProperty().subtract(16))
+                .otherwise(box.widthProperty().subtract(72)));
+        // 窄窗口先让出纯装饰插画，保留金额、笔数和账户范围这些真正的财务信息。
+        artwork.visibleProperty().bind(box.widthProperty().greaterThanOrEqualTo(260));
         StackPane.setAlignment(artwork, javafx.geometry.Pos.BOTTOM_RIGHT);
         StackPane.setAlignment(content, javafx.geometry.Pos.CENTER_LEFT);
         box.getStyleClass().addAll("metric-card", "dashboard-metric-card");
@@ -317,6 +328,30 @@ public class DashboardController implements PageController {
         }
         box.setMaxWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
         return box;
+    }
+
+    private StackPane metricSymbol(DashboardViewModel.KpiCard card) {
+        String symbol;
+        String style;
+        if (card.title().contains("收入")) {
+            symbol = "↑";
+            style = "metric-symbol-income";
+        } else if (card.title().contains("支出")) {
+            symbol = "↓";
+            style = "metric-symbol-expense";
+        } else if (card.title().contains("结余")) {
+            symbol = "=";
+            style = "metric-symbol-net";
+        } else {
+            symbol = "¥";
+            style = "metric-symbol-asset";
+        }
+        Label glyph = new Label(symbol);
+        glyph.getStyleClass().add("metric-symbol-label");
+        StackPane badge = new StackPane(glyph);
+        badge.getStyleClass().addAll("metric-symbol", style);
+        badge.setMouseTransparent(true);
+        return badge;
     }
 
     /**
@@ -376,7 +411,7 @@ public class DashboardController implements PageController {
         if (card.title().contains("结余")) {
             return illustration("/images/dashboard/kpi/kpi-net-2x.png", 120, 80);
         }
-        return illustration("/images/dashboard/kpi/kpi-assets-2x.png", 112, 88);
+        return illustration("/images/dashboard/kpi/kpi-assets-2x.png", 88, 80);
     }
 
     private ImageView illustration(String resource, double width, double height) {

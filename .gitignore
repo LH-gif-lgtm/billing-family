@@ -46,6 +46,8 @@ docs/screenshots/phase3-final/_superseded-*/
 docs/screenshots/phase3-dashboard-v1/
 docs/screenshots/phase3-final/window/
 docs/screenshots/phase3-final/compare/
+# 本地材料包压缩副本可能包含整屏抓图；版本库只保留已审核的目录内容。
+docs/ui-reference.zip
 
 
 # ============================================================
