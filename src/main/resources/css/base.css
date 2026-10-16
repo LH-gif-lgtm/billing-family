@@ -44,9 +44,9 @@
    ============================================================ */
 .topbar {
     -fx-background-color: transparent;
-    -fx-padding: 16 32 16 40;
-    -fx-min-height: 130;
-    -fx-pref-height: 130;
+    -fx-padding: 12 32 12 32;
+    -fx-min-height: 96;
+    -fx-pref-height: 96;
 }
 
 /* 应用唯一的表现性元素：一条克制的四季窗景。 */
@@ -92,7 +92,7 @@
 /* 顶栏主标题：回答"我现在在哪"。字号比页面内的 .page-title 小一号——
    同一个页面名不该在顶栏和内容区各出现一次同样醒目的大字。 */
 .topbar-title {
-    -fx-font-size: 2.615em;
+    -fx-font-size: 2em;
     -fx-font-weight: bold;
     -fx-text-fill: -color-text-primary;
 }
@@ -100,6 +100,37 @@
 .topbar-context {
     -fx-font-size: 1.077em;
     -fx-text-fill: -color-text-secondary;
+}
+
+/* 顶部窗景始终是明亮插画，深色主题不能把浅色正文直接压在白云上。 */
+.topbar-copy-safe,
+.dashboard-copy-safe,
+.calendar-copy-safe {
+    -fx-background-color: -color-illustration-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-illustration-border;
+    -fx-border-radius: 12;
+    -fx-padding: 8 12 8 12;
+}
+
+.topbar-copy-safe .topbar-title,
+.dashboard-copy-safe .dashboard-month,
+.month-calendar .calendar-month {
+    -fx-text-fill: -color-illustration-ink;
+}
+
+.topbar-copy-safe .topbar-context,
+.dashboard-copy-safe .dashboard-summary {
+    -fx-text-fill: -color-illustration-muted;
+}
+
+.dashboard-copy-safe .dashboard-eyebrow,
+.month-calendar .calendar-year {
+    -fx-text-fill: -color-illustration-accent;
+}
+
+.calendar-copy-safe {
+    -fx-padding: 4 8 4 8;
 }
 
 /* 顶栏里的月度数字是一条安静的状态摘要，不与页面主内容争抢注意力。 */
@@ -249,9 +280,9 @@
     -fx-background-radius: 16;
     -fx-border-color: -color-border;
     -fx-border-radius: 16;
-    -fx-padding: 8 16 8 12;
-    -fx-min-width: 188;
-    -fx-pref-width: 188;
+    -fx-padding: 8 12 8 12;
+    -fx-min-width: 176;
+    -fx-pref-width: 176;
 }
 
 .identity-mark {
@@ -289,8 +320,8 @@
     -fx-border-color: -color-border;
     -fx-border-radius: 16;
     -fx-background-radius: 16;
-    -fx-padding: 12 16 12 16;
-    -fx-min-width: 112;
+    -fx-padding: 8 12 8 12;
+    -fx-min-width: 96;
     -fx-font-size: 1.077em;
     -fx-cursor: hand;
 }
@@ -815,6 +846,33 @@
 
 .dashboard-card-illustration {
     -fx-opacity: 0.92;
+}
+
+/* 大字号模式保留原字号层级，通过增加空间、换行和让出装饰保证关键信息完整。 */
+.font-scale-large .dashboard-hero {
+    -fx-min-height: 176;
+    -fx-pref-height: 176;
+}
+
+.font-scale-large .dashboard-copy-safe {
+    -fx-max-width: 300;
+}
+
+.font-scale-large .privacy-note {
+    -fx-max-width: 280;
+}
+
+.font-scale-large .dashboard-metric-card {
+    -fx-min-height: 154;
+    -fx-padding: 16;
+}
+
+.font-scale-large .insight-card .card-title {
+    -fx-wrap-text: true;
+}
+
+.font-scale-large .insight-card .chart-title {
+    -fx-wrap-text: true;
 }
 
 .chart-empty-art {
@@ -1561,6 +1619,18 @@
     -fx-background-color: linear-gradient(to bottom right, -color-surface, -color-primary-soft);
 }
 
+.profile-security-card {
+    -fx-background-color: linear-gradient(to bottom right, -color-surface, -color-surface-alt);
+}
+
+.profile-admin-card {
+    -fx-background-color: linear-gradient(to bottom right, -color-surface, -color-primary-soft);
+}
+
+.credential-dialog {
+    -fx-background-color: -color-surface;
+}
+
 .profile-action-button {
     -fx-min-height: 40;
 }
@@ -2228,6 +2298,13 @@
     -fx-text-fill: -color-text-primary;
     -fx-font-size: 1.154em;
     -fx-font-weight: bold;
+}
+
+/* 图表标题属于业务结论，窄窗口和大字号下都必须完整展示。 */
+.insight-card .chart-title {
+    -fx-wrap-text: true;
+    -fx-text-alignment: center;
+    -fx-alignment: center;
 }
 
 .axis {

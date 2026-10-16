@@ -3,6 +3,7 @@ package com.billing.ui.shell;
 import com.billing.app.AppContext;
 import java.util.List;
 import java.util.function.Consumer;
+import javafx.scene.Parent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -31,6 +32,12 @@ public final class ThemeManager {
 
     /** 基准字号（与 base.css 里 .root 的初始值一致）。 */
     public static final double BASE_FONT_SIZE = 13.0;
+
+    /** 大字号布局断点：达到这一档时，首页主动把空间让给金额和标题。 */
+    public static final double LARGE_FONT_THRESHOLD = 1.3;
+
+    /** 根节点上的大字号布局标记，由 CSS 与动态卡片共同使用。 */
+    public static final String LARGE_FONT_STYLE_CLASS = "font-scale-large";
 
     private static volatile Consumer<String> themeApplier;
     private static volatile Consumer<Double> fontScaleApplier;
@@ -63,6 +70,22 @@ public final class ThemeManager {
             return;
         }
         applier.accept(safe);
+    }
+
+    /**
+     * 同步根节点的大字号布局标记。
+     *
+     * <p>只放大字体而不通知布局，会让金额和图表标题在 130%/150% 下被省略。
+     * 这个标记不改变业务数据，只允许 CSS 在大字号时增加高度、换行并让出装饰空间。
+     */
+    public static void updateFontScaleStyleClass(Parent root, double scale) {
+        if (root == null) {
+            return;
+        }
+        root.getStyleClass().remove(LARGE_FONT_STYLE_CLASS);
+        if (clampScale(scale) >= LARGE_FONT_THRESHOLD) {
+            root.getStyleClass().add(LARGE_FONT_STYLE_CLASS);
+        }
     }
 
     /** 从设置里读出当前主题并应用（启动时与切换后各调用一次）。 */

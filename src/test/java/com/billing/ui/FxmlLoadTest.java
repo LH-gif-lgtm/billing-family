@@ -137,6 +137,39 @@ class FxmlLoadTest {
     }
 
     @Test
+    @DisplayName("个人中心包含修改凭据和管理员恢复入口")
+    void profileContainsCredentialManagementActions() throws Exception {
+        PageLoader loader = new PageLoader();
+        Parent profile = loadOnFxThread(loader, NavItem.PROFILE);
+        onShowOnFxThread(loader, NavItem.PROFILE);
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                new javafx.scene.Scene(profile, 900, 700);
+                profile.applyCss();
+                profile.layout();
+                assertNotNull(profile.lookup("#btnChangeCredential"),
+                        "个人中心应提供修改登录凭据入口");
+                assertNotNull(profile.lookup("#adminResetCard"),
+                        "管理员应有成员凭据恢复区域");
+                assertNotNull(profile.lookup("#resetMemberBox"),
+                        "管理员应能选择需要恢复的成员");
+                assertNotNull(profile.lookup("#btnResetCredential"),
+                        "管理员应有明确的重置按钮");
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(20, TimeUnit.SECONDS), "个人中心控件检查超时");
+        if (failure.get() != null) {
+            throw new AssertionError("个人中心凭据管理控件检查失败", failure.get());
+        }
+    }
+
+    @Test
     @DisplayName("尚未实现的菜单项没有页面路径（界面显示占位说明而不是空白）")
     void unimplementedItemsHaveNoPage() {
         for (NavItem item : NavItem.values()) {

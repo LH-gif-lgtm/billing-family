@@ -80,6 +80,66 @@ public final class AuthenticationService {
                 verified.memberId(), verified.role(), context.authenticatedAt(), now());
     }
 
+    /** Changes the current member's credential after verifying the existing secret. */
+    public AccessContext changeCredential(AccessContext context, char[] currentSecret,
+            String newKind, char[] newSecret) {
+        requireActiveSession(context);
+        if (currentSecret == null || currentSecret.length == 0) {
+            throw new BusinessException("请输入当前 PIN 或密码。");
+        }
+        validateSecret(newKind, newSecret);
+        UserIdentity identity = requireIdentity(context.identityId());
+        FamilySecurityRepository.CredentialRow credential = repository.credential(identity.id())
+                .orElseThrow(this::invalidCredentials);
+        LocalDateTime now = now();
+        if (credential.lockedUntil() != null && credential.lockedUntil().isAfter(now)) {
+            throw new BusinessException("登录尝试过多，请稍后再试。");
+        }
+        if (!hasher.matches(currentSecret, credential.salt(), credential.hash(),
+                credential.iterations())) {
+            int failures = credential.failedAttempts() + 1;
+            repository.recordAuthFailure(identity.id(), failures,
+                    failures >= MAX_FAILURES ? now.plus(LOCK_DURATION) : null);
+            throw new BusinessException("当前 PIN 或密码不正确。");
+        }
+        if (hasher.matches(newSecret, credential.salt(), credential.hash(),
+                credential.iterations())) {
+            throw new BusinessException("新 PIN 或密码不能与当前凭据相同。");
+        }
+        PasswordHasher.Hash hash = hasher.create(newSecret);
+        String sessionId = newSessionId();
+        transactions.inTransaction(() -> {
+            repository.saveCredential(identity.id(), newKind, hash.iterations(), hash.salt(),
+                    hash.value(), now);
+            repository.revokeSessions(identity.id(), now);
+            repository.insertSession(sessionId, identity.id(), now, now.plus(SESSION_DURATION));
+            return null;
+        });
+        return new AccessContext(sessionId, identity.id(), identity.householdId(), identity.memberId(),
+                identity.role(), now, now);
+    }
+
+    /** Restores another active member to the first-login credential setup state. */
+    public void resetCredential(AccessContext actor, long identityId) {
+        requireAdmin(actor);
+        requireRecentVerification(actor);
+        if (actor.identityId() == identityId) {
+            throw new BusinessException("不能重置当前登录管理员，请在个人中心修改自己的密码。");
+        }
+        UserIdentity target = requireIdentity(identityId);
+        if (target.householdId() != actor.householdId()) throw new AccessDeniedException();
+        if (target.status() == IdentityStatus.INACTIVE) {
+            throw new BusinessException("请先启用该成员，再重置登录凭据。");
+        }
+        LocalDateTime now = now();
+        transactions.inTransaction(() -> {
+            repository.deleteCredential(identityId);
+            repository.updateIdentity(identityId, target.role(), IdentityStatus.ACTIVE, true, now);
+            repository.revokeSessions(identityId, now);
+            return null;
+        });
+    }
+
     public void requireRecentVerification(AccessContext context) {
         requireActiveSession(context);
         if (context.lastVerifiedAt().plus(REVERIFY_WINDOW).isBefore(now())) {

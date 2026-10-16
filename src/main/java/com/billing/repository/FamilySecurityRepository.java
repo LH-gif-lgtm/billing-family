@@ -115,6 +115,16 @@ public final class FamilySecurityRepository {
         }
     }
 
+    public void deleteCredential(long identityId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "DELETE FROM credential WHERE identity_id=?")) {
+            ps.setLong(1, identityId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw failure("重置登录凭据失败", e);
+        }
+    }
+
     public void recordAuthFailure(long identityId, int attempts, LocalDateTime lockedUntil) {
         String sql = "UPDATE credential SET failed_attempts=?,locked_until=? WHERE identity_id=?";
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
@@ -143,6 +153,16 @@ public final class FamilySecurityRepository {
                 "UPDATE auth_session SET revoked_at=? WHERE identity_id=? AND revoked_at IS NULL")) {
             ps.setString(1, Formatters.toDb(now)); ps.setLong(2, identityId); ps.executeUpdate();
         } catch (SQLException e) { throw failure("撤销登录会话失败", e); }
+    }
+
+    public void revokeOtherSessions(long identityId, String retainedSessionId, LocalDateTime now) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE auth_session SET revoked_at=? WHERE identity_id=? AND id<>? AND revoked_at IS NULL")) {
+            ps.setString(1, Formatters.toDb(now));
+            ps.setLong(2, identityId);
+            ps.setString(3, retainedSessionId);
+            ps.executeUpdate();
+        } catch (SQLException e) { throw failure("撤销其他登录会话失败", e); }
     }
 
     public boolean isSessionActive(String sessionId, long identityId, LocalDateTime now) {

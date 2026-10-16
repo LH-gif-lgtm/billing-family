@@ -151,6 +151,7 @@ public class BillingApplication extends Application {
                 scale -> {
                     double size = ThemeManager.BASE_FONT_SIZE * scale;
                     scene.getRoot().setStyle(String.format("-fx-font-size: %.1fpx;", size));
+                    ThemeManager.updateFontScaleStyleClass(scene.getRoot(), scale);
                     log.info("字号已调整为 {}（实际基准 {}px）", ThemeManager.scaleLabel(scale),
                             String.format(java.util.Locale.ROOT, "%.1f", size));
                 });

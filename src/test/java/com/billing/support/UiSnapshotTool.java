@@ -119,6 +119,9 @@ class UiSnapshotTool {
         Path outputDir = outputDirOrSkip();
         org.junit.jupiter.api.Assumptions.assumeTrue(toolkitAvailable,
                 "当前环境无法启动 JavaFX 工具包，跳过截图");
+        // 本轮会依次显示并关闭多扇真实 Stage；关闭第一扇时不能让 JavaFX 工具包随之退出，
+        // 否则后续空账本和多尺寸窗口永远等不到下一次脉冲。
+        Platform.setImplicitExit(false);
 
         // 指定了现有数据目录时，直接对着**那份真实账本**渲染（不造临时数据）。
         // 用途：给"演示数据"或用户自己的账本出一套截图，确认真实数据在各页面上的样子。
@@ -147,6 +150,16 @@ class UiSnapshotTool {
             // "数字变大了但行高没变"这类问题在代码里看不出来
             renderShell(outputDir, "04-shell-dashboard-150pct-light", ThemeManager.THEME_LIGHT, 0,
                     FONT_SCALE_150);
+            renderShellAt(outputDir, "05-shell-dashboard-light-1440x900",
+                    ThemeManager.THEME_LIGHT, 1440, 900, 1.0);
+            renderShellAt(outputDir, "06-shell-dashboard-light-1586x992",
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderShellAt(outputDir, "07-shell-dashboard-dark-1586x992",
+                    ThemeManager.THEME_DARK, 1586, 992, 1.0);
+            renderShellAt(outputDir, "08-shell-dashboard-dark-1280x960",
+                    ThemeManager.THEME_DARK, 1280, 960, 1.0);
+            renderShellAt(outputDir, "09-shell-dashboard-150pct-1280x960",
+                    ThemeManager.THEME_LIGHT, 1280, 960, FONT_SCALE_150);
 
             for (NavItem item : implementedPages()) {
                 renderPage(outputDir, "page-" + item.name().toLowerCase(), item,
@@ -162,6 +175,8 @@ class UiSnapshotTool {
             Database empty = TempDb.freshDatabase(emptyDir);
             AppContext.install(temporaryContext(TempDb.paths(emptyDir), empty));
             renderShell(outputDir, "10-shell-empty-light", ThemeManager.THEME_LIGHT, 0);
+            renderShellAt(outputDir, "11-shell-empty-light-1586x992",
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
             for (NavItem item : List.of(NavItem.DASHBOARD, NavItem.TXN, NavItem.ACCOUNT,
                     NavItem.BUDGET, NavItem.RECURRING)) {
                 renderPage(outputDir, "empty-" + item.name().toLowerCase(), item,
@@ -593,6 +608,13 @@ class UiSnapshotTool {
                 () -> load("/fxml/shell.fxml"));
     }
 
+    /** 以验收指定的逻辑窗口尺寸显示真实 Stage 后截图。 */
+    private void renderShellAt(Path outputDir, String name, String themeId,
+                               int width, int height, double fontScale) throws Exception {
+        renderAt(outputDir.resolve(name + ".png"), themeId, width, height, fontScale,
+                () -> load("/fxml/shell.fxml"));
+    }
+
     /** 渲染单个页面（独立于外壳，便于逐页走查）。 */
     private void renderPage(Path outputDir, String name, NavItem item, String themeId, int sizeIndex)
             throws Exception {
@@ -621,9 +643,19 @@ class UiSnapshotTool {
     private void render(Path target, String themeId, int sizeIndex, double fontScale,
                         RootSupplier rootSupplier) throws Exception {
         int[] size = SIZES[sizeIndex];
+        renderAt(target, themeId, size[0], size[1], fontScale, rootSupplier);
+    }
+
+    /**
+     * 显示真实 JavaFX Stage，等待布局与控制器数据收敛，再抓取窗口内容。
+     * 这不是 Scene Builder/FXML 静态预览：控制器、授权会话、服务与临时 SQLite 都已实际运行。
+     */
+    private void renderAt(Path target, String themeId, int width, int height, double fontScale,
+                          RootSupplier rootSupplier) throws Exception {
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Platform.runLater(() -> {
+            javafx.stage.Stage stage = null;
             try {
                 Parent root = rootSupplier.get();
                 if (fontScale != 1.0) {
@@ -632,23 +664,38 @@ class UiSnapshotTool {
                     root.setStyle(String.format(java.util.Locale.ROOT, "-fx-font-size: %.1fpx;",
                             ThemeManager.BASE_FONT_SIZE * fontScale));
                 }
-                Scene scene = new Scene(root, size[0], size[1]);
+                ThemeManager.updateFontScaleStyleClass(root, fontScale);
+                Scene scene = new Scene(root, width, height);
                 scene.getStylesheets().addAll(
                         resource(ThemeManager.stylesheetOf(themeId)).toExternalForm(),
                         resource("/css/base.css").toExternalForm());
+                stage = new javafx.stage.Stage();
+                stage.setScene(scene);
+                stage.show();
+                // Stage 的宽高包含 Windows 标题栏与边框，而验收尺寸指内容视口。
+                // 先 show() 才能知道装饰尺寸，再反推外窗大小，保证 Scene 精确等于目标像素。
+                stage.setWidth(width + (stage.getWidth() - scene.getWidth()));
+                stage.setHeight(height + (stage.getHeight() - scene.getHeight()));
+                final javafx.stage.Stage shownStage = stage;
                 afterPulses(scene, 5, () -> {
                     try {
                         root.applyCss();
                         root.layout();
-                        writePng(root.snapshot(null, null), target);
+                        javafx.scene.image.WritableImage viewport = new javafx.scene.image.WritableImage(
+                                (int) Math.round(scene.getWidth()), (int) Math.round(scene.getHeight()));
+                        writePng(scene.snapshot(viewport), target);
                     } catch (Throwable t) {
                         FAILURES.add(target.getFileName() + " -> " + t);
                     } finally {
+                        shownStage.close();
                         done.countDown();
                     }
                 });
             } catch (Throwable t) {
                 FAILURES.add(target.getFileName() + " -> " + t);
+                if (stage != null) {
+                    stage.close();
+                }
                 done.countDown();
             }
         });

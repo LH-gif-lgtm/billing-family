@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.billing.ui.shell.ThemeManager;
 import java.util.List;
+import javafx.scene.layout.StackPane;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -66,6 +67,22 @@ class SettingsAndThemeTest {
         assertEquals("100%", ThemeManager.scaleLabel(1.0));
         assertEquals("115%", ThemeManager.scaleLabel(1.15));
         assertEquals("130%", ThemeManager.scaleLabel(1.3));
+    }
+
+    @Test
+    @DisplayName("大字号断点：130% 与 150% 会启用响应式布局，普通字号不会")
+    void largeFontScaleAddsLayoutMarker() {
+        StackPane root = new StackPane();
+        ThemeManager.updateFontScaleStyleClass(root, 1.0);
+        assertTrue(!root.getStyleClass().contains(ThemeManager.LARGE_FONT_STYLE_CLASS));
+
+        ThemeManager.updateFontScaleStyleClass(root, 1.3);
+        assertTrue(root.getStyleClass().contains(ThemeManager.LARGE_FONT_STYLE_CLASS));
+
+        ThemeManager.updateFontScaleStyleClass(root, 1.5);
+        assertEquals(1, root.getStyleClass().stream()
+                .filter(ThemeManager.LARGE_FONT_STYLE_CLASS::equals).count(),
+                "重复应用字号不能叠加同名样式类");
     }
 
     @Test

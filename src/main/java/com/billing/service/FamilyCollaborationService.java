@@ -73,6 +73,27 @@ public final class FamilyCollaborationService {
         });
     }
 
+    public AccessContext changeOwnCredential(AccessContext actor, char[] currentSecret,
+            String newKind, char[] newSecret) {
+        return transactions.inTransaction(() -> {
+            AccessContext replacement = authentication.changeCredential(actor, currentSecret,
+                    newKind, newSecret);
+            audit.success(AuditAction.CREDENTIAL_CHANGE, "IDENTITY", actor.identityId(),
+                    Map.of("kind", newKind, "otherSessionsRevoked", true));
+            return replacement;
+        });
+    }
+
+    public void resetCredential(AccessContext actor, long identityId) {
+        transactions.inTransaction(() -> {
+            authentication.resetCredential(actor, identityId);
+            audit.success(AuditAction.CREDENTIAL_RESET, "IDENTITY", identityId,
+                    Map.of("actorIdentityId", actor.identityId(), "requiresSetup", true,
+                            "sessionsRevoked", true));
+            return null;
+        });
+    }
+
     public List<FamilySecurityRepository.PrivacyGrantRow> grantsOwnedBy(AccessContext actor) {
         authentication.requireActiveSession(actor);
         return repository.activeGrantsOwnedBy(actor.memberId(), now());

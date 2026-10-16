@@ -36,6 +36,7 @@ import javafx.geometry.Bounds;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -143,6 +144,44 @@ class LayoutGeometryTest {
         double used = bounds(sorted.get(sorted.size() - 1)).getMaxX()
                 - bounds(sorted.get(0)).getMinX();
         assertEquals(metricPane.getWidth(), used, 2.0, "四张卡应当铺满整行");
+    }
+
+    @Test
+    @DisplayName("150% 大字号：首页月份、四项金额与图表标题不得显示省略号")
+    void dashboardCriticalTextIsCompleteAtLargeFont() throws Exception {
+        Parent shell = loadShellAtSize(1280, 800, 1.5);
+
+        assertRenderedTextComplete((Label) lookup(shell, "#monthLabel"), "月份");
+
+        Pane metrics = (Pane) lookup(shell, "#metricPane");
+        assertEquals(4, metrics.getChildren().size(), "大字号下四项财务指标不能丢失");
+        for (Node card : metrics.getChildren()) {
+            Label value = (Label) card.lookup(".metric-value");
+            assertNotNull(value, "每张财务卡都应有金额");
+            assertRenderedTextComplete(value, "财务金额 " + value.getText());
+            Bounds valueBounds = bounds(value);
+            Bounds cardBounds = bounds(card);
+            assertTrue(valueBounds.getMinX() >= cardBounds.getMinX() - TOLERANCE
+                            && valueBounds.getMaxX() <= cardBounds.getMaxX() + TOLERANCE,
+                    "金额必须完整留在卡片内：" + value.getText());
+        }
+
+        int chartTitles = 0;
+        for (Node card : shell.lookupAll(".insight-card")) {
+            Node title = card.lookup(".card-title");
+            if (title instanceof Label label) {
+                chartTitles++;
+                assertRenderedTextComplete(label, "图表标题 " + label.getText());
+            }
+            Node chartTitle = card.lookup(".chart-title");
+            if (chartTitle instanceof Label label && label.isVisible()
+                    && label.getText() != null && !label.getText().isBlank()) {
+                chartTitles++;
+                assertTrue(label.isWrapText(), "图表内部标题必须允许换行：" + label.getText());
+                assertRenderedTextComplete(label, "图表内部标题 " + label.getText());
+            }
+        }
+        assertTrue(chartTitles >= 4, "应检查到四张图表标题，实际 " + chartTitles);
     }
 
     @Test
@@ -522,6 +561,16 @@ class LayoutGeometryTest {
         return node;
     }
 
+    /** 读取 Label skin 最终绘制的文字，避免只检查源字符串而漏掉屏幕上的省略号。 */
+    private void assertRenderedTextComplete(Label label, String what) {
+        label.applyCss();
+        Node rendered = label.lookup(".text");
+        assertNotNull(rendered, what + " 没有生成实际文字节点");
+        String displayed = rendered instanceof javafx.scene.text.Text text ? text.getText() : "";
+        assertTrue(!displayed.contains("…") && !displayed.endsWith("..."),
+                what + " 被截断为：" + displayed);
+    }
+
     /** 加载外壳并推进若干次脉冲，直到布局收敛。 */
     private Parent loadShellWithPulses() throws Exception {
         return loadShellWithPulses(WIDTH);
@@ -545,6 +594,7 @@ class LayoutGeometryTest {
                     root.setStyle(String.format(java.util.Locale.ROOT, "-fx-font-size: %.1fpx;",
                             com.billing.ui.shell.ThemeManager.BASE_FONT_SIZE * fontScale));
                 }
+                com.billing.ui.shell.ThemeManager.updateFontScaleStyleClass(root, fontScale);
                 Scene scene = new Scene(root, width, height);
                 scene.getStylesheets().addAll(
                         LayoutGeometryTest.class.getResource("/css/theme-light.css").toExternalForm(),

@@ -17,6 +17,8 @@ import java.util.List;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.binding.BooleanBinding;
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.chart.BarChart;
@@ -111,6 +113,9 @@ public class DashboardController implements PageController {
                 services.securitySession());
 
         monthLabel.textProperty().bind(viewModel.monthLabelProperty());
+        monthLabel.setMinWidth(Region.USE_PREF_SIZE);
+        btnQuickEntry.setMinWidth(Region.USE_PREF_SIZE);
+        btnRefresh.setMinWidth(Region.USE_PREF_SIZE);
         alertLabel.textProperty().bind(viewModel.alertTextProperty());
         recentTitle.textProperty().bind(viewModel.recentTitleProperty());
         loadingOverlay.visibleProperty().bind(loading);
@@ -287,13 +292,17 @@ public class DashboardController implements PageController {
         title.getStyleClass().add("metric-title");
         Label value = new Label(card.value());
         value.getStyleClass().addAll("metric-value", card.styleClass());
+        // 财务金额是不可省略的信息。空间不足时由下面的响应式绑定先移除装饰，
+        // 不能让 Label 用省略号把个位或小数截掉。
+        value.setMinWidth(Region.USE_PREF_SIZE);
         Label hint = new Label(card.hint());
         hint.getStyleClass().add("metric-hint");
         hint.setWrapText(true);
 
         VBox copy = new VBox(4, title, value, hint);
         copy.setMaxWidth(Double.MAX_VALUE);
-        HBox content = new HBox(12, metricSymbol(card), copy);
+        StackPane symbol = metricSymbol(card);
+        HBox content = new HBox(12, symbol, copy);
         HBox.setHgrow(copy, javafx.scene.layout.Priority.ALWAYS);
         content.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
         content.getStyleClass().add("metric-card-content");
@@ -309,7 +318,16 @@ public class DashboardController implements PageController {
                 .then(box.widthProperty().subtract(16))
                 .otherwise(box.widthProperty().subtract(72)));
         // 窄窗口先让出纯装饰插画，保留金额、笔数和账户范围这些真正的财务信息。
-        artwork.visibleProperty().bind(box.widthProperty().greaterThanOrEqualTo(260));
+        BooleanBinding spaciousForArtwork = Bindings.createBooleanBinding(
+                () -> box.getWidth() >= 260 + Math.max(0, value.getFont().getSize() - 22) * 10,
+                box.widthProperty(), value.fontProperty());
+        artwork.visibleProperty().bind(spaciousForArtwork);
+
+        BooleanBinding spaciousForSymbol = Bindings.createBooleanBinding(
+                () -> box.getWidth() >= 238 + Math.max(0, value.getFont().getSize() - 22) * 10,
+                box.widthProperty(), value.fontProperty());
+        symbol.visibleProperty().bind(spaciousForSymbol);
+        symbol.managedProperty().bind(spaciousForSymbol);
         StackPane.setAlignment(artwork, javafx.geometry.Pos.BOTTOM_RIGHT);
         StackPane.setAlignment(content, javafx.geometry.Pos.CENTER_LEFT);
         box.getStyleClass().addAll("metric-card", "dashboard-metric-card");

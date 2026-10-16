@@ -34,19 +34,19 @@
         <VBox styleClass="page-pane, page-pane-flat, dashboard-canvas" spacing="24">
 
             <!-- 阶段三视觉签名：家庭月历窗景。装饰不承载业务含义，也不接收鼠标事件。 -->
-            <StackPane styleClass="dashboard-hero" minHeight="136" prefHeight="136">
+            <StackPane styleClass="dashboard-hero" minHeight="136">
                 <Pane styleClass="dashboard-hero-art" mouseTransparent="true"/>
                 <HBox alignment="CENTER_LEFT" spacing="16" styleClass="dashboard-hero-content">
                     <StackPane styleClass="month-calendar" minWidth="128" minHeight="104">
-                        <VBox alignment="CENTER" spacing="0">
+                        <VBox alignment="CENTER" spacing="0" styleClass="calendar-copy-safe">
                             <Label fx:id="calendarYearLabel" styleClass="calendar-year"/>
                             <Label fx:id="calendarMonthLabel" styleClass="calendar-month"/>
                         </VBox>
                     </StackPane>
-                    <VBox spacing="4" alignment="CENTER_LEFT">
+                    <VBox spacing="4" alignment="CENTER_LEFT" styleClass="dashboard-copy-safe">
                         <Label text="家里的这个月" styleClass="dashboard-eyebrow"/>
-                        <Label fx:id="monthLabel" styleClass="dashboard-month"/>
-                        <Label fx:id="alertLabel" styleClass="dashboard-summary"/>
+                        <Label fx:id="monthLabel" styleClass="dashboard-month" wrapText="true"/>
+                        <Label fx:id="alertLabel" styleClass="dashboard-summary" wrapText="true"/>
                     </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
                     <VBox styleClass="privacy-note" spacing="2" alignment="CENTER_LEFT">
@@ -98,7 +98,8 @@
                 <VBox styleClass="card, insight-card, insight-card-primary" spacing="8"
                       GridPane.columnIndex="0">
                     <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="近 12 个月收支" styleClass="card-title"/>
+                        <Label text="近 12 个月收支" styleClass="card-title" wrapText="true"
+                               minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Label text="点击查看账单" styleClass="metric-hint"/>
                     </HBox>
@@ -119,7 +120,8 @@
                 <VBox styleClass="card, insight-card, insight-card-primary" spacing="8"
                       GridPane.columnIndex="1">
                     <HBox alignment="CENTER_LEFT" spacing="8">
-                        <Label text="本月支出分类" styleClass="card-title"/>
+                        <Label text="本月支出分类" styleClass="card-title" wrapText="true"
+                               minWidth="0" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Label text="仅含可见账单" styleClass="metric-hint"/>
                     </HBox>
@@ -191,7 +193,7 @@
                     </columnConstraints>
                     <VBox styleClass="card, insight-card, insight-card-secondary" spacing="8"
                           GridPane.columnIndex="0">
-                        <Label text="近 30 天每日支出" styleClass="card-title"/>
+                        <Label text="近 30 天每日支出" styleClass="card-title" wrapText="true"/>
                         <StackPane>
                             <BarChart fx:id="dailyChart" prefHeight="220" animated="false" legendVisible="false">
                                 <xAxis><CategoryAxis fx:id="dailyXAxis"/></xAxis>
@@ -203,7 +205,7 @@
                     </VBox>
                     <VBox styleClass="card, insight-card, insight-card-secondary" spacing="8"
                           GridPane.columnIndex="1">
-                        <Label text="可见账户余额分布" styleClass="card-title"/>
+                        <Label text="可见账户余额分布" styleClass="card-title" wrapText="true"/>
                         <StackPane>
                             <PieChart fx:id="balanceChart" prefHeight="220" animated="false"/>
                             <Label fx:id="balanceEmpty" text="暂无正余额的可见账户"

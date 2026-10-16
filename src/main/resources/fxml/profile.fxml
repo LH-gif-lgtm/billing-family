@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.HBox?>
@@ -25,6 +26,33 @@
                 <VBox spacing="5" alignment="CENTER_RIGHT">
                     <Label text="安全状态" styleClass="profile-eyebrow"/>
                     <Label fx:id="sessionStatus" wrapText="true" styleClass="profile-session-status"/>
+                </VBox>
+            </HBox>
+
+            <Label text="登录安全" styleClass="section-title"/>
+            <HBox spacing="16">
+                <VBox styleClass="card, profile-action-card, profile-security-card"
+                      spacing="10" HBox.hgrow="ALWAYS">
+                    <Label text="修改 PIN 或本地密码" styleClass="card-title"/>
+                    <Label text="验证当前凭据后设置新的登录方式。修改成功会退出其他窗口中的登录会话。"
+                           wrapText="true" styleClass="hint-label"/>
+                    <Region VBox.vgrow="ALWAYS"/>
+                    <Button fx:id="btnChangeCredential" text="修改登录凭据"
+                            onAction="#onChangeCredential" maxWidth="Infinity"
+                            styleClass="secondary-button, profile-action-button"/>
+                </VBox>
+
+                <VBox fx:id="adminResetCard"
+                      styleClass="card, profile-action-card, profile-admin-card"
+                      spacing="10" HBox.hgrow="ALWAYS">
+                    <Label text="管理员凭据恢复" styleClass="card-title"/>
+                    <Label text="将成员恢复为首次登录状态。旧凭据和已有会话会立即失效，管理员无法看到成员原密码。"
+                           wrapText="true" styleClass="hint-label"/>
+                    <ComboBox fx:id="resetMemberBox" maxWidth="Infinity"
+                              promptText="选择需要恢复的成员"/>
+                    <Button fx:id="btnResetCredential" text="重置为首次设置状态"
+                            onAction="#onResetCredential" maxWidth="Infinity"
+                            styleClass="danger-button, profile-action-button"/>
                 </VBox>
             </HBox>
 

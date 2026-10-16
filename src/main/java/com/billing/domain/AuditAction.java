@@ -34,6 +34,8 @@ public enum AuditAction {
     IDENTITY_CREATE("创建登录身份"),
     IDENTITY_DEACTIVATE("停用登录身份"),
     IDENTITY_ROLE_CHANGE("修改成员角色"),
+    CREDENTIAL_CHANGE("修改登录凭据"),
+    CREDENTIAL_RESET("重置登录凭据"),
     PRIVACY_GRANT("授予隐私访问"),
     PRIVACY_REVOKE("撤销隐私访问"),
     VISIBILITY_CHANGE("修改数据可见性"),

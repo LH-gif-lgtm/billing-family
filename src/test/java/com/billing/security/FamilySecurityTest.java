@@ -65,6 +65,89 @@ class FamilySecurityTest {
     }
 
     @Test
+    void memberCanChangeCredentialAndOtherSessionsAreRevoked() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp),
+                    AppVersion.VERSION, CLOCK);
+            long identityId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(identityId, "PIN",
+                    "482913".toCharArray());
+            AccessContext current = services.authenticationService().authenticate(identityId,
+                    "482913".toCharArray());
+            AccessContext other = services.authenticationService().authenticate(identityId,
+                    "482913".toCharArray());
+
+            AccessContext replacement = services.familyCollaborationService().changeOwnCredential(
+                    current, "482913".toCharArray(), "PASSWORD", "new-local-password".toCharArray());
+
+            assertThrows(AccessDeniedException.class,
+                    () -> services.authenticationService().requireActiveSession(current));
+            assertThrows(AccessDeniedException.class,
+                    () -> services.authenticationService().requireActiveSession(other));
+            assertDoesNotThrow(() -> services.authenticationService().requireActiveSession(replacement));
+            assertThrows(com.billing.infra.BusinessException.class,
+                    () -> services.authenticationService().authenticate(identityId,
+                            "482913".toCharArray()));
+            assertDoesNotThrow(() -> services.authenticationService().authenticate(identityId,
+                    "new-local-password".toCharArray()));
+        }
+    }
+
+    @Test
+    void administratorCanResetAnotherMemberToFirstLoginState() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp),
+                    AppVersion.VERSION, CLOCK);
+            long adminId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(adminId, "PIN",
+                    "482913".toCharArray());
+            AccessContext admin = services.authenticationService().authenticate(adminId,
+                    "482913".toCharArray());
+            long memberId = services.memberService().create("孩子", null);
+            long identityId = services.authenticationService().registerIdentity(admin, memberId,
+                    FamilyRole.MEMBER);
+            services.authenticationService().initializeCredential(identityId, "PIN",
+                    "135790".toCharArray());
+            AccessContext memberSession = services.authenticationService().authenticate(identityId,
+                    "135790".toCharArray());
+
+            services.familyCollaborationService().resetCredential(admin, identityId);
+
+            var reset = services.familySecurity().findIdentity(identityId).orElseThrow();
+            assertTrue(reset.requiresSetup());
+            assertTrue(services.familySecurity().credential(identityId).isEmpty());
+            assertThrows(AccessDeniedException.class,
+                    () -> services.authenticationService().requireActiveSession(memberSession));
+            assertThrows(com.billing.infra.BusinessException.class,
+                    () -> services.authenticationService().authenticate(identityId,
+                            "135790".toCharArray()));
+            services.authenticationService().initializeCredential(identityId, "PIN",
+                    "246802".toCharArray());
+            assertDoesNotThrow(() -> services.authenticationService().authenticate(identityId,
+                    "246802".toCharArray()));
+        }
+    }
+
+    @Test
+    void administratorCannotResetOwnCredential() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp),
+                    AppVersion.VERSION, CLOCK);
+            long adminId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(adminId, "PIN",
+                    "482913".toCharArray());
+            AccessContext admin = services.authenticationService().authenticate(adminId,
+                    "482913".toCharArray());
+
+            assertThrows(com.billing.infra.BusinessException.class,
+                    () -> services.familyCollaborationService().resetCredential(admin, adminId));
+        }
+    }
+
+    @Test
     void administratorDoesNotAutomaticallySeePrivateMemberData() {
         try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
                 AppVersion.VERSION)) {

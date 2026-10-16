@@ -21,6 +21,13 @@
     -color-text-secondary: #c6baa3;
     -color-text-inverse: #ffffff;
 
+    /* 蓝天与月份插画仍是白天场景：使用深色墨水和局部安全底保证 AA 对比度。 */
+    -color-illustration-ink: #26332d;
+    -color-illustration-muted: #46534b;
+    -color-illustration-accent: #315f56;
+    -color-illustration-surface: rgba(255, 250, 240, 0.96);
+    -color-illustration-border: rgba(72, 85, 77, 0.28);
+
     /* ---------- 主色：深底上提亮 ---------- */
     -color-primary: #91c9b7;
     -color-primary-hover: #a7d8c8;

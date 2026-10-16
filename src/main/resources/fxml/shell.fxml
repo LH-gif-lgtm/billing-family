@@ -55,13 +55,13 @@
             <top>
                 <StackPane styleClass="topbar-scene">
                     <Pane styleClass="landscape-art" mouseTransparent="true">
-                        <ImageView layoutX="680" layoutY="0" fitHeight="130" preserveRatio="true"
+                        <ImageView layoutX="700" layoutY="0" fitHeight="96" preserveRatio="true"
                                    smooth="true" mouseTransparent="true" styleClass="top-house-illustration">
                             <image>
                                 <Image url="@../images/dashboard/top/top-house-garden-2x.png"/>
                             </image>
                         </ImageView>
-                        <ImageView layoutX="850" layoutY="69" fitWidth="130" fitHeight="63"
+                        <ImageView layoutX="844" layoutY="50" fitWidth="96" fitHeight="48"
                                    preserveRatio="true" smooth="true" mouseTransparent="true"
                                    styleClass="top-cats-illustration">
                             <image>
@@ -70,7 +70,7 @@
                         </ImageView>
                     </Pane>
                     <HBox styleClass="topbar" alignment="CENTER_LEFT" spacing="16">
-                        <VBox spacing="2">
+                        <VBox spacing="2" styleClass="topbar-copy-safe">
                             <Label fx:id="pageTitleLabel" styleClass="topbar-title"/>
                             <Label text="我的家 · 数据只在本机" styleClass="topbar-context"/>
                         </VBox>
