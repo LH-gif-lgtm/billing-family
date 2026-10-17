@@ -30,6 +30,9 @@ import javafx.stage.Window;
 /** Real-service JavaFX surface for phase-two family collaboration. */
 public final class FamilyCenterController implements PageController {
     @FXML private Label identityLabel;
+    @FXML private Label memberCountLabel;
+    @FXML private Label accountCountLabel;
+    @FXML private Label privacyCountLabel;
     @FXML private ListView<String> identityList;
     @FXML private ListView<String> accountList;
     @FXML private ComboBox<String> accountVisibility;
@@ -41,14 +44,31 @@ public final class FamilyCenterController implements PageController {
     @FXML private Button addMemberButton;
     @FXML private Button changeRoleButton;
     @FXML private Button deactivateButton;
+    @FXML private Button saveVisibilityButton;
+    @FXML private Button grantButton;
+    @FXML private Button revokeButton;
 
     private List<UserIdentity> identities = List.of();
     private List<com.billing.domain.Account> accounts = List.of();
     private List<ResourceChoice> resources = List.of();
     private List<FamilySecurityRepository.PrivacyGrantRow> grants = List.of();
+    private boolean currentAdmin;
+    private boolean currentCanWrite;
 
     @FXML private void initialize() {
         accountVisibility.getItems().setAll("家庭公开", "个人公开", "个人隐私");
+        identityList.getSelectionModel().selectedIndexProperty().addListener(
+                (ignored, oldValue, newValue) -> updateActionState());
+        accountList.getSelectionModel().selectedIndexProperty().addListener(
+                (ignored, oldValue, newValue) -> updateActionState());
+        accountVisibility.valueProperty().addListener(
+                (ignored, oldValue, newValue) -> updateActionState());
+        resourceChoice.getSelectionModel().selectedIndexProperty().addListener(
+                (ignored, oldValue, newValue) -> updateActionState());
+        granteeChoice.getSelectionModel().selectedIndexProperty().addListener(
+                (ignored, oldValue, newValue) -> updateActionState());
+        grantList.getSelectionModel().selectedIndexProperty().addListener(
+                (ignored, oldValue, newValue) -> updateActionState());
     }
 
     @Override public void onShow() { reload(); }
@@ -62,17 +82,17 @@ public final class FamilyCenterController implements PageController {
                     .map(com.billing.domain.Member::name).orElse("成员 " + actor.memberId());
             identityLabel.setText(memberName + " · " + roleLabel(actor.role()));
             identities = services.familyCollaborationService().identities(actor);
+            memberCountLabel.setText(identities.size() + " 位");
             identityList.getItems().setAll(identities.stream().map(identity -> {
                 String name = services.members().findById(identity.memberId())
                         .map(com.billing.domain.Member::name).orElse("成员 " + identity.memberId());
                 return name + "  ·  " + roleLabel(identity.role()) + "  ·  " + identity.status().name();
             }).toList());
-            boolean admin = actor.role() == FamilyRole.ADMIN;
-            addMemberButton.setDisable(!admin);
-            changeRoleButton.setDisable(!admin);
-            deactivateButton.setDisable(!admin);
+            currentAdmin = actor.role() == FamilyRole.ADMIN;
+            currentCanWrite = actor.role().canWrite();
 
             accounts = services.familyFinanceService().accounts(actor, false);
+            accountCountLabel.setText(accounts.size() + " 个");
             accountList.getItems().setAll(accounts.stream()
                     .map(account -> account.name() + "  ·  " + account.balanceMinor().format()).toList());
 
@@ -98,9 +118,26 @@ public final class FamilyCenterController implements PageController {
                     .filter(identity -> identity.id() != actor.identityId())
                     .map(identity -> displayName(identity) + " · " + identity.id()).toList());
             grants = services.familyCollaborationService().grantsOwnedBy(actor);
+            privacyCountLabel.setText(grants.size() + " 项授权");
             grantList.getItems().setAll(grants.stream().map(grant -> grant.granteeName() + " 可查看 "
                     + grant.resourceType().name() + " #" + grant.resourceId()).toList());
+            updateActionState();
         } catch (RuntimeException e) { UiErrors.show(window(), e); }
+    }
+
+    private void updateActionState() {
+        boolean identitySelected = identityList.getSelectionModel().getSelectedIndex() >= 0;
+        addMemberButton.setDisable(!currentAdmin);
+        changeRoleButton.setDisable(!currentAdmin || !identitySelected);
+        deactivateButton.setDisable(!currentAdmin || !identitySelected);
+        saveVisibilityButton.setDisable(!currentCanWrite
+                || accountList.getSelectionModel().getSelectedIndex() < 0
+                || accountVisibility.getValue() == null);
+        grantButton.setDisable(!currentCanWrite
+                || resourceChoice.getSelectionModel().getSelectedIndex() < 0
+                || granteeChoice.getSelectionModel().getSelectedIndex() < 0);
+        revokeButton.setDisable(!currentCanWrite
+                || grantList.getSelectionModel().getSelectedIndex() < 0);
     }
 
     @FXML private void onAddMember() {

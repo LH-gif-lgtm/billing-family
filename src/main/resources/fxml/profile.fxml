@@ -4,6 +4,9 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
@@ -23,16 +26,24 @@
                     <Label fx:id="profileRole" text="本地身份" styleClass="profile-role"/>
                 </VBox>
                 <Region HBox.hgrow="ALWAYS"/>
+                <ImageView fitWidth="132" fitHeight="92" preserveRatio="true" smooth="true"
+                           mouseTransparent="true" styleClass="profile-illustration">
+                    <image><Image url="@../images/dashboard/brand/sidebar-home-2x.png"/></image>
+                </ImageView>
                 <VBox spacing="5" alignment="CENTER_RIGHT">
                     <Label text="安全状态" styleClass="profile-eyebrow"/>
                     <Label fx:id="sessionStatus" wrapText="true" styleClass="profile-session-status"/>
+                    <HBox spacing="6">
+                        <Label text="本地验证" styleClass="status-pill, status-pill-safe"/>
+                        <Label text="完全离线" styleClass="status-pill, status-pill-info"/>
+                    </HBox>
                 </VBox>
             </HBox>
 
             <Label text="登录安全" styleClass="section-title"/>
-            <HBox spacing="16">
+            <FlowPane hgap="16" vgap="16" prefWrapLength="980">
                 <VBox styleClass="card, profile-action-card, profile-security-card"
-                      spacing="10" HBox.hgrow="ALWAYS">
+                      spacing="10">
                     <Label text="修改 PIN 或本地密码" styleClass="card-title"/>
                     <Label text="验证当前凭据后设置新的登录方式。修改成功会退出其他窗口中的登录会话。"
                            wrapText="true" styleClass="hint-label"/>
@@ -44,7 +55,7 @@
 
                 <VBox fx:id="adminResetCard"
                       styleClass="card, profile-action-card, profile-admin-card"
-                      spacing="10" HBox.hgrow="ALWAYS">
+                      spacing="10">
                     <Label text="管理员凭据恢复" styleClass="card-title"/>
                     <Label text="将成员恢复为首次登录状态。旧凭据和已有会话会立即失效，管理员无法看到成员原密码。"
                            wrapText="true" styleClass="hint-label"/>
@@ -54,12 +65,12 @@
                             onAction="#onResetCredential" maxWidth="Infinity"
                             styleClass="danger-button, profile-action-button"/>
                 </VBox>
-            </HBox>
+            </FlowPane>
 
             <Label text="身份与登录" styleClass="section-title"/>
-            <HBox spacing="16">
+            <FlowPane hgap="16" vgap="16" prefWrapLength="980">
                 <VBox styleClass="card, profile-action-card, profile-switch-card"
-                      spacing="10" HBox.hgrow="ALWAYS">
+                      spacing="10">
                     <Label text="切换家庭成员" styleClass="card-title"/>
                     <Label text="选择另一位成员并验证 PIN 或本地密码。切换后会立即清除上一位成员的页面状态和敏感缓存。"
                            wrapText="true" styleClass="hint-label"/>
@@ -68,7 +79,7 @@
                             maxWidth="Infinity" styleClass="primary-button, profile-action-button"/>
                 </VBox>
 
-                <VBox styleClass="card, profile-action-card" spacing="10" HBox.hgrow="ALWAYS">
+                <VBox styleClass="card, profile-action-card" spacing="10">
                     <Label text="退出当前身份" styleClass="card-title"/>
                     <Label text="结束当前登录会话。再次进入账本前，需要重新选择成员并完成身份验证。"
                            wrapText="true" styleClass="hint-label"/>
@@ -76,7 +87,7 @@
                     <Button fx:id="btnProfileLogout" text="退出登录" onAction="#onLogout"
                             maxWidth="Infinity" styleClass="danger-button, profile-action-button"/>
                 </VBox>
-            </HBox>
+            </FlowPane>
 
             <VBox styleClass="card, profile-family-card" spacing="10">
                 <Label text="家庭权限与隐私" styleClass="card-title"/>

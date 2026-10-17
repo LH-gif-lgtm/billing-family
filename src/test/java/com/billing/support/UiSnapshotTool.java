@@ -192,6 +192,45 @@ class UiSnapshotTool {
                         ThemeManager.THEME_LIGHT, 1280, 960, FONT_SCALE_150);
             }
             renderBatch1Dialogs(outputDir);
+
+            // 阶段三 E 第二批：家庭协作页、成员页、个人中心及两个权限页签。
+            for (NavItem item : List.of(NavItem.FAMILY, NavItem.MEMBER, NavItem.PROFILE)) {
+                String prefix = "batch2-" + item.name().toLowerCase();
+                renderPageAt(outputDir, prefix + "-light-1586x992", item,
+                        ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+                renderPageAt(outputDir, prefix + "-light-1440x900", item,
+                        ThemeManager.THEME_LIGHT, 1440, 900, 1.0);
+                renderPageAt(outputDir, prefix + "-light-1280x800", item,
+                        ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+                renderPageAt(outputDir, prefix + "-dark-1586x992", item,
+                        ThemeManager.THEME_DARK, 1586, 992, 1.0);
+                renderPageAt(outputDir, prefix + "-large-1280x960", item,
+                        ThemeManager.THEME_LIGHT, 1280, 960, FONT_SCALE_150);
+            }
+            renderFamilyTabAt(outputDir, "batch2-account-visibility-light-1586x992", 1,
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderFamilyTabAt(outputDir, "batch2-privacy-grants-light-1586x992", 2,
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderFamilyTabAt(outputDir, "batch2-privacy-grants-dark-1586x992", 2,
+                    ThemeManager.THEME_DARK, 1586, 992, 1.0);
+
+            // 访客权限状态：沿用真实身份与会话服务，不伪造控件禁用状态。
+            var richServices = AppContext.current().services();
+            var guestIdentity = richServices.authenticationService().identities().stream()
+                    .filter(identity -> identity.role() == com.billing.domain.FamilyRole.GUEST)
+                    .findFirst().orElseThrow();
+            richServices.securitySession().switchTo(richServices.authenticationService()
+                    .authenticate(guestIdentity.id(), "246802".toCharArray()));
+            renderPageAt(outputDir, "batch2-family-guest-no-permission-1280x800", NavItem.FAMILY,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            renderPageAt(outputDir, "batch2-profile-guest-1280x800", NavItem.PROFILE,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            var adminIdentity = richServices.authenticationService().identities().stream()
+                    .filter(identity -> identity.role() == com.billing.domain.FamilyRole.ADMIN)
+                    .findFirst().orElseThrow();
+            richServices.securitySession().switchTo(richServices.authenticationService()
+                    .authenticate(adminIdentity.id(), "482913".toCharArray()));
+            renderBatch2Dialogs(outputDir);
             rich.close();
 
             // ---------- 空账本：空状态是"用户第一次打开软件"看到的画面，不能是白板 ----------
@@ -205,6 +244,10 @@ class UiSnapshotTool {
                     NavItem.ACCOUNT, NavItem.CATEGORY, NavItem.BUDGET, NavItem.RECURRING)) {
                 renderPage(outputDir, "empty-" + item.name().toLowerCase(), item,
                         ThemeManager.THEME_LIGHT, 0);
+            }
+            for (NavItem item : List.of(NavItem.FAMILY, NavItem.MEMBER, NavItem.PROFILE)) {
+                renderPageAt(outputDir, "batch2-empty-" + item.name().toLowerCase(), item,
+                        ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
             }
             empty.close();
 
@@ -666,6 +709,34 @@ class UiSnapshotTool {
         });
     }
 
+    private void renderFamilyTabAt(Path outputDir, String name, int tabIndex, String themeId,
+                                   int width, int height, double fontScale) throws Exception {
+        renderAt(outputDir.resolve(name + ".png"), themeId, width, height, fontScale, () -> {
+            Parent page = load(NavItem.FAMILY.fxmlPath());
+            Object controller = page.getProperties().get("snapshot.controller");
+            if (controller instanceof PageController pc) pc.onShow();
+            var tabs = findTabPane(page);
+            if (tabs != null) tabs.getSelectionModel().select(tabIndex);
+            return page;
+        });
+    }
+
+    private static javafx.scene.control.TabPane findTabPane(javafx.scene.Node node) {
+        if (node instanceof javafx.scene.control.TabPane tabs
+                && "collaborationTabs".equals(tabs.getId())) return tabs;
+        if (node instanceof javafx.scene.control.ScrollPane scroll && scroll.getContent() != null) {
+            javafx.scene.control.TabPane found = findTabPane(scroll.getContent());
+            if (found != null) return found;
+        }
+        if (node instanceof Parent parent) {
+            for (javafx.scene.Node child : parent.getChildrenUnmodifiable()) {
+                javafx.scene.control.TabPane found = findTabPane(child);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
     /** 第一批四个页面的真实操作对话框，使用隔离演示账本且不提交任何操作。 */
     private void renderBatch1Dialogs(Path outputDir) throws Exception {
         renderDialog(outputDir.resolve("batch1-txn-void-dialog.png"), () -> {
@@ -693,6 +764,43 @@ class UiSnapshotTool {
             alert.getDialogPane().setMinWidth(440);
             alert.getButtonTypes().setAll(
                     new ButtonType("创建", ButtonBar.ButtonData.OK_DONE),
+                    new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+            return alert;
+        });
+    }
+
+    private void renderBatch2Dialogs(Path outputDir) throws Exception {
+        renderDialog(outputDir.resolve("batch2-member-deactivate-dialog.png"), () -> {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("停用成员登录");
+            alert.setHeaderText("是否停用成员“小林”的本地登录？");
+            alert.setContentText("已有账单与归属会保留；该成员的现有会话将失效。此截图不会执行操作。");
+            ButtonType danger = new ButtonType("停用登录", ButtonBar.ButtonData.OK_DONE);
+            alert.getButtonTypes().setAll(danger,
+                    new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+            alert.getDialogPane().lookupButton(danger).getStyleClass().add("danger-button");
+            return alert;
+        });
+        renderDialog(outputDir.resolve("batch2-privacy-grant-dialog.png"), () -> {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("确认隐私授权");
+            alert.setHeaderText("允许“小林”查看所选私人账户？");
+            alert.setContentText("授权后，对方可在列表、统计与报表中看到该资源；你可以随时撤销。保存前仍需验证当前凭据。");
+            alert.getButtonTypes().setAll(
+                    new ButtonType("继续验证", ButtonBar.ButtonData.OK_DONE),
+                    new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+            return alert;
+        });
+        renderDialog(outputDir.resolve("batch2-credential-change-dialog.png"), () -> {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("修改本地登录凭据");
+            alert.setHeaderText("验证当前 PIN 或密码");
+            javafx.scene.control.PasswordField field = new javafx.scene.control.PasswordField();
+            field.setPromptText("当前 PIN 或密码");
+            alert.getDialogPane().setContent(field);
+            alert.getDialogPane().setMinWidth(460);
+            alert.getButtonTypes().setAll(
+                    new ButtonType("下一步", ButtonBar.ButtonData.OK_DONE),
                     new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
             return alert;
         });
@@ -972,6 +1080,17 @@ class UiSnapshotTool {
         finance.createSavingsGoal(actor, "孩子教育金", Money.parse("50000.00"),
                 Money.parse("12500.00"), today.plusYears(2),
                 com.billing.domain.DataVisibility.PERSONAL_SHARED);
+
+        long memberIdentity = services.familyCollaborationService()
+                .createMember(actor, "小林", com.billing.domain.FamilyRole.MEMBER);
+        services.authenticationService().initializeCredential(memberIdentity, "PIN",
+                "135790".toCharArray());
+        long guestIdentity = services.familyCollaborationService()
+                .createMember(actor, "访客", com.billing.domain.FamilyRole.GUEST);
+        services.authenticationService().initializeCredential(guestIdentity, "PIN",
+                "246802".toCharArray());
+        services.familyCollaborationService().grant(actor, memberIdentity,
+                com.billing.domain.SecuredResourceType.ACCOUNT, alipay);
     }
 
     // ==================================================================

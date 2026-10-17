@@ -1,62 +1,120 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.*?>
-<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
-      fx:controller="com.billing.ui.family.FamilyCenterController"
-      styleClass="page-root, page-pane" spacing="14">
-    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="card, family-identity-banner">
-        <VBox spacing="3">
-            <Label fx:id="identityLabel" styleClass="card-title"/>
-            <Label text="所有金额、数量和导出都按当前成员权限计算" styleClass="hint-label"/>
+<ScrollPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.billing.ui.family.FamilyCenterController"
+            fitToWidth="true" hbarPolicy="NEVER" styleClass="page-root, collaboration-scroll">
+    <content>
+        <VBox styleClass="collaboration-page" spacing="16">
+            <HBox alignment="CENTER_LEFT" spacing="18" styleClass="card, collaboration-hero">
+                <VBox spacing="5" HBox.hgrow="ALWAYS">
+                    <Label text="家庭协作中心" styleClass="collaboration-kicker"/>
+                    <Label fx:id="identityLabel" styleClass="collaboration-title"/>
+                    <Label text="在同一台电脑上管理成员身份、共享范围与明确授权"
+                           wrapText="true" styleClass="page-header-description"/>
+                    <HBox spacing="8">
+                        <Label text="完全离线" styleClass="status-pill, status-pill-safe"/>
+                        <Label text="权限实时生效" styleClass="status-pill, status-pill-info"/>
+                    </HBox>
+                </VBox>
+                <ImageView fitWidth="156" fitHeight="104" preserveRatio="true" smooth="true"
+                           mouseTransparent="true" styleClass="collaboration-illustration">
+                    <image><Image url="@../images/dashboard/brand/sidebar-home-2x.png"/></image>
+                </ImageView>
+                <Button text="刷新" onAction="#onRefresh" styleClass="secondary-button"/>
+            </HBox>
+
+            <FlowPane hgap="12" vgap="12" prefWrapLength="920" styleClass="collaboration-summary-strip">
+                <VBox styleClass="card, collaboration-summary-card, collaboration-summary-members" spacing="4">
+                    <Label text="家庭成员" styleClass="summary-caption"/>
+                    <Label fx:id="memberCountLabel" text="—" styleClass="summary-value"/>
+                    <Label text="管理员、成员与访客" styleClass="hint-label"/>
+                </VBox>
+                <VBox styleClass="card, collaboration-summary-card, collaboration-summary-accounts" spacing="4">
+                    <Label text="当前可见账户" styleClass="summary-caption"/>
+                    <Label fx:id="accountCountLabel" text="—" styleClass="summary-value"/>
+                    <Label text="按当前身份权限计算" styleClass="hint-label"/>
+                </VBox>
+                <VBox styleClass="card, collaboration-summary-card, collaboration-summary-privacy" spacing="4">
+                    <Label text="本人已授予" styleClass="summary-caption"/>
+                    <Label fx:id="privacyCountLabel" text="—" styleClass="summary-value"/>
+                    <Label text="可随时撤销并立即生效" styleClass="hint-label"/>
+                </VBox>
+            </FlowPane>
+
+            <TabPane fx:id="collaborationTabs" tabClosingPolicy="UNAVAILABLE"
+                     styleClass="collaboration-tabs" VBox.vgrow="ALWAYS">
+                <tabs>
+                    <Tab text="成员与角色">
+                        <VBox spacing="14" styleClass="card, collaboration-panel">
+                            <VBox spacing="3">
+                                <Label text="成员身份与角色" styleClass="card-title"/>
+                                <Label text="只有家庭管理员可以新增成员、调整角色或停用登录。敏感操作需要再次验证。"
+                                       wrapText="true" styleClass="hint-label"/>
+                            </VBox>
+                            <ListView fx:id="identityList" prefHeight="180" maxHeight="220" styleClass="collaboration-list"/>
+                            <FlowPane hgap="10" vgap="10">
+                                <Button fx:id="addMemberButton" text="新增成员" onAction="#onAddMember" styleClass="primary-button"/>
+                                <Button fx:id="changeRoleButton" text="修改角色" onAction="#onChangeRole" styleClass="secondary-button"/>
+                                <Button fx:id="deactivateButton" text="停用登录" onAction="#onDeactivate" styleClass="danger-button"/>
+                            </FlowPane>
+                        </VBox>
+                    </Tab>
+                    <Tab text="账户可见性">
+                        <VBox spacing="14" styleClass="card, collaboration-panel">
+                            <Label text="账户共享范围" styleClass="card-title"/>
+                            <Label text="家庭公开：家庭成员可见；个人公开：家庭中可识别归属；个人隐私：仅本人和被明确授权者可见。"
+                                   wrapText="true" styleClass="privacy-explainer"/>
+                            <ListView fx:id="accountList" prefHeight="180" maxHeight="220" styleClass="collaboration-list"/>
+                            <FlowPane hgap="10" vgap="10" alignment="CENTER_LEFT">
+                                <Label text="将所选账户改为" styleClass="field-label"/>
+                                <ComboBox fx:id="accountVisibility" prefWidth="210"/>
+                                <Button fx:id="saveVisibilityButton" text="再次验证并保存" onAction="#onChangeAccountVisibility"
+                                        styleClass="primary-button"/>
+                            </FlowPane>
+                            <Label text="改变可见性可能让其他家庭成员看到该账户及相关统计，请确认范围后再保存。"
+                                   wrapText="true" styleClass="warning-note"/>
+                        </VBox>
+                    </Tab>
+                    <Tab text="隐私授权">
+                        <VBox spacing="14" styleClass="card, collaboration-panel">
+                            <Label text="明确授权" styleClass="card-title"/>
+                            <Label text="管理员不会自动获得私人数据。只有数据本人完成再次验证并明确授权后，对方才能查看。"
+                                   wrapText="true" styleClass="privacy-explainer"/>
+                            <GridPane hgap="12" vgap="10">
+                                <Label text="私人资源" styleClass="field-label" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                                <ComboBox fx:id="resourceChoice" promptText="选择本人拥有的账户、预算或目标"
+                                          maxWidth="Infinity" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                                <Label text="授权对象" styleClass="field-label" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                                <ComboBox fx:id="granteeChoice" promptText="选择被授权成员"
+                                          maxWidth="Infinity" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                                <columnConstraints>
+                                    <ColumnConstraints minWidth="88"/>
+                                    <ColumnConstraints hgrow="ALWAYS"/>
+                                </columnConstraints>
+                            </GridPane>
+                            <Button fx:id="grantButton" text="再次验证并授权" onAction="#onGrant" styleClass="primary-button"/>
+                            <Separator/>
+                            <Label text="当前有效授权" styleClass="section-label"/>
+                            <ListView fx:id="grantList" prefHeight="180" maxHeight="220" styleClass="collaboration-list"/>
+                            <Button fx:id="revokeButton" text="撤销所选授权" onAction="#onRevoke" styleClass="danger-button"/>
+                        </VBox>
+                    </Tab>
+                    <Tab text="预算与储蓄目标">
+                        <VBox spacing="14" styleClass="card, collaboration-panel">
+                            <Label text="当前月份预算" styleClass="card-title"/>
+                            <ListView fx:id="budgetList" prefHeight="150" styleClass="collaboration-list"/>
+                            <Button text="新增本月总预算" onAction="#onAddBudget" styleClass="secondary-button"/>
+                            <Separator/>
+                            <Label text="储蓄目标" styleClass="card-title"/>
+                            <ListView fx:id="goalList" styleClass="collaboration-list" VBox.vgrow="ALWAYS"/>
+                            <Button text="新增储蓄目标" onAction="#onAddGoal" styleClass="primary-button"/>
+                        </VBox>
+                    </Tab>
+                </tabs>
+            </TabPane>
         </VBox>
-        <Region HBox.hgrow="ALWAYS"/>
-        <Button text="刷新" onAction="#onRefresh" styleClass="secondary-button"/>
-    </HBox>
-    <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
-        <tabs>
-            <Tab text="成员与角色">
-                <VBox spacing="10" styleClass="card">
-                    <ListView fx:id="identityList" VBox.vgrow="ALWAYS"/>
-                    <HBox spacing="10">
-                        <Button fx:id="addMemberButton" text="新增成员" onAction="#onAddMember" styleClass="primary-button"/>
-                        <Button fx:id="changeRoleButton" text="修改角色" onAction="#onChangeRole" styleClass="secondary-button"/>
-                        <Button fx:id="deactivateButton" text="停用登录" onAction="#onDeactivate" styleClass="danger-button"/>
-                    </HBox>
-                </VBox>
-            </Tab>
-            <Tab text="账户可见性">
-                <VBox spacing="10" styleClass="card">
-                    <Label text="共享账户涉及的交易会自动采用家庭公开；共享账户不能与私人账户直接转账。" wrapText="true" styleClass="hint-label"/>
-                    <ListView fx:id="accountList" VBox.vgrow="ALWAYS"/>
-                    <HBox spacing="10" alignment="CENTER_LEFT">
-                        <Label text="改为"/>
-                        <ComboBox fx:id="accountVisibility" prefWidth="180"/>
-                        <Button text="保存可见性" onAction="#onChangeAccountVisibility" styleClass="primary-button"/>
-                    </HBox>
-                </VBox>
-            </Tab>
-            <Tab text="隐私授权">
-                <VBox spacing="10" styleClass="card">
-                    <Label text="管理员不会自动获得私人数据。只有数据本人明确授权后才能查看。" wrapText="true" styleClass="hint-label"/>
-                    <ComboBox fx:id="resourceChoice" promptText="选择本人拥有的账户、预算或目标" maxWidth="Infinity"/>
-                    <ComboBox fx:id="granteeChoice" promptText="选择被授权成员" maxWidth="Infinity"/>
-                    <Button text="再次验证并授权" onAction="#onGrant" styleClass="primary-button"/>
-                    <Separator/>
-                    <ListView fx:id="grantList" VBox.vgrow="ALWAYS"/>
-                    <Button text="撤销所选授权" onAction="#onRevoke" styleClass="danger-button"/>
-                </VBox>
-            </Tab>
-            <Tab text="预算与储蓄目标">
-                <VBox spacing="10" styleClass="card">
-                    <Label text="当前月份预算" styleClass="card-title"/>
-                    <ListView fx:id="budgetList" prefHeight="150"/>
-                    <Button text="新增本月总预算" onAction="#onAddBudget" styleClass="secondary-button"/>
-                    <Separator/>
-                    <Label text="储蓄目标" styleClass="card-title"/>
-                    <ListView fx:id="goalList" VBox.vgrow="ALWAYS"/>
-                    <Button text="新增储蓄目标" onAction="#onAddGoal" styleClass="primary-button"/>
-                </VBox>
-            </Tab>
-        </tabs>
-    </TabPane>
-</VBox>
+    </content>
+</ScrollPane>

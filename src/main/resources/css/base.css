@@ -314,6 +314,154 @@
     -fx-border-color: -color-border -color-border -color-border -color-primary;
 }
 
+/* 家庭协作：信息与权限范围优先，插画只承担识别，不遮挡操作。 */
+.collaboration-scroll,
+.collaboration-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.collaboration-page {
+    -fx-padding: 24;
+}
+
+.collaboration-hero,
+.members-hero {
+    -fx-padding: 20 24 20 24;
+    -fx-background-color: linear-gradient(to right, -color-primary-soft, -color-surface);
+    -fx-min-height: 124;
+}
+
+.collaboration-kicker {
+    -fx-font-size: 0.846em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-primary;
+}
+
+.collaboration-title {
+    -fx-font-size: 1.462em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.collaboration-illustration,
+.profile-illustration {
+    -fx-opacity: 0.94;
+}
+
+.status-pill {
+    -fx-padding: 4 12 4 12;
+    -fx-background-radius: 16;
+    -fx-font-size: 0.846em;
+    -fx-font-weight: bold;
+}
+
+.status-pill-safe {
+    -fx-background-color: -color-card-income;
+    -fx-text-fill: -color-ok;
+}
+
+.status-pill-info {
+    -fx-background-color: -color-card-net;
+    -fx-text-fill: -color-transfer;
+}
+
+.collaboration-summary-card {
+    -fx-min-width: 250;
+    -fx-pref-width: 280;
+    -fx-max-width: 330;
+    -fx-min-height: 92;
+    -fx-padding: 16;
+}
+
+.collaboration-summary-members { -fx-background-color: -color-card-income; }
+.collaboration-summary-accounts { -fx-background-color: -color-card-net; }
+.collaboration-summary-privacy { -fx-background-color: -color-card-asset; }
+
+.summary-caption {
+    -fx-text-fill: -color-text-secondary;
+}
+
+.summary-value {
+    -fx-font-size: 1.462em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.collaboration-tabs {
+    -fx-min-height: 430;
+}
+
+.collaboration-panel {
+    -fx-padding: 20;
+    -fx-background-radius: 0 0 12 12;
+    -fx-border-radius: 0 0 12 12;
+}
+
+.collaboration-list {
+    -fx-min-height: 150;
+    -fx-fixed-cell-size: 42;
+}
+
+.privacy-explainer,
+.warning-note {
+    -fx-padding: 8 12 8 12;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+}
+
+.privacy-explainer {
+    -fx-background-color: -color-card-net;
+    -fx-border-color: -color-border;
+    -fx-text-fill: -color-text-primary;
+}
+
+.warning-note {
+    -fx-background-color: -color-warn-bg;
+    -fx-border-color: -color-border;
+    -fx-text-fill: -color-text-primary;
+}
+
+.field-label,
+.section-label {
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.members-page {
+    -fx-padding: 24;
+}
+
+.role-guide-card {
+    -fx-min-width: 250;
+    -fx-pref-width: 285;
+    -fx-max-width: 340;
+    -fx-min-height: 86;
+    -fx-padding: 16;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1;
+}
+
+.role-guide-admin { -fx-background-color: -color-card-expense; }
+.role-guide-member { -fx-background-color: -color-card-income; }
+.role-guide-guest { -fx-background-color: -color-card-asset; }
+
+.role-guide-title {
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.members-table-card {
+    -fx-min-height: 300;
+}
+
+.table-card-header {
+    -fx-padding: 16 16 12 16;
+    -fx-background-color: -color-surface-alt;
+}
+
 .theme-button {
     -fx-background-color: -color-surface;
     -fx-text-fill: -color-primary;
@@ -1613,6 +1761,9 @@
 .profile-action-card {
     -fx-padding: 24;
     -fx-min-height: 188;
+    -fx-min-width: 360;
+    -fx-pref-width: 470;
+    -fx-max-width: 560;
 }
 
 .profile-switch-card {
@@ -1637,6 +1788,20 @@
 
 .profile-family-card {
     -fx-padding: 24;
+}
+
+.font-scale-large .collaboration-page,
+.font-scale-large .members-page,
+.font-scale-large .profile-page {
+    -fx-padding: 16;
+}
+
+.font-scale-large .collaboration-summary-card,
+.font-scale-large .role-guide-card,
+.font-scale-large .profile-action-card {
+    -fx-min-width: 340;
+    -fx-pref-width: 500;
+    -fx-max-width: 720;
 }
 
 /* ============================================================
