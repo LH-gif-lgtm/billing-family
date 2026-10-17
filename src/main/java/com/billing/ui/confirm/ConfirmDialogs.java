@@ -52,12 +52,16 @@ public final class ConfirmDialogs {
         }
         alert.setTitle(title);
         alert.setHeaderText(question);
-        alert.setContentText(consequence);
+        javafx.scene.control.Label detail = new javafx.scene.control.Label(consequence);
+        detail.setWrapText(true);
+        detail.setMaxWidth(500);
+        detail.getStyleClass().add("dialog-detail");
+        alert.getDialogPane().setContent(detail);
 
         ButtonType confirm = new ButtonType(confirmText, ButtonBar.ButtonData.OK_DONE);
         ButtonType cancel = new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE);
         alert.getButtonTypes().setAll(confirm, cancel);
-        alert.getDialogPane().setMinWidth(480);
+        alert.getDialogPane().setMinWidth(540);
 
         // lookupButton 返回的是 Node，需要转成 Button 才能设置默认按钮
         if (alert.getDialogPane().lookupButton(confirm) instanceof javafx.scene.control.Button confirmButton) {

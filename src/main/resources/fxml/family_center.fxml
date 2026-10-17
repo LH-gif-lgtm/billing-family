@@ -54,11 +54,16 @@
                                 <Label text="只有家庭管理员可以新增成员、调整角色或停用登录。敏感操作需要再次验证。"
                                        wrapText="true" styleClass="hint-label"/>
                             </VBox>
-                            <ListView fx:id="identityList" prefHeight="180" maxHeight="220" styleClass="collaboration-list"/>
-                            <FlowPane hgap="10" vgap="10">
+                            <ListView fx:id="identityList" prefHeight="140" maxHeight="228"
+                                      styleClass="collaboration-list, member-list"/>
+                            <HBox alignment="CENTER_LEFT" spacing="12" styleClass="member-action-bar">
+                                <Label fx:id="memberSelectionHint" text="请先选择一名成员，再调整角色或停用登录"
+                                       wrapText="true" styleClass="hint-label" HBox.hgrow="ALWAYS"/>
+                            </HBox>
+                            <FlowPane hgap="10" vgap="10" styleClass="member-actions">
                                 <Button fx:id="addMemberButton" text="新增成员" onAction="#onAddMember" styleClass="primary-button"/>
-                                <Button fx:id="changeRoleButton" text="修改角色" onAction="#onChangeRole" styleClass="secondary-button"/>
-                                <Button fx:id="deactivateButton" text="停用登录" onAction="#onDeactivate" styleClass="danger-button"/>
+                                <Button fx:id="changeRoleButton" text="调整成员角色" onAction="#onChangeRole" styleClass="secondary-button"/>
+                                <Button fx:id="deactivateButton" text="停用成员登录" onAction="#onDeactivate" styleClass="danger-button"/>
                             </FlowPane>
                         </VBox>
                     </Tab>
@@ -83,23 +88,43 @@
                             <Label text="明确授权" styleClass="card-title"/>
                             <Label text="管理员不会自动获得私人数据。只有数据本人完成再次验证并明确授权后，对方才能查看。"
                                    wrapText="true" styleClass="privacy-explainer"/>
-                            <GridPane hgap="12" vgap="10">
-                                <Label text="私人资源" styleClass="field-label" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
-                                <ComboBox fx:id="resourceChoice" promptText="选择本人拥有的账户、预算或目标"
-                                          maxWidth="Infinity" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
-                                <Label text="授权对象" styleClass="field-label" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
-                                <ComboBox fx:id="granteeChoice" promptText="选择被授权成员"
-                                          maxWidth="Infinity" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
-                                <columnConstraints>
-                                    <ColumnConstraints minWidth="88"/>
-                                    <ColumnConstraints hgrow="ALWAYS"/>
-                                </columnConstraints>
-                            </GridPane>
-                            <Button fx:id="grantButton" text="再次验证并授权" onAction="#onGrant" styleClass="primary-button"/>
+                            <FlowPane hgap="12" vgap="12" prefWrapLength="900" styleClass="grant-form">
+                                <VBox spacing="8" styleClass="grant-step-card">
+                                    <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <Label text="1" styleClass="grant-step-number"/>
+                                        <VBox spacing="2">
+                                            <Label text="选择私人资源" styleClass="field-label"/>
+                                            <Label text="仅列出当前成员有权授权的资源" styleClass="hint-label"/>
+                                        </VBox>
+                                    </HBox>
+                                    <ComboBox fx:id="resourceChoice" promptText="选择账户、预算或储蓄目标"
+                                              prefWidth="360" maxWidth="420"/>
+                                </VBox>
+                                <VBox spacing="8" styleClass="grant-step-card">
+                                    <HBox alignment="CENTER_LEFT" spacing="8">
+                                        <Label text="2" styleClass="grant-step-number"/>
+                                        <VBox spacing="2">
+                                            <Label text="选择授权成员" styleClass="field-label"/>
+                                            <Label text="对方只获得所选资源的查看权限" styleClass="hint-label"/>
+                                        </VBox>
+                                    </HBox>
+                                    <ComboBox fx:id="granteeChoice" promptText="选择被授权成员"
+                                              prefWidth="360" maxWidth="420"/>
+                                </VBox>
+                            </FlowPane>
+                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                <Button fx:id="grantButton" text="再次验证并授权" onAction="#onGrant" styleClass="primary-button"/>
+                                <Label text="授权前会再次验证当前成员的 PIN 或密码" wrapText="true" styleClass="hint-label"/>
+                            </HBox>
                             <Separator/>
                             <Label text="当前有效授权" styleClass="section-label"/>
-                            <ListView fx:id="grantList" prefHeight="180" maxHeight="220" styleClass="collaboration-list"/>
-                            <Button fx:id="revokeButton" text="撤销所选授权" onAction="#onRevoke" styleClass="danger-button"/>
+                            <ListView fx:id="grantList" prefHeight="156" maxHeight="220"
+                                      styleClass="collaboration-list, grant-list"/>
+                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                <Button fx:id="revokeButton" text="撤销所选授权" onAction="#onRevoke" styleClass="danger-button"/>
+                                <Label text="撤销后，对方后续查询将立即看不到该私人资源；操作前会再次说明影响并验证身份。"
+                                       wrapText="true" styleClass="warning-inline" HBox.hgrow="ALWAYS"/>
+                            </HBox>
                         </VBox>
                     </Tab>
                     <Tab text="预算与储蓄目标">

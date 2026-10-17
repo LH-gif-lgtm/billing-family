@@ -31,8 +31,10 @@
                     <image><Image url="@../images/dashboard/brand/sidebar-home-2x.png"/></image>
                 </ImageView>
                 <VBox spacing="5" alignment="CENTER_RIGHT">
-                    <Label text="安全状态" styleClass="profile-eyebrow"/>
+                    <Label text="本机安全状态" styleClass="profile-eyebrow"/>
                     <Label fx:id="sessionStatus" wrapText="true" styleClass="profile-session-status"/>
+                    <Label text="凭据和账本数据不会离开这台电脑" wrapText="true"
+                           styleClass="profile-security-caption"/>
                     <HBox spacing="6">
                         <Label text="本地验证" styleClass="status-pill, status-pill-safe"/>
                         <Label text="完全离线" styleClass="status-pill, status-pill-info"/>
@@ -48,7 +50,7 @@
                     <Label text="验证当前凭据后设置新的登录方式。修改成功会退出其他窗口中的登录会话。"
                            wrapText="true" styleClass="hint-label"/>
                     <Region VBox.vgrow="ALWAYS"/>
-                    <Button fx:id="btnChangeCredential" text="修改登录凭据"
+                    <Button fx:id="btnChangeCredential" text="修改 PIN 或密码"
                             onAction="#onChangeCredential" maxWidth="Infinity"
                             styleClass="secondary-button, profile-action-button"/>
                 </VBox>
@@ -59,9 +61,11 @@
                     <Label text="管理员凭据恢复" styleClass="card-title"/>
                     <Label text="将成员恢复为首次登录状态。旧凭据和已有会话会立即失效，管理员无法看到成员原密码。"
                            wrapText="true" styleClass="hint-label"/>
+                    <Label text="高风险操作：确认成员身份后再执行，重置后无法恢复旧凭据。"
+                           wrapText="true" styleClass="warning-note, profile-risk-note"/>
                     <ComboBox fx:id="resetMemberBox" maxWidth="Infinity"
                               promptText="选择需要恢复的成员"/>
-                    <Button fx:id="btnResetCredential" text="重置为首次设置状态"
+                    <Button fx:id="btnResetCredential" text="恢复为首次设置状态"
                             onAction="#onResetCredential" maxWidth="Infinity"
                             styleClass="danger-button, profile-action-button"/>
                 </VBox>
@@ -75,7 +79,7 @@
                     <Label text="选择另一位成员并验证 PIN 或本地密码。切换后会立即清除上一位成员的页面状态和敏感缓存。"
                            wrapText="true" styleClass="hint-label"/>
                     <Region VBox.vgrow="ALWAYS"/>
-                    <Button fx:id="btnProfileSwitch" text="切换成员" onAction="#onSwitchMember"
+                    <Button fx:id="btnProfileSwitch" text="安全切换成员" onAction="#onSwitchMember"
                             maxWidth="Infinity" styleClass="primary-button, profile-action-button"/>
                 </VBox>
 
@@ -84,7 +88,7 @@
                     <Label text="结束当前登录会话。再次进入账本前，需要重新选择成员并完成身份验证。"
                            wrapText="true" styleClass="hint-label"/>
                     <Region VBox.vgrow="ALWAYS"/>
-                    <Button fx:id="btnProfileLogout" text="退出登录" onAction="#onLogout"
+                    <Button fx:id="btnProfileLogout" text="退出当前身份" onAction="#onLogout"
                             maxWidth="Infinity" styleClass="danger-button, profile-action-button"/>
                 </VBox>
             </FlowPane>

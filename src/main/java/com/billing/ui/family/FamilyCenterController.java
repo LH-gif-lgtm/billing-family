@@ -13,6 +13,7 @@ import com.billing.security.AccessContext;
 import com.billing.ui.PageController;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.UiErrors;
+import com.billing.ui.confirm.ConfirmDialogs;
 import com.billing.ui.security.MemberLoginDialog;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -23,8 +24,13 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
 import javafx.stage.Window;
 
 /** Real-service JavaFX surface for phase-two family collaboration. */
@@ -33,12 +39,13 @@ public final class FamilyCenterController implements PageController {
     @FXML private Label memberCountLabel;
     @FXML private Label accountCountLabel;
     @FXML private Label privacyCountLabel;
-    @FXML private ListView<String> identityList;
+    @FXML private ListView<MemberRow> identityList;
     @FXML private ListView<String> accountList;
     @FXML private ComboBox<String> accountVisibility;
     @FXML private ComboBox<String> resourceChoice;
     @FXML private ComboBox<String> granteeChoice;
-    @FXML private ListView<String> grantList;
+    @FXML private ListView<GrantRow> grantList;
+    @FXML private Label memberSelectionHint;
     @FXML private ListView<String> budgetList;
     @FXML private ListView<String> goalList;
     @FXML private Button addMemberButton;
@@ -57,6 +64,8 @@ public final class FamilyCenterController implements PageController {
 
     @FXML private void initialize() {
         accountVisibility.getItems().setAll("家庭公开", "个人公开", "个人隐私");
+        identityList.setCellFactory(ignored -> memberCell());
+        grantList.setCellFactory(ignored -> grantCell());
         identityList.getSelectionModel().selectedIndexProperty().addListener(
                 (ignored, oldValue, newValue) -> updateActionState());
         accountList.getSelectionModel().selectedIndexProperty().addListener(
@@ -86,8 +95,9 @@ public final class FamilyCenterController implements PageController {
             identityList.getItems().setAll(identities.stream().map(identity -> {
                 String name = services.members().findById(identity.memberId())
                         .map(com.billing.domain.Member::name).orElse("成员 " + identity.memberId());
-                return name + "  ·  " + roleLabel(identity.role()) + "  ·  " + identity.status().name();
+                return new MemberRow(identity, name);
             }).toList());
+            identityList.setPrefHeight(Math.min(228, Math.max(76, identities.size() * 58 + 8)));
             currentAdmin = actor.role() == FamilyRole.ADMIN;
             currentCanWrite = actor.role().canWrite();
 
@@ -119,14 +129,19 @@ public final class FamilyCenterController implements PageController {
                     .map(identity -> displayName(identity) + " · " + identity.id()).toList());
             grants = services.familyCollaborationService().grantsOwnedBy(actor);
             privacyCountLabel.setText(grants.size() + " 项授权");
-            grantList.getItems().setAll(grants.stream().map(grant -> grant.granteeName() + " 可查看 "
-                    + grant.resourceType().name() + " #" + grant.resourceId()).toList());
+            String ownerName = memberName(actor.memberId());
+            grantList.getItems().setAll(grants.stream().map(grant -> new GrantRow(grant, ownerName,
+                    resourceLabel(grant.resourceType(), grant.resourceId()))).toList());
+            grantList.setPrefHeight(Math.min(220, Math.max(82, grants.size() * 68 + 8)));
             updateActionState();
         } catch (RuntimeException e) { UiErrors.show(window(), e); }
     }
 
     private void updateActionState() {
         boolean identitySelected = identityList.getSelectionModel().getSelectedIndex() >= 0;
+        memberSelectionHint.setText(identitySelected
+                ? "已选择：" + identityList.getSelectionModel().getSelectedItem().name()
+                : "请先选择一名成员，再调整角色或停用登录");
         addMemberButton.setDisable(!currentAdmin);
         changeRoleButton.setDisable(!currentAdmin || !identitySelected);
         deactivateButton.setDisable(!currentAdmin || !identitySelected);
@@ -156,7 +171,7 @@ public final class FamilyCenterController implements PageController {
     @FXML private void onChangeRole() {
         int index = identityList.getSelectionModel().getSelectedIndex();
         if (index < 0) return;
-        UserIdentity selected = identities.get(index);
+        UserIdentity selected = identityList.getItems().get(index).identity();
         ChoiceDialog<FamilyRole> dialog = new ChoiceDialog<>(selected.role(), FamilyRole.values());
         dialog.initOwner(window()); dialog.setTitle("修改成员角色");
         dialog.showAndWait().ifPresent(role -> sensitive(actor -> {
@@ -168,7 +183,12 @@ public final class FamilyCenterController implements PageController {
     @FXML private void onDeactivate() {
         int index = identityList.getSelectionModel().getSelectedIndex();
         if (index < 0) return;
-        UserIdentity selected = identities.get(index);
+        MemberRow row = identityList.getItems().get(index);
+        UserIdentity selected = row.identity();
+        if (!ConfirmDialogs.confirmDangerous(window(), "停用成员登录",
+                "确定停用“" + row.name() + "”的本地登录？",
+                "该成员现有会话会立即失效，但历史账单、账户归属和审计记录会完整保留。",
+                "停用登录")) return;
         sensitive(actor -> { AppContext.current().services().familyCollaborationService()
                 .deactivate(actor, selected.id()); return selected.id(); }, "成员登录已停用，历史归属保留");
     }
@@ -199,7 +219,12 @@ public final class FamilyCenterController implements PageController {
     @FXML private void onRevoke() {
         int index = grantList.getSelectionModel().getSelectedIndex();
         if (index < 0) return;
-        long grantId = grants.get(index).id();
+        GrantRow row = grantList.getItems().get(index);
+        if (!ConfirmDialogs.confirmDangerous(window(), "撤销隐私授权",
+                "撤销“" + row.grant().granteeName() + "”对“" + row.resourceLabel() + "”的查看权限？",
+                "撤销并验证身份后，对方将立即无法在列表、统计和报表中查看该资源。",
+                "撤销授权")) return;
+        long grantId = row.grant().id();
         sensitive(actor -> { AppContext.current().services().familyCollaborationService()
                 .revoke(actor, grantId); return grantId; }, "授权已撤销，后续查询立即失效");
     }
@@ -244,11 +269,75 @@ public final class FamilyCenterController implements PageController {
     }
 
     private String displayName(UserIdentity identity) {
-        return AppContext.current().services().members().findById(identity.memberId())
-                .map(com.billing.domain.Member::name).orElse("成员 " + identity.memberId());
+        return memberName(identity.memberId());
+    }
+    private String memberName(long memberId) {
+        return AppContext.current().services().members().findById(memberId)
+                .map(com.billing.domain.Member::name).orElse("成员 " + memberId);
+    }
+
+    private String resourceLabel(SecuredResourceType type, long id) {
+        return resources.stream().filter(resource -> resource.type() == type && resource.id() == id)
+                .map(ResourceChoice::label).findFirst()
+                .orElseGet(() -> resourceTypeLabel(type) + "（当前名称不可用）");
+    }
+
+    private ListCell<MemberRow> memberCell() {
+        return new ListCell<>() {
+            @Override protected void updateItem(MemberRow row, boolean empty) {
+                super.updateItem(row, empty);
+                if (empty || row == null) { setText(null); setGraphic(null); return; }
+                Label name = new Label(row.name());
+                name.getStyleClass().add("member-row-name");
+                Label role = new Label(roleLabel(row.identity().role()));
+                role.getStyleClass().addAll("member-row-role", "member-role-" + row.identity().role().name().toLowerCase());
+                Label state = new Label(statusLabel(row.identity().status()));
+                state.getStyleClass().addAll("member-row-status",
+                        row.identity().status() == com.billing.domain.IdentityStatus.INACTIVE
+                                ? "member-status-inactive" : "member-status-active");
+                Region spacer = new Region();
+                HBox.setHgrow(spacer, Priority.ALWAYS);
+                HBox meta = new HBox(8, role, spacer, state);
+                meta.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                VBox content = new VBox(4, name, meta);
+                content.getStyleClass().add("member-row-content");
+                setText(null); setGraphic(content);
+            }
+        };
+    }
+
+    private ListCell<GrantRow> grantCell() {
+        return new ListCell<>() {
+            @Override protected void updateItem(GrantRow row, boolean empty) {
+                super.updateItem(row, empty);
+                if (empty || row == null) { setText(null); setGraphic(null); return; }
+                Label resource = new Label(row.resourceLabel());
+                resource.getStyleClass().add("grant-row-resource");
+                Label parties = new Label("授权人：" + row.ownerName() + "   →   被授权成员："
+                        + row.grant().granteeName());
+                parties.getStyleClass().add("grant-row-parties");
+                Label scope = new Label("授权范围：仅查看此资源");
+                scope.getStyleClass().add("grant-row-scope");
+                VBox content = new VBox(3, resource, parties, scope);
+                content.getStyleClass().add("grant-row-content");
+                setText(null); setGraphic(content);
+            }
+        };
     }
     private static String roleLabel(FamilyRole role) {
         return switch (role) { case ADMIN -> "家庭管理员"; case MEMBER -> "普通成员"; case GUEST -> "访客"; };
+    }
+    private static String statusLabel(com.billing.domain.IdentityStatus status) {
+        return switch (status) { case PENDING -> "待首次设置"; case ACTIVE -> "已启用"; case INACTIVE -> "已停用"; };
+    }
+    private static String resourceTypeLabel(SecuredResourceType type) {
+        return switch (type) {
+            case ACCOUNT -> "账户";
+            case TXN -> "账单";
+            case BUDGET -> "预算";
+            case RECURRING_RULE -> "固定账单";
+            case SAVINGS_GOAL -> "储蓄目标";
+        };
     }
     private static DataVisibility visibility(String label) {
         return switch (label) { case "家庭公开" -> DataVisibility.FAMILY;
@@ -256,4 +345,7 @@ public final class FamilyCenterController implements PageController {
     }
     private Window window() { return identityList.getScene() == null ? null : identityList.getScene().getWindow(); }
     private record ResourceChoice(SecuredResourceType type, long id, String label) { }
+    private record MemberRow(UserIdentity identity, String name) { }
+    private record GrantRow(FamilySecurityRepository.PrivacyGrantRow grant, String ownerName,
+                            String resourceLabel) { }
 }

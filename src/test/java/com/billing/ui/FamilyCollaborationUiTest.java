@@ -27,6 +27,9 @@ import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TabPane;
 import javafx.scene.layout.VBox;
 import org.junit.jupiter.api.AfterEach;
@@ -96,6 +99,32 @@ class FamilyCollaborationUiTest {
         assertTrue(tabs.getTabs().stream().anyMatch(tab -> "隐私授权".equals(tab.getText())));
         assertNotNull(page.lookup("#grantButton"));
         assertNotNull(page.lookup("#revokeButton"));
+        assertTrue(page.lookupAll(".member-row-status").stream()
+                .map(node -> ((Label) node).getText())
+                .allMatch(text -> List.of("已启用", "已停用", "待首次设置").contains(text)),
+                "成员状态必须显示为用户可理解的中文");
+
+        Button changeRole = (Button) page.lookup("#changeRoleButton");
+        Button deactivate = (Button) page.lookup("#deactivateButton");
+        assertTrue(changeRole.isDisabled());
+        assertTrue(deactivate.isDisabled());
+        onFx(() -> {
+            ((ListView<?>) page.lookup("#identityList")).getSelectionModel().selectFirst();
+            return null;
+        });
+        assertFalse(changeRole.isDisabled());
+        assertFalse(deactivate.isDisabled());
+
+        onFx(() -> {
+            tabs.getSelectionModel().select(2);
+            page.applyCss();
+            page.layout();
+            return null;
+        });
+        assertTrue(page.lookupAll(".grant-step-card").size() == 2,
+                "隐私授权应按资源、成员两步展示");
+        assertTrue(((ComboBox<?>) page.lookup("#resourceChoice")).getMaxWidth() <= 420);
+        assertTrue(((ComboBox<?>) page.lookup("#granteeChoice")).getMaxWidth() <= 420);
     }
 
     @Test
@@ -124,6 +153,8 @@ class FamilyCollaborationUiTest {
             assertNotNull(profile.lookup(id), "缺少个人中心操作：" + id);
         }
         assertTrue(((VBox) profile.lookup("#adminResetCard")).isVisible());
+        assertNotNull(profile.lookup(".profile-risk-note"));
+        assertNotNull(profile.lookup(".profile-security-caption"));
     }
 
     @Test

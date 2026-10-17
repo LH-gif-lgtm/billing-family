@@ -402,6 +402,119 @@
     -fx-fixed-cell-size: 42;
 }
 
+.member-list {
+    -fx-min-height: 76;
+    -fx-fixed-cell-size: 56;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.member-list .list-cell,
+.grant-list .list-cell {
+    -fx-background-color: -color-surface-alt;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+    -fx-padding: 8 12 8 12;
+}
+
+.member-list .list-cell:empty,
+.grant-list .list-cell:empty {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.member-list .list-cell:selected,
+.grant-list .list-cell:selected {
+    -fx-background-color: -color-primary-soft;
+    -fx-border-color: -color-primary;
+}
+
+.member-row-content,
+.grant-row-content {
+    -fx-max-width: infinity;
+}
+
+.member-row-name,
+.grant-row-resource {
+    -fx-font-size: 1.077em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.member-row-role,
+.member-row-status,
+.grant-row-scope {
+    -fx-font-size: 0.846em;
+    -fx-padding: 4 8 4 8;
+    -fx-background-radius: 6;
+}
+
+.member-role-admin { -fx-background-color: -color-card-expense; -fx-text-fill: -color-text-primary; }
+.member-role-member { -fx-background-color: -color-card-income; -fx-text-fill: -color-text-primary; }
+.member-role-guest { -fx-background-color: -color-card-asset; -fx-text-fill: -color-text-primary; }
+.member-status-active { -fx-background-color: -color-card-income; -fx-text-fill: -color-ok; }
+.member-status-inactive { -fx-background-color: -color-warn-bg; -fx-text-fill: -color-danger; }
+
+.member-action-bar {
+    -fx-padding: 8 12 8 12;
+    -fx-background-color: -color-surface-alt;
+    -fx-background-radius: 8;
+}
+
+.member-actions .button:disabled {
+    -fx-opacity: 0.48;
+}
+
+.grant-form {
+    -fx-padding: 12;
+    -fx-background-color: -color-surface-alt;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+}
+
+.grant-step-card {
+    -fx-min-width: 320;
+    -fx-pref-width: 380;
+    -fx-max-width: 420;
+    -fx-padding: 12;
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 8;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 8;
+}
+
+.grant-step-number {
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-alignment: center;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-on-primary;
+    -fx-background-color: -color-primary;
+    -fx-background-radius: 16;
+}
+
+.grant-list {
+    -fx-min-height: 82;
+    -fx-fixed-cell-size: 68;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.grant-row-parties {
+    -fx-text-fill: -color-text-secondary;
+}
+
+.grant-row-scope {
+    -fx-background-color: -color-card-net;
+    -fx-text-fill: -color-transfer;
+}
+
+.warning-inline {
+    -fx-text-fill: -color-text-secondary;
+}
+
 .privacy-explainer,
 .warning-note {
     -fx-padding: 8 12 8 12;
@@ -1754,6 +1867,15 @@
 
 .profile-session-status {
     -fx-max-width: 320;
+    -fx-font-size: 1.077em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+    -fx-text-alignment: right;
+}
+
+.profile-security-caption {
+    -fx-max-width: 320;
+    -fx-font-size: 0.846em;
     -fx-text-fill: -color-text-secondary;
     -fx-text-alignment: right;
 }
@@ -1776,6 +1898,10 @@
 
 .profile-admin-card {
     -fx-background-color: linear-gradient(to bottom right, -color-surface, -color-primary-soft);
+}
+
+.profile-risk-note {
+    -fx-font-size: 0.846em;
 }
 
 .credential-dialog {

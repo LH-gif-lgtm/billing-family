@@ -211,8 +211,14 @@ class UiSnapshotTool {
                     ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
             renderFamilyTabAt(outputDir, "batch2-privacy-grants-light-1586x992", 2,
                     ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderFamilyTabAt(outputDir, "batch2-privacy-grants-light-1440x900", 2,
+                    ThemeManager.THEME_LIGHT, 1440, 900, 1.0);
+            renderFamilyTabAt(outputDir, "batch2-privacy-grants-light-1280x800", 2,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
             renderFamilyTabAt(outputDir, "batch2-privacy-grants-dark-1586x992", 2,
                     ThemeManager.THEME_DARK, 1586, 992, 1.0);
+            renderFamilyTabAt(outputDir, "batch2-privacy-grants-large-1280x960", 2,
+                    ThemeManager.THEME_LIGHT, 1280, 960, FONT_SCALE_150);
 
             // 访客权限状态：沿用真实身份与会话服务，不伪造控件禁用状态。
             var richServices = AppContext.current().services();
@@ -789,6 +795,22 @@ class UiSnapshotTool {
             alert.getButtonTypes().setAll(
                     new ButtonType("继续验证", ButtonBar.ButtonData.OK_DONE),
                     new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+            return alert;
+        });
+        renderDialog(outputDir.resolve("batch2-privacy-revoke-dialog.png"), () -> {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("撤销隐私授权");
+            alert.setHeaderText("撤销“小林”对“账户 · 支付宝”的查看权限？");
+            javafx.scene.control.Label detail = new javafx.scene.control.Label(
+                    "撤销并验证身份后，对方将立即无法在列表、统计和报表中查看该资源。");
+            detail.setWrapText(true);
+            detail.setMaxWidth(500);
+            alert.getDialogPane().setContent(detail);
+            alert.getDialogPane().setMinWidth(540);
+            ButtonType danger = new ButtonType("撤销授权", ButtonBar.ButtonData.OK_DONE);
+            alert.getButtonTypes().setAll(danger,
+                    new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+            alert.getDialogPane().lookupButton(danger).getStyleClass().add("danger-button");
             return alert;
         });
         renderDialog(outputDir.resolve("batch2-credential-change-dialog.png"), () -> {
