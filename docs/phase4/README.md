@@ -2,6 +2,10 @@
 
 本目录仅包含阶段四 A 的规划与技术设计，没有智能模块代码或数据库迁移。
 
+> 2026-10-17 产品范围已调整为 PC 本地离线单机版。阶段四仍只实现本地智能财务分析；
+> 设计文档中如有局域网、多设备或远程访问的前瞻性描述，均不再构成实施要求。
+> 当前有效路线见 [V2 五阶段开发路线](../V2_FIVE_PHASE_ROADMAP.md)。
+
 1. [智能分析 PRD V1.0](BILLING_V2_PHASE4_INTELLIGENCE_PRD_V1.md)
 2. [八大智能算法与计算口径设计](BILLING_V2_PHASE4_ALGORITHM_SPEC.md)
 3. [本地智能分析架构及数据流方案](BILLING_V2_PHASE4_ARCHITECTURE_DATA_FLOW.md)

@@ -1,7 +1,11 @@
 # Billing —— 家庭记账（完全离线）
 
-一个只在你这台电脑上运行的家庭记账软件：**不联网、不上传、不需要账号**。
+一个只在你这台电脑上运行的家庭记账软件：**不联网、不上传、不需要在线账号**。
 数据是一个文件，你可以随时拷走。
+
+> **产品边界（2026-10-17 起生效）**：Billing V2.0 仅支持 PC 桌面端本地离线使用。
+> 不开发手机/平板端、手机浏览器页面、局域网共享服务、远程设备授权、多设备同步或网络访问 API。
+> 家庭成员仍可在同一台电脑上使用各自的本地身份和权限。
 
 ---
 
@@ -92,6 +96,8 @@ billing\
 | [使用说明](docs/使用说明.md) | **使用软件时看这个**（面向用户，含界面截图） |
 | [操作手册](docs/操作手册.md) | V1 时期的旧手册，已过时，只作历史记录 |
 | [PROJECT_STATUS](docs/PROJECT_STATUS.md) | 现在做到哪了、每个阶段的结果 |
+| [V2 五阶段路线](docs/V2_FIVE_PHASE_ROADMAP.md) | 当前有效的 V2.0 开发阶段、门禁与范围 |
+| [PC 单机版范围调整报告](docs/V2_PC_STANDALONE_SCOPE_ADJUSTMENT.md) | 取消局域网多端共享后的仓库审计与处理结论 |
 | [DESIGN](docs/DESIGN.md) | 架构与技术决策（为什么这么写） |
 | [DATABASE_DESIGN](docs/DATABASE_DESIGN.md) | 表结构与约束 |
 | [BUSINESS_RULES](docs/BUSINESS_RULES.md) | 业务规则编号表（BR-xxx） |
