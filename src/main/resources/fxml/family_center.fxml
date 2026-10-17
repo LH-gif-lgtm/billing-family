@@ -129,13 +129,38 @@
                     </Tab>
                     <Tab text="预算与储蓄目标">
                         <VBox spacing="14" styleClass="card, collaboration-panel">
-                            <Label text="当前月份预算" styleClass="card-title"/>
-                            <ListView fx:id="budgetList" prefHeight="150" styleClass="collaboration-list"/>
-                            <Button text="新增本月总预算" onAction="#onAddBudget" styleClass="secondary-button"/>
+                            <HBox alignment="CENTER_LEFT" spacing="12">
+                                <VBox spacing="3" HBox.hgrow="ALWAYS">
+                                    <Label text="预算与储蓄计划" styleClass="card-title"/>
+                                    <Label text="这里只展示当前身份有权查看的记录；私人目标不会进入其他成员的数量或汇总。"
+                                           wrapText="true" styleClass="hint-label"/>
+                                </VBox>
+                                <Button fx:id="addBudgetButton" text="新增本月总预算" onAction="#onAddBudget" styleClass="secondary-button"/>
+                                <Button fx:id="addGoalButton" text="＋ 新增储蓄目标" onAction="#onAddGoal" styleClass="primary-button"/>
+                            </HBox>
+                            <Label text="当前月份预算" styleClass="section-label"/>
+                            <ListView fx:id="budgetList" prefHeight="116" maxHeight="156"
+                                      styleClass="collaboration-list, planning-budget-list"/>
                             <Separator/>
-                            <Label text="储蓄目标" styleClass="card-title"/>
-                            <ListView fx:id="goalList" styleClass="collaboration-list" VBox.vgrow="ALWAYS"/>
-                            <Button text="新增储蓄目标" onAction="#onAddGoal" styleClass="primary-button"/>
+                            <Label text="储蓄目标" styleClass="section-label"/>
+                            <FlowPane hgap="12" vgap="12" styleClass="savings-summary-strip">
+                                <VBox spacing="3" styleClass="savings-summary-card, savings-summary-count">
+                                    <Label text="当前可见目标" styleClass="summary-caption"/>
+                                    <Label fx:id="goalCountLabel" text="0 项" styleClass="summary-value"/>
+                                </VBox>
+                                <VBox spacing="3" styleClass="savings-summary-card, savings-summary-target">
+                                    <Label text="目标金额合计" styleClass="summary-caption"/>
+                                    <Label fx:id="goalTargetLabel" text="¥0.00" styleClass="summary-value"/>
+                                </VBox>
+                                <VBox spacing="3" styleClass="savings-summary-card, savings-summary-saved">
+                                    <Label text="记录进度合计" styleClass="summary-caption"/>
+                                    <Label fx:id="goalSavedLabel" text="¥0.00" styleClass="summary-value"/>
+                                </VBox>
+                            </FlowPane>
+                            <ListView fx:id="goalList" prefHeight="260" styleClass="collaboration-list, savings-goal-list"
+                                      VBox.vgrow="ALWAYS"/>
+                            <Label text="储蓄进度是目标记录，不代表系统已经从账户转账、冻结或预留资金。"
+                                   wrapText="true" styleClass="warning-note"/>
                         </VBox>
                     </Tab>
                 </tabs>

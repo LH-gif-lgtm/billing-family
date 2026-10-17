@@ -40,11 +40,16 @@ public class RecurringController implements PageController {
 
     @FXML private VBox loadingOverlay;
     @FXML private Label summaryLabel;
+    @FXML private Label recurringCountLabel;
+    @FXML private Label activeRuleCountLabel;
+    @FXML private Label pendingCountLabel;
+    @FXML private Label nextDueLabel;
     @FXML private TabPane tabPane;
     @FXML private Tab tabRules;
     @FXML private Tab tabPending;
     @FXML private Label ruleHintLabel;
     @FXML private Label pendingNoticeLabel;
+    @FXML private Label pendingSelectionLabel;
 
     @FXML private TableView<RecurringViewModel.RuleRow> ruleTable;
     @FXML private TableColumn<RecurringViewModel.RuleRow, String> colRuleName;
@@ -140,6 +145,7 @@ public class RecurringController implements PageController {
                 () -> selectedRule() == null || !selectedRule().canDelete(), ruleSelection));
 
         var pendingSelection = pendingTable.getSelectionModel().selectedItemProperty();
+        pendingSelection.addListener((ignored, oldValue, newValue) -> updatePendingSelection());
         btnConfirm.disableProperty().bind(pendingSelection.isNull());
         btnConfirmModified.disableProperty().bind(pendingSelection.isNull());
         btnSkip.disableProperty().bind(pendingSelection.isNull());
@@ -153,6 +159,8 @@ public class RecurringController implements PageController {
             ruleViewModel.reload();
             pendingViewModel.reload();
             updatePendingTabTitle();
+            updateOverview();
+            updatePendingSelection();
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);
         } finally {
@@ -270,6 +278,11 @@ public class RecurringController implements PageController {
             amount = input.get().amount();
             date = input.get().date();
             remark = input.get().remark();
+        } else if (!ConfirmDialogs.confirm(window(), "确认固定账单入账",
+                String.format("确认将「%s」按 %s 入账？", row.ruleName(), row.amountText()),
+                String.format("到期日：%s%n账户：%s%n分类：%s%n%n确认后会生成真实账单并影响账户余额；同一草稿不能重复确认。",
+                        row.dueDateText(), row.accountName(), row.categoryPath()))) {
+            return;
         }
         Money finalAmount = amount;
         LocalDate finalDate = date;
@@ -303,11 +316,33 @@ public class RecurringController implements PageController {
         ruleViewModel.reload();
         pendingViewModel.reload();
         updatePendingTabTitle();
+        updateOverview();
+        updatePendingSelection();
     }
 
     private void updatePendingTabTitle() {
         int count = pendingViewModel.rows().size();
         tabPending.setText(count == 0 ? "待确认账单" : String.format("待确认账单（%d）", count));
+    }
+
+    private void updateOverview() {
+        long active = ruleViewModel.rules().stream().filter(RecurringViewModel.RuleRow::active).count();
+        recurringCountLabel.setText(ruleViewModel.rules().size() + " 条");
+        activeRuleCountLabel.setText(active + " 条");
+        pendingCountLabel.setText(pendingViewModel.rows().size() + " 笔");
+        String next = ruleViewModel.rules().stream().filter(RecurringViewModel.RuleRow::active)
+                .map(RecurringViewModel.RuleRow::nextDueText).sorted().findFirst().orElse("暂无");
+        nextDueLabel.setText(next);
+    }
+
+    private void updatePendingSelection() {
+        PendingViewModel.PendingRow row = selectedPending();
+        if (row == null) {
+            pendingSelectionLabel.setText("请选择一条待确认记录，核对金额、账户、分类和日期后再入账。");
+            return;
+        }
+        pendingSelectionLabel.setText(String.format("已选择：%s · %s · %s · %s · %s",
+                row.ruleName(), row.amountText(), row.accountName(), row.categoryPath(), row.dueDateText()));
     }
 
     private void runAction(java.util.function.Supplier<String> action) {

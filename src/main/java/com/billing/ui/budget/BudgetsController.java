@@ -18,6 +18,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
@@ -40,6 +41,11 @@ public class BudgetsController implements PageController {
     @FXML private VBox loadingOverlay;
     @FXML private Label periodLabel;
     @FXML private Label summaryLabel;
+    @FXML private Label totalBudgetLabel;
+    @FXML private Label totalUsedLabel;
+    @FXML private Label totalRemainingLabel;
+    @FXML private Label totalProgressLabel;
+    @FXML private Label riskLabel;
     @FXML private TableView<BudgetViewModel.BudgetRow> budgetTable;
     @FXML private TableColumn<BudgetViewModel.BudgetRow, String> colBudgetName;
     @FXML private TableColumn<BudgetViewModel.BudgetRow, String> colBudgetAmount;
@@ -59,6 +65,7 @@ public class BudgetsController implements PageController {
     @FXML private Button btnDeleteBudget;
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
+    private final BooleanProperty canWrite = new SimpleBooleanProperty(false);
     private BudgetViewModel viewModel;
 
     @FXML
@@ -84,6 +91,11 @@ public class BudgetsController implements PageController {
 
         periodLabel.textProperty().bind(viewModel.periodTextProperty());
         summaryLabel.textProperty().bind(viewModel.summaryTextProperty());
+        totalBudgetLabel.textProperty().bind(viewModel.totalBudgetTextProperty());
+        totalUsedLabel.textProperty().bind(viewModel.totalUsedTextProperty());
+        totalRemainingLabel.textProperty().bind(viewModel.totalRemainingTextProperty());
+        totalProgressLabel.textProperty().bind(viewModel.totalProgressTextProperty());
+        riskLabel.textProperty().bind(viewModel.riskTextProperty());
         loadingOverlay.visibleProperty().bind(loading);
         loadingOverlay.managedProperty().bind(loading);
 
@@ -110,15 +122,19 @@ public class BudgetsController implements PageController {
         btnDeleteBudget.setOnAction(event -> deleteSelected());
 
         var selection = budgetTable.getSelectionModel().selectedItemProperty();
-        btnEditBudget.disableProperty().bind(selection.isNull());
-        btnToggleBudget.disableProperty().bind(selection.isNull());
-        btnDeleteBudget.disableProperty().bind(selection.isNull());
+        btnAddBudget.disableProperty().bind(canWrite.not());
+        btnCopyPrevious.disableProperty().bind(canWrite.not());
+        btnEditBudget.disableProperty().bind(selection.isNull().or(canWrite.not()));
+        btnToggleBudget.disableProperty().bind(selection.isNull().or(canWrite.not()));
+        btnDeleteBudget.disableProperty().bind(selection.isNull().or(canWrite.not()));
     }
 
     @Override
     public void onShow() {
         loading.set(true);
         try {
+            canWrite.set(AppContext.current().services().securitySession()
+                    .requireCurrent().role().canWrite());
             viewModel.reload();
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);
@@ -214,7 +230,12 @@ public class BudgetsController implements PageController {
             }
             bar.setProgress(row.progressRatio());
             applyLevel(bar, row.levelStyleClass());
-            label.setText(text);
+            int percentStart = text.lastIndexOf('(');
+            String compactText = percentStart >= 0 && text.endsWith(")")
+                    ? text.substring(percentStart + 1, text.length() - 1)
+                    : text;
+            label.setText(compactText);
+            label.setTooltip(new Tooltip(text));
             applyLevel(label, row.levelStyleClass());
             setGraphic(box);
         }

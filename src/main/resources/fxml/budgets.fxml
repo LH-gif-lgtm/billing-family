@@ -10,9 +10,11 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
@@ -22,18 +24,58 @@
            fx:controller="com.billing.ui.budget.BudgetsController"
            styleClass="page-root">
 
-    <VBox styleClass="page-pane, page-pane-flat" spacing="16">
-        <HBox alignment="CENTER_LEFT" spacing="8" styleClass="page-header">
-            <Button fx:id="btnPrevious" text="上一月" styleClass="secondary-button"/>
-            <Label fx:id="periodLabel" styleClass="kpi-strong"/>
-            <Button fx:id="btnNext" text="下一月" styleClass="secondary-button"/>
-            <Button fx:id="btnCurrent" text="回到本月" styleClass="ghost-button"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="summaryLabel" styleClass="hint-label"/>
-            <Button fx:id="btnAddBudget" text="设置预算" styleClass="primary-button"/>
-        </HBox>
+    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+      <content>
+      <VBox styleClass="page-pane, page-pane-flat, planning-page" spacing="16">
+        <VBox spacing="12" styleClass="planning-hero, budget-hero">
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <VBox spacing="3">
+                    <Label text="预算管理" styleClass="workspace-title"/>
+                    <Label text="按当前身份可见的账单计算使用额，私人数据不会进入他人的预算统计。"
+                           wrapText="true" styleClass="page-header-description"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnAddBudget" text="＋ 设置预算" styleClass="primary-button"/>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" spacing="8" styleClass="period-switcher">
+                <Button fx:id="btnPrevious" text="‹ 上一月" styleClass="secondary-button"/>
+                <Label fx:id="periodLabel" styleClass="kpi-strong, period-current"/>
+                <Button fx:id="btnNext" text="下一月 ›" styleClass="secondary-button"/>
+                <Button fx:id="btnCurrent" text="回到本月" styleClass="ghost-button"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="summaryLabel" wrapText="true" styleClass="hint-label"/>
+            </HBox>
+        </VBox>
 
-        <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+        <FlowPane hgap="12" vgap="12" styleClass="planning-summary-strip">
+            <VBox spacing="4" styleClass="planning-summary-card, budget-summary-total">
+                <Label text="当前预算" styleClass="card-label"/>
+                <Label fx:id="totalBudgetLabel" styleClass="planning-summary-value"/>
+                <Label text="总预算优先；未设置总预算时合计分类预算" wrapText="true" styleClass="planning-summary-note"/>
+            </VBox>
+            <VBox spacing="4" styleClass="planning-summary-card, budget-summary-used">
+                <Label text="已使用" styleClass="card-label"/>
+                <Label fx:id="totalUsedLabel" styleClass="planning-summary-value"/>
+                <Label fx:id="totalProgressLabel" styleClass="planning-summary-note"/>
+            </VBox>
+            <VBox spacing="4" styleClass="planning-summary-card, budget-summary-remaining">
+                <Label text="剩余预算" styleClass="card-label"/>
+                <Label fx:id="totalRemainingLabel" styleClass="planning-summary-value"/>
+                <Label text="补记或修改账单后会重新计算" styleClass="planning-summary-note"/>
+            </VBox>
+            <VBox spacing="4" styleClass="planning-summary-card, budget-summary-risk">
+                <Label text="风险状态" styleClass="card-label"/>
+                <Label fx:id="riskLabel" styleClass="planning-summary-value, budget-risk-value"/>
+                <Label text="阈值沿用每项预算中已保存的提醒线" wrapText="true" styleClass="planning-summary-note"/>
+            </VBox>
+        </FlowPane>
+
+        <VBox styleClass="card, table-card, planning-table-card" spacing="0">
+            <VBox spacing="4" styleClass="table-card-header">
+                <Label text="家庭与个人预算" styleClass="card-title"/>
+                <Label text="进度同时使用文字和颜色表达；停用预算保留数据但不计入上方概览。"
+                       wrapText="true" styleClass="hint-label"/>
+            </VBox>
             <TableView fx:id="budgetTable" VBox.vgrow="ALWAYS">
                 <columns>
                     <TableColumn fx:id="colBudgetName" text="预算" prefWidth="180"/>
@@ -48,15 +90,18 @@
             </TableView>
         </VBox>
 
-        <HBox spacing="12" styleClass="toolbar">
-            <Button fx:id="btnEditBudget" text="修改" styleClass="secondary-button"/>
-            <Button fx:id="btnToggleBudget" text="停用 / 启用" styleClass="secondary-button"/>
+        <HBox spacing="12" styleClass="toolbar, planning-action-bar">
+            <Button fx:id="btnEditBudget" text="编辑预算" styleClass="secondary-button"/>
+            <Button fx:id="btnToggleBudget" text="停用 / 重新启用" styleClass="secondary-button"/>
             <Button fx:id="btnCopyPrevious" text="复制上期预算" styleClass="secondary-button"/>
             <Button fx:id="btnDeleteBudget" text="删除" styleClass="danger-button"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Label text="分类预算包含其子分类；转账与「余额调整」不计入预算。" styleClass="hint-label"/>
+            <Label text="分类预算包含其子分类；转账与余额调整不计入预算。"
+                   wrapText="true" styleClass="hint-label"/>
         </HBox>
-    </VBox>
+      </VBox>
+      </content>
+    </ScrollPane>
 
     <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">
         <ProgressIndicator prefWidth="42" prefHeight="42"/>

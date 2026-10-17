@@ -17,10 +17,15 @@ import com.billing.domain.TxnType;
 import com.billing.service.TransactionCommand;
 import com.billing.service.SaveOutcome;
 import com.billing.ui.account.AccountEditDialog;
+import com.billing.ui.budget.BudgetEditDialog;
 import com.billing.ui.PageController;
+import com.billing.ui.recurring.OccurrenceConfirmDialog;
+import com.billing.ui.recurring.RecurringEditDialog;
 import com.billing.ui.shell.NavItem;
 import com.billing.ui.shell.ThemeManager;
 import com.billing.ui.txn.SaveConfirmDialog;
+import com.billing.ui.viewmodel.BudgetViewModel;
+import com.billing.ui.viewmodel.RecurringViewModel;
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -72,6 +77,9 @@ class UiSnapshotTool {
 
     /** 截图输出目录；未设置时本用例跳过。 */
     private static final String OUTPUT_DIR_ENV = "BILLING_SNAPSHOT_DIR";
+
+    /** 阶段三 E 第三批的精简截图入口，不重复渲染前两批页面。 */
+    private static final String BATCH3_OUTPUT_DIR_ENV = "BILLING_BATCH3_SNAPSHOT_DIR";
 
     /**
      * 可选：对着一个**已存在的数据目录**渲染（不设置时用临时账本 + 自带演示数据）。
@@ -266,6 +274,86 @@ class UiSnapshotTool {
             if (!keepFixture) {
                 bestEffortDelete(temp);
             }
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("渲染阶段三 E 第三批页面（手动启用）")
+    void renderBatch3Pages() throws Exception {
+        String raw = System.getenv(BATCH3_OUTPUT_DIR_ENV);
+        org.junit.jupiter.api.Assumptions.assumeTrue(raw != null && !raw.isBlank(),
+                "未设置 " + BATCH3_OUTPUT_DIR_ENV + "，跳过第三批截图");
+        org.junit.jupiter.api.Assumptions.assumeTrue(toolkitAvailable,
+                "当前环境无法启动 JavaFX 工具包，跳过截图");
+        Platform.setImplicitExit(false);
+        FAILURES.clear();
+        Path outputDir = Path.of(raw).toAbsolutePath();
+        Files.createDirectories(outputDir);
+        Path temp = Files.createTempDirectory("billing-batch3-snapshot-");
+        try {
+            Path richDir = temp.resolve("rich");
+            Database rich = TempDb.freshDatabase(richDir);
+            AppContext.install(temporaryContext(TempDb.paths(richDir), rich));
+            seedRichData(AppContext.current().services());
+
+            for (NavItem item : List.of(NavItem.BUDGET, NavItem.RECURRING)) {
+                String prefix = "batch3-" + item.name().toLowerCase();
+                renderPageAt(outputDir, prefix + "-light-1280x800", item,
+                        ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+                renderPageAt(outputDir, prefix + "-light-1440x900", item,
+                        ThemeManager.THEME_LIGHT, 1440, 900, 1.0);
+                renderPageAt(outputDir, prefix + "-light-1586x992", item,
+                        ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+                renderPageAt(outputDir, prefix + "-dark-1586x992", item,
+                        ThemeManager.THEME_DARK, 1586, 992, 1.0);
+                renderPageAt(outputDir, prefix + "-large-1280x960", item,
+                        ThemeManager.THEME_LIGHT, 1280, 960, FONT_SCALE_150);
+            }
+            renderFamilyTabAt(outputDir, "batch3-savings-light-1280x800", 3,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            renderFamilyTabAt(outputDir, "batch3-savings-light-1440x900", 3,
+                    ThemeManager.THEME_LIGHT, 1440, 900, 1.0);
+            renderFamilyTabAt(outputDir, "batch3-savings-light-1586x992", 3,
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderFamilyTabAt(outputDir, "batch3-savings-dark-1586x992", 3,
+                    ThemeManager.THEME_DARK, 1586, 992, 1.0);
+            renderFamilyTabAt(outputDir, "batch3-savings-large-1280x960", 3,
+                    ThemeManager.THEME_LIGHT, 1280, 960, FONT_SCALE_150);
+            renderRecurringTabAt(outputDir, "batch3-recurring-pending-light-1440x900", 1,
+                    ThemeManager.THEME_LIGHT, 1440, 900, 1.0);
+            renderBatch3Dialogs(outputDir);
+
+            // 访客状态必须来自真实身份切换：验证页面不会把管理员可见的规划数据留在界面上。
+            var richServices = AppContext.current().services();
+            var guestIdentity = richServices.authenticationService().identities().stream()
+                    .filter(identity -> identity.role() == com.billing.domain.FamilyRole.GUEST)
+                    .findFirst().orElseThrow();
+            richServices.securitySession().switchTo(richServices.authenticationService()
+                    .authenticate(guestIdentity.id(), "246802".toCharArray()));
+            renderPageAt(outputDir, "batch3-budget-guest-read-only-1280x800", NavItem.BUDGET,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            renderFamilyTabAt(outputDir, "batch3-savings-guest-read-only-1280x800", 3,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            rich.close();
+
+            Path emptyDir = temp.resolve("empty");
+            Database empty = TempDb.freshDatabase(emptyDir);
+            AppContext.install(temporaryContext(TempDb.paths(emptyDir), empty));
+            renderPageAt(outputDir, "batch3-budget-empty-1280x800", NavItem.BUDGET,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            renderPageAt(outputDir, "batch3-recurring-empty-1280x800", NavItem.RECURRING,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            renderFamilyTabAt(outputDir, "batch3-savings-empty-1280x800", 3,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            empty.close();
+
+            Files.write(outputDir.resolve("_failures.txt"),
+                    FAILURES.isEmpty() ? List.of("（无渲染异常）") : FAILURES,
+                    StandardCharsets.UTF_8);
+            org.junit.jupiter.api.Assertions.assertTrue(FAILURES.isEmpty(),
+                    "以下第三批页面渲染失败：" + FAILURES);
+        } finally {
+            bestEffortDelete(temp);
         }
     }
 
@@ -727,6 +815,19 @@ class UiSnapshotTool {
         });
     }
 
+    private void renderRecurringTabAt(Path outputDir, String name, int tabIndex, String themeId,
+                                      int width, int height, double fontScale) throws Exception {
+        renderAt(outputDir.resolve(name + ".png"), themeId, width, height, fontScale, () -> {
+            Parent page = load(NavItem.RECURRING.fxmlPath());
+            Object controller = page.getProperties().get("snapshot.controller");
+            if (controller instanceof PageController pc) pc.onShow();
+            if (page.lookup("#tabPane") instanceof javafx.scene.control.TabPane tabs) {
+                tabs.getSelectionModel().select(tabIndex);
+            }
+            return page;
+        });
+    }
+
     private static javafx.scene.control.TabPane findTabPane(javafx.scene.Node node) {
         if (node instanceof javafx.scene.control.TabPane tabs
                 && "collaborationTabs".equals(tabs.getId())) return tabs;
@@ -823,6 +924,38 @@ class UiSnapshotTool {
             alert.getDialogPane().setMinWidth(460);
             alert.getButtonTypes().setAll(
                     new ButtonType("下一步", ButtonBar.ButtonData.OK_DONE),
+                    new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+            return alert;
+        });
+    }
+
+    private void renderBatch3Dialogs(Path outputDir) throws Exception {
+        var services = AppContext.current().services();
+        BudgetViewModel budget = new BudgetViewModel(services.budgetService(),
+                services.categoryService(), services.familyFinanceService(), services.securitySession());
+        budget.reload();
+        renderDialog(outputDir.resolve("batch3-budget-create-dialog.png"), () ->
+                new BudgetEditDialog(null, budget, null));
+
+        RecurringViewModel recurring = new RecurringViewModel(services.recurringService(),
+                services.accountService(), services.categoryService(), services.memberService(),
+                services.familyFinanceService(), services.securitySession());
+        recurring.reload();
+        renderDialog(outputDir.resolve("batch3-recurring-create-dialog.png"), () ->
+                new RecurringEditDialog(null, recurring, null));
+        renderDialog(outputDir.resolve("batch3-recurring-confirm-dialog.png"), () ->
+                new OccurrenceConfirmDialog(null, "2026-10-18 · 水电费 · ¥168.00",
+                        Money.parse("168.00"), LocalDate.now()));
+        renderDialog(outputDir.resolve("batch3-savings-create-dialog.png"), () -> {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("新增储蓄目标");
+            alert.setHeaderText("创建一个新的目标记录");
+            javafx.scene.layout.VBox content = new javafx.scene.layout.VBox(8,
+                    new javafx.scene.control.Label("目标名称：全家旅行"),
+                    new javafx.scene.control.Label("目标金额：¥30,000.00"),
+                    new javafx.scene.control.Label("这只是目标记录，不会自动转账或冻结资金。"));
+            alert.getDialogPane().setContent(content);
+            alert.getButtonTypes().setAll(new ButtonType("创建", ButtonBar.ButtonData.OK_DONE),
                     new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
             return alert;
         });
@@ -1102,6 +1235,10 @@ class UiSnapshotTool {
         finance.createSavingsGoal(actor, "孩子教育金", Money.parse("50000.00"),
                 Money.parse("12500.00"), today.plusYears(2),
                 com.billing.domain.DataVisibility.PERSONAL_SHARED);
+        finance.createRecurringRule(actor, "房租", TxnType.EXPENSE, Money.parse("4800.00"),
+                bank, rent, RecurrenceFrequency.MONTHLY, 1, today.minusMonths(1).withDayOfMonth(5),
+                null, "每月房租", com.billing.domain.DataVisibility.FAMILY);
+        finance.generateDueRecurring(actor, today);
 
         long memberIdentity = services.familyCollaborationService()
                 .createMember(actor, "小林", com.billing.domain.FamilyRole.MEMBER);

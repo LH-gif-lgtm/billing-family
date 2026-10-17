@@ -3,6 +3,7 @@ package com.billing.ui.viewmodel;
 import com.billing.domain.Budget;
 import com.billing.domain.BudgetPeriod;
 import com.billing.domain.BudgetUsage;
+import com.billing.domain.BudgetLevel;
 import com.billing.domain.CategoryType;
 import com.billing.domain.Money;
 import com.billing.service.BudgetService;
@@ -72,6 +73,11 @@ public final class BudgetViewModel {
     private final ObservableList<BudgetRow> rows = FXCollections.observableArrayList();
     private final ReadOnlyStringWrapper periodText = new ReadOnlyStringWrapper("");
     private final ReadOnlyStringWrapper summaryText = new ReadOnlyStringWrapper("");
+    private final ReadOnlyStringWrapper totalBudgetText = new ReadOnlyStringWrapper(Money.ZERO.format());
+    private final ReadOnlyStringWrapper totalUsedText = new ReadOnlyStringWrapper(Money.ZERO.format());
+    private final ReadOnlyStringWrapper totalRemainingText = new ReadOnlyStringWrapper(Money.ZERO.format());
+    private final ReadOnlyStringWrapper totalProgressText = new ReadOnlyStringWrapper("尚未设置");
+    private final ReadOnlyStringWrapper riskText = new ReadOnlyStringWrapper("等待设置预算");
 
     private BudgetPeriod periodType = BudgetPeriod.MONTH;
     private String periodKey = BudgetPeriod.MONTH.keyOf(LocalDate.now());
@@ -103,6 +109,26 @@ public final class BudgetViewModel {
         return summaryText.getReadOnlyProperty();
     }
 
+    public ReadOnlyStringProperty totalBudgetTextProperty() {
+        return totalBudgetText.getReadOnlyProperty();
+    }
+
+    public ReadOnlyStringProperty totalUsedTextProperty() {
+        return totalUsedText.getReadOnlyProperty();
+    }
+
+    public ReadOnlyStringProperty totalRemainingTextProperty() {
+        return totalRemainingText.getReadOnlyProperty();
+    }
+
+    public ReadOnlyStringProperty totalProgressTextProperty() {
+        return totalProgressText.getReadOnlyProperty();
+    }
+
+    public ReadOnlyStringProperty riskTextProperty() {
+        return riskText.getReadOnlyProperty();
+    }
+
     public BudgetPeriod periodType() {
         return periodType;
     }
@@ -115,6 +141,7 @@ public final class BudgetViewModel {
         List<BudgetUsage> usages = familyFinance == null ? budgetService.list(periodType, periodKey)
                 : familyFinance.budgetUsages(session.requireCurrent(), periodType, periodKey);
         rows.setAll(usages.stream().map(BudgetViewModel::toRow).toList());
+        updateOverview(usages);
         periodText.set(periodType == BudgetPeriod.MONTH ? periodKey : periodKey + " 年");
         if (familyFinance == null) {
             summaryText.set(budgetService.summary(periodType, periodKey));
@@ -124,6 +151,38 @@ public final class BudgetViewModel {
                     : String.format("共 %d 项可见预算%s", usages.size(),
                             attention == 0 ? "，执行情况正常" : "，其中 " + attention + " 项需要关注"));
         }
+    }
+
+    /**
+     * 汇总卡使用“总预算优先，否则合计分类预算”的口径，避免同时存在总预算和分类预算时重复相加。
+     * 所有输入都来自已授权的 {@code usages}，不会为了做概览再走一条绕过权限的统计查询。
+     */
+    private void updateOverview(List<BudgetUsage> usages) {
+        List<BudgetUsage> active = usages.stream().filter(item -> item.budget().isActive()).toList();
+        List<BudgetUsage> overview = active.stream().filter(item -> item.budget().isTotal()).findFirst()
+                .map(List::of)
+                .orElseGet(() -> active.stream().filter(item -> !item.budget().isTotal()).toList());
+        if (overview.isEmpty()) {
+            totalBudgetText.set(Money.ZERO.format());
+            totalUsedText.set(Money.ZERO.format());
+            totalRemainingText.set(Money.ZERO.format());
+            totalProgressText.set("尚未设置");
+            riskText.set("等待设置预算");
+            return;
+        }
+        Money budget = Money.ofMinor(overview.stream()
+                .mapToLong(item -> item.budget().amount().toMinor()).sum());
+        Money used = Money.ofMinor(overview.stream().mapToLong(item -> item.used().toMinor()).sum());
+        Money remaining = budget.subtract(used);
+        int percent = Money.sharePercent(used, budget);
+        BudgetLevel level = overview.stream().map(BudgetUsage::level)
+                .max(java.util.Comparator.comparingInt(Enum::ordinal)).orElse(BudgetLevel.NORMAL);
+        totalBudgetText.set(budget.format());
+        totalUsedText.set(used.format());
+        totalRemainingText.set(remaining.isNegative()
+                ? "已超支 " + remaining.abs().format() : remaining.format());
+        totalProgressText.set("已使用 " + percent + "%");
+        riskText.set(level.label());
     }
 
     /** 切到上一个周期（上一个月 / 上一年）。 */

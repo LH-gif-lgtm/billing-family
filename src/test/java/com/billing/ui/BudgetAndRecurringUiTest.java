@@ -109,6 +109,11 @@ class BudgetAndRecurringUiTest {
         assertEquals(BudgetLevel.WARN.label(), foodRow.levelLabel());
         assertEquals("budget-warn", foodRow.levelStyleClass());
         assertTrue(foodRow.progressRatio() > 0.89 && foodRow.progressRatio() < 0.91);
+        assertEquals("¥1,000.00", viewModel.totalBudgetTextProperty().get(),
+                "存在总预算时概览不能把分类预算重复相加");
+        assertEquals("¥540.00", viewModel.totalUsedTextProperty().get());
+        assertEquals("¥460.00", viewModel.totalRemainingTextProperty().get());
+        assertEquals("已使用 54%", viewModel.totalProgressTextProperty().get());
     }
 
     @Test

@@ -26,6 +26,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextInputDialog;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -47,13 +48,18 @@ public final class FamilyCenterController implements PageController {
     @FXML private ListView<GrantRow> grantList;
     @FXML private Label memberSelectionHint;
     @FXML private ListView<String> budgetList;
-    @FXML private ListView<String> goalList;
+    @FXML private ListView<SavingsGoal> goalList;
+    @FXML private Label goalCountLabel;
+    @FXML private Label goalTargetLabel;
+    @FXML private Label goalSavedLabel;
     @FXML private Button addMemberButton;
     @FXML private Button changeRoleButton;
     @FXML private Button deactivateButton;
     @FXML private Button saveVisibilityButton;
     @FXML private Button grantButton;
     @FXML private Button revokeButton;
+    @FXML private Button addBudgetButton;
+    @FXML private Button addGoalButton;
 
     private List<UserIdentity> identities = List.of();
     private List<com.billing.domain.Account> accounts = List.of();
@@ -66,6 +72,7 @@ public final class FamilyCenterController implements PageController {
         accountVisibility.getItems().setAll("家庭公开", "个人公开", "个人隐私");
         identityList.setCellFactory(ignored -> memberCell());
         grantList.setCellFactory(ignored -> grantCell());
+        goalList.setCellFactory(ignored -> goalCell());
         identityList.getSelectionModel().selectedIndexProperty().addListener(
                 (ignored, oldValue, newValue) -> updateActionState());
         accountList.getSelectionModel().selectedIndexProperty().addListener(
@@ -112,8 +119,13 @@ public final class FamilyCenterController implements PageController {
                     .map(budget -> (budget.categoryId() == null ? "本月总预算" : "分类预算")
                             + "  ·  " + budget.amount().format()).toList());
             List<SavingsGoal> goals = services.familyFinanceService().savingsGoals(actor);
-            goalList.getItems().setAll(goals.stream().map(goal -> goal.name() + "  ·  "
-                    + goal.saved().format() + " / " + goal.target().format()).toList());
+            goalList.getItems().setAll(goals);
+            goalList.setPrefHeight(Math.min(420, Math.max(156, goals.size() * 112 + 12)));
+            goalCountLabel.setText(goals.size() + " 项");
+            goalTargetLabel.setText(Money.ofMinor(goals.stream()
+                    .mapToLong(goal -> goal.target().toMinor()).sum()).format());
+            goalSavedLabel.setText(Money.ofMinor(goals.stream()
+                    .mapToLong(goal -> goal.saved().toMinor()).sum()).format());
 
             List<ResourceChoice> choices = new ArrayList<>();
             accounts.forEach(account -> choices.add(new ResourceChoice(SecuredResourceType.ACCOUNT,
@@ -153,6 +165,8 @@ public final class FamilyCenterController implements PageController {
                 || granteeChoice.getSelectionModel().getSelectedIndex() < 0);
         revokeButton.setDisable(!currentCanWrite
                 || grantList.getSelectionModel().getSelectedIndex() < 0);
+        addBudgetButton.setDisable(!currentCanWrite);
+        addGoalButton.setDisable(!currentCanWrite);
     }
 
     @FXML private void onAddMember() {
@@ -322,6 +336,59 @@ public final class FamilyCenterController implements PageController {
                 content.getStyleClass().add("grant-row-content");
                 setText(null); setGraphic(content);
             }
+        };
+    }
+
+    /** 储蓄目标只展示既有记录进度；这里的金额不代表已发生账户转账或资金冻结。 */
+    private ListCell<SavingsGoal> goalCell() {
+        return new ListCell<>() {
+            @Override protected void updateItem(SavingsGoal goal, boolean empty) {
+                super.updateItem(goal, empty);
+                if (empty || goal == null) { setText(null); setGraphic(null); return; }
+                Label name = new Label(goal.name());
+                name.getStyleClass().add("savings-goal-name");
+                Label status = new Label(savingsStatusLabel(goal));
+                status.getStyleClass().addAll("status-pill", "savings-goal-status");
+                Region spacer = new Region();
+                HBox.setHgrow(spacer, Priority.ALWAYS);
+                HBox top = new HBox(8, name, spacer, status);
+                top.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+
+                int percent = Money.sharePercent(goal.saved(), goal.target());
+                ProgressBar progress = new ProgressBar(Math.min(1.0, percent * 0.01));
+                progress.setMaxWidth(Double.MAX_VALUE);
+                HBox.setHgrow(progress, Priority.ALWAYS);
+                Label percentLabel = new Label(percent + "%");
+                percentLabel.getStyleClass().add("savings-goal-percent");
+                HBox progressRow = new HBox(10, progress, percentLabel);
+                progressRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+
+                Label amount = new Label(goal.saved().format() + " / " + goal.target().format());
+                amount.getStyleClass().add("savings-goal-amount");
+                String targetDate = goal.targetDate() == null ? "未设置目标日期"
+                        : "目标日期 " + goal.targetDate();
+                Label meta = new Label(visibilityLabel(goal.visibility()) + "  ·  " + targetDate);
+                meta.getStyleClass().add("savings-goal-meta");
+                VBox content = new VBox(6, top, amount, progressRow, meta);
+                content.getStyleClass().add("savings-goal-card");
+                setText(null); setGraphic(content);
+            }
+        };
+    }
+
+    private static String savingsStatusLabel(SavingsGoal goal) {
+        return switch (goal.status()) {
+            case ACTIVE -> "进行中";
+            case COMPLETED -> "已完成";
+            case INACTIVE -> "已停用";
+        };
+    }
+
+    private static String visibilityLabel(DataVisibility visibility) {
+        return switch (visibility) {
+            case FAMILY -> "家庭目标";
+            case PERSONAL_SHARED -> "个人公开目标";
+            case PRIVATE -> "个人隐私目标";
         };
     }
     private static String roleLabel(FamilyRole role) {
