@@ -29,17 +29,43 @@
            fx:controller="com.billing.ui.txn.TxnListController"
            styleClass="page-root">
 
-    <VBox styleClass="page-pane, page-pane-flat" spacing="16">
+    <VBox styleClass="page-pane, page-pane-flat, workspace-page" spacing="14">
 
-        <HBox alignment="CENTER_LEFT" spacing="12">
-            <Label text="筛选" styleClass="section-title"/>
-            <Label fx:id="summaryLabel" styleClass="hint-label"/>
+        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="workspace-header">
+            <VBox spacing="3">
+                <Label text="账单管理" styleClass="workspace-title"/>
+                <Label text="查找、核对并安全处理家庭账单" styleClass="page-header-description"/>
+            </VBox>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="btnSearch" text="查询" styleClass="secondary-button"/>
-            <Button fx:id="btnClearFilters" text="清空筛选" styleClass="ghost-button"/>
+            <Button fx:id="btnNewTxn" text="＋ 记一笔" styleClass="primary-button, workspace-primary-action"/>
         </HBox>
 
-        <VBox styleClass="card, filter-card" spacing="12">
+        <HBox spacing="12" styleClass="ledger-summary-strip">
+            <VBox spacing="4" minWidth="280" prefWidth="280" maxWidth="300"
+                  styleClass="ledger-summary-card, ledger-summary-card-count">
+                <Label text="当前结果" styleClass="metric-title"/>
+                <Label fx:id="summaryLabel" styleClass="ledger-summary-value" wrapText="true"/>
+            </VBox>
+            <VBox spacing="4" styleClass="ledger-summary-card, ledger-summary-card-filter" HBox.hgrow="ALWAYS">
+                <Label text="筛选口径" styleClass="metric-title"/>
+                <Label fx:id="footerLabel" styleClass="ledger-summary-detail" wrapText="true"/>
+            </VBox>
+            <VBox spacing="4" styleClass="ledger-summary-card, ledger-summary-card-stats" HBox.hgrow="ALWAYS">
+                <Label text="统计口径" styleClass="metric-title"/>
+                <Label fx:id="statsFooterLabel" styleClass="ledger-summary-detail" wrapText="true"/>
+            </VBox>
+        </HBox>
+
+        <VBox styleClass="card, filter-card, workspace-filter-card" spacing="10">
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <VBox spacing="2">
+                    <Label text="筛选账单" styleClass="section-title"/>
+                    <Label text="组合条件会立即受当前成员权限约束" styleClass="hint-label"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnClearFilters" text="重置" styleClass="ghost-button"/>
+                <Button fx:id="btnSearch" text="查询" styleClass="secondary-button"/>
+            </HBox>
             <FlowPane fx:id="filterPane" hgap="12" vgap="12" prefWrapLength="1100">
                 <TextField fx:id="keywordField" promptText="搜索备注…" prefWidth="180"/>
                 <DateField fx:id="dateFromPicker" promptText="开始日期"/>
@@ -53,30 +79,31 @@
             </FlowPane>
         </VBox>
 
-        <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+        <VBox styleClass="card, table-card, workspace-table-card" spacing="0" VBox.vgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="table-card-title">
+                <Label text="账单明细" styleClass="section-title"/>
+                <Label text="支持多选后批量作废" styleClass="hint-label"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="pageLabel" styleClass="page-pill"/>
+            </HBox>
             <TableView fx:id="txnTable" VBox.vgrow="ALWAYS">
                 <columns>
                     <TableColumn fx:id="colTime" text="时间" prefWidth="150"/>
                     <TableColumn fx:id="colType" text="类型" prefWidth="60"/>
                     <TableColumn fx:id="colAccount" text="账户" prefWidth="150"/>
                     <TableColumn fx:id="colCategory" text="分类" prefWidth="130"/>
-                    <TableColumn fx:id="colRemark" text="备注" prefWidth="170"/>
+                    <TableColumn fx:id="colRemark" text="备注" prefWidth="140"/>
                     <TableColumn fx:id="colMember" text="成员" prefWidth="70"/>
-                    <TableColumn fx:id="colAmount" text="金额" prefWidth="120"/>
+                    <TableColumn fx:id="colAmount" text="金额" minWidth="140" prefWidth="160"/>
                     <TableColumn fx:id="colStatus" text="状态" prefWidth="70"/>
                 </columns>
             </TableView>
         </VBox>
 
-        <VBox spacing="4">
-            <Label fx:id="footerLabel" styleClass="hint-label"/>
-            <Label fx:id="statsFooterLabel" styleClass="hint-label"/>
-        </VBox>
-
-        <HBox spacing="12" alignment="CENTER_LEFT" styleClass="toolbar">
+        <HBox spacing="10" alignment="CENTER_LEFT" styleClass="toolbar, workspace-actionbar">
             <Button fx:id="btnPrevious" text="上一页" styleClass="secondary-button"/>
-            <Label fx:id="pageLabel" styleClass="hint-label"/>
             <Button fx:id="btnNext" text="下一页" styleClass="secondary-button"/>
+            <Label fx:id="selectionHintLabel" styleClass="hint-label" wrapText="true" HBox.hgrow="ALWAYS"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Button fx:id="btnDetail" text="查看详情" styleClass="secondary-button"/>
             <Button fx:id="btnEdit" text="编辑" styleClass="secondary-button"/>
@@ -84,7 +111,6 @@
             <Button fx:id="btnVoid" text="作废" styleClass="danger-button"/>
             <Button fx:id="btnBatchVoid" text="批量作废所选" styleClass="danger-button"/>
         </HBox>
-        <Label fx:id="selectionHintLabel" styleClass="hint-label" wrapText="true"/>
     </VBox>
 
     <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">

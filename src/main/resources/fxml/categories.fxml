@@ -22,16 +22,36 @@
            fx:controller="com.billing.ui.category.CategoriesController"
            styleClass="page-root">
 
-    <VBox styleClass="page-pane, page-pane-flat" spacing="16">
-        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header">
-            <Label fx:id="summaryLabel" styleClass="hint-label"/>
+    <VBox styleClass="page-pane, page-pane-flat, workspace-page" spacing="14">
+        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="workspace-header">
+            <VBox spacing="3">
+                <Label text="分类管理" styleClass="workspace-title"/>
+                <Label text="维护收入与支出分类；历史账单关联始终受到保护" styleClass="page-header-description"/>
+            </VBox>
             <Region HBox.hgrow="ALWAYS"/>
             <Button fx:id="btnAddRoot" text="新增一级分类" styleClass="primary-button"/>
             <Button fx:id="btnAddChild" text="新增子分类" styleClass="secondary-button"/>
             <Button fx:id="btnRename" text="改名 / 排序" styleClass="secondary-button"/>
         </HBox>
 
-        <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+        <HBox spacing="12" styleClass="ledger-summary-strip">
+            <VBox spacing="4" styleClass="ledger-summary-card, category-summary-card" HBox.hgrow="ALWAYS">
+                <Label text="分类概览" styleClass="metric-title"/>
+                <Label fx:id="summaryLabel" styleClass="ledger-summary-value" wrapText="true"/>
+            </VBox>
+            <VBox spacing="4" styleClass="ledger-summary-card, category-selection-card" HBox.hgrow="ALWAYS">
+                <Label text="当前选择" styleClass="metric-title"/>
+                <Label fx:id="usageLabel" text="选择分类后查看历史使用情况" styleClass="ledger-summary-detail" wrapText="true"/>
+            </VBox>
+        </HBox>
+
+        <VBox styleClass="card, table-card, workspace-table-card" spacing="0" VBox.vgrow="ALWAYS">
+            <HBox alignment="CENTER_LEFT" spacing="10" styleClass="table-card-title">
+                <Label text="收入与支出分类" styleClass="section-title"/>
+                <Label text="一级分类醒目显示，子分类缩进排列" styleClass="hint-label"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="最多两级" styleClass="page-pill"/>
+            </HBox>
             <TableView fx:id="categoryTable" VBox.vgrow="ALWAYS">
                 <columns>
                     <TableColumn fx:id="colCategoryName" text="分类" prefWidth="220"/>
@@ -42,9 +62,7 @@
             </TableView>
         </VBox>
 
-        <Label fx:id="usageLabel" styleClass="hint-label" wrapText="true"/>
-
-        <HBox spacing="12" styleClass="toolbar">
+        <HBox spacing="12" alignment="CENTER_LEFT" styleClass="toolbar, workspace-actionbar">
             <Button fx:id="btnDeactivate" text="停用" styleClass="danger-button"/>
             <Button fx:id="btnActivate" text="恢复" styleClass="secondary-button"/>
             <Region HBox.hgrow="ALWAYS"/>

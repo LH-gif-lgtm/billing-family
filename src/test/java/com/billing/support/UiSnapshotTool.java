@@ -15,9 +15,12 @@ import com.billing.domain.Money;
 import com.billing.domain.RecurrenceFrequency;
 import com.billing.domain.TxnType;
 import com.billing.service.TransactionCommand;
+import com.billing.service.SaveOutcome;
+import com.billing.ui.account.AccountEditDialog;
 import com.billing.ui.PageController;
 import com.billing.ui.shell.NavItem;
 import com.billing.ui.shell.ThemeManager;
+import com.billing.ui.txn.SaveConfirmDialog;
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,6 +36,11 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.TextField;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.stage.Stage;
@@ -168,6 +176,22 @@ class UiSnapshotTool {
             renderPage(outputDir, "page-txn-dark", NavItem.TXN, ThemeManager.THEME_DARK, 0);
             renderPage(outputDir, "page-accounts-dark", NavItem.ACCOUNT, ThemeManager.THEME_DARK, 0);
             renderPage(outputDir, "page-reports-large", NavItem.REPORT, ThemeManager.THEME_LIGHT, 1);
+            // 阶段三 E 第一批：四个高频业务页必须留下同尺寸浅色、深色与 150% 大字号证据。
+            for (NavItem item : List.of(NavItem.TXN, NavItem.NEW_TXN,
+                    NavItem.ACCOUNT, NavItem.CATEGORY)) {
+                String prefix = "batch1-" + item.name().toLowerCase();
+                renderPageAt(outputDir, prefix + "-light-1586x992", item,
+                        ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+                renderPageAt(outputDir, prefix + "-light-1440x900", item,
+                        ThemeManager.THEME_LIGHT, 1440, 900, 1.0);
+                renderPageAt(outputDir, prefix + "-light-1280x800", item,
+                        ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+                renderPageAt(outputDir, prefix + "-dark-1586x992", item,
+                        ThemeManager.THEME_DARK, 1586, 992, 1.0);
+                renderPageAt(outputDir, prefix + "-large-1280x960", item,
+                        ThemeManager.THEME_LIGHT, 1280, 960, FONT_SCALE_150);
+            }
+            renderBatch1Dialogs(outputDir);
             rich.close();
 
             // ---------- 空账本：空状态是"用户第一次打开软件"看到的画面，不能是白板 ----------
@@ -177,8 +201,8 @@ class UiSnapshotTool {
             renderShell(outputDir, "10-shell-empty-light", ThemeManager.THEME_LIGHT, 0);
             renderShellAt(outputDir, "11-shell-empty-light-1586x992",
                     ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
-            for (NavItem item : List.of(NavItem.DASHBOARD, NavItem.TXN, NavItem.ACCOUNT,
-                    NavItem.BUDGET, NavItem.RECURRING)) {
+            for (NavItem item : List.of(NavItem.DASHBOARD, NavItem.TXN, NavItem.NEW_TXN,
+                    NavItem.ACCOUNT, NavItem.CATEGORY, NavItem.BUDGET, NavItem.RECURRING)) {
                 renderPage(outputDir, "empty-" + item.name().toLowerCase(), item,
                         ThemeManager.THEME_LIGHT, 0);
             }
@@ -627,6 +651,90 @@ class UiSnapshotTool {
             }
             return page;
         });
+    }
+
+    /** 按验收指定尺寸与字号渲染单个真实页面。 */
+    private void renderPageAt(Path outputDir, String name, NavItem item, String themeId,
+                              int width, int height, double fontScale) throws Exception {
+        renderAt(outputDir.resolve(name + ".png"), themeId, width, height, fontScale, () -> {
+            Parent page = load(item.fxmlPath());
+            Object controller = page.getProperties().get("snapshot.controller");
+            if (controller instanceof PageController pc) {
+                pc.onShow();
+            }
+            return page;
+        });
+    }
+
+    /** 第一批四个页面的真实操作对话框，使用隔离演示账本且不提交任何操作。 */
+    private void renderBatch1Dialogs(Path outputDir) throws Exception {
+        renderDialog(outputDir.resolve("batch1-txn-void-dialog.png"), () -> {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("作废账单");
+            alert.setHeaderText("是否作废这笔 ¥128.00 的账单？");
+            alert.setContentText("作废后不计入统计，可在账单列表中恢复。此截图不会执行操作。");
+            ButtonType danger = new ButtonType("作废", ButtonBar.ButtonData.OK_DONE);
+            ButtonType cancel = new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE);
+            alert.getButtonTypes().setAll(danger, cancel);
+            alert.getDialogPane().lookupButton(danger).getStyleClass().add("danger-button");
+            return alert;
+        });
+        renderDialog(outputDir.resolve("batch1-new-txn-confirm-dialog.png"), () ->
+                new SaveConfirmDialog(null, List.of(SaveOutcome.Warning.of(
+                        SaveOutcome.Warning.Kind.ABNORMAL_AMOUNT,
+                        "金额明显高于近期同类账单，请确认金额和账户是否正确。"))));
+        renderDialog(outputDir.resolve("batch1-account-create-dialog.png"), () ->
+                new AccountEditDialog(null, null));
+        renderDialog(outputDir.resolve("batch1-category-create-dialog.png"), () -> {
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("新增分类");
+            alert.setHeaderText("填写新的支出分类名称");
+            alert.getDialogPane().setContent(new TextField());
+            alert.getDialogPane().setMinWidth(440);
+            alert.getButtonTypes().setAll(
+                    new ButtonType("创建", ButtonBar.ButtonData.OK_DONE),
+                    new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
+            return alert;
+        });
+    }
+
+    private void renderDialog(Path target, java.util.function.Supplier<Dialog<?>> supplier)
+            throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            Dialog<?> dialog = null;
+            try {
+                dialog = supplier.get();
+                dialog.show();
+                Dialog<?> shown = dialog;
+                Scene scene = shown.getDialogPane().getScene();
+                scene.getStylesheets().addAll(
+                        resource(ThemeManager.stylesheetOf(ThemeManager.THEME_LIGHT)).toExternalForm(),
+                        resource("/css/base.css").toExternalForm());
+                afterPulses(scene, 4, () -> {
+                    try {
+                        shown.getDialogPane().applyCss();
+                        shown.getDialogPane().layout();
+                        WritableImage image = shown.getDialogPane().snapshot(null, null);
+                        writePng(image, target);
+                    } catch (Throwable t) {
+                        FAILURES.add(target.getFileName() + " -> " + t);
+                    } finally {
+                        shown.close();
+                        done.countDown();
+                    }
+                });
+            } catch (Throwable t) {
+                FAILURES.add(target.getFileName() + " -> " + t);
+                if (dialog != null) {
+                    dialog.close();
+                }
+                done.countDown();
+            }
+        });
+        if (!done.await(30, TimeUnit.SECONDS)) {
+            throw new AssertionError("对话框渲染超时：" + target.getFileName());
+        }
     }
 
     /**

@@ -59,6 +59,23 @@ public class CategoriesController implements PageController {
         colCategoryBadges.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().badges()));
         categoryTable.setPlaceholder(EmptyState.forTable("category", "还没有分类",
                 "分类决定账单归到哪里。Billing 已经带了常见分类，你可以直接改名使用。"));
+        categoryTable.setRowFactory(table -> new javafx.scene.control.TableRow<>() {
+            @Override
+            protected void updateItem(CategoryViewModel.CategoryRow row, boolean empty) {
+                super.updateItem(row, empty);
+                getStyleClass().removeAll("category-root-row", "category-child-row",
+                        "category-income-row", "category-expense-row", "category-inactive-row");
+                if (empty || row == null) {
+                    return;
+                }
+                getStyleClass().add(row.level() == 1 ? "category-root-row" : "category-child-row");
+                getStyleClass().add(row.typeLabel().equals(CategoryType.INCOME.label())
+                        ? "category-income-row" : "category-expense-row");
+                if (!row.active()) {
+                    getStyleClass().add("category-inactive-row");
+                }
+            }
+        });
 
         summaryLabel.textProperty().bind(viewModel.summaryTextProperty());
         usageLabel.textProperty().bind(viewModel.selectedUsageTextProperty());
@@ -94,6 +111,9 @@ public class CategoriesController implements PageController {
         loading.set(true);
         try {
             viewModel.reload();
+            if (!viewModel.rows().isEmpty()) {
+                categoryTable.getSelectionModel().selectFirst();
+            }
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);
         } finally {

@@ -2202,6 +2202,220 @@
 }
 
 /* ============================================================
+   阶段三 E · 财务工作台
+
+   四个高频业务页共用同一组结构语言：安静的标题带、带语义色的摘要卡、
+   紧凑筛选区和始终可辨认的操作栏。颜色继续只取主题 token，深浅主题无需分叉。
+   ============================================================ */
+.workspace-page {
+    -fx-padding: 4 4 8 4;
+}
+
+.workspace-header {
+    -fx-min-height: 56;
+    -fx-padding: 4 4 8 4;
+}
+
+.workspace-title {
+    -fx-font-size: 1.692em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.workspace-primary-action {
+    -fx-min-height: 40;
+    -fx-padding: 0 16 0 16;
+}
+
+.ledger-summary-strip {
+    -fx-alignment: center-left;
+}
+
+.ledger-summary-card {
+    -fx-min-width: 220;
+    -fx-min-height: 74;
+    -fx-padding: 12 16 12 16;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-border-color: -color-border;
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.06), 9, 0.10, 0, 2);
+}
+
+.ledger-summary-card-count { -fx-background-color: -color-primary-soft; }
+.ledger-summary-card-filter { -fx-background-color: -color-card-income; }
+.ledger-summary-card-stats { -fx-background-color: -color-card-net; }
+
+.ledger-summary-value {
+    -fx-font-size: 1.154em;
+    -fx-font-weight: bold;
+    -fx-text-fill: -color-text-primary;
+}
+
+.ledger-summary-detail {
+    -fx-font-size: 0.962em;
+    -fx-text-fill: -color-text-primary;
+}
+
+.workspace-filter-card {
+    -fx-background-color: -color-surface;
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.05), 8, 0.08, 0, 2);
+}
+
+.workspace-table-card {
+    -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.07), 10, 0.08, 0, 2);
+}
+
+.workspace-table-card > .table-view {
+    -fx-background-radius: 0 0 12 12;
+    -fx-border-radius: 0 0 12 12;
+}
+
+.page-pill {
+    -fx-padding: 4 8 4 8;
+    -fx-background-color: -color-primary-soft;
+    -fx-background-radius: 16;
+    -fx-text-fill: -color-primary;
+    -fx-font-weight: bold;
+}
+
+.workspace-actionbar {
+    -fx-min-height: 52;
+    -fx-padding: 8 4 0 4;
+    -fx-border-color: -color-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.font-scale-large .ledger-summary-strip {
+    -fx-spacing: 8;
+}
+
+.font-scale-large .ledger-summary-card {
+    -fx-min-width: 0;
+    -fx-min-height: 104;
+    -fx-padding: 12;
+}
+
+.font-scale-large .ledger-summary-card-count {
+    -fx-min-width: 280;
+    -fx-pref-width: 280;
+    -fx-max-width: 300;
+}
+
+.font-scale-large .workspace-actionbar {
+    -fx-min-height: 68;
+}
+
+.entry-steps {
+    -fx-padding: 8 16 8 16;
+    -fx-background-color: -color-surface;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+}
+
+.entry-step {
+    -fx-opacity: 0.72;
+}
+
+.entry-step-active {
+    -fx-opacity: 1;
+}
+
+.entry-step-number {
+    -fx-min-width: 26;
+    -fx-min-height: 26;
+    -fx-alignment: center;
+    -fx-background-color: -color-surface-alt;
+    -fx-background-radius: 16;
+    -fx-text-fill: -color-text-secondary;
+    -fx-font-weight: bold;
+}
+
+.entry-step-active .entry-step-number {
+    -fx-background-color: -color-primary-bg;
+    -fx-text-fill: -color-on-primary;
+}
+
+.entry-step-label {
+    -fx-text-fill: -color-text-primary;
+    -fx-font-weight: bold;
+}
+
+.entry-step-line {
+    -fx-min-width: 18;
+    -fx-max-width: 54;
+    -fx-min-height: 1;
+    -fx-pref-height: 1;
+    -fx-max-height: 1;
+    -fx-background-color: -color-border;
+}
+
+.font-scale-large .entry-steps {
+    -fx-padding: 12;
+}
+
+.account-workspace {
+    -fx-background-color: transparent;
+}
+
+.account-master-panel,
+.account-detail-panel {
+    -fx-padding: 4;
+}
+
+.account-overview-card {
+    -fx-background-color: linear-gradient(to bottom right, -color-primary-soft, -color-surface);
+    -fx-padding: 16 20 16 20;
+}
+
+.account-actionbar {
+    -fx-padding: 8 0 0 0;
+    -fx-border-color: -color-border transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+}
+
+.account-detail-heading {
+    -fx-min-height: 42;
+}
+
+.account-breakdown-card {
+    -fx-min-height: 238;
+}
+
+.account-card-note {
+    -fx-padding: 8 16 12 16;
+}
+
+.font-scale-large .account-overview-card .metric-value {
+    -fx-font-size: 1.692em;
+}
+
+.category-summary-card {
+    -fx-background-color: -color-card-income;
+}
+
+.category-selection-card {
+    -fx-background-color: -color-card-asset;
+}
+
+.category-root-row .table-cell {
+    -fx-font-weight: bold;
+}
+
+.category-income-row .table-cell {
+    -fx-text-fill: -color-income;
+}
+
+.category-expense-row .table-cell {
+    -fx-text-fill: -color-expense;
+}
+
+.category-inactive-row {
+    -fx-opacity: 0.58;
+}
+
+/* ============================================================
    预算分级（80% / 100% / 120%，BR-705）
    分级同时体现在文字与进度条上：只靠颜色区分，色觉障碍用户就看不出差别。
    ============================================================ */

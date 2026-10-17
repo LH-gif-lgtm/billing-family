@@ -195,15 +195,20 @@ class StyleApplicationTest {
     }
 
     @Test
-    @DisplayName("账户卡片：有卡片表面（底色=表面色、圆角）——曾经整块丢失只剩下浮在灰底上的文字")
+    @DisplayName("账户卡片：普通卡有表面色，默认选中卡使用品牌浅色")
     void accountCardHasSurface() throws Exception {
         Parent page = load("/fxml/accounts.fxml");
         List<Node> cards = new ArrayList<>(page.lookupAll(".account-card"));
         assertTrue(cards.size() >= 2, "应当有账户卡片，实际 " + cards.size() + " 张");
 
-        Color background = backgroundOf((Region) cards.get(0));
-        assertEquals("#FFFAF0", toHex(background),
-                "账户卡片必须有表面色（实际 " + toHex(background) + "）");
+        Node selected = cards.stream()
+                .filter(card -> card.getStyleClass().contains("account-card-selected"))
+                .findFirst().orElseThrow(() -> new AssertionError("进入账户页应默认选中一张卡片"));
+        Node ordinary = cards.stream().filter(card -> card != selected).findFirst().orElseThrow();
+        assertEquals("#DCEBE5", toHex(backgroundOf((Region) selected)),
+                "选中账户卡应使用品牌浅色，帮助用户理解右侧详情归属");
+        assertEquals("#FFFAF0", toHex(backgroundOf((Region) ordinary)),
+                "普通账户卡必须保留奶油白表面色");
     }
 
     @Test

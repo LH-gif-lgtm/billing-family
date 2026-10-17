@@ -30,12 +30,22 @@
            fx:controller="com.billing.ui.account.AccountsController"
            styleClass="page-root">
 
-    <SplitPane dividerPositions="0.46" styleClass="page-split">
+    <VBox styleClass="page-pane, page-pane-flat, workspace-page" spacing="12">
+        <HBox alignment="CENTER_LEFT" spacing="16" styleClass="workspace-header">
+            <VBox spacing="3">
+                <Label text="账户管理" styleClass="workspace-title"/>
+                <Label text="看清资产归属、余额构成与每个账户的真实流水" styleClass="page-header-description"/>
+            </VBox>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="btnAddAccount" text="＋ 新增账户" styleClass="primary-button, workspace-primary-action"/>
+        </HBox>
+
+    <SplitPane dividerPositions="0.40" styleClass="page-split, account-workspace" VBox.vgrow="ALWAYS">
         <items>
 
             <!-- ===== 左：总资产 + 账户卡片网格 ===== -->
-            <VBox styleClass="page-pane, page-pane-flat" spacing="12">
-                <VBox styleClass="card" spacing="4">
+            <VBox styleClass="page-pane, page-pane-flat, account-master-panel" spacing="12">
+                <VBox styleClass="card, account-overview-card" spacing="4">
                     <Label text="账户总资产" styleClass="metric-title"/>
                     <Label fx:id="totalAssetsLabel" styleClass="metric-value"/>
                     <Label fx:id="summaryLabel" styleClass="metric-hint" wrapText="true"/>
@@ -45,52 +55,59 @@
                     <FlowPane fx:id="accountCards" hgap="12" vgap="12" prefWrapLength="560"/>
                 </ScrollPane>
 
-                <HBox spacing="8" styleClass="toolbar">
-                    <Button fx:id="btnAddAccount" text="新增账户" styleClass="primary-button"/>
+                <FlowPane hgap="8" vgap="8" styleClass="toolbar, account-actionbar">
                     <Button fx:id="btnRename" text="改名 / 编辑" styleClass="secondary-button"/>
                     <Button fx:id="btnAdjustBalance" text="余额调整" styleClass="secondary-button"/>
                     <Button fx:id="btnDeactivate" text="停用" styleClass="secondary-button"/>
                     <Button fx:id="btnActivate" text="启用" styleClass="secondary-button"/>
                     <Button fx:id="btnDeleteAccount" text="删除空账户" styleClass="danger-button"/>
-                </HBox>
+                </FlowPane>
                 <Label fx:id="deleteHintLabel" styleClass="hint-label" wrapText="true"/>
             </VBox>
 
             <!-- ===== 右：所选账户详情 ===== -->
-            <VBox styleClass="page-pane, page-pane-flat" spacing="12">
-                <Label fx:id="detailTitleLabel" text="账户详情" styleClass="section-title"/>
+            <VBox styleClass="page-pane, page-pane-flat, account-detail-panel" spacing="12">
+                <HBox alignment="CENTER_LEFT" spacing="10" styleClass="account-detail-heading">
+                    <Label fx:id="detailTitleLabel" text="账户详情" styleClass="section-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Label text="仅展示当前成员可见数据" styleClass="page-pill"/>
+                </HBox>
                 <Label fx:id="consistencyWarningLabel" styleClass="warning-label" wrapText="true"/>
-                <HBox spacing="12" alignment="BASELINE_LEFT">
-                    <Label text="余额构成" styleClass="section-title"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label fx:id="computedBalanceLabel" styleClass="kpi-strong"/>
-                </HBox>
-                <TableView fx:id="breakdownTable" prefHeight="190">
-                    <columns>
-                        <TableColumn fx:id="colBreakdownLabel" text="项目" prefWidth="150"/>
-                        <TableColumn fx:id="colBreakdownAmount" text="金额" prefWidth="130"/>
-                    </columns>
-                </TableView>
-                <Label fx:id="adjustmentsNoteLabel" styleClass="hint-label" wrapText="true"/>
-                <Separator/>
-                <HBox alignment="CENTER_LEFT" spacing="12">
-                    <Label text="该账户的流水" styleClass="section-title"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label fx:id="transactionCountLabel" styleClass="hint-label"/>
-                </HBox>
-                <TableView fx:id="txnTable" VBox.vgrow="ALWAYS">
-                    <columns>
-                        <TableColumn fx:id="colTxnTime" text="时间" prefWidth="110"/>
-                        <TableColumn fx:id="colTxnCategory" text="分类 / 对方账户" prefWidth="140"/>
-                        <TableColumn fx:id="colTxnRemark" text="备注" prefWidth="150"/>
-                        <TableColumn fx:id="colTxnAmount" text="金额" prefWidth="110"/>
-                        <TableColumn fx:id="colTxnStatus" text="状态" prefWidth="70"/>
-                    </columns>
-                </TableView>
+                <VBox styleClass="card, table-card, account-breakdown-card" spacing="0">
+                    <HBox spacing="12" alignment="BASELINE_LEFT" styleClass="table-card-title">
+                        <Label text="余额构成" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="computedBalanceLabel" styleClass="kpi-strong"/>
+                    </HBox>
+                    <TableView fx:id="breakdownTable" prefHeight="170">
+                        <columns>
+                            <TableColumn fx:id="colBreakdownLabel" text="项目" prefWidth="170"/>
+                            <TableColumn fx:id="colBreakdownAmount" text="金额" prefWidth="150"/>
+                        </columns>
+                    </TableView>
+                    <Label fx:id="adjustmentsNoteLabel" styleClass="hint-label, account-card-note" wrapText="true"/>
+                </VBox>
+                <VBox styleClass="card, table-card, workspace-table-card" spacing="0" VBox.vgrow="ALWAYS">
+                    <HBox alignment="CENTER_LEFT" spacing="12" styleClass="table-card-title">
+                        <Label text="该账户的流水" styleClass="section-title"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="transactionCountLabel" styleClass="page-pill"/>
+                    </HBox>
+                    <TableView fx:id="txnTable" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colTxnTime" text="时间" prefWidth="110"/>
+                            <TableColumn fx:id="colTxnCategory" text="分类 / 对方账户" prefWidth="150"/>
+                            <TableColumn fx:id="colTxnRemark" text="备注" prefWidth="135"/>
+                            <TableColumn fx:id="colTxnAmount" text="金额" minWidth="140" prefWidth="165"/>
+                            <TableColumn fx:id="colTxnStatus" text="状态" prefWidth="70"/>
+                        </columns>
+                    </TableView>
+                </VBox>
             </VBox>
 
         </items>
     </SplitPane>
+    </VBox>
 
     <!-- 加载遮罩（最后一层，覆盖在内容之上） -->
     <VBox fx:id="loadingOverlay" styleClass="loading-overlay" alignment="CENTER" spacing="10">

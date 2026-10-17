@@ -113,8 +113,13 @@ public class AccountsController implements PageController {
             listViewModel.reload();
             loadMonthStats();
             renderCards();
-            selection.set(null);
-            detailViewModel.clear();
+            java.util.stream.Stream.concat(listViewModel.activeAccounts().stream(),
+                            listViewModel.inactiveAccounts().stream())
+                    .findFirst()
+                    .ifPresentOrElse(selection::set, () -> {
+                        selection.set(null);
+                        detailViewModel.clear();
+                    });
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);
         } finally {
@@ -176,7 +181,8 @@ public class AccountsController implements PageController {
         VBox box = new VBox(4, name, balance, meta);
         monthChangeLabel(row).ifPresent(box.getChildren()::add);
         box.getStyleClass().add("account-card");
-        box.setPrefWidth(200);
+        // 150% 大字号下也必须完整显示金额；左侧 FlowPane 在 1280px 窗口仍可容纳两列。
+        box.setPrefWidth(224);
         // 记下这张卡对应的账户行，选中态刷新时据此比对（卡片每次 onShow 都会重建）
         box.getProperties().put("accountRow", row);
         if (!row.active()) {

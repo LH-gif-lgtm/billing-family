@@ -37,7 +37,34 @@
            styleClass="page-root">
 
     <ScrollPane fitToWidth="true" styleClass="page-scroll">
-        <VBox styleClass="page-pane, page-pane-flat" spacing="16" alignment="TOP_CENTER">
+        <VBox styleClass="page-pane, page-pane-flat, workspace-page" spacing="14" alignment="TOP_CENTER">
+
+            <HBox alignment="CENTER_LEFT" spacing="16" styleClass="workspace-header" maxWidth="900">
+                <VBox spacing="3">
+                    <Label text="快捷记账" styleClass="workspace-title"/>
+                    <Label text="金额优先，常用项目一键选择，保存前仍执行完整财务校验"
+                           styleClass="page-header-description" wrapText="true"/>
+                </VBox>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="本机离线保存" styleClass="page-pill"/>
+            </HBox>
+
+            <HBox spacing="0" alignment="CENTER" styleClass="entry-steps" maxWidth="760">
+                <HBox spacing="8" alignment="CENTER" styleClass="entry-step, entry-step-active" HBox.hgrow="ALWAYS">
+                    <Label text="1" styleClass="entry-step-number"/>
+                    <Label text="类型与金额" styleClass="entry-step-label"/>
+                </HBox>
+                <Region styleClass="entry-step-line" HBox.hgrow="ALWAYS"/>
+                <HBox spacing="8" alignment="CENTER" styleClass="entry-step" HBox.hgrow="ALWAYS">
+                    <Label text="2" styleClass="entry-step-number"/>
+                    <Label text="账户与分类" styleClass="entry-step-label"/>
+                </HBox>
+                <Region styleClass="entry-step-line" HBox.hgrow="ALWAYS"/>
+                <HBox spacing="8" alignment="CENTER" styleClass="entry-step" HBox.hgrow="ALWAYS">
+                    <Label text="3" styleClass="entry-step-number"/>
+                    <Label text="确认保存" styleClass="entry-step-label"/>
+                </HBox>
+            </HBox>
 
             <VBox styleClass="card, form-card, txn-entry-card" spacing="20" maxWidth="760">
 
@@ -122,7 +149,10 @@
                     <Button fx:id="btnSubmit" styleClass="primary-button"/>
                     <Button fx:id="btnReset" text="清空重填" styleClass="secondary-button"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label fx:id="timePreviewLabel" styleClass="hint-label"/>
+                    <VBox alignment="CENTER_RIGHT" spacing="2">
+                        <Label text="保存后将立即更新账户余额" styleClass="hint-label"/>
+                        <Label fx:id="timePreviewLabel" styleClass="hint-label"/>
+                    </VBox>
                 </HBox>
             </VBox>
 

@@ -58,6 +58,7 @@ public class TxnListController implements PageController {
     @FXML private ComboBox<TxnListViewModel.SortOption> sortBox;
     @FXML private Button btnSearch;
     @FXML private Button btnClearFilters;
+    @FXML private Button btnNewTxn;
     @FXML private TableView<TxnListViewModel.TxnRow> txnTable;
     @FXML private TableColumn<TxnListViewModel.TxnRow, String> colTime;
     @FXML private TableColumn<TxnListViewModel.TxnRow, String> colType;
@@ -345,6 +346,7 @@ public class TxnListController implements PageController {
     }
 
     private void bindButtons() {
+        btnNewTxn.setOnAction(event -> PageNavigator.openNewTxn());
         btnPrevious.setOnAction(event -> {
             viewModel.previousPage();
             syncLabels();

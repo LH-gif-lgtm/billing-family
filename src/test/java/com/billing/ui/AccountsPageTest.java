@@ -137,8 +137,9 @@ class AccountsPageTest {
         Parent page = loadAccountsPage();
 
         List<Node> cards = cardsOf(page);
-        assertTrue(cards.stream().noneMatch(card -> card.getStyleClass().contains("account-card-selected")),
-                "刚进页面时不应有卡片处于选中态");
+        assertEquals(1, cards.stream()
+                        .filter(card -> card.getStyleClass().contains("account-card-selected")).count(),
+                "刚进页面时应默认选中首个可见账户，避免详情区是一大片空白");
 
         clickCard(cards.get(1));
 
