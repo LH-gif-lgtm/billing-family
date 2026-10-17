@@ -55,14 +55,21 @@
             <top>
                 <StackPane styleClass="topbar-scene">
                     <Pane styleClass="landscape-art" mouseTransparent="true">
-                        <ImageView layoutX="700" layoutY="0" fitHeight="96" preserveRatio="true"
-                                   smooth="true" mouseTransparent="true" styleClass="top-house-illustration">
+                        <!--
+                            The replacement scene has generous transparent space above the garden.
+                            Keeping the image unmanaged prevents that canvas from increasing the topbar
+                            height; scaling it to 182px and lifting it by 49px keeps the complete garden
+                            silhouette inside the fixed 96px scene without stretching the artwork.
+                        -->
+                        <ImageView layoutX="700" layoutY="-49" fitHeight="182" preserveRatio="true"
+                                   managed="false" smooth="true" mouseTransparent="true"
+                                   styleClass="top-house-illustration">
                             <image>
                                 <Image url="@../images/dashboard/top/top-house-garden-2x.png"/>
                             </image>
                         </ImageView>
-                        <ImageView layoutX="844" layoutY="50" fitWidth="96" fitHeight="48"
-                                   preserveRatio="true" smooth="true" mouseTransparent="true"
+                        <ImageView layoutX="844" layoutY="48" fitWidth="96" fitHeight="48"
+                                   managed="false" preserveRatio="true" smooth="true" mouseTransparent="true"
                                    styleClass="top-cats-illustration">
                             <image>
                                 <Image url="@../images/dashboard/top/top-cats-2x.png"/>
