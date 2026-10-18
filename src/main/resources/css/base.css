@@ -2818,7 +2818,6 @@
 }
 
 .planning-table-card {
-    -fx-min-height: 336;
     -fx-effect: dropshadow(gaussian, rgba(30, 53, 43, 0.07), 10, 0.08, 0, 2);
 }
 
@@ -2829,6 +2828,12 @@
     -fx-border-color: -color-border;
     -fx-border-radius: 12;
     -fx-alignment: center-left;
+}
+
+.planning-table-actions {
+    -fx-background-radius: 0 0 12 12;
+    -fx-border-radius: 0 0 12 12;
+    -fx-border-width: 1 0 0 0;
 }
 
 .planning-tab-content {
@@ -2859,6 +2864,10 @@
 .savings-summary-count { -fx-background-color: -color-primary-soft; }
 .savings-summary-target { -fx-background-color: -color-card-asset; }
 .savings-summary-saved { -fx-background-color: -color-card-income; }
+
+.planning-budget-list {
+    -fx-min-height: 0;
+}
 
 .savings-goal-list {
     -fx-background-color: transparent;
@@ -2900,6 +2909,23 @@
     -fx-text-fill: -color-text-primary;
 }
 
+.savings-goal-amount-row {
+    -fx-padding: 4 0 0 0;
+}
+
+.savings-goal-amount-caption {
+    -fx-font-size: 0.846em;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.savings-goal-saved-amount {
+    -fx-text-fill: -color-income;
+}
+
+.savings-goal-target-amount {
+    -fx-text-fill: -color-primary;
+}
+
 .savings-goal-percent {
     -fx-min-width: 48;
     -fx-alignment: center-right;
@@ -2918,10 +2944,6 @@
     -fx-min-height: 132;
 }
 
-.font-scale-large .planning-table-card {
-    -fx-min-height: 420;
-}
-
 .font-scale-large .savings-summary-card {
     -fx-min-width: 260;
     -fx-pref-width: 280;
@@ -2933,7 +2955,7 @@
 
 /* 进度条统一形态（圆角、无边框、细高度） */
 .progress-bar {
-    -fx-pref-height: 8;
+    -fx-pref-height: 12;
 }
 
 .progress-bar > .track {

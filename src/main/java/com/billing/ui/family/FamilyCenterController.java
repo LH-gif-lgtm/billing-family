@@ -14,6 +14,7 @@ import com.billing.ui.PageController;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.UiErrors;
 import com.billing.ui.confirm.ConfirmDialogs;
+import com.billing.ui.control.ContentDrivenHeight;
 import com.billing.ui.security.MemberLoginDialog;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -73,6 +74,7 @@ public final class FamilyCenterController implements PageController {
         identityList.setCellFactory(ignored -> memberCell());
         grantList.setCellFactory(ignored -> grantCell());
         goalList.setCellFactory(ignored -> goalCell());
+        ContentDrivenHeight.bindList(budgetList, 3);
         identityList.getSelectionModel().selectedIndexProperty().addListener(
                 (ignored, oldValue, newValue) -> updateActionState());
         accountList.getSelectionModel().selectedIndexProperty().addListener(
@@ -120,7 +122,7 @@ public final class FamilyCenterController implements PageController {
                             + "  ·  " + budget.amount().format()).toList());
             List<SavingsGoal> goals = services.familyFinanceService().savingsGoals(actor);
             goalList.getItems().setAll(goals);
-            goalList.setPrefHeight(Math.min(420, Math.max(156, goals.size() * 112 + 12)));
+            goalList.setPrefHeight(Math.min(420, Math.max(156, goals.size() * 128 + 12)));
             goalCountLabel.setText(goals.size() + " 项");
             goalTargetLabel.setText(Money.ofMinor(goals.stream()
                     .mapToLong(goal -> goal.target().toMinor()).sum()).format());
@@ -363,8 +365,17 @@ public final class FamilyCenterController implements PageController {
                 HBox progressRow = new HBox(10, progress, percentLabel);
                 progressRow.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
 
-                Label amount = new Label(goal.saved().format() + " / " + goal.target().format());
-                amount.getStyleClass().add("savings-goal-amount");
+                Label savedCaption = new Label("已记录进度");
+                savedCaption.getStyleClass().add("savings-goal-amount-caption");
+                Label savedAmount = new Label(goal.saved().format());
+                savedAmount.getStyleClass().addAll("savings-goal-amount", "savings-goal-saved-amount");
+                Label targetCaption = new Label("目标金额");
+                targetCaption.getStyleClass().add("savings-goal-amount-caption");
+                Label targetAmount = new Label(goal.target().format());
+                targetAmount.getStyleClass().addAll("savings-goal-amount", "savings-goal-target-amount");
+                HBox amount = new HBox(8, savedCaption, savedAmount, new Label("/"), targetCaption, targetAmount);
+                amount.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
+                amount.getStyleClass().add("savings-goal-amount-row");
                 String targetDate = goal.targetDate() == null ? "未设置目标日期"
                         : "目标日期 " + goal.targetDate();
                 Label meta = new Label(visibilityLabel(goal.visibility()) + "  ·  " + targetDate);

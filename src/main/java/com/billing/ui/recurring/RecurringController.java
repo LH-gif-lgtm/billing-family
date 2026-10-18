@@ -5,6 +5,7 @@ import com.billing.domain.Money;
 import com.billing.ui.PageController;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.control.EmptyState;
+import com.billing.ui.control.ContentDrivenHeight;
 import com.billing.ui.UiErrors;
 import com.billing.ui.confirm.ConfirmDialogs;
 import com.billing.ui.viewmodel.PendingViewModel;
@@ -170,6 +171,7 @@ public class RecurringController implements PageController {
 
     private void initRuleTable() {
         ruleTable.setItems(ruleViewModel.rules());
+        ContentDrivenHeight.bindTable(ruleTable, 7);
         colRuleName.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().name()));
         colRuleType.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().typeLabel()));
         colRuleAmount.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().amountText()));
@@ -187,6 +189,7 @@ public class RecurringController implements PageController {
 
     private void initPendingTable() {
         pendingTable.setItems(pendingViewModel.rows());
+        ContentDrivenHeight.bindTable(pendingTable, 7);
         colPendingDue.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().dueDateText()));
         colPendingRule.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().ruleName()));
         colPendingAmount.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().amountText()));

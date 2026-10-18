@@ -336,6 +336,31 @@ class UiSnapshotTool {
                     ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
             rich.close();
 
+            Path singleDir = temp.resolve("single");
+            Database single = TempDb.freshDatabase(singleDir);
+            AppContext.install(temporaryContext(TempDb.paths(singleDir), single));
+            seedPlanningSingleData(AppContext.current().services());
+            renderPageAt(outputDir, "batch3-budget-single-1586x992", NavItem.BUDGET,
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderPageAt(outputDir, "batch3-recurring-single-1586x992", NavItem.RECURRING,
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderFamilyTabAt(outputDir, "batch3-savings-single-1586x992", 3,
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            single.close();
+
+            Path multiDir = temp.resolve("multi");
+            Database multi = TempDb.freshDatabase(multiDir);
+            AppContext.install(temporaryContext(TempDb.paths(multiDir), multi));
+            seedRichData(AppContext.current().services());
+            seedAdditionalPlanningData(AppContext.current().services());
+            renderPageAt(outputDir, "batch3-budget-multi-1586x992", NavItem.BUDGET,
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderPageAt(outputDir, "batch3-recurring-multi-1586x992", NavItem.RECURRING,
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderFamilyTabAt(outputDir, "batch3-savings-multi-1586x992", 3,
+                    ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            multi.close();
+
             Path emptyDir = temp.resolve("empty");
             Database empty = TempDb.freshDatabase(emptyDir);
             AppContext.install(temporaryContext(TempDb.paths(emptyDir), empty));
@@ -1250,6 +1275,53 @@ class UiSnapshotTool {
                 "246802".toCharArray());
         services.familyCollaborationService().grant(actor, memberIdentity,
                 com.billing.domain.SecuredResourceType.ACCOUNT, alipay);
+    }
+
+    private static void seedPlanningSingleData(AppServices services) {
+        var actor = services.securitySession().requireCurrent();
+        long cash = services.accounts().findByName("现金").orElseThrow().id();
+        long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
+                .orElseThrow().id();
+        LocalDate today = LocalDate.now();
+        services.familyFinanceService().saveBudget(actor, BudgetPeriod.MONTH,
+                BudgetPeriod.MONTH.keyOf(today), null, Money.parse("6000.00"),
+                80, 100, 120, "本月家庭预算", com.billing.domain.DataVisibility.FAMILY);
+        services.familyFinanceService().createSavingsGoal(actor, "周末短途旅行",
+                Money.parse("8000.00"), Money.parse("3200.00"), today.plusMonths(3),
+                com.billing.domain.DataVisibility.FAMILY);
+        services.familyFinanceService().createRecurringRule(actor, "每月生活费", TxnType.EXPENSE,
+                Money.parse("1200.00"), cash, food, RecurrenceFrequency.MONTHLY, 1,
+                today.plusDays(3), null, "单条布局验收", com.billing.domain.DataVisibility.FAMILY);
+    }
+
+    private static void seedAdditionalPlanningData(AppServices services) {
+        var actor = services.securitySession().requireCurrent();
+        var finance = services.familyFinanceService();
+        LocalDate today = LocalDate.now();
+        String period = BudgetPeriod.MONTH.keyOf(today);
+        long cash = services.accounts().findByName("现金").orElseThrow().id();
+        long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
+                .orElseThrow().id();
+        long meal = services.categoryService().resolveByName("外卖", CategoryType.EXPENSE)
+                .orElseThrow().id();
+        long rent = services.categoryService().resolveByName("房租", CategoryType.EXPENSE)
+                .orElseThrow().id();
+        finance.saveBudget(actor, BudgetPeriod.MONTH, period, food, Money.parse("1800.00"),
+                75, 90, 110, "餐饮分类预算", com.billing.domain.DataVisibility.FAMILY);
+        finance.saveBudget(actor, BudgetPeriod.MONTH, period, meal, Money.parse("900.00"),
+                70, 90, 110, "外卖分类预算", com.billing.domain.DataVisibility.FAMILY);
+        finance.saveBudget(actor, BudgetPeriod.MONTH, period, rent, Money.parse("5000.00"),
+                80, 100, 120, "居住分类预算", com.billing.domain.DataVisibility.FAMILY);
+        finance.createSavingsGoal(actor, "应急备用金", Money.parse("40000.00"),
+                Money.parse("16500.00"), today.plusYears(1), com.billing.domain.DataVisibility.FAMILY);
+        finance.createSavingsGoal(actor, "家电更新", Money.parse("12000.00"),
+                Money.parse("4800.00"), today.plusMonths(7), com.billing.domain.DataVisibility.FAMILY);
+        finance.createRecurringRule(actor, "日常买菜", TxnType.EXPENSE, Money.parse("600.00"),
+                cash, food, RecurrenceFrequency.MONTHLY, 1, today.plusDays(6), null,
+                "多条规则布局验收", com.billing.domain.DataVisibility.FAMILY);
+        finance.createRecurringRule(actor, "周末外卖", TxnType.EXPENSE, Money.parse("180.00"),
+                cash, meal, RecurrenceFrequency.MONTHLY, 1, today.plusDays(9), null,
+                "多条规则布局验收", com.billing.domain.DataVisibility.FAMILY);
     }
 
     // ==================================================================

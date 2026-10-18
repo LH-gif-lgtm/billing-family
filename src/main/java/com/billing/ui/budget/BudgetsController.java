@@ -4,6 +4,7 @@ import com.billing.app.AppContext;
 import com.billing.ui.PageController;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.control.EmptyState;
+import com.billing.ui.control.ContentDrivenHeight;
 import com.billing.ui.UiErrors;
 import com.billing.ui.confirm.ConfirmDialogs;
 import com.billing.ui.viewmodel.BudgetViewModel;
@@ -76,6 +77,7 @@ public class BudgetsController implements PageController {
                 context.services().securitySession());
 
         budgetTable.setItems(viewModel.rows());
+        ContentDrivenHeight.bindTable(budgetTable, 7);
         colBudgetName.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().name()));
         colBudgetAmount.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().amountText()));
         colBudgetUsed.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().usedText()));
@@ -216,8 +218,9 @@ public class BudgetsController implements PageController {
         private final HBox box = new HBox(8, bar, label);
 
         private ProgressCell() {
-            bar.setPrefWidth(120);
-            bar.setMaxWidth(120);
+            bar.setMinWidth(120);
+            bar.setPrefWidth(150);
+            bar.setMaxWidth(150);
         }
 
         @Override
@@ -230,8 +233,8 @@ public class BudgetsController implements PageController {
             }
             bar.setProgress(row.progressRatio());
             applyLevel(bar, row.levelStyleClass());
-            int percentStart = text.lastIndexOf('(');
-            String compactText = percentStart >= 0 && text.endsWith(")")
+            int percentStart = text.lastIndexOf('（');
+            String compactText = percentStart >= 0 && text.endsWith("）")
                     ? text.substring(percentStart + 1, text.length() - 1)
                     : text;
             label.setText(compactText);

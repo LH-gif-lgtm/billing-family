@@ -34,6 +34,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TabPane;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assumptions;
@@ -94,6 +95,17 @@ class PlanningPagesUiTest {
         assertNotNull(page.lookup("#totalUsedLabel"));
         assertNotNull(page.lookup("#totalRemainingLabel"));
         assertNotNull(page.lookup("#riskLabel"));
+        TableView<?> table = (TableView<?>) page.lookup("#budgetTable");
+        assertTrue(table.getPrefHeight() <= 125,
+                "单条预算不应渲染大量固定空行，实际高度=" + table.getPrefHeight());
+        assertTrue(table.getColumns().stream()
+                        .filter(column -> "colBudgetThresholds".equals(column.getId()))
+                        .findFirst().orElseThrow().getWidth() >= 210,
+                "提醒阈值列必须完整展示三条提醒线");
+        assertTrue(table.getColumns().stream()
+                        .filter(column -> "colBudgetRemaining".equals(column.getId()))
+                        .findFirst().orElseThrow().getWidth() >= 180,
+                "剩余或超支金额列必须为完整金额预留空间");
         assertTrue(((Button) page.lookup("#btnEditBudget")).isDisabled());
         assertTrue(((Button) page.lookup("#btnToggleBudget")).isDisabled());
         onFx(() -> {
@@ -116,6 +128,12 @@ class PlanningPagesUiTest {
             return null;
         });
         assertEquals(1, ((ListView<?>) page.lookup("#goalList")).getItems().size());
+        ListView<?> budgets = (ListView<?>) page.lookup("#budgetList");
+        assertTrue(budgets.getPrefHeight() <= 64,
+                "单条当月预算列表应按内容收缩，实际高度=" + budgets.getPrefHeight());
+        assertTrue(budgets.getBoundsInParent().getHeight() <= 70,
+                "单条当月预算列表的实际布局高度应收缩，实际高度="
+                        + budgets.getBoundsInParent().getHeight());
         assertNotNull(page.lookup("#goalCountLabel"));
         assertNotNull(page.lookup("#goalTargetLabel"));
         assertNotNull(page.lookup("#goalSavedLabel"));
@@ -133,6 +151,9 @@ class PlanningPagesUiTest {
         assertEquals(4, page.lookupAll(".planning-summary-card").size());
         assertNotNull(page.lookup("#recurringCountLabel"));
         assertNotNull(page.lookup("#pendingCountLabel"));
+        TableView<?> rules = (TableView<?>) page.lookup("#ruleTable");
+        assertTrue(rules.getPrefHeight() <= 125,
+                "单条固定规则不应渲染大量固定空行，实际高度=" + rules.getPrefHeight());
         TabPane tabs = (TabPane) page.lookup("#tabPane");
         onFx(() -> {
             tabs.getSelectionModel().select(1);
@@ -166,6 +187,31 @@ class PlanningPagesUiTest {
             Parent large = loadAndShow(item, 1280, 960, false, true);
             assertTrue(large.getStyleClass().contains(ThemeManager.LARGE_FONT_STYLE_CLASS));
         }
+    }
+
+    @Test
+    @DisplayName("内容驱动列表在空、单条、多条和大量数据时使用有界高度")
+    void contentDrivenListsUseBoundedHeights() throws Exception {
+        onFx(() -> {
+            TableView<String> table = new TableView<>();
+            com.billing.ui.control.ContentDrivenHeight.bindTable(table, 7);
+            assertEquals(156.0, table.getPrefHeight());
+            table.getItems().add("一条");
+            assertEquals(84.0, table.getPrefHeight());
+            table.getItems().addAll("二", "三", "四", "五");
+            assertEquals(244.0, table.getPrefHeight());
+            for (int i = 0; i < 20; i++) table.getItems().add("更多" + i);
+            assertEquals(324.0, table.getPrefHeight());
+
+            ListView<String> list = new ListView<>();
+            com.billing.ui.control.ContentDrivenHeight.bindList(list, 3);
+            assertEquals(92.0, list.getPrefHeight());
+            list.getItems().add("一条");
+            assertEquals(56.0, list.getPrefHeight());
+            list.getItems().addAll("二", "三", "四");
+            assertEquals(152.0, list.getPrefHeight());
+            return null;
+        });
     }
 
     private void seedPlanningData() {

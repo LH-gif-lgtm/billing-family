@@ -139,8 +139,7 @@
                                 <Button fx:id="addGoalButton" text="＋ 新增储蓄目标" onAction="#onAddGoal" styleClass="primary-button"/>
                             </HBox>
                             <Label text="当前月份预算" styleClass="section-label"/>
-                            <ListView fx:id="budgetList" prefHeight="116" maxHeight="156"
-                                      styleClass="collaboration-list, planning-budget-list"/>
+                            <ListView fx:id="budgetList" styleClass="collaboration-list, planning-budget-list"/>
                             <Separator/>
                             <Label text="储蓄目标" styleClass="section-label"/>
                             <FlowPane hgap="12" vgap="12" styleClass="savings-summary-strip">

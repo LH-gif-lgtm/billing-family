@@ -66,13 +66,13 @@
 
             <Tab fx:id="tabRules" text="固定规则">
                 <VBox spacing="12" styleClass="planning-tab-content">
-                    <VBox styleClass="card, table-card, planning-table-card" spacing="0" VBox.vgrow="ALWAYS">
+                    <VBox styleClass="card, table-card, planning-table-card" spacing="0">
                         <VBox spacing="3" styleClass="table-card-header">
                             <Label text="固定账单规则" styleClass="card-title"/>
                             <Label text="选择规则后可编辑、暂停、恢复或结束；仅从未生成草稿的规则可以删除。"
                                    wrapText="true" styleClass="hint-label"/>
                         </VBox>
-                        <TableView fx:id="ruleTable" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="ruleTable">
                             <columns>
                                 <TableColumn fx:id="colRuleName" text="名称" prefWidth="150"/>
                                 <TableColumn fx:id="colRuleType" text="类型" prefWidth="70"/>
@@ -85,16 +85,15 @@
                                 <TableColumn fx:id="colRuleDrafts" text="已生成" minWidth="90" prefWidth="90"/>
                             </columns>
                         </TableView>
+                        <FlowPane hgap="8" vgap="8" styleClass="toolbar, planning-action-bar, planning-table-actions">
+                            <Button fx:id="btnAddRule" text="＋ 新增固定账单" styleClass="primary-button"/>
+                            <Button fx:id="btnEditRule" text="编辑规则" styleClass="secondary-button"/>
+                            <Button fx:id="btnPauseRule" text="暂停" styleClass="secondary-button"/>
+                            <Button fx:id="btnResumeRule" text="恢复" styleClass="secondary-button"/>
+                            <Button fx:id="btnEndRule" text="结束" styleClass="secondary-button"/>
+                            <Button fx:id="btnDeleteRule" text="删除" styleClass="danger-button"/>
+                        </FlowPane>
                     </VBox>
-
-                    <FlowPane hgap="10" vgap="10" styleClass="toolbar, planning-action-bar">
-                        <Button fx:id="btnAddRule" text="＋ 新增固定账单" styleClass="primary-button"/>
-                        <Button fx:id="btnEditRule" text="编辑规则" styleClass="secondary-button"/>
-                        <Button fx:id="btnPauseRule" text="暂停" styleClass="secondary-button"/>
-                        <Button fx:id="btnResumeRule" text="恢复" styleClass="secondary-button"/>
-                        <Button fx:id="btnEndRule" text="结束" styleClass="secondary-button"/>
-                        <Button fx:id="btnDeleteRule" text="删除" styleClass="danger-button"/>
-                    </FlowPane>
                     <Label fx:id="ruleHintLabel" wrapText="true" styleClass="safety-note"/>
                 </VBox>
             </Tab>
@@ -103,14 +102,14 @@
                 <VBox spacing="12" styleClass="planning-tab-content">
                     <Label fx:id="pendingNoticeLabel" wrapText="true" styleClass="safety-note"/>
 
-                    <VBox styleClass="card, table-card, planning-table-card" spacing="0" VBox.vgrow="ALWAYS">
+                    <VBox styleClass="card, table-card, planning-table-card" spacing="0">
                         <VBox spacing="3" styleClass="table-card-header">
                             <Label text="等待核对的账单草稿" styleClass="card-title"/>
                             <Label fx:id="pendingSelectionLabel"
                                    text="请选择一条待确认记录，核对金额、账户、分类和日期后再入账。"
                                    wrapText="true" styleClass="pending-selection-note"/>
                         </VBox>
-                        <TableView fx:id="pendingTable" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="pendingTable">
                             <columns>
                                 <TableColumn fx:id="colPendingDue" text="到期日" prefWidth="110"/>
                                 <TableColumn fx:id="colPendingRule" text="固定账单" prefWidth="150"/>
@@ -121,14 +120,13 @@
                                 <TableColumn fx:id="colPendingOverdue" text="逾期" prefWidth="90"/>
                             </columns>
                         </TableView>
+                        <FlowPane hgap="8" vgap="8" styleClass="toolbar, planning-action-bar, planning-table-actions">
+                            <Button fx:id="btnConfirm" text="核对并确认入账" styleClass="primary-button"/>
+                            <Button fx:id="btnConfirmModified" text="调整金额 / 日期后入账" styleClass="secondary-button"/>
+                            <Button fx:id="btnSkip" text="跳过本次" styleClass="secondary-button"/>
+                            <Button fx:id="btnExpireOld" text="清理过期草稿" styleClass="ghost-button"/>
+                        </FlowPane>
                     </VBox>
-
-                    <FlowPane hgap="10" vgap="10" styleClass="toolbar, planning-action-bar">
-                        <Button fx:id="btnConfirm" text="核对并确认入账" styleClass="primary-button"/>
-                        <Button fx:id="btnConfirmModified" text="调整金额 / 日期后入账" styleClass="secondary-button"/>
-                        <Button fx:id="btnSkip" text="跳过本次" styleClass="secondary-button"/>
-                        <Button fx:id="btnExpireOld" text="清理过期草稿" styleClass="ghost-button"/>
-                    </FlowPane>
                     <Label text="确认之前这些账单不会入账、不影响余额——水电费每月不同，请按实际金额确认。"
                            wrapText="true" styleClass="warning-note"/>
                 </VBox>

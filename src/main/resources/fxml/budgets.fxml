@@ -76,29 +76,28 @@
                 <Label text="进度同时使用文字和颜色表达；停用预算保留数据但不计入上方概览。"
                        wrapText="true" styleClass="hint-label"/>
             </VBox>
-            <TableView fx:id="budgetTable" VBox.vgrow="ALWAYS">
+            <TableView fx:id="budgetTable">
                 <columns>
-                    <TableColumn fx:id="colBudgetName" text="预算" prefWidth="180"/>
-                    <TableColumn fx:id="colBudgetAmount" text="预算金额" prefWidth="120"/>
-                    <TableColumn fx:id="colBudgetUsed" text="已用" prefWidth="120"/>
-                    <TableColumn fx:id="colBudgetProgress" text="使用进度" prefWidth="220"/>
-                    <TableColumn fx:id="colBudgetRemaining" text="剩余 / 超支" prefWidth="150"/>
-                    <TableColumn fx:id="colBudgetLevel" text="状态" prefWidth="90"/>
-                    <TableColumn fx:id="colBudgetThresholds" text="提醒线" prefWidth="120"/>
-                    <TableColumn fx:id="colBudgetStatus" text="启用" prefWidth="70"/>
+                    <TableColumn fx:id="colBudgetName" text="预算" prefWidth="150"/>
+                    <TableColumn fx:id="colBudgetAmount" text="预算金额" prefWidth="115"/>
+                    <TableColumn fx:id="colBudgetUsed" text="已用" prefWidth="115"/>
+                    <TableColumn fx:id="colBudgetProgress" text="使用进度" minWidth="220" prefWidth="230"/>
+                    <TableColumn fx:id="colBudgetRemaining" text="剩余 / 超支" minWidth="180" prefWidth="180"/>
+                    <TableColumn fx:id="colBudgetLevel" text="状态" prefWidth="80"/>
+                    <TableColumn fx:id="colBudgetThresholds" text="提醒线" minWidth="210" prefWidth="210"/>
+                    <TableColumn fx:id="colBudgetStatus" text="启用" prefWidth="60"/>
                 </columns>
             </TableView>
+            <HBox spacing="12" styleClass="toolbar, planning-action-bar, planning-table-actions">
+                <Button fx:id="btnEditBudget" text="编辑预算" styleClass="secondary-button"/>
+                <Button fx:id="btnToggleBudget" text="停用 / 重新启用" styleClass="secondary-button"/>
+                <Button fx:id="btnCopyPrevious" text="复制上期预算" styleClass="secondary-button"/>
+                <Button fx:id="btnDeleteBudget" text="删除" styleClass="danger-button"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label text="分类预算包含其子分类；转账与余额调整不计入预算。"
+                       wrapText="true" styleClass="hint-label"/>
+            </HBox>
         </VBox>
-
-        <HBox spacing="12" styleClass="toolbar, planning-action-bar">
-            <Button fx:id="btnEditBudget" text="编辑预算" styleClass="secondary-button"/>
-            <Button fx:id="btnToggleBudget" text="停用 / 重新启用" styleClass="secondary-button"/>
-            <Button fx:id="btnCopyPrevious" text="复制上期预算" styleClass="secondary-button"/>
-            <Button fx:id="btnDeleteBudget" text="删除" styleClass="danger-button"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label text="分类预算包含其子分类；转账与余额调整不计入预算。"
-                   wrapText="true" styleClass="hint-label"/>
-        </HBox>
       </VBox>
       </content>
     </ScrollPane>
