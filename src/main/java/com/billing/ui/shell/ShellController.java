@@ -89,6 +89,7 @@ public class ShellController {
         toasts = new Toasts(toastLayer);
         ToastCenter.install(toasts::info);
         PageNavigator.install(this::select, this::openTxnEditor);
+        PageNavigator.installTxnDrilldown(this::openTxnDrilldown);
 
         brandLabel.setText(Messages.App.BRAND);
         taglineLabel.setText(Messages.App.TAGLINE);
@@ -545,6 +546,18 @@ public class ShellController {
                 .filter(com.billing.ui.txn.TxnEditController.class::isInstance)
                 .map(com.billing.ui.txn.TxnEditController.class::cast)
                 .ifPresent(controller -> controller.editExisting(txnId));
+    }
+
+    private void openTxnDrilldown(PageNavigator.TxnDrilldown context) {
+        select(NavItem.TXN);
+        // 当前表单若拒绝离开，不能把筛选写入后台缓存的账单页。
+        if (currentItem != NavItem.TXN) {
+            return;
+        }
+        pageLoader.controllerOf(NavItem.TXN)
+                .filter(com.billing.ui.txn.TxnListController.class::isInstance)
+                .map(com.billing.ui.txn.TxnListController.class::cast)
+                .ifPresent(controller -> controller.applyDrilldown(context));
     }
 
     private void openDirectoryOrWarn(java.nio.file.Path dir) {

@@ -2,6 +2,8 @@ package com.billing.ui.shell;
 
 import java.util.function.Consumer;
 import java.util.function.LongConsumer;
+import java.time.YearMonth;
+import com.billing.domain.TxnType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -21,6 +23,14 @@ public final class PageNavigator {
     private static volatile Runnable newTxnAction;
     private static volatile Runnable switchMemberAction;
     private static volatile Runnable logoutAction;
+    private static volatile Consumer<TxnDrilldown> txnDrilldownOpener;
+
+    /** 报表下钻的筛选上下文；只传条件，不传未授权的账单数据。 */
+    public record TxnDrilldown(YearMonth month, TxnType type, Long categoryId, Long accountId) {
+        public TxnDrilldown {
+            java.util.Objects.requireNonNull(month, "month");
+        }
+    }
 
     private PageNavigator() {
     }
@@ -29,6 +39,19 @@ public final class PageNavigator {
     public static void install(Consumer<NavItem> pageNavigator, LongConsumer txnEditor) {
         navigator = pageNavigator;
         editTxnOpener = txnEditor;
+    }
+
+    public static void installTxnDrilldown(Consumer<TxnDrilldown> action) {
+        txnDrilldownOpener = action;
+    }
+
+    public static void openTxnDrilldown(TxnDrilldown context) {
+        Consumer<TxnDrilldown> action = txnDrilldownOpener;
+        if (action != null) {
+            action.accept(context);
+        } else {
+            open(NavItem.TXN);
+        }
     }
 
     /**

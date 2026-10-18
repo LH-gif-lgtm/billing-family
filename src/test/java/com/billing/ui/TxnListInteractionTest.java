@@ -16,6 +16,12 @@ import com.billing.service.TransactionCommand;
 import com.billing.support.TempDb;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.YearMonth;
+import com.billing.domain.TxnType;
+import com.billing.ui.shell.PageNavigator;
+import com.billing.ui.txn.TxnListController;
+import javafx.scene.control.ComboBox;
+import com.billing.ui.control.DateField;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -124,9 +130,43 @@ class TxnListInteractionTest {
         assertEquals("", page.keyword().getText(), "关键词输入框也应当被清空");
     }
 
+    @Test
+    @DisplayName("报表下钻携带月份和分类，仍只显示当前成员授权账单")
+    void reportDrilldownAppliesExistingAuthorizedFilters() throws Exception {
+        Page page = loadTxnList();
+        long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
+                .orElseThrow().id();
+        onFx(() -> page.controller().applyDrilldown(new PageNavigator.TxnDrilldown(
+                YearMonth.from(LocalDate.now()), TxnType.EXPENSE, food, null)));
+        assertEquals(3, page.table().getItems().size());
+        assertEquals(LocalDate.now().withDayOfMonth(1),
+                ((DateField) page.root().lookup("#dateFromPicker")).getValue());
+        assertEquals(TxnType.EXPENSE,
+                ((ComboBox<?>) page.root().lookup("#typeBox")).getValue());
+        assertEquals(food,
+                ((com.billing.domain.Category) ((ComboBox<?>) page.root().lookup("#categoryBox"))
+                        .getValue()).id());
+    }
+
+    @Test
+    @DisplayName("选择分类后列表立即按当前成员权限重新查询")
+    void categorySelectionImmediatelyReloads() throws Exception {
+        Page page = loadTxnList();
+        long salary = services.categoryService().resolveByName("工资", CategoryType.INCOME)
+                .orElseThrow().id();
+        onFx(() -> {
+            @SuppressWarnings("unchecked")
+            ComboBox<com.billing.domain.Category> box =
+                    (ComboBox<com.billing.domain.Category>) page.root().lookup("#categoryBox");
+            box.setValue(box.getItems().stream().filter(item -> item.id() == salary)
+                    .findFirst().orElseThrow());
+        });
+        assertEquals(1, page.table().getItems().size());
+    }
+
     // ==================================================================
 
-    private record Page(Parent root, TableView<?> table, TextField keyword,
+    private record Page(Parent root, TxnListController controller, TableView<?> table, TextField keyword,
                         Button search, Button clearFilters) {
     }
 
@@ -145,7 +185,7 @@ class TxnListInteractionTest {
                         TxnListInteractionTest.class.getResource("/css/base.css").toExternalForm());
                 root.applyCss();
                 root.layout();
-                result.set(new Page(root,
+                result.set(new Page(root, (TxnListController) loader.getController(),
                         (TableView<?>) root.lookup(".table-view"),
                         (TextField) root.lookup("#keywordField"),
                         (Button) root.lookup("#btnSearch"),

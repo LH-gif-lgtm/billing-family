@@ -70,12 +70,12 @@
                 <TextField fx:id="keywordField" promptText="搜索备注…" prefWidth="180"/>
                 <DateField fx:id="dateFromPicker" promptText="开始日期"/>
                 <DateField fx:id="dateToPicker" promptText="结束日期"/>
-                <ComboBox fx:id="typeBox" prefWidth="140"/>
-                <ComboBox fx:id="statusBox" prefWidth="150"/>
-                <ComboBox fx:id="accountBox" prefWidth="160"/>
-                <ComboBox fx:id="categoryBox" prefWidth="170"/>
-                <ComboBox fx:id="memberBox" prefWidth="140"/>
-                <ComboBox fx:id="sortBox" prefWidth="200"/>
+                <ComboBox fx:id="typeBox" prefWidth="195"/>
+                <ComboBox fx:id="statusBox" prefWidth="225"/>
+                <ComboBox fx:id="accountBox" prefWidth="185"/>
+                <ComboBox fx:id="categoryBox" prefWidth="190"/>
+                <ComboBox fx:id="memberBox" prefWidth="190"/>
+                <ComboBox fx:id="sortBox" prefWidth="265"/>
             </FlowPane>
         </VBox>
 
@@ -88,9 +88,9 @@
             </HBox>
             <TableView fx:id="txnTable" VBox.vgrow="ALWAYS">
                 <columns>
-                    <TableColumn fx:id="colTime" text="时间" prefWidth="150"/>
+                    <TableColumn fx:id="colTime" text="时间" minWidth="165" prefWidth="180"/>
                     <TableColumn fx:id="colType" text="类型" prefWidth="60"/>
-                    <TableColumn fx:id="colAccount" text="账户" prefWidth="150"/>
+                    <TableColumn fx:id="colAccount" text="账户" minWidth="150" prefWidth="175"/>
                     <TableColumn fx:id="colCategory" text="分类" prefWidth="130"/>
                     <TableColumn fx:id="colRemark" text="备注" prefWidth="140"/>
                     <TableColumn fx:id="colMember" text="成员" prefWidth="70"/>

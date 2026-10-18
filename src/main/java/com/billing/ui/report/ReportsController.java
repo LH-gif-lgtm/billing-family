@@ -12,6 +12,8 @@ import com.billing.ui.shell.PageNavigator;
 import com.billing.ui.UiErrors;
 import com.billing.ui.viewmodel.ReportViewModel;
 import java.util.List;
+import java.time.YearMonth;
+import com.billing.domain.TxnType;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -126,8 +128,8 @@ public class ReportsController implements PageController {
         btnCurrent.setOnAction(event -> runAction(viewModel::currentMonth));
         btnExportCsv.setOnAction(event -> exportMonth(false));
         btnExportXlsx.setOnAction(event -> exportMonth(true));
-        monthPie.setOnMouseClicked(event -> PageNavigator.open(NavItem.TXN));
-        dayTrendChart.setOnMouseClicked(event -> PageNavigator.open(NavItem.TXN));
+        monthPie.setOnMouseClicked(event -> openDrilldown(TxnType.EXPENSE, null, null));
+        dayTrendChart.setOnMouseClicked(event -> openDrilldown(null, null, null));
 
         // 切到哪个页签才画哪张图：四张图一起画会让打开明显变慢
         tabPane.getSelectionModel().selectedItemProperty().addListener(
@@ -170,6 +172,12 @@ public class ReportsController implements PageController {
                 data.getValue().count() + " 笔"));
         expenseTable.setPlaceholder(EmptyState.forTable("report", "本月还没有支出",
                 "这个月还没有记过支出。"));
+        expenseTable.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2 && expenseTable.getSelectionModel().getSelectedItem() != null) {
+                openDrilldown(TxnType.EXPENSE,
+                        expenseTable.getSelectionModel().getSelectedItem().categoryId(), null);
+            }
+        });
 
         incomeTable.setItems(viewModel.incomeCategories());
         ContentDrivenHeight.bindTable(incomeTable, 7);
@@ -180,6 +188,12 @@ public class ReportsController implements PageController {
                 data.getValue().count() + " 笔"));
         incomeTable.setPlaceholder(EmptyState.forTable("report", "本月还没有收入",
                 "这个月还没有记过收入。"));
+        incomeTable.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2 && incomeTable.getSelectionModel().getSelectedItem() != null) {
+                openDrilldown(TxnType.INCOME,
+                        incomeTable.getSelectionModel().getSelectedItem().categoryId(), null);
+            }
+        });
     }
 
     private void initMonthTable() {
@@ -201,6 +215,11 @@ public class ReportsController implements PageController {
         colAccountAdjust.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().adjustmentText()));
         colAccountClosing.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().closingText()));
         colAccountClosing.setCellFactory(column -> new NegativeCell());
+        accountTable.setOnMouseClicked(event -> {
+            if (event.getClickCount() == 2 && accountTable.getSelectionModel().getSelectedItem() != null) {
+                openDrilldown(null, null, accountTable.getSelectionModel().getSelectedItem().accountId());
+            }
+        });
     }
 
     private void renderCharts(Tab selected) {
@@ -222,6 +241,22 @@ public class ReportsController implements PageController {
                         chartValue(stat.amount()).doubleValue()))
                 .toList();
         monthPie.setData(FXCollections.observableArrayList(data));
+        for (int i = 0; i < data.size(); i++) {
+            PieChart.Data slice = data.get(i);
+            long categoryId = viewModel.expenseStats().get(i).categoryId();
+            if (slice.getNode() != null) {
+                slice.getNode().setOnMouseClicked(event -> {
+                    event.consume();
+                    openDrilldown(TxnType.EXPENSE, categoryId, null);
+                });
+            }
+            slice.nodeProperty().addListener((observable, oldNode, node) -> {
+                if (node != null) node.setOnMouseClicked(event -> {
+                    event.consume();
+                    openDrilldown(TxnType.EXPENSE, categoryId, null);
+                });
+            });
+        }
         // 标签关闭、图例打开：切片多时 JavaFX 的标签会互相重叠成一团（见 DashboardController 的说明）
         monthPie.setLabelsVisible(false);
         monthPie.setLegendVisible(true);
@@ -237,6 +272,11 @@ public class ReportsController implements PageController {
             expense.getData().add(new XYChart.Data<>(point.label(), chartValue(point.expense())));
         }
         dayTrendChart.getData().setAll(List.of(income, expense));
+    }
+
+    private void openDrilldown(TxnType type, Long categoryId, Long accountId) {
+        PageNavigator.openTxnDrilldown(new PageNavigator.TxnDrilldown(
+                YearMonth.parse(viewModel.periodKey()), type, categoryId, accountId));
     }
 
     /**

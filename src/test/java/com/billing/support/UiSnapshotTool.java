@@ -162,6 +162,9 @@ class UiSnapshotTool {
             AppContext.install(temporaryContext(TempDb.paths(richDir), rich));
             seedRichData(AppContext.current().services());
 
+            renderLoginStage(outputDir, "login-member-choice-820x580", false);
+            renderLoginStage(outputDir, "login-pin-entry-820x580", true);
+
             renderShell(outputDir, "01-shell-dashboard-light", ThemeManager.THEME_LIGHT, 0);
             renderShell(outputDir, "02-shell-dashboard-dark", ThemeManager.THEME_DARK, 0);
             renderShell(outputDir, "03-shell-dashboard-large", ThemeManager.THEME_LIGHT, 1);
@@ -1206,6 +1209,12 @@ class UiSnapshotTool {
      */
     private void renderAt(Path target, String themeId, int width, int height, double fontScale,
                           RootSupplier rootSupplier) throws Exception {
+        renderAt(target, themeId, width, height, fontScale, rootSupplier, stage -> { });
+    }
+
+    private void renderAt(Path target, String themeId, int width, int height, double fontScale,
+                          RootSupplier rootSupplier, java.util.function.Consumer<Stage> stageSetup)
+            throws Exception {
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Platform.runLater(() -> {
@@ -1226,6 +1235,7 @@ class UiSnapshotTool {
                 stage = new javafx.stage.Stage();
                 stage.setScene(scene);
                 stage.show();
+                stageSetup.accept(stage);
                 // Stage 的宽高包含 Windows 标题栏与边框，而验收尺寸指内容视口。
                 // 先 show() 才能知道装饰尺寸，再反推外窗大小，保证 Scene 精确等于目标像素。
                 stage.setWidth(width + (stage.getWidth() - scene.getWidth()));
@@ -1259,6 +1269,30 @@ class UiSnapshotTool {
         if (failure.get() != null) {
             throw new AssertionError("界面渲染失败：" + failure.get(), failure.get());
         }
+    }
+
+    private void renderLoginStage(Path outputDir, String name, boolean pinStep) throws Exception {
+        AtomicReference<com.billing.ui.security.LoginController> controller = new AtomicReference<>();
+        renderAt(outputDir.resolve(name + ".png"), ThemeManager.THEME_LIGHT,
+                820, 580, 1.0, () -> {
+                    FXMLLoader loader = new FXMLLoader(resource("/fxml/login.fxml"));
+                    Parent root = loader.load();
+                    controller.set(loader.getController());
+                    return root;
+                }, stage -> {
+                    try {
+                        var configure = com.billing.ui.security.LoginController.class
+                                .getDeclaredMethod("configure", Stage.class);
+                        configure.setAccessible(true);
+                        configure.invoke(controller.get(), stage);
+                        if (pinStep) {
+                            ((javafx.scene.control.Button) stage.getScene().getRoot()
+                                    .lookup("#btnContinue")).fire();
+                        }
+                    } catch (ReflectiveOperationException failure) {
+                        throw new IllegalStateException("登录窗口初始化失败", failure);
+                    }
+                });
     }
 
     /**

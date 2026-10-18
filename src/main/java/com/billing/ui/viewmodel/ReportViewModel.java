@@ -37,11 +37,11 @@ import javafx.collections.ObservableList;
 public final class ReportViewModel {
 
     /** 分类报表的一行。 */
-    public record CategoryRow(String path, String amountText, String shareText, long count) {
+    public record CategoryRow(long categoryId, String path, String amountText, String shareText, long count) {
     }
 
     /** 账户报表的一行。 */
-    public record AccountRow(String name, String typeLabel, String openingText, String incomeText,
+    public record AccountRow(long accountId, String name, String typeLabel, String openingText, String incomeText,
                              String expenseText, String transferText, String adjustmentText,
                              String closingText, boolean negative) {
     }
@@ -171,7 +171,7 @@ public final class ReportViewModel {
         expenseStats = categoryStats(actor, month, CategoryType.EXPENSE);
         Money expenseTotal = total(expenseStats);
         expenseCategories.setAll(expenseStats.stream()
-                .map(stat -> new CategoryRow(stat.path(), stat.amount().format(),
+                .map(stat -> new CategoryRow(stat.categoryId(), stat.path(), stat.amount().format(),
                         stat.sharePercent(expenseTotal) + "%", stat.count()))
                 .toList());
         catalogSummary(expenseTotal);
@@ -179,7 +179,7 @@ public final class ReportViewModel {
         List<CategoryStat> incomeStats = categoryStats(actor, month, CategoryType.INCOME);
         Money incomeTotal = total(incomeStats);
         incomeCategories.setAll(incomeStats.stream()
-                .map(stat -> new CategoryRow(stat.path(), stat.amount().format(),
+                .map(stat -> new CategoryRow(stat.categoryId(), stat.path(), stat.amount().format(),
                         stat.sharePercent(incomeTotal) + "%", stat.count()))
                 .toList());
 
@@ -188,7 +188,7 @@ public final class ReportViewModel {
                         Money.ofMinor(row.secondOrCount())))
                 .toList();
         accountRows.setAll(reports.accounts(actor, false).stream()
-                .map(account -> new AccountRow(account.name(), account.type().label(), "—", "—", "—",
+                .map(account -> new AccountRow(account.id(), account.name(), account.type().label(), "—", "—", "—",
                         "—", "—", account.balanceMinor().format(), account.balanceMinor().isNegative()))
                 .toList());
         memberRows.setAll(toMemberRows(reports.memberTotals(actor, month)));
@@ -247,7 +247,7 @@ public final class ReportViewModel {
     }
 
     private static AccountRow toAccountRow(AccountStat stat) {
-        return new AccountRow(stat.name(), stat.type().label(), stat.openingBalance().format(),
+        return new AccountRow(stat.accountId(), stat.name(), stat.type().label(), stat.openingBalance().format(),
                 stat.income().format(), stat.expense().format(),
                 String.format("%s / %s", stat.transferIn().format(), stat.transferOut().format()),
                 stat.adjustment().format(), stat.balance().format(),

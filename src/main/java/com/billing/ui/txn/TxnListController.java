@@ -82,6 +82,7 @@ public class TxnListController implements PageController {
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
     private TxnListViewModel viewModel;
+    private boolean applyingDrilldown;
 
     @FXML
     private void initialize() {
@@ -177,8 +178,11 @@ public class TxnListController implements PageController {
         sortBox.valueProperty().bindBidirectional(viewModel.sortOptionProperty());
 
         for (var property : List.of(dateFromPicker.valueProperty(), dateToPicker.valueProperty(),
-                typeBox.valueProperty(), statusBox.valueProperty(), sortBox.valueProperty())) {
-            property.addListener((observable, old, now) -> reloadFromFirstPage());
+                typeBox.valueProperty(), statusBox.valueProperty(), sortBox.valueProperty(),
+                accountBox.valueProperty(), categoryBox.valueProperty(), memberBox.valueProperty())) {
+            property.addListener((observable, old, now) -> {
+                if (!applyingDrilldown) reloadFromFirstPage();
+            });
         }
 
         accountBox.setConverter(new StringConverter<>() {
@@ -235,6 +239,13 @@ public class TxnListController implements PageController {
         colTime.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().timeText()));
         colType.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().typeLabel()));
         colAccount.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().accountPath()));
+        colAccount.setCellFactory(column -> new javafx.scene.control.TableCell<>() {
+            @Override protected void updateItem(String value, boolean empty) {
+                super.updateItem(value, empty);
+                setText(empty ? null : value);
+                setTooltip(empty || value == null ? null : new javafx.scene.control.Tooltip(value));
+            }
+        });
         colCategory.setCellValueFactory(data -> new ReadOnlyStringWrapper(
                 data.getValue().categoryPath().isEmpty() ? "—" : data.getValue().categoryPath()));
         colRemark.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().remarkText()));
@@ -381,6 +392,34 @@ public class TxnListController implements PageController {
         accountBox.setValue(null);
         categoryBox.setValue(null);
         memberBox.setValue(null);
+    }
+
+    /** 图表导航仅设置现有筛选；真实记录仍由授权查询重新取得。 */
+    public void applyDrilldown(PageNavigator.TxnDrilldown context) {
+        Account account = context.accountId() == null ? null : accountBox.getItems().stream()
+                .filter(row -> row.id() == context.accountId()).findFirst().orElse(null);
+        Category category = context.categoryId() == null ? null : categoryBox.getItems().stream()
+                .filter(row -> row.id() == context.categoryId()).findFirst().orElse(null);
+        if ((context.accountId() != null && account == null)
+                || (context.categoryId() != null && category == null)) {
+            ToastCenter.show("当前成员无权使用所选账户或分类筛选");
+            return;
+        }
+        applyingDrilldown = true;
+        try {
+            keywordField.clear();
+            memberBox.setValue(null);
+            statusBox.setValue(TxnListViewModel.StatusFilter.NORMAL);
+            dateFromPicker.setValue(context.month().atDay(1));
+            dateToPicker.setValue(context.month().atEndOfMonth());
+            typeBox.setValue(context.type());
+            accountBox.setValue(account);
+            categoryBox.setValue(category);
+            sortBox.setValue(viewModel.sortOptions().get(0));
+        } finally {
+            applyingDrilldown = false;
+        }
+        reloadFromFirstPage();
     }
 
     private void reloadFromFirstPage() {
