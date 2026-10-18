@@ -196,6 +196,41 @@ class FxmlLoadTest {
     }
 
     @Test
+    @DisplayName("第四批页面切换到访客后清除管理员导入与备份信息")
+    void batch4GuestCannotRetainManagementData() throws Exception {
+        AppServices services = AppContext.current().services();
+        services.backupService().backup(com.billing.domain.BackupType.MANUAL,
+                "MANUAL", "管理员临时备份");
+        PageLoader loader = new PageLoader();
+        Parent importPage = loadOnFxThread(loader, NavItem.IMPORT);
+        Parent safetyPage = loadOnFxThread(loader, NavItem.SECURITY);
+        onShowOnFxThread(loader, NavItem.IMPORT);
+        onShowOnFxThread(loader, NavItem.SECURITY);
+
+        long memberId = services.memberService().create("访客测试", null);
+        long identityId = services.authenticationService().registerIdentity(
+                services.securitySession().requireCurrent(), memberId,
+                com.billing.domain.FamilyRole.GUEST);
+        services.authenticationService().initializeCredential(identityId, "PIN",
+                "246802".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(identityId, "246802".toCharArray()));
+        onShowOnFxThread(loader, NavItem.IMPORT);
+        onShowOnFxThread(loader, NavItem.SECURITY);
+
+        assertTrue(((javafx.scene.control.Button) importPage.lookup("#btnStartImport"))
+                .isDisabled());
+        assertTrue(((javafx.scene.control.TableView<?>) importPage.lookup("#batchTable"))
+                .getItems().isEmpty());
+        assertTrue(((javafx.scene.control.TableView<?>) importPage.lookup("#exportTable"))
+                .getItems().isEmpty());
+        assertTrue(((javafx.scene.control.TableView<?>) safetyPage.lookup("#backupTable"))
+                .getItems().isEmpty());
+        assertTrue(((javafx.scene.control.Label) safetyPage.lookup("#permissionNotice"))
+                .isVisible());
+    }
+
+    @Test
     @DisplayName("预算 / 固定账单 / 财务分析页的表格能真正渲染出单元格（自定义单元格里的代码才算被执行过）")
     void budgetAndRecurringTablesRenderCells() throws Exception {
         seedData();

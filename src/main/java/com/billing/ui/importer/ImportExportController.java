@@ -6,6 +6,7 @@ import com.billing.ui.PageController;
 import com.billing.ui.FxBackgroundTasks;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.control.EmptyState;
+import com.billing.ui.control.ContentDrivenHeight;
 import com.billing.ui.UiErrors;
 import com.billing.ui.confirm.ConfirmDialogs;
 import com.billing.ui.viewmodel.ImportExportViewModel;
@@ -34,6 +35,7 @@ import javafx.stage.Window;
 public class ImportExportController implements PageController {
 
     @FXML private VBox loadingOverlay;
+    @FXML private Label permissionNotice;
     @FXML private Label headerLabel;
     @FXML private TabPane tabPane;
     @FXML private Tab tabImport;
@@ -67,6 +69,7 @@ public class ImportExportController implements PageController {
     @FXML private TableColumn<String, String> colExportFile;
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
+    private final BooleanProperty managementAllowed = new SimpleBooleanProperty(true);
     private ImportExportViewModel viewModel;
 
     @FXML
@@ -87,15 +90,19 @@ public class ImportExportController implements PageController {
         loadingOverlay.managedProperty().bind(loading);
 
         btnStartImport.setOnAction(event -> startWizard());
+        btnStartImport.disableProperty().bind(managementAllowed.not());
         btnRevertBatch.setOnAction(event -> revertSelected());
 
         var batchSelection = batchTable.getSelectionModel().selectedItemProperty();
         btnRevertBatch.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> selectedBatch() == null || !selectedBatch().canRevert(), batchSelection));
+                () -> !managementAllowed.get() || selectedBatch() == null
+                        || !selectedBatch().canRevert(), batchSelection, managementAllowed));
 
         btnDeleteProfile.setOnAction(event -> deleteSelectedProfile());
-        btnDeleteProfile.disableProperty().bind(
-                profileTable.getSelectionModel().selectedItemProperty().isNull());
+        btnDeleteProfile.disableProperty().bind(Bindings.createBooleanBinding(
+                () -> !managementAllowed.get()
+                        || profileTable.getSelectionModel().getSelectedItem() == null,
+                profileTable.getSelectionModel().selectedItemProperty(), managementAllowed));
 
         btnExportAllCsv.setOnAction(event -> export(ImportExportViewModel.allQuery(), false));
         btnExportAllXlsx.setOnAction(event -> export(ImportExportViewModel.allQuery(), true));
@@ -110,8 +117,17 @@ public class ImportExportController implements PageController {
     public void onShow() {
         loading.set(true);
         try {
-            viewModel.reload();
-            refreshExportList();
+            managementAllowed.set(AppContext.current().services().securitySession()
+                    .requireCurrent().role() == com.billing.domain.FamilyRole.ADMIN);
+            permissionNotice.setVisible(!managementAllowed.get());
+            permissionNotice.setManaged(!managementAllowed.get());
+            if (managementAllowed.get()) {
+                viewModel.reload();
+                refreshExportList();
+            } else {
+                viewModel.clearManagementData();
+                exportTable.getItems().clear();
+            }
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);
         } finally {
@@ -121,6 +137,7 @@ public class ImportExportController implements PageController {
 
     private void initBatchTable() {
         batchTable.setItems(viewModel.batches());
+        ContentDrivenHeight.bindTable(batchTable, 8, 210);
         colBatchFile.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().fileName()));
         colBatchTime.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().createdText()));
         colBatchFormat.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().formatLabel()));
@@ -135,11 +152,12 @@ public class ImportExportController implements PageController {
                 data.getValue().revertReason().isEmpty() ? data.getValue().message()
                         : data.getValue().message() + "（撤销原因：" + data.getValue().revertReason() + "）"));
         batchTable.setPlaceholder(EmptyState.forTable("import", "还没有导入过文件",
-                "支持 Excel（.xlsx / .xls）与 CSV；导入前会先预览，确认后才写入。"));
+                "选择 Excel 或 CSV，预览并确认后写入。"));
     }
 
     private void initProfileTable() {
         profileTable.setItems(viewModel.profiles());
+        ContentDrivenHeight.bindTable(profileTable, 7, 210);
         colProfileName.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().name()));
         colProfileFormat.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().formatLabel()));
         colProfileUpdated.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().updatedText()));
@@ -148,6 +166,7 @@ public class ImportExportController implements PageController {
     }
 
     private void initExportTable() {
+        ContentDrivenHeight.bindTable(exportTable, 7, 210);
         colExportFile.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue()));
         exportTable.setPlaceholder(EmptyState.forTable("import", "还没有导出过文件",
                 "导出的是账单明细，可以直接用 Excel 打开。"));
@@ -230,6 +249,7 @@ public class ImportExportController implements PageController {
     private void refreshExportList() {
         exportTable.setItems(javafx.collections.FXCollections.observableArrayList(
                 viewModel.recentExports(exportDir())));
+        ContentDrivenHeight.bindTable(exportTable, 7, 210);
     }
 
     private void runAction(java.util.function.Supplier<String> action) {

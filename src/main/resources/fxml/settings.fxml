@@ -30,15 +30,18 @@
            styleClass="page-root">
 
     <VBox styleClass="page-pane, page-pane-flat" spacing="16">
-        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header">
-            <Label fx:id="summaryLabel" styleClass="hint-label"/>
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header, batch4-hero">
+            <VBox spacing="4">
+                <Label text="让账本按你的习惯工作" styleClass="card-title"/>
+                <Label fx:id="summaryLabel" styleClass="hint-label"/>
+            </VBox>
             <Region HBox.hgrow="ALWAYS"/>
         </HBox>
 
         <TabPane fx:id="tabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
 
             <Tab fx:id="tabDisplay" text="显示">
-                <VBox spacing="16">
+                <VBox spacing="16" styleClass="batch4-tab-content">
                     <VBox styleClass="card" spacing="16">
                         <Label text="外观" styleClass="card-title"/>
                         <GridPane hgap="12" vgap="12">
@@ -55,7 +58,7 @@
                             <ComboBox fx:id="fontScaleBox" prefWidth="220"
                                       GridPane.rowIndex="1" GridPane.columnIndex="1"/>
                         </GridPane>
-                        <Label text="字号会等比缩放整个界面（表格行高、按钮、间距一起变），不需要重启。"
+                        <Label text="选择后立即保存并生效；字号会等比缩放表格、按钮与间距，不需要重启。"
                                styleClass="hint-label" wrapText="true"/>
                     </VBox>
 
@@ -67,7 +70,7 @@
             </Tab>
 
             <Tab fx:id="tabData" text="数据与备份">
-                <VBox spacing="16">
+                <VBox spacing="16" styleClass="batch4-tab-content">
                     <VBox styleClass="card" spacing="16">
                         <Label text="位置与体检" styleClass="card-title"/>
                         <GridPane hgap="12" vgap="12">
@@ -105,15 +108,15 @@
             </Tab>
 
             <Tab fx:id="tabLogs" text="操作日志">
-                <VBox spacing="16">
-                    <HBox spacing="12" styleClass="toolbar">
+                <VBox spacing="16" styleClass="batch4-tab-content">
+                    <HBox spacing="12" styleClass="toolbar, batch4-toolbar">
                         <Button fx:id="btnRefreshLogs" text="刷新" styleClass="secondary-button"/>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Label text="记录每一次数据变更（改了什么、改前改后）。家庭规模下每年数万行以内。"
-                               styleClass="hint-label"/>
+                        <Label text="仅管理员可查看最近的操作记录。" styleClass="hint-label" wrapText="true"/>
                     </HBox>
-                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
-                        <TableView fx:id="logTable" VBox.vgrow="ALWAYS">
+                    <VBox styleClass="card, table-card, batch4-table-card" spacing="0">
+                        <Label text="最近操作" styleClass="card-title, table-card-title"/>
+                        <TableView fx:id="logTable">
                             <columns>
                                 <TableColumn fx:id="colLogTime" text="时间" prefWidth="150"/>
                                 <TableColumn fx:id="colLogAction" text="动作" prefWidth="150"/>
@@ -127,7 +130,7 @@
             </Tab>
 
             <Tab fx:id="tabAbout" text="关于">
-                <VBox spacing="16">
+                <VBox spacing="16" styleClass="batch4-tab-content">
                     <VBox styleClass="card" spacing="12">
                         <Label fx:id="aboutLabel" wrapText="true"/>
                         <Label fx:id="dataLocationNotice" styleClass="hint-label" wrapText="true"/>

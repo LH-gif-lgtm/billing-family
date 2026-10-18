@@ -6,6 +6,9 @@ import com.billing.domain.Money;
 import com.billing.domain.TrendPoint;
 import com.billing.ui.PageController;
 import com.billing.ui.control.EmptyState;
+import com.billing.ui.control.ContentDrivenHeight;
+import com.billing.ui.shell.NavItem;
+import com.billing.ui.shell.PageNavigator;
 import com.billing.ui.UiErrors;
 import com.billing.ui.viewmodel.ReportViewModel;
 import java.util.List;
@@ -123,6 +126,8 @@ public class ReportsController implements PageController {
         btnCurrent.setOnAction(event -> runAction(viewModel::currentMonth));
         btnExportCsv.setOnAction(event -> exportMonth(false));
         btnExportXlsx.setOnAction(event -> exportMonth(true));
+        monthPie.setOnMouseClicked(event -> PageNavigator.open(NavItem.TXN));
+        dayTrendChart.setOnMouseClicked(event -> PageNavigator.open(NavItem.TXN));
 
         // 切到哪个页签才画哪张图：四张图一起画会让打开明显变慢
         tabPane.getSelectionModel().selectedItemProperty().addListener(
@@ -144,6 +149,7 @@ public class ReportsController implements PageController {
 
     private void initMemberTable() {
         memberTable.setItems(viewModel.memberRows());
+        ContentDrivenHeight.bindTable(memberTable, 7);
         colMemberName.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().name()));
         colMemberIncome.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().incomeText()));
         colMemberExpense.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().expenseText()));
@@ -156,6 +162,7 @@ public class ReportsController implements PageController {
 
     private void initCategoryTables() {
         expenseTable.setItems(viewModel.expenseCategories());
+        ContentDrivenHeight.bindTable(expenseTable, 7);
         colExpenseCategory.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().path()));
         colExpenseAmount.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().amountText()));
         colExpenseShare.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().shareText()));
@@ -165,6 +172,7 @@ public class ReportsController implements PageController {
                 "这个月还没有记过支出。"));
 
         incomeTable.setItems(viewModel.incomeCategories());
+        ContentDrivenHeight.bindTable(incomeTable, 7);
         colIncomeCategory.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().path()));
         colIncomeAmount.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().amountText()));
         colIncomeShare.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().shareText()));

@@ -10,6 +10,7 @@ import com.billing.infra.OsIntegration;
 import com.billing.ui.PageController;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.control.EmptyState;
+import com.billing.ui.control.ContentDrivenHeight;
 import com.billing.ui.UiErrors;
 import com.billing.ui.shell.ThemeManager;
 import com.billing.ui.security.MemberLoginDialog;
@@ -205,6 +206,7 @@ public class SettingsController implements PageController {
     }
 
     private void initLogTable() {
+        ContentDrivenHeight.bindTable(logTable, 9);
         colLogTime.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().timeText()));
         colLogAction.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().actionLabel()));
         colLogTarget.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().targetText()));
@@ -226,6 +228,7 @@ public class SettingsController implements PageController {
                     .auditLogs(services.securitySession().requireCurrent(), 1, LOG_LIMIT).items();
             logTable.setItems(FXCollections.observableArrayList(
                     logs.stream().map(SettingsController::toRow).toList()));
+            ContentDrivenHeight.bindTable(logTable, 9);
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);
         }

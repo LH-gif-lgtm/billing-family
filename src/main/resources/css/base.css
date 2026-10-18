@@ -1796,6 +1796,67 @@
     -fx-stroke: -color-border;
 }
 
+/* 阶段三 E 第四批：分析、导入、安全与设置共用同一层级。 */
+.batch4-hero {
+    -fx-padding: 16;
+    -fx-background-color: -color-primary-soft;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-border;
+    -fx-border-radius: 12;
+}
+
+.batch4-tab-content {
+    -fx-padding: 12 0 16 0;
+}
+
+.batch4-toolbar {
+    -fx-alignment: center-left;
+}
+
+.batch4-report-totals {
+    -fx-text-fill: -color-text-primary;
+    -fx-font-weight: bold;
+    -fx-padding: 8 12 8 12;
+    -fx-background-color: -color-primary-soft;
+    -fx-background-radius: 8;
+}
+
+.batch4-table-card {
+    -fx-min-height: 0;
+}
+
+.batch4-table-actions {
+    -fx-padding: 8 16 8 16;
+    -fx-background-color: -color-surface-alt;
+    -fx-border-color: -color-border;
+    -fx-border-width: 1 0 0 0;
+    -fx-background-radius: 0 0 12 12;
+}
+
+.batch4-selection-detail {
+    -fx-padding: 8 16 8 16;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.batch4-permission-note {
+    -fx-padding: 8 12 8 12;
+    -fx-background-color: -color-warn-bg;
+    -fx-background-radius: 8;
+    -fx-text-fill: -color-text-primary;
+}
+
+.batch4-risk-card {
+    -fx-padding: 16;
+    -fx-background-color: -color-warn-bg;
+    -fx-background-radius: 12;
+    -fx-border-color: -color-warn;
+    -fx-border-radius: 12;
+}
+
+.font-scale-large .batch4-toolbar {
+    -fx-spacing: 8;
+}
+
 /* ============================================================
    当前身份入口与个人中心
    顶栏只承担“查看当前身份并进入个人中心”，切换和退出集中在独立页面。

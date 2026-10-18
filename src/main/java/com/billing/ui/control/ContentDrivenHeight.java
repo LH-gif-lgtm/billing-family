@@ -20,10 +20,14 @@ public final class ContentDrivenHeight {
     }
 
     public static void bindTable(TableView<?> table, int maxVisibleRows) {
+        bindTable(table, maxVisibleRows, TABLE_EMPTY);
+    }
+
+    public static void bindTable(TableView<?> table, int maxVisibleRows, double emptyHeight) {
         Runnable refreshHeight = () -> {
             int count = table.getItems() == null ? 0 : table.getItems().size();
             double height = count == 0
-                    ? TABLE_EMPTY
+                    ? emptyHeight
                     : TABLE_HEADER + Math.min(count, maxVisibleRows) * TABLE_ROW + 2;
             table.setMinHeight(height);
             table.setPrefHeight(height);

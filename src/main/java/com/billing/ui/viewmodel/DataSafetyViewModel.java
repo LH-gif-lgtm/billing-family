@@ -133,11 +133,19 @@ public final class DataSafetyViewModel {
         long broken = records.stream().filter(record -> record.status() == BackupStatus.CORRUPT)
                 .count();
         statusText.set(String.format("数据库位置：%s", dataDir.resolve("billing.db")));
-        backupSummary.set(String.format("共 %d 份备份，可用 %d 份%s%s；备份目录：%s",
+        backupSummary.set(String.format("共 %d 份备份，可用 %d 份%s%s",
                 records.size(), valid,
                 missing == 0 ? "" : String.format("，%d 份文件缺失", missing),
-                broken == 0 ? "" : String.format("，%d 份已损坏", broken),
-                backupDir));
+                broken == 0 ? "" : String.format("，%d 份已损坏", broken)));
+    }
+
+    /** 身份切换或无权访问时，立即清除上一身份留在页面上的备份信息。 */
+    public void clearSensitiveData() {
+        backups.clear();
+        orphans.clear();
+        residues.clear();
+        statusText.set("");
+        backupSummary.set("仅家庭管理员可查看备份与恢复信息。");
     }
 
     /** 立即备份。 */

@@ -54,22 +54,27 @@ public final class ConfirmDialogs {
         alert.setHeaderText(question);
         javafx.scene.control.Label detail = new javafx.scene.control.Label(consequence);
         detail.setWrapText(true);
-        detail.setMaxWidth(500);
+        detail.setPrefWidth(520);
+        detail.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         detail.getStyleClass().add("dialog-detail");
         alert.getDialogPane().setContent(detail);
 
         ButtonType confirm = new ButtonType(confirmText, ButtonBar.ButtonData.OK_DONE);
         ButtonType cancel = new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE);
         alert.getButtonTypes().setAll(confirm, cancel);
-        alert.getDialogPane().setMinWidth(540);
+        alert.getDialogPane().setMinWidth(620);
 
         // lookupButton 返回的是 Node，需要转成 Button 才能设置默认按钮
         if (alert.getDialogPane().lookupButton(confirm) instanceof javafx.scene.control.Button confirmButton) {
             confirmButton.getStyleClass().add("danger-button");
+            confirmButton.setPrefWidth(112);
+            confirmButton.setMinWidth(112);
             // 关键的一行：把"回车默认命中"从确认按钮上摘掉
             confirmButton.setDefaultButton(false);
         }
         if (alert.getDialogPane().lookupButton(cancel) instanceof javafx.scene.control.Button cancelButton) {
+            cancelButton.setPrefWidth(90);
+            cancelButton.setMinWidth(90);
             cancelButton.setDefaultButton(true);
             // 焦点也放在取消上（键盘用户按回车即安全退出）
             javafx.application.Platform.runLater(cancelButton::requestFocus);

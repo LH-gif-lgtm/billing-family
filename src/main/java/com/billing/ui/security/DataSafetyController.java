@@ -8,6 +8,7 @@ import com.billing.ui.PageController;
 import com.billing.ui.FxBackgroundTasks;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.control.EmptyState;
+import com.billing.ui.control.ContentDrivenHeight;
 import com.billing.ui.UiErrors;
 import com.billing.ui.confirm.ConfirmDialogs;
 import com.billing.ui.viewmodel.DataSafetyViewModel;
@@ -41,6 +42,8 @@ public class DataSafetyController implements PageController {
     @FXML private Label summaryLabel;
     @FXML private Label statusLabel;
     @FXML private Label retentionLabel;
+    @FXML private Label selectedBackupLabel;
+    @FXML private Label permissionNotice;
     @FXML private TabPane tabPane;
     @FXML private Tab tabBackup;
     @FXML private Tab tabRestore;
@@ -74,6 +77,7 @@ public class DataSafetyController implements PageController {
     @FXML private Button btnRefresh;
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
+    private final BooleanProperty managementAllowed = new SimpleBooleanProperty(true);
     private DataSafetyViewModel viewModel;
 
     @FXML
@@ -97,8 +101,11 @@ public class DataSafetyController implements PageController {
         loadingOverlay.managedProperty().bind(loading);
 
         btnBackupNow.setOnAction(event -> runAction(() -> viewModel.backupNow("手动备份")));
+        btnBackupNow.disableProperty().bind(managementAllowed.not());
         btnVerifyAll.setOnAction(event -> runAction(viewModel::verifyAll));
+        btnVerifyAll.disableProperty().bind(managementAllowed.not());
         btnCleanup.setOnAction(event -> cleanup());
+        btnCleanup.disableProperty().bind(managementAllowed.not());
         btnDeleteBackup.setOnAction(event -> deleteSelected());
         btnOpenBackupDir.setOnAction(event -> openDirectory(viewModel.backupDir()));
         btnOpenDataDir.setOnAction(event -> openDirectory(viewModel.dataDir()));
@@ -114,21 +121,40 @@ public class DataSafetyController implements PageController {
                 UiErrors.show(window(), e);
             }
         });
+        dailyBackupCheck.disableProperty().bind(managementAllowed.not());
 
         var selection = backupTable.getSelectionModel().selectedItemProperty();
-        btnDeleteBackup.disableProperty().bind(selection.isNull());
+        selection.addListener((observable, was, now) -> selectedBackupLabel.setText(now == null
+                ? "选择一份备份，可查看完整文件名和状态。"
+                : "已选：" + now.fileName() + " · " + now.statusLabel()));
+        selectedBackupLabel.setText("选择一份备份，可查看完整文件名和状态。");
+        btnDeleteBackup.disableProperty().bind(selection.isNull().or(managementAllowed.not()));
         btnRestore.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> selectedBackup() == null || !selectedBackup().canRestore(), selection));
+                () -> !managementAllowed.get() || selectedBackup() == null
+                        || !selectedBackup().canRestore(), selection, managementAllowed));
         var residueSelection = residueTable.getSelectionModel().selectedItemProperty();
-        btnRollback.disableProperty().bind(residueSelection.isNull());
+        btnRollback.disableProperty().bind(residueSelection.isNull().or(managementAllowed.not()));
         var orphanSelection = orphanTable.getSelectionModel().selectedItemProperty();
-        btnAdoptOrphan.disableProperty().bind(orphanSelection.isNull());
+        btnAdoptOrphan.disableProperty().bind(orphanSelection.isNull().or(managementAllowed.not()));
     }
 
     @Override
     public void onShow() {
         loading.set(true);
         try {
+            managementAllowed.set(AppContext.current().services().securitySession()
+                    .requireCurrent().role() == com.billing.domain.FamilyRole.ADMIN);
+            permissionNotice.setVisible(!managementAllowed.get());
+            permissionNotice.setManaged(!managementAllowed.get());
+            if (!managementAllowed.get()) {
+                viewModel.clearSensitiveData();
+                backupTable.setPlaceholder(EmptyState.forTable("security", "无法查看备份",
+                        "请切换至家庭管理员身份。"));
+                selectedBackupLabel.setText("仅家庭管理员可查看备份信息。");
+                return;
+            }
+            backupTable.setPlaceholder(EmptyState.forTable("security", "还没有备份",
+                    "点「立即备份」生成第一份本地备份。"));
             viewModel.reload();
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);
@@ -139,6 +165,7 @@ public class DataSafetyController implements PageController {
 
     private void initBackupTable() {
         backupTable.setItems(viewModel.backups());
+        ContentDrivenHeight.bindTable(backupTable, 8);
         colBackupFile.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().fileName()));
         colBackupType.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().typeLabel()));
         colBackupTime.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().createdText()));
@@ -155,6 +182,7 @@ public class DataSafetyController implements PageController {
 
     private void initResidueTable() {
         residueTable.setItems(viewModel.residues());
+        ContentDrivenHeight.bindTable(residueTable, 5);
         colResidueFile.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue()));
         residueTable.setPlaceholder(EmptyState.forTable("check", "没有恢复操作留下的旧数据库",
                 "每次恢复都会把被替换的数据库留在这里，可以随时回滚到它。"));
@@ -162,6 +190,7 @@ public class DataSafetyController implements PageController {
 
     private void initOrphanTable() {
         orphanTable.setItems(viewModel.orphans());
+        ContentDrivenHeight.bindTable(orphanTable, 7);
         colOrphanFile.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue()));
         orphanTable.setPlaceholder(EmptyState.forTable("check", "备份目录里没有多余的文件",
                 "手工拷进备份目录、但没有备份记录的文件会出现在这里。"));

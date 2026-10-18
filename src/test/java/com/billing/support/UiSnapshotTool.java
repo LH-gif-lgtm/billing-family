@@ -81,6 +81,9 @@ class UiSnapshotTool {
     /** 阶段三 E 第三批的精简截图入口，不重复渲染前两批页面。 */
     private static final String BATCH3_OUTPUT_DIR_ENV = "BILLING_BATCH3_SNAPSHOT_DIR";
 
+    /** 阶段三 E 第四批真实 JavaFX Stage 截图入口。 */
+    private static final String BATCH4_OUTPUT_DIR_ENV = "BILLING_BATCH4_SNAPSHOT_DIR";
+
     /**
      * 可选：对着一个**已存在的数据目录**渲染（不设置时用临时账本 + 自带演示数据）。
      *
@@ -377,6 +380,105 @@ class UiSnapshotTool {
                     StandardCharsets.UTF_8);
             org.junit.jupiter.api.Assertions.assertTrue(FAILURES.isEmpty(),
                     "以下第三批页面渲染失败：" + FAILURES);
+        } finally {
+            bestEffortDelete(temp);
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("渲染阶段三 E 第四批页面（手动启用）")
+    void renderBatch4Pages() throws Exception {
+        String raw = System.getenv(BATCH4_OUTPUT_DIR_ENV);
+        org.junit.jupiter.api.Assumptions.assumeTrue(raw != null && !raw.isBlank(),
+                "未设置 " + BATCH4_OUTPUT_DIR_ENV + "，跳过第四批截图");
+        org.junit.jupiter.api.Assumptions.assumeTrue(toolkitAvailable,
+                "当前环境无法启动 JavaFX 工具包，跳过截图");
+        Platform.setImplicitExit(false);
+        FAILURES.clear();
+        Path outputDir = Path.of(raw).toAbsolutePath();
+        Files.createDirectories(outputDir);
+        Path temp = Files.createTempDirectory("billing-batch4-snapshot-");
+        try {
+            Path richDir = temp.resolve("rich");
+            Database rich = TempDb.freshDatabase(richDir);
+            AppContext.install(temporaryContext(TempDb.paths(richDir), rich));
+            seedRichData(AppContext.current().services());
+            AppContext.current().services().backupService().backup(
+                    com.billing.domain.BackupType.MANUAL, "MANUAL", "验收用临时备份");
+
+            for (NavItem item : List.of(NavItem.REPORT, NavItem.IMPORT,
+                    NavItem.SECURITY, NavItem.SETTINGS)) {
+                String prefix = "batch4-" + item.name().toLowerCase();
+                renderPageAt(outputDir, prefix + "-light-1280x800", item,
+                        ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+                renderPageAt(outputDir, prefix + "-light-1440x900", item,
+                        ThemeManager.THEME_LIGHT, 1440, 900, 1.0);
+                renderPageAt(outputDir, prefix + "-light-1586x992", item,
+                        ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+                renderPageAt(outputDir, prefix + "-dark-1586x992", item,
+                        ThemeManager.THEME_DARK, 1586, 992, 1.0);
+                renderPageAt(outputDir, prefix + "-large-1280x960", item,
+                        ThemeManager.THEME_LIGHT, 1280, 960, FONT_SCALE_150);
+            }
+            renderPageTabAt(outputDir, "batch4-report-category-light-1586x992",
+                    NavItem.REPORT, 1, ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderPageTabAt(outputDir, "batch4-report-trend-light-1586x992",
+                    NavItem.REPORT, 2, ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderPageTabAt(outputDir, "batch4-report-year-light-1586x992",
+                    NavItem.REPORT, 3, ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderPageTabAt(outputDir, "batch4-import-profile-light-1586x992",
+                    NavItem.IMPORT, 1, ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderPageTabAt(outputDir, "batch4-import-export-light-1586x992",
+                    NavItem.IMPORT, 2, ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderPageTabAt(outputDir, "batch4-security-restore-light-1586x992",
+                    NavItem.SECURITY, 1, ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderPageTabAt(outputDir, "batch4-settings-data-light-1586x992",
+                    NavItem.SETTINGS, 1, ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+            renderPageTabAt(outputDir, "batch4-settings-logs-light-1586x992",
+                    NavItem.SETTINGS, 2, ThemeManager.THEME_LIGHT, 1586, 992, 1.0);
+
+            var wizardServices = AppContext.current().services();
+            var wizardModel = new com.billing.ui.viewmodel.ImportExportViewModel(
+                    wizardServices.importService(), wizardServices.exportService(),
+                    wizardServices.accountService(), wizardServices.categoryService());
+            renderDialog(outputDir.resolve("batch4-import-wizard-select-file.png"), () ->
+                    new com.billing.ui.importer.ImportWizardDialog(null, wizardModel));
+            renderDangerousConfirmation(outputDir.resolve("batch4-security-cleanup-confirm.png"),
+                    "清理旧备份", "按保留策略清理过期的自动备份？",
+                    "手工备份与升级前备份永远不在清理范围内；路径不在备份目录内的文件也不会被删。",
+                    "开始清理");
+
+            var services = AppContext.current().services();
+            var guestIdentity = services.authenticationService().identities().stream()
+                    .filter(identity -> identity.role() == com.billing.domain.FamilyRole.GUEST)
+                    .findFirst().orElseThrow();
+            services.securitySession().switchTo(services.authenticationService()
+                    .authenticate(guestIdentity.id(), "246802".toCharArray()));
+            renderPageAt(outputDir, "batch4-report-guest-1280x800", NavItem.REPORT,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            renderPageAt(outputDir, "batch4-import-guest-1280x800", NavItem.IMPORT,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            renderPageAt(outputDir, "batch4-security-guest-1280x800", NavItem.SECURITY,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            renderPageTabAt(outputDir, "batch4-settings-logs-guest-1280x800",
+                    NavItem.SETTINGS, 2, ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            rich.close();
+
+            Path emptyDir = temp.resolve("empty");
+            Database empty = TempDb.freshDatabase(emptyDir);
+            AppContext.install(temporaryContext(TempDb.paths(emptyDir), empty));
+            for (NavItem item : List.of(NavItem.REPORT, NavItem.IMPORT,
+                    NavItem.SECURITY, NavItem.SETTINGS)) {
+                renderPageAt(outputDir, "batch4-" + item.name().toLowerCase() + "-empty-1280x800",
+                        item, ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            }
+            empty.close();
+
+            Files.write(outputDir.resolve("_failures.txt"),
+                    FAILURES.isEmpty() ? List.of("（无渲染异常）") : FAILURES,
+                    StandardCharsets.UTF_8);
+            org.junit.jupiter.api.Assertions.assertTrue(FAILURES.isEmpty(),
+                    "以下第四批页面渲染失败：" + FAILURES);
         } finally {
             bestEffortDelete(temp);
         }
@@ -853,6 +955,20 @@ class UiSnapshotTool {
         });
     }
 
+    private void renderPageTabAt(Path outputDir, String name, NavItem item, int tabIndex,
+                                 String themeId, int width, int height, double fontScale)
+            throws Exception {
+        renderAt(outputDir.resolve(name + ".png"), themeId, width, height, fontScale, () -> {
+            Parent page = load(item.fxmlPath());
+            Object controller = page.getProperties().get("snapshot.controller");
+            if (controller instanceof PageController pc) pc.onShow();
+            if (page.lookup("#tabPane") instanceof javafx.scene.control.TabPane tabs) {
+                tabs.getSelectionModel().select(tabIndex);
+            }
+            return page;
+        });
+    }
+
     private static javafx.scene.control.TabPane findTabPane(javafx.scene.Node node) {
         if (node instanceof javafx.scene.control.TabPane tabs
                 && "collaborationTabs".equals(tabs.getId())) return tabs;
@@ -1022,6 +1138,48 @@ class UiSnapshotTool {
         });
         if (!done.await(30, TimeUnit.SECONDS)) {
             throw new AssertionError("对话框渲染超时：" + target.getFileName());
+        }
+    }
+
+    /** 截取应用真实的危险操作对话框，并通过关闭窗口取消，绝不执行操作。 */
+    private void renderDangerousConfirmation(Path target, String title, String question,
+            String consequence, String action) throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            Platform.runLater(() -> {
+                javafx.stage.Stage dialogStage = javafx.stage.Window.getWindows().stream()
+                        .filter(javafx.stage.Window::isShowing)
+                        .filter(javafx.stage.Stage.class::isInstance)
+                        .map(javafx.stage.Stage.class::cast)
+                        .filter(stage -> title.equals(stage.getTitle()))
+                        .findFirst().orElse(null);
+                if (dialogStage == null) {
+                    FAILURES.add(target.getFileName() + " -> 未找到实际确认弹窗");
+                    done.countDown();
+                    return;
+                }
+                Scene scene = dialogStage.getScene();
+                scene.getStylesheets().addAll(
+                        resource(ThemeManager.stylesheetOf(ThemeManager.THEME_LIGHT)).toExternalForm(),
+                        resource("/css/base.css").toExternalForm());
+                afterPulses(scene, 4, () -> {
+                    try {
+                        scene.getRoot().applyCss();
+                        scene.getRoot().layout();
+                        writePng(scene.getRoot().snapshot(null, null), target);
+                    } catch (Throwable t) {
+                        FAILURES.add(target.getFileName() + " -> " + t);
+                    } finally {
+                        dialogStage.close();
+                        done.countDown();
+                    }
+                });
+            });
+            com.billing.ui.confirm.ConfirmDialogs.confirmDangerous(null, title, question,
+                    consequence, action);
+        });
+        if (!done.await(30, TimeUnit.SECONDS)) {
+            throw new AssertionError("确认弹窗渲染超时：" + target.getFileName());
         }
     }
 

@@ -22,25 +22,30 @@
            styleClass="page-root">
 
     <VBox styleClass="page-pane, page-pane-flat" spacing="16">
-        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header">
-            <Label fx:id="headerLabel" styleClass="hint-label"/>
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header, batch4-hero">
+            <VBox spacing="4">
+                <Label text="把历史账单安全带进来" styleClass="card-title"/>
+                <Label fx:id="headerLabel" styleClass="hint-label" wrapText="true"/>
+            </VBox>
             <Region HBox.hgrow="ALWAYS"/>
         </HBox>
 
         <TabPane fx:id="tabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
 
             <Tab fx:id="tabImport" text="导入">
-                <VBox spacing="12">
-                    <HBox spacing="12" styleClass="toolbar">
+                <VBox spacing="12" styleClass="batch4-tab-content">
+                    <HBox spacing="12" styleClass="toolbar, batch4-toolbar">
                         <Button fx:id="btnStartImport" text="开始导入" styleClass="primary-button"/>
-                        <Button fx:id="btnRevertBatch" text="撤销选中的批次" styleClass="danger-button"/>
                         <Region HBox.hgrow="ALWAYS"/>
-                        <Label text="支持 Excel（.xlsx / .xls）与 CSV；导入前会先预览，确认后才写入。"
-                               styleClass="hint-label"/>
                     </HBox>
+                    <Label text="支持 Excel（.xlsx / .xls）与 CSV。先解析、校验并预览，确认后才写入；重复数据请在预览中检查。"
+                           styleClass="hint-label" wrapText="true"/>
+                    <Label fx:id="permissionNotice" text="只有家庭管理员可以导入、撤销批次和管理导入档案。"
+                           styleClass="batch4-permission-note" wrapText="true" visible="false" managed="false"/>
 
-                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
-                    <TableView fx:id="batchTable" VBox.vgrow="ALWAYS">
+                    <VBox styleClass="card, table-card, batch4-table-card" spacing="0">
+                    <Label text="导入批次" styleClass="card-title, table-card-title"/>
+                    <TableView fx:id="batchTable">
                         <columns>
                             <TableColumn fx:id="colBatchFile" text="文件" prefWidth="220"/>
                             <TableColumn fx:id="colBatchTime" text="时间" prefWidth="150"/>
@@ -52,6 +57,10 @@
                             <TableColumn fx:id="colBatchMessage" text="说明" prefWidth="260"/>
                         </columns>
                     </TableView>
+                    <HBox spacing="12" alignment="CENTER_LEFT" styleClass="batch4-table-actions">
+                        <Button fx:id="btnRevertBatch" text="撤销选中的批次" styleClass="danger-button"/>
+                        <Label text="选择批次后可撤销，账单会作废并保留记录。" styleClass="hint-label" wrapText="true"/>
+                    </HBox>
                     </VBox>
                     <Label text="撤销导入会把该批次的账单全部作废（不是删除），余额随之回退；同一批次只能撤销一次。"
                            styleClass="hint-label" wrapText="true"/>
@@ -59,28 +68,28 @@
             </Tab>
 
             <Tab fx:id="tabProfile" text="导入档案">
-                <VBox spacing="12">
-                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
-                    <TableView fx:id="profileTable" VBox.vgrow="ALWAYS">
+                <VBox spacing="12" styleClass="batch4-tab-content">
+                    <VBox styleClass="card, table-card, batch4-table-card" spacing="0">
+                    <Label text="已保存的列映射" styleClass="card-title, table-card-title"/>
+                    <TableView fx:id="profileTable">
                         <columns>
                             <TableColumn fx:id="colProfileName" text="档案名称" prefWidth="220"/>
                             <TableColumn fx:id="colProfileFormat" text="适用格式" prefWidth="150"/>
                             <TableColumn fx:id="colProfileUpdated" text="更新时间" prefWidth="160"/>
                         </columns>
                     </TableView>
-                    </VBox>
-                    <HBox spacing="12" styleClass="toolbar">
+                    <HBox spacing="12" styleClass="batch4-table-actions">
                         <Button fx:id="btnDeleteProfile" text="删除档案" styleClass="danger-button"/>
-                        <Region HBox.hgrow="ALWAYS"/>
-                        <Label text="把「哪一列是什么」存成档案，下次导入同类文件就不用再选一遍。"
-                               styleClass="hint-label"/>
                     </HBox>
+                    </VBox>
+                    <Label text="把「哪一列是什么」存成档案，下次导入同类文件就不用再选一遍。"
+                           styleClass="hint-label" wrapText="true"/>
                 </VBox>
             </Tab>
 
             <Tab fx:id="tabExport" text="导出">
-                <VBox spacing="12">
-                    <HBox spacing="12" styleClass="toolbar">
+                <VBox spacing="12" styleClass="batch4-tab-content">
+                    <HBox spacing="12" styleClass="toolbar, batch4-toolbar">
                         <Label text="导出范围" styleClass="field-label"/>
                         <Button fx:id="btnExportAllCsv" text="全部账单（CSV）" styleClass="secondary-button"/>
                         <Button fx:id="btnExportAllXlsx" text="全部账单（Excel）" styleClass="primary-button"/>
@@ -91,9 +100,9 @@
                     </HBox>
                     <Label text="导出的 CSV 带 UTF-8 BOM（Excel 打开中文不乱码）；文件名带时间戳，从不覆盖已有文件。"
                            styleClass="hint-label" wrapText="true"/>
-                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
+                    <VBox styleClass="card, table-card, batch4-table-card" spacing="0">
                         <Label text="最近导出" styleClass="card-title, table-card-title"/>
-                        <TableView fx:id="exportTable" VBox.vgrow="ALWAYS">
+                        <TableView fx:id="exportTable">
                             <columns>
                                 <TableColumn fx:id="colExportFile" text="文件" prefWidth="420"/>
                             </columns>

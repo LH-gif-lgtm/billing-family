@@ -24,48 +24,61 @@
            styleClass="page-root">
 
     <VBox styleClass="page-pane, page-pane-flat" spacing="16">
-        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header">
-            <Label fx:id="summaryLabel" styleClass="hint-label"/>
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="page-header, batch4-hero">
+            <VBox spacing="4">
+                <Label text="给本地账本留一条退路" styleClass="card-title"/>
+                <Label fx:id="summaryLabel" styleClass="hint-label" wrapText="true"/>
+            </VBox>
             <Region HBox.hgrow="ALWAYS"/>
         </HBox>
 
         <TabPane fx:id="tabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
 
             <Tab fx:id="tabBackup" text="备份">
-                <VBox spacing="12">
-                    <HBox spacing="12" styleClass="toolbar">
+                <VBox spacing="12" styleClass="batch4-tab-content">
+                    <Label fx:id="permissionNotice" text="数据安全操作仅限家庭管理员，并需要再次验证身份。"
+                           styleClass="batch4-permission-note" wrapText="true" visible="false" managed="false"/>
+                    <HBox spacing="12" styleClass="toolbar, batch4-toolbar">
                         <Button fx:id="btnBackupNow" text="立即备份" styleClass="primary-button"/>
                         <Button fx:id="btnVerifyAll" text="全部体检" styleClass="secondary-button"/>
                         <Button fx:id="btnCleanup" text="按策略清理" styleClass="secondary-button"/>
-                        <Button fx:id="btnDeleteBackup" text="删除选中" styleClass="danger-button"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <CheckBox fx:id="dailyBackupCheck" text="每天首次启动自动备份"/>
                         <Button fx:id="btnOpenBackupDir" text="打开备份目录" styleClass="secondary-button"/>
                     </HBox>
 
-                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
-                    <TableView fx:id="backupTable" VBox.vgrow="ALWAYS">
+                    <VBox styleClass="card, table-card, batch4-table-card" spacing="0">
+                    <Label text="本地备份" styleClass="card-title, table-card-title"/>
+                    <TableView fx:id="backupTable">
                         <columns>
                             <TableColumn fx:id="colBackupFile" text="文件" prefWidth="290"/>
                             <TableColumn fx:id="colBackupType" text="类型" prefWidth="130"/>
                             <TableColumn fx:id="colBackupTime" text="时间" prefWidth="150"/>
                             <TableColumn fx:id="colBackupSize" text="大小" prefWidth="90"/>
-                            <TableColumn fx:id="colBackupSchema" text="schema" prefWidth="80"/>
+                            <TableColumn fx:id="colBackupSchema" text="版本" prefWidth="100"/>
                             <TableColumn fx:id="colBackupTxns" text="账单" prefWidth="80"/>
                             <TableColumn fx:id="colBackupStatus" text="状态" prefWidth="90"/>
                             <TableColumn fx:id="colBackupNote" text="说明" prefWidth="200"/>
                         </columns>
                     </TableView>
+                    <Label fx:id="selectedBackupLabel" styleClass="batch4-selection-detail" wrapText="true"/>
+                    <HBox spacing="12" alignment="CENTER_LEFT" styleClass="batch4-table-actions">
+                        <Button fx:id="btnDeleteBackup" text="删除选中" styleClass="danger-button"/>
+                        <Label text="删除后无法找回；清理策略只处理符合条件的旧备份。" styleClass="hint-label" wrapText="true"/>
+                    </HBox>
                     </VBox>
                     <Label fx:id="retentionLabel" styleClass="hint-label" wrapText="true"/>
                 </VBox>
             </Tab>
 
             <Tab fx:id="tabRestore" text="恢复">
-                <VBox spacing="12">
-                    <Label text="恢复会用选中的备份替换整个账本。恢复前会自动生成一份快照；任何一步失败都会自动回到操作前的状态。"
-                           styleClass="warning-label" wrapText="true"/>
-                    <HBox spacing="12" styleClass="toolbar">
+                <VBox spacing="12" styleClass="batch4-tab-content">
+                    <VBox spacing="6" styleClass="batch4-risk-card">
+                        <Label text="恢复前请确认备份和影响范围" styleClass="card-title"/>
+                        <Label text="恢复会用选中的备份替换整个账本。恢复前会自动生成一份快照；任何一步失败都会自动回到操作前的状态。"
+                               styleClass="warning-label" wrapText="true"/>
+                    </VBox>
+                    <HBox spacing="12" styleClass="toolbar, batch4-toolbar">
                         <Button fx:id="btnRestore" text="从选中的备份恢复" styleClass="danger-button"/>
                         <Button fx:id="btnRollback" text="回滚到上一次恢复之前" styleClass="danger-button"/>
                         <Region HBox.hgrow="ALWAYS"/>
@@ -75,8 +88,8 @@
                            styleClass="hint-label" wrapText="true"/>
                     <Label text="被替换下来的旧数据库（每次恢复都会保留一份，可以回滚到它）"
                            styleClass="section-title"/>
-                    <VBox styleClass="card, table-card" spacing="0">
-                    <TableView fx:id="residueTable" prefHeight="160">
+                    <VBox styleClass="card, table-card, batch4-table-card" spacing="0">
+                    <TableView fx:id="residueTable">
                         <columns>
                             <TableColumn fx:id="colResidueFile" text="保留的数据库文件" prefWidth="420"/>
                         </columns>
@@ -86,17 +99,17 @@
             </Tab>
 
             <Tab fx:id="tabOrphan" text="目录中的其他文件">
-                <VBox spacing="12">
+                <VBox spacing="12" styleClass="batch4-tab-content">
                     <Label text="这些文件在备份目录里，但没有备份记录（可能是你手工拷进来的）。程序不会自动删除它们。"
                            styleClass="hint-label" wrapText="true"/>
-                    <VBox styleClass="card, table-card" spacing="0" VBox.vgrow="ALWAYS">
-                    <TableView fx:id="orphanTable" VBox.vgrow="ALWAYS">
+                    <VBox styleClass="card, table-card, batch4-table-card" spacing="0">
+                    <TableView fx:id="orphanTable">
                         <columns>
                             <TableColumn fx:id="colOrphanFile" text="文件" prefWidth="420"/>
                         </columns>
                     </TableView>
                     </VBox>
-                    <HBox spacing="12" styleClass="toolbar">
+                    <HBox spacing="12" styleClass="toolbar, batch4-toolbar">
                         <Button fx:id="btnAdoptOrphan" text="纳入管理（校验后加入备份列表）" styleClass="secondary-button"/>
                         <Button fx:id="btnRefresh" text="刷新" styleClass="secondary-button"/>
                     </HBox>

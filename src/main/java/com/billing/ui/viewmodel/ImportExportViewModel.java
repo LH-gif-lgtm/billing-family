@@ -173,6 +173,13 @@ public final class ImportExportViewModel {
                         failed == 0 ? "" : String.format("，%d 次失败（可查看原因）", failed)));
     }
 
+    /** 成员身份变化时，立即清除上一位管理员的导入元数据。 */
+    public void clearManagementData() {
+        batches.clear();
+        profiles.clear();
+        headerText.set("导入记录仅家庭管理员可查看");
+    }
+
     // =====================================================================
     // 向导：第一步 选文件
     // =====================================================================
