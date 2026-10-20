@@ -10,6 +10,7 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
@@ -65,7 +66,10 @@
         <TabPane fx:id="tabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
 
             <Tab fx:id="tabRules" text="固定规则">
-                <VBox spacing="12" styleClass="planning-tab-content">
+              <ScrollPane fx:id="rulesTabScroll" fitToWidth="true" hbarPolicy="NEVER"
+                          styleClass="planning-tab-scroll">
+                <content>
+                  <VBox spacing="12" styleClass="planning-tab-content">
                     <VBox styleClass="card, table-card, planning-table-card" spacing="0">
                         <VBox spacing="3" styleClass="table-card-header">
                             <Label text="固定账单规则" styleClass="card-title"/>
@@ -95,11 +99,16 @@
                         </FlowPane>
                     </VBox>
                     <Label fx:id="ruleHintLabel" wrapText="true" styleClass="safety-note"/>
-                </VBox>
+                  </VBox>
+                </content>
+              </ScrollPane>
             </Tab>
 
             <Tab fx:id="tabPending" text="待确认账单">
-                <VBox spacing="12" styleClass="planning-tab-content">
+              <ScrollPane fx:id="pendingTabScroll" fitToWidth="true" hbarPolicy="NEVER"
+                          styleClass="planning-tab-scroll">
+                <content>
+                  <VBox spacing="12" styleClass="planning-tab-content">
                     <Label fx:id="pendingNoticeLabel" wrapText="true" styleClass="safety-note"/>
 
                     <VBox styleClass="card, table-card, planning-table-card" spacing="0">
@@ -129,7 +138,9 @@
                     </VBox>
                     <Label text="确认之前这些账单不会入账、不影响余额——水电费每月不同，请按实际金额确认。"
                            wrapText="true" styleClass="warning-note"/>
-                </VBox>
+                  </VBox>
+                </content>
+              </ScrollPane>
             </Tab>
 
         </TabPane>

@@ -97,6 +97,7 @@ class ShellUiTest {
         Parent shell = loadShell();
 
         assertNotNull(shell.lookup("#navBox"), "侧边栏菜单容器应存在");
+        assertNotNull(shell.lookup("#navScroll"), "矮窗口下侧边栏导航必须可以滚动");
         assertNotNull(shell.lookup("#contentArea"), "内容区应存在");
         assertNotNull(shell.lookup("#toastLayer"), "Toast 浮层应存在");
         assertNotNull(shell.lookup("#pageTitleLabel"), "顶栏页面标题应存在");

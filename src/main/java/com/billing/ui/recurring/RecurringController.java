@@ -8,6 +8,7 @@ import com.billing.ui.control.EmptyState;
 import com.billing.ui.control.ContentDrivenHeight;
 import com.billing.ui.UiErrors;
 import com.billing.ui.confirm.ConfirmDialogs;
+import com.billing.ui.security.MemberLoginDialog;
 import com.billing.ui.viewmodel.PendingViewModel;
 import com.billing.ui.viewmodel.RecurringViewModel;
 import java.time.LocalDate;
@@ -290,7 +291,28 @@ public class RecurringController implements PageController {
         Money finalAmount = amount;
         LocalDate finalDate = date;
         String finalRemark = remark;
+        if (!ensureRecentVerification()) {
+            return;
+        }
         runAction(() -> pendingViewModel.confirm(row.id(), finalAmount, finalDate, finalRemark));
+    }
+
+    /**
+     * 确认固定账单会创建真实账单并改变余额，因此沿用阶段二的五分钟二次验证规则。
+     * 会话过期时直接在当前流程中再次验证，避免只显示“操作失败”而让用户无处继续。
+     */
+    private boolean ensureRecentVerification() {
+        var services = AppContext.current().services();
+        var current = services.securitySession().requireCurrent();
+        if (!services.authenticationService().needsRecentVerification(current)) {
+            return true;
+        }
+        var verified = MemberLoginDialog.reverify(window(), current);
+        if (verified.isEmpty()) {
+            return false;
+        }
+        services.securitySession().adoptReverified(verified.get());
+        return true;
     }
 
     private void skipSelected() {

@@ -11,6 +11,7 @@ import com.billing.infra.ValidationException;
 import com.billing.service.SaveOutcome;
 import com.billing.ui.PageController;
 import com.billing.ui.confirm.ConfirmDialogs;
+import com.billing.ui.security.MemberLoginDialog;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.UiErrors;
 import com.billing.ui.viewmodel.TxnEditViewModel;
@@ -350,6 +351,10 @@ public class TxnEditController implements PageController {
         if (submitting.get()) {
             return;
         }
+        if (!viewModel.editingProperty().get() && !ensureRecentVerification()) {
+            hintLabel.setText("已取消身份验证，账单尚未保存。");
+            return;
+        }
         // 先置位再保存：按钮文字与禁用状态都跟着 submitting 走（见 bindFields）
         submitting.set(true);
         try {
@@ -368,6 +373,24 @@ public class TxnEditController implements PageController {
         } finally {
             submitting.set(false);
         }
+    }
+
+    /**
+     * 新账单会同时建立隐私归属记录，因此沿用阶段二的五分钟二次验证规则。
+     * 会话过期时先在界面上完成验证并替换会话，避免用户点“保存”后只看到失败提示。
+     */
+    private boolean ensureRecentVerification() {
+        var services = AppContext.current().services();
+        var current = services.securitySession().requireCurrent();
+        if (!services.authenticationService().needsRecentVerification(current)) {
+            return true;
+        }
+        var verified = MemberLoginDialog.reverify(window(), current);
+        if (verified.isEmpty()) {
+            return false;
+        }
+        services.securitySession().adoptReverified(verified.get());
+        return true;
     }
 
     private void handleOutcome(SaveOutcome outcome) {

@@ -54,8 +54,9 @@ public final class CaptureLauncher {
     private static final String STATE_PROPERTY = "billing.capture.state";
     private static final String WIDTH_PROPERTY = "billing.capture.width";
     private static final String HEIGHT_PROPERTY = "billing.capture.height";
+    private static final String DEADLINE_PROPERTY = "billing.capture.deadline.millis";
     private static final long POLL_MILLIS = 250;
-    private static final long DEADLINE_MILLIS = 240_000;
+    private static final long DEFAULT_DEADLINE_MILLIS = 240_000;
 
     private CaptureLauncher() {
     }
@@ -73,7 +74,9 @@ public final class CaptureLauncher {
         double height = Double.parseDouble(System.getProperty(HEIGHT_PROPERTY, "900"));
 
         Thread observer = new Thread(() -> {
-            long deadline = System.currentTimeMillis() + DEADLINE_MILLIS;
+            long deadlineMillis = Long.parseLong(System.getProperty(
+                    DEADLINE_PROPERTY, String.valueOf(DEFAULT_DEADLINE_MILLIS)));
+            long deadline = System.currentTimeMillis() + deadlineMillis;
             while (System.currentTimeMillis() < deadline) {
                 if (Files.exists(stopFile)) {
                     Platform.runLater(Platform::exit);

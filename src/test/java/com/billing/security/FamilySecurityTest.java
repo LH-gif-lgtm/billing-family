@@ -275,6 +275,28 @@ class FamilySecurityTest {
     }
 
     @Test
+    void uiCanPreflightWhetherAnActiveSessionNeedsReverification() {
+        try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
+                AppVersion.VERSION)) {
+            AppServices services = AppServices.create(database, TempDb.paths(temp),
+                    AppVersion.VERSION, CLOCK);
+            long adminId = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(adminId, "PIN",
+                    "482913".toCharArray());
+            AccessContext current = services.authenticationService().authenticate(adminId,
+                    "482913".toCharArray());
+            AccessContext stale = new AccessContext(current.sessionId(), current.identityId(),
+                    current.householdId(), current.memberId(), current.role(),
+                    current.authenticatedAt(), current.lastVerifiedAt().minusMinutes(6));
+
+            assertFalse(services.authenticationService().needsRecentVerification(current));
+            assertTrue(services.authenticationService().needsRecentVerification(stale));
+            assertThrows(AccessDeniedException.class,
+                    () -> services.authenticationService().needsRecentVerification(null));
+        }
+    }
+
+    @Test
     void reverifiedSessionReplacesAndRevokesPreviousSession() {
         try (Database database = Database.open(TempDb.paths(temp), AppVersion.SCHEMA_VERSION,
                 AppVersion.VERSION)) {

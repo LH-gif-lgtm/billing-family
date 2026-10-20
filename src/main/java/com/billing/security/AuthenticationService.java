@@ -141,10 +141,19 @@ public final class AuthenticationService {
     }
 
     public void requireRecentVerification(AccessContext context) {
-        requireActiveSession(context);
-        if (context.lastVerifiedAt().plus(REVERIFY_WINDOW).isBefore(now())) {
+        if (needsRecentVerification(context)) {
             throw new BusinessException("这项重要操作需要再次验证身份。", "请输入当前成员的PIN或本地密码。");
         }
+    }
+
+    /**
+     * Returns whether the active session must complete the local credential prompt again.
+     * UI flows use this read-only preflight to show the prompt before a protected write,
+     * instead of letting the service reject the operation after the user presses Save.
+     */
+    public boolean needsRecentVerification(AccessContext context) {
+        requireActiveSession(context);
+        return context.lastVerifiedAt().plus(REVERIFY_WINDOW).isBefore(now());
     }
 
     public void requireActiveSession(AccessContext context) {

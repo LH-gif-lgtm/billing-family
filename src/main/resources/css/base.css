@@ -192,6 +192,18 @@
     -fx-border-width: 0 1 0 0;
 }
 
+/* 1280x800 与 Windows 150% 缩放下，导航高度会超过可用空间。
+   只滚动品牌/导航区，当前家庭和数据库状态仍固定在底部。 */
+.sidebar-nav-scroll,
+.sidebar-nav-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.sidebar-nav-scroll {
+    -fx-background-insets: 0;
+    -fx-padding: 0;
+}
+
 .nav-item {
     -fx-background-color: transparent;
     -fx-text-fill: -color-text-primary;
@@ -2899,6 +2911,16 @@
 
 .planning-tab-content {
     -fx-padding: 12 0 0 0;
+}
+
+.planning-tab-scroll,
+.planning-tab-scroll > .viewport {
+    -fx-background-color: transparent;
+}
+
+.planning-tab-scroll {
+    -fx-padding: 0;
+    -fx-background-insets: 0;
 }
 
 .safety-note,

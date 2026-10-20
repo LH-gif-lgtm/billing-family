@@ -34,6 +34,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.ListView;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TabPane;
 import org.junit.jupiter.api.AfterEach;
@@ -171,6 +172,30 @@ class PlanningPagesUiTest {
         assertFalse(confirm.isDisabled());
         assertTrue(((javafx.scene.control.Label) page.lookup("#pendingSelectionLabel"))
                 .getText().contains("已选择"));
+    }
+
+    @Test
+    @DisplayName("固定账单待确认列表在 1280x800 下保持可滚动和可操作")
+    void recurringPendingListRemainsUsableAtMinimumWindow() throws Exception {
+        Parent page = loadAndShow(NavItem.RECURRING, 1280, 800, false, false);
+        TabPane tabs = (TabPane) page.lookup("#tabPane");
+        onFx(() -> {
+            tabs.getSelectionModel().select(1);
+            page.applyCss();
+            page.layout();
+            return null;
+        });
+
+        ScrollPane scroll = (ScrollPane) page.lookup("#pendingTabScroll");
+        TableView<?> pending = (TableView<?>) page.lookup("#pendingTable");
+        assertNotNull(scroll);
+        assertTrue(scroll.getViewportBounds().getHeight() > 0,
+                "待确认页签必须保留可操作的滚动视口");
+        assertTrue(pending.getBoundsInLocal().getHeight() >= 80,
+                "待确认表格不能被压缩为不可操作高度，实际高度="
+                        + pending.getBoundsInLocal().getHeight());
+        assertTrue(scroll.getVmax() > scroll.getVmin(),
+                "最小窗口下内容超出时必须允许纵向滚动");
     }
 
     @Test
