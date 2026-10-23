@@ -13,4 +13,4 @@
 5. [权限隔离、缓存与数据库迁移方案](BILLING_V2_PHASE4_PRIVACY_CACHE_MIGRATION.md)
 6. [阶段四 A-F 开发任务与验收标准](BILLING_V2_PHASE4_DELIVERY_PLAN.md)
 
-门禁结论：阶段三尚未完成 D/E/F 正式验收，因此不得进入阶段四编码，也未创建 `phase4-local-intelligence` 分支。
+门禁结论（2026-10-23）：阶段三 A–F 已正式验收并以 `billing-phase3-complete` 封存；本目录六份阶段四 A 设计文档及本索引均完整。阶段四 B 已具备进入正式技术审查与开发授权的前置条件，但尚未获得本轮之外的开发授权，因此不得开始 B–F 编码，也未创建 `phase4-local-intelligence` 分支。
