@@ -241,6 +241,19 @@ public final class TxnListViewModel {
 
     /** 按当前条件重新查询。 */
     public void reload() {
+        queryAndApply();
+        // 页码夹取：作废/撤销等操作会让总页数缩水，
+        // 停在"第 3 页"而总页数变成 2 时会看到一张空表和"第 3 / 2 页"的字样。
+        // 夹回最后一页并重查一次；没有任何数据时回到第 1 页。
+        if (totalPages == 0) {
+            page = 1;
+        } else if (page > totalPages) {
+            page = totalPages;
+            queryAndApply();
+        }
+    }
+
+    private void queryAndApply() {
         PageResult<TxnView> result = familyFinance == null ? transactionService.search(toQuery())
                 : familyFinance.transactions(session.requireCurrent(), toQuery());
         rows.setAll(result.items().stream().map(this::toRow).toList());

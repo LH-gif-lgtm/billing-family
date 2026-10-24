@@ -3,7 +3,9 @@ package com.billing.ui.account;
 import com.billing.ui.UiErrors;
 import com.billing.ui.viewmodel.BalanceAdjustViewModel;
 import javafx.beans.binding.Bindings;
+import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.Dialog;
@@ -31,6 +33,9 @@ public final class BalanceAdjustDialog extends Dialog<String> {
     private final Label errorLabel = new Label();
     private final TextField actualField = new TextField();
     private final TextField remarkField = new TextField();
+
+    /** 成功提交后的提示文案（由确认按钮的事件过滤器写入）。 */
+    private String confirmedMessage;
 
     public BalanceAdjustDialog(Window owner, BalanceAdjustViewModel viewModel) {
         this.viewModel = viewModel;
@@ -74,17 +79,23 @@ public final class BalanceAdjustDialog extends Dialog<String> {
                 .bind(Bindings.createBooleanBinding(() -> !viewModel.canConfirm(),
                         viewModel.actualBalanceInputProperty()));
 
-        setResultConverter(button -> {
-            if (button != confirm) {
-                return null;
-            }
+        // 提交必须在**事件过滤器**里完成，而不是结果转换器：
+        // 转换器一旦返回，对话框就已经关闭——原来 confirm() 抛出任何异常时
+        // （例如 Service 拒绝这次调整），对话框照样关闭，用户刚输入的实际余额与备注全部丢失
+        // （BUG_REPORT §8.11 登记）。过滤器在失败时消费事件：
+        // 对话框保持打开、输入原样保留、错误可见，用户修正后可以直接再点确认。
+        // 成功时事件放行 → 对话框关闭 → 转换器带回提示文案；两次点击之间没有可重入窗口，
+        // 因此不会产生重复的余额调整。
+        Button confirmButton = (Button) getDialogPane().lookupButton(confirm);
+        confirmButton.addEventFilter(javafx.event.ActionEvent.ACTION, event -> {
             try {
-                return viewModel.confirm();
+                confirmedMessage = viewModel.confirm();
             } catch (RuntimeException e) {
                 UiErrors.show(owner, e);
-                return null;
+                event.consume();
             }
         });
+        setResultConverter(button -> confirmedMessage);
     }
 
     /** 供测试使用：直接填写实际余额并确认。 */

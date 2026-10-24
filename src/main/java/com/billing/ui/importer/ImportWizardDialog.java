@@ -67,6 +67,8 @@ public final class ImportWizardDialog extends Dialog<String> {
     private final Button backButton = new Button("上一步");
     private final Button nextButton = new Button("下一步");
     private final Button finishButton = new Button("完成");
+    /** 导入正在后台执行：期间对话框不接受关闭，避免用户误以为操作被取消。 */
+    private boolean importing;
 
     private final VBox step1 = new VBox(8);
     private final VBox step2 = new VBox(8);
@@ -357,9 +359,17 @@ public final class ImportWizardDialog extends Dialog<String> {
         if (selected == null) {
             return;
         }
+        loadFile(selected.toPath());
+    }
+
+    /**
+     * 载入一个已确定的文件：解析表头、展示解析说明、按列名自动预选映射。
+     * 包内可见——自动化测试借此绕开系统文件选择框（无头环境无法操作原生对话框）。
+     */
+    void loadFile(Path selected) {
         try {
-            viewModel.selectFile(selected.toPath(), headerRowSpinner.getValue());
-            fileLabel.setText(selected.getName());
+            viewModel.selectFile(selected, headerRowSpinner.getValue());
+            fileLabel.setText(selected.getFileName().toString());
             parseNotesLabel.setText(String.join("\n", notesOf()));
             refreshHeaderChoices();
         } catch (RuntimeException e) {
@@ -509,11 +519,31 @@ public final class ImportWizardDialog extends Dialog<String> {
                     return;
                 }
                 services.securitySession().adoptReverified(verified.get());
-                com.billing.service.ImportService.ImportResult result = viewModel.execute(profileId);
-                resultLabel.setText(result.describe());
-                resultDetail.setText(String.format("批次编号 %d。如果导错了，可以在「导入」页选中这个批次整批撤销。",
-                        result.batchId()));
-                showStep(4);
+                // 写入在**后台线程**执行：几千行的导入会把界面卡住数秒。
+                // 导入本身是一个数据库事务（解析层已把不合法的行整批拒绝），
+                // 因此不存在"写了一半"的中间态；执行期间对话框不接受关闭，
+                // 即使程序被强制结束，未提交事务也会在下次打开时由 SQLite 回滚，不会留下半批账单。
+                importing = true;
+                resultLabel.setText("正在导入…（请稍候，期间请不要关闭本窗口）");
+                setOnCloseRequest(javafx.event.Event::consume);
+                final Long profileForImport = profileId;
+                com.billing.ui.FxBackgroundTasks.submit(
+                    () -> viewModel.execute(profileForImport),
+                    result -> {
+                        importing = false;
+                        setOnCloseRequest(null);
+                        resultLabel.setText(result.describe());
+                        resultDetail.setText(String.format(
+                                "批次编号 %d。如果导错了，可以在「导入」页选中这个批次整批撤销。",
+                                result.batchId()));
+                        showStep(4);
+                    },
+                    error -> {
+                        importing = false;
+                        setOnCloseRequest(null);
+                        UiErrors.show(owner, error);
+                        // 失败时留在确认页，用户可以修正后重试
+                    });
             } catch (RuntimeException e) {
                 UiErrors.show(owner, e);
                 // 失败时留在确认页，用户可以修正后重试

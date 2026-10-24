@@ -25,6 +25,7 @@ import com.billing.ui.viewmodel.TxnListViewModel;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -486,6 +487,37 @@ class TxnUiViewModelTest {
         viewModel.previousPage();
         viewModel.reloadFromFirstPage();
         assertEquals(1, viewModel.page(), "改筛选后应回到第一页");
+    }
+
+    @Test
+    @DisplayName("账单列表：作废使总页数缩水时当前页自动夹回（不得出现「第 3 / 2 页」的空白页）")
+    void pageClampsWhenTotalPagesShrinkAfterVoid() {
+        // 造 5 笔账单、每页 2 条 → 3 页；把第三页（只有第 5 笔）作废后，
+        // 总页数缩水为 2，当前页必须夹回有效范围。
+        TxnListViewModel viewModel = listViewModel();
+        viewModel.setPageSize(2);
+        for (int i = 0; i < 5; i++) {
+            insertExpense(Money.parse("10"), cashId, foodId, "待作废 " + i);
+        }
+        viewModel.reload();
+        assertEquals(3, viewModel.totalPages());
+
+        viewModel.nextPage();
+        viewModel.nextPage();
+        assertEquals(3, viewModel.page(), "应当翻到第三页");
+
+        List<Long> lastPageIds = viewModel.rows().stream()
+                .map(TxnListViewModel.TxnRow::id).toList();
+        assertEquals(1, lastPageIds.size(), "第三页应当只有 1 笔");
+        viewModel.voidOne(lastPageIds.get(0), "测试：作废最后一页的账单");
+        viewModel.reload();
+
+        assertEquals(2, viewModel.totalPages(), "作废后总页数应缩水为 2");
+        assertEquals(2, viewModel.page(),
+                "当前页必须夹回 2——停在第 3 页会显示空白表和「第 3 / 2 页」");
+        assertTrue(viewModel.pageTextProperty().get().contains("2 / 2"),
+                "页脚文字应当随之更新：" + viewModel.pageTextProperty().get());
+        assertFalse(viewModel.rows().isEmpty(), "夹回后的页面应当有数据");
     }
 
     @Test

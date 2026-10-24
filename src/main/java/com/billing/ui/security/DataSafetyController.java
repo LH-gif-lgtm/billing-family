@@ -77,6 +77,27 @@ public class DataSafetyController implements PageController {
     @FXML private Button btnRefresh;
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
+
+    {
+        // 后台任务（尤其是恢复这类替换数据库文件的操作）执行期间**阻止关闭窗口**：
+        // 直接关闭会连着界面线程一起结束，而恢复涉及真实文件替换，
+        // 中断它属于"可能产生半完成危险操作"的情形。任务结束后自动解除。
+        // FX 线程在其它线程完成数据库操作期间不会被关闭，符合 SQLite 的线程约束。
+        loading.addListener((observable, was, now) -> {
+            javafx.stage.Window window = window();
+            if (window == null) {
+                return;
+            }
+            if (now) {
+                window.setOnCloseRequest(event -> {
+                    event.consume();
+                    ToastCenter.show("操作仍在后台执行，请等待完成后再关闭程序。");
+                });
+            } else {
+                window.setOnCloseRequest(null);
+            }
+        });
+    }
     private final BooleanProperty managementAllowed = new SimpleBooleanProperty(true);
     private DataSafetyViewModel viewModel;
 

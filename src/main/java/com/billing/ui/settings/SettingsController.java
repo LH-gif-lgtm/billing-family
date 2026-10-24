@@ -1,5 +1,6 @@
 package com.billing.ui.settings;
 
+import com.billing.ui.FxBackgroundTasks;
 import com.billing.app.AppContext;
 import com.billing.app.AppPaths;
 import com.billing.app.AppVersion;
@@ -285,21 +286,32 @@ public class SettingsController implements PageController {
         }
     }
 
-    /** 立即体检：让用户不必去命令行也能确认"账本现在是健康的"。 */
+    /**
+     * 立即体检：让用户不必去命令行也能确认"账本现在是健康的"。
+     *
+     * <p>体检在**后台线程**执行（完整体检要逐表逐页扫库，大账本上会把界面卡住数秒）。
+     * {@code loading} 同时驱动遮罩与本页交互禁用，执行期间不能再次点击或触发其它查询。
+     */
     private void runIntegrityCheck() {
-        loading.set(true);
-        try {
-            var report = AppContext.current().database().integrity().fullCheck();
-            integrityLabel.setText(report.isHealthy()
-                    ? "体检通过（未发现问题）"
-                    : String.format("发现 %d 项需要关注：%s", report.issues().size(),
-                            String.join("；", report.integrityMessages())));
-            ToastCenter.show(report.isHealthy() ? "体检通过" : "体检发现问题，详情见上方说明");
-        } catch (RuntimeException e) {
-            UiErrors.show(window(), e);
-        } finally {
-            loading.set(false);
+        if (loading.get()) {
+            return;
         }
+        loading.set(true);
+        integrityLabel.setText("体检中…（账本越大耗时越长，请稍候）");
+        FxBackgroundTasks.submit(
+            () -> AppContext.current().database().integrity().fullCheck(),
+            report -> {
+                loading.set(false);
+                integrityLabel.setText(report.isHealthy()
+                        ? "体检通过（未发现问题）"
+                        : String.format("发现 %d 项需要关注：%s", report.issues().size(),
+                                String.join("；", report.integrityMessages())));
+                ToastCenter.show(report.isHealthy() ? "体检通过" : "体检发现问题，详情见上方说明");
+            },
+            error -> {
+                loading.set(false);
+                UiErrors.show(window(), error);
+            });
     }
 
     private void openDirectory(java.nio.file.Path dir) {
