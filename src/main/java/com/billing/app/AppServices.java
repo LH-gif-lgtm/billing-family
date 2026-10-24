@@ -2,6 +2,8 @@ package com.billing.app;
 
 import com.billing.db.Database;
 import com.billing.infra.ErrorCodes;
+import com.billing.intelligence.IntelligenceService;
+import com.billing.intelligence.data.AuthorizedAnalysisDataSource;
 import com.billing.backup.BackupService;
 import com.billing.backup.RestoreService;
 import com.billing.repository.AccountRepository;
@@ -125,6 +127,7 @@ public final class AppServices {
     private final FamilyFinanceService familyFinanceService;
     private final AuthorizedExportService authorizedExportService;
     private final FamilyCollaborationService familyCollaborationService;
+    private final IntelligenceService intelligenceService;
 
     private AppServices(TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
                         MemberRepository members, BudgetRepository budgets,
@@ -145,7 +148,8 @@ public final class AppServices {
                         PrivilegedOperationsService privilegedOperations,
                         FamilyFinanceService familyFinanceService,
                         AuthorizedExportService authorizedExportService,
-                        FamilyCollaborationService familyCollaborationService) {
+                        FamilyCollaborationService familyCollaborationService,
+                        IntelligenceService intelligenceService) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -179,6 +183,7 @@ public final class AppServices {
         this.familyFinanceService = familyFinanceService;
         this.authorizedExportService = authorizedExportService;
         this.familyCollaborationService = familyCollaborationService;
+        this.intelligenceService = intelligenceService;
     }
 
     /** 按上方的依赖顺序装配全部仓储与服务。 */
@@ -256,6 +261,9 @@ public final class AppServices {
         FamilyCollaborationService familyCollaborationService = new FamilyCollaborationService(
                 familySecurity, authenticationService, accessControlService, memberService, audit,
                 database.transactions(), clock);
+        IntelligenceService intelligenceService = new IntelligenceService(
+                new AuthorizedAnalysisDataSource(authorizedFinanceQueries, familyFinanceService,
+                        categoryService), settings, clock, securitySession);
 
         // 报表只看数据、不写数据，依赖上面全部聚合查询能力
         StatsQueries stats = new StatsQueries(database.connections());
@@ -269,7 +277,8 @@ public final class AppServices {
                 reportService, dashboardService, importService, exportService, backupRecords,
                 backupService, restoreService, familySecurity, authenticationService,
                 accessControlService, authorizedFinanceQueries, securitySession, privilegedOperations,
-                familyFinanceService, authorizedExportService, familyCollaborationService);
+                familyFinanceService, authorizedExportService, familyCollaborationService,
+                intelligenceService);
     }
 
     public TxnRepository txns() {
@@ -402,5 +411,10 @@ public final class AppServices {
 
     public FamilyCollaborationService familyCollaborationService() {
         return familyCollaborationService;
+    }
+
+    /** Phase 4B local-only anomaly, duplicate and recurring-expense analysis. */
+    public IntelligenceService intelligenceService() {
+        return intelligenceService;
     }
 }

@@ -1,6 +1,7 @@
 package com.billing.service;
 
 import com.billing.domain.PageResult;
+import com.billing.domain.AuthorizedTxnView;
 import com.billing.domain.SecuredResourceType;
 import com.billing.domain.TxnQuery;
 import com.billing.domain.TxnView;
@@ -40,6 +41,13 @@ public final class AuthorizedFinanceQueryService {
     public List<TxnView> exportTransactions(AccessContext actor, TxnQuery query, int maxRows) {
         authentication.requireActiveSession(actor);
         return transactions.fetchAll(actor, query, now(), maxRows);
+    }
+
+    /** Authorized analysis input including security ownership; never returns an unfiltered row. */
+    public List<AuthorizedTxnView> analysisTransactions(AccessContext actor, TxnQuery query,
+            int maxRows) {
+        authentication.requireActiveSession(actor);
+        return transactions.fetchAllWithOwner(actor, query, now(), maxRows);
     }
 
     public TxnView transactionDetail(AccessContext actor, long transactionId) {

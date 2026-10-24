@@ -9,6 +9,9 @@ dist/
 #  （目录布局见 docs/DESIGN.md §17.3）
 # ============================================================
 data/
+# The analysis data package contains Java source, not runtime ledger data.
+!src/main/java/com/billing/intelligence/data/
+!src/main/java/com/billing/intelligence/data/*.java
 backup/
 export/
 logs/

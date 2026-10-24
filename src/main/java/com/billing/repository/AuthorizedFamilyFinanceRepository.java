@@ -3,6 +3,7 @@ package com.billing.repository;
 import com.billing.db.ConnectionManager;
 import com.billing.db.DbException;
 import com.billing.domain.Account;
+import com.billing.domain.AuthorizedRecurringRuleView;
 import com.billing.domain.Budget;
 import com.billing.domain.BudgetPeriod;
 import com.billing.domain.DataVisibility;
@@ -130,6 +131,24 @@ public final class AuthorizedFamilyFinanceRepository {
             try (ResultSet rs = ps.executeQuery()) { while (rs.next()) result.add(RowMappers.toRecurringRule(rs)); }
             return result;
         } catch (SQLException e) { throw failure("读取授权固定账单失败", e); }
+    }
+
+    /** Selects the security owner in the same authorized statement as the rule itself. */
+    public List<AuthorizedRecurringRuleView> analysisRecurringRules(AccessContext actor,
+            LocalDateTime now) {
+        String sql = "SELECT r.*,ra.owner_member_id AS access_owner_member_id "
+                + "FROM recurring_rule r JOIN resource_access ra "
+                + "ON ra.resource_type='RECURRING_RULE' AND ra.resource_id=r.id WHERE "
+                + visible("ra", "RECURRING_RULE", "r.id") + " ORDER BY r.next_due_date,r.id";
+        List<AuthorizedRecurringRuleView> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            bindVisibility(ps, 1, actor, now);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(new AuthorizedRecurringRuleView(
+                        RowMappers.toRecurringRule(rs), rs.getLong("access_owner_member_id")));
+            }
+            return result;
+        } catch (SQLException e) { throw failure("读取授权分析固定账单失败", e); }
     }
 
     public long pendingRecurringCount(AccessContext actor, LocalDateTime now) {

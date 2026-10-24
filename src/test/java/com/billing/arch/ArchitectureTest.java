@@ -240,7 +240,8 @@ class ArchitectureTest {
     @Test
     @DisplayName("T-Arch-11：domain 包不依赖 UI、数据库与外部框架（纯领域模型）")
     void domainLayerIsDependencyFree() throws IOException {
-        List<String> forbiddenImports = List.of("javafx.", "java.sql", "javax.sql",
+        List<String> forbiddenImports = List.of("javafx.", "java.sql", "javax.sql", "java.net.",
+                "javax.net.", "org.apache.http", "okhttp3.",
                 "com.fasterxml.jackson", "org.apache.poi", "com.billing.db",
                 "com.billing.repository", "com.billing.ui");
         List<String> violations = new ArrayList<>();
@@ -264,6 +265,35 @@ class ArchitectureTest {
         }
         assertTrue(violations.isEmpty(),
                 "domain 包必须保持无依赖（见 docs/DESIGN.md §14）：\n" + String.join("\n", violations));
+    }
+
+    @Test
+    @DisplayName("T-Arch-12：智能算法引擎保持纯计算，不依赖数据库、UI、会话或全局上下文")
+    void intelligenceEnginesArePure() throws IOException {
+        List<String> forbiddenImports = List.of("javafx.", "java.sql", "javax.sql",
+                "com.billing.db", "com.billing.repository", "com.billing.ui",
+                "com.billing.security", "com.billing.app.AppContext");
+        List<String> violations = new ArrayList<>();
+        for (Path file : javaFiles()) {
+            String path = file.toString().replace('\\', '/');
+            if (!path.contains("/intelligence/engine/")) {
+                continue;
+            }
+            String source = Files.readString(file, StandardCharsets.UTF_8);
+            for (String line : source.split("\\R")) {
+                String trimmed = line.strip();
+                if (!trimmed.startsWith("import ")) {
+                    continue;
+                }
+                for (String forbidden : forbiddenImports) {
+                    if (trimmed.contains(forbidden)) {
+                        violations.add(path + ": " + trimmed);
+                    }
+                }
+            }
+        }
+        assertTrue(violations.isEmpty(),
+                "智能算法引擎必须是可重复测试的纯计算：\n" + String.join("\n", violations));
     }
 
     @Test
