@@ -4,5 +4,8 @@ package com.billing.intelligence.model;
 public enum AnalysisType {
     ANOMALY_CONSUMPTION,
     SUSPECTED_DUPLICATE,
-    RECURRING_EXPENSE
+    RECURRING_EXPENSE,
+    CATEGORY_RECOMMENDATION,
+    MONTH_END_FORECAST,
+    BUDGET_SUGGESTION
 }

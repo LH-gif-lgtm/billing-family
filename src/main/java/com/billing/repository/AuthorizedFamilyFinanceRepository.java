@@ -4,6 +4,7 @@ import com.billing.db.ConnectionManager;
 import com.billing.db.DbException;
 import com.billing.domain.Account;
 import com.billing.domain.AuthorizedRecurringRuleView;
+import com.billing.domain.AuthorizedBudgetView;
 import com.billing.domain.Budget;
 import com.billing.domain.BudgetPeriod;
 import com.billing.domain.DataVisibility;
@@ -97,6 +98,24 @@ public final class AuthorizedFamilyFinanceRepository {
         } catch (SQLException e) { throw failure("检查预算归属失败", e); }
     }
 
+    /** Analysis projection keeps personal and family budget ownership explicit. */
+    public List<AuthorizedBudgetView> analysisBudgets(AccessContext actor, LocalDateTime now) {
+        String sql = "SELECT b.*,ra.owner_member_id AS access_owner_member_id,"
+                + "ra.visibility AS access_visibility FROM budget b JOIN resource_access ra "
+                + "ON ra.resource_type='BUDGET' AND ra.resource_id=b.id WHERE "
+                + visible("ra", "BUDGET", "b.id") + " ORDER BY b.period_type,b.period_key,b.id";
+        List<AuthorizedBudgetView> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            bindVisibility(ps, 1, actor, now);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(new AuthorizedBudgetView(RowMappers.toBudget(rs),
+                        rs.getLong("access_owner_member_id"),
+                        DataVisibility.valueOf(rs.getString("access_visibility"))));
+            }
+            return result;
+        } catch (SQLException e) { throw failure("读取授权分析预算失败", e); }
+    }
+
     public Money budgetSpent(AccessContext actor, Budget budget, LocalDateTime now) {
         DateRange range = budget.periodType() == BudgetPeriod.MONTH
                 ? DateRange.ofMonth(budget.periodKey())
@@ -136,7 +155,8 @@ public final class AuthorizedFamilyFinanceRepository {
     /** Selects the security owner in the same authorized statement as the rule itself. */
     public List<AuthorizedRecurringRuleView> analysisRecurringRules(AccessContext actor,
             LocalDateTime now) {
-        String sql = "SELECT r.*,ra.owner_member_id AS access_owner_member_id "
+        String sql = "SELECT r.*,ra.owner_member_id AS access_owner_member_id,"
+                + "ra.visibility AS access_visibility "
                 + "FROM recurring_rule r JOIN resource_access ra "
                 + "ON ra.resource_type='RECURRING_RULE' AND ra.resource_id=r.id WHERE "
                 + visible("ra", "RECURRING_RULE", "r.id") + " ORDER BY r.next_due_date,r.id";
@@ -145,10 +165,38 @@ public final class AuthorizedFamilyFinanceRepository {
             bindVisibility(ps, 1, actor, now);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) result.add(new AuthorizedRecurringRuleView(
-                        RowMappers.toRecurringRule(rs), rs.getLong("access_owner_member_id")));
+                          RowMappers.toRecurringRule(rs), rs.getLong("access_owner_member_id"),
+                          DataVisibility.valueOf(rs.getString("access_visibility"))));
             }
             return result;
         } catch (SQLException e) { throw failure("读取授权分析固定账单失败", e); }
+    }
+
+    /**
+     * Read-only occurrence evidence. A confirmed transaction needs independent transaction access;
+     * knowing a rule never grants access to a private confirmation or its identifier.
+     */
+    public List<RecurringOccurrence> analysisOccurrences(AccessContext actor, DateRange range,
+            LocalDateTime now) {
+        String sql = "SELECT o.* FROM recurring_occurrence o JOIN recurring_rule r ON r.id=o.rule_id "
+                + "JOIN resource_access ra ON ra.resource_type='RECURRING_RULE' AND ra.resource_id=r.id "
+                + "WHERE o.due_date>=? AND o.due_date<=? AND "
+                + visible("ra", "RECURRING_RULE", "r.id")
+                + " AND (o.confirmed_txn_id IS NULL OR EXISTS (SELECT 1 FROM v_txn_detail v "
+                + "JOIN resource_access ta ON ta.resource_type='TXN' AND ta.resource_id=v.id "
+                + "WHERE v.id=o.confirmed_txn_id AND v.status='NORMAL' AND "
+                + visible("ta", "TXN", "v.id") + ")) ORDER BY o.rule_id,o.due_date,o.id";
+        List<RecurringOccurrence> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            JdbcSupport.setDate(ps, 1, range.from());
+            JdbcSupport.setDate(ps, 2, range.to());
+            int next = bindVisibility(ps, 3, actor, now);
+            bindVisibility(ps, next, actor, now);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(RowMappers.toRecurringOccurrence(rs));
+            }
+            return result;
+        } catch (SQLException e) { throw failure("读取授权分析固定账单期次失败", e); }
     }
 
     public long pendingRecurringCount(AccessContext actor, LocalDateTime now) {

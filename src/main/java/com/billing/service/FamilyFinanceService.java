@@ -3,6 +3,7 @@ package com.billing.service;
 import com.billing.db.TxManager;
 import com.billing.domain.Account;
 import com.billing.domain.AuthorizedRecurringRuleView;
+import com.billing.domain.AuthorizedBudgetView;
 import com.billing.domain.Budget;
 import com.billing.domain.BudgetPeriod;
 import com.billing.domain.BudgetUsage;
@@ -142,6 +143,16 @@ public final class FamilyFinanceService {
     public List<AuthorizedRecurringRuleView> analysisRecurringRules(AccessContext actor) {
         authorize(actor);
         return repository.analysisRecurringRules(actor, now());
+    }
+
+    public List<AuthorizedBudgetView> analysisBudgets(AccessContext actor) {
+        authorize(actor);
+        return repository.analysisBudgets(actor, now());
+    }
+
+    public List<RecurringOccurrence> analysisOccurrences(AccessContext actor, DateRange range) {
+        authorize(actor);
+        return repository.analysisOccurrences(actor, range, now());
     }
 
     public long pendingRecurringCount(AccessContext actor) {

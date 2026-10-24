@@ -8,24 +8,36 @@ import com.billing.intelligence.data.AuthorizedAnalysisDataSource;
 import com.billing.intelligence.engine.AnomalyDetectionEngine;
 import com.billing.intelligence.engine.DuplicateDetectionEngine;
 import com.billing.intelligence.engine.RecurringExpenseDetectionEngine;
+import com.billing.intelligence.engine.CategoryRecommendationEngine;
+import com.billing.intelligence.engine.FinancialForecastEngine;
+import com.billing.intelligence.engine.BudgetSuggestionEngine;
 import com.billing.intelligence.model.AnalysisResult;
 import com.billing.intelligence.model.AnalysisScope;
 import com.billing.intelligence.model.AnalysisStatus;
 import com.billing.intelligence.model.AnalysisType;
 import com.billing.intelligence.model.Phase4BRiskAnalysis;
+import com.billing.intelligence.model.CategoryRequest;
+import com.billing.intelligence.model.CategorySuggestion;
+import com.billing.intelligence.model.MonthForecast;
+import com.billing.intelligence.model.BudgetSuggestion;
+import com.billing.intelligence.model.PlanningTarget;
 import com.billing.security.AccessContext;
 import com.billing.security.AccessDeniedException;
 import com.billing.security.SecuritySession;
 import com.billing.service.SettingService;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.EnumSet;
 import java.util.Objects;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Synchronous phase 4B facade. Callers may run it in a JavaFX {@code Task}; this class has no UI,
+ * Synchronous phase 4B/C facade. Callers may run it in a JavaFX {@code Task}; this class has no UI,
  * cache, persistence, network, or write-side dependency.
  */
 public final class IntelligenceService {
@@ -42,6 +54,9 @@ public final class IntelligenceService {
     private final AnomalyDetectionEngine anomalyEngine;
     private final DuplicateDetectionEngine duplicateEngine;
     private final RecurringExpenseDetectionEngine recurringEngine;
+    private final CategoryRecommendationEngine categoryEngine = new CategoryRecommendationEngine();
+    private final FinancialForecastEngine forecastEngine = new FinancialForecastEngine();
+    private final BudgetSuggestionEngine budgetEngine = new BudgetSuggestionEngine();
 
     public IntelligenceService(AuthorizedAnalysisDataSource dataSource, SettingService settings,
             Clock clock, SecuritySession securitySession) {
@@ -121,6 +136,100 @@ public final class IntelligenceService {
             return unavailable(scope, generatedAt, AnalysisStatus.FAILED,
                     "本地分析暂未完成，请稍后重试。");
         }
+    }
+
+    /** Unsaved form recommendation; never creates or edits a transaction. */
+    public AnalysisResult<CategorySuggestion> recommendCategories(AccessContext actor,
+            CategoryRequest request) {
+        Objects.requireNonNull(actor);
+        Objects.requireNonNull(request);
+        LocalDateTime generatedAt = LocalDateTime.now(clock).withNano(0);
+        LocalDate today = generatedAt.toLocalDate();
+        AnalysisScope scope = new AnalysisScope(actor.identityId(), actor.householdId(),
+                actor.memberId(), new DateRange(today.minusYears(1), today),
+                EnumSet.of(request.transactionType()));
+        return runAuthorized(actor, scope, generatedAt, AnalysisType.CATEGORY_RECOMMENDATION,
+                CategoryRecommendationEngine.VERSION,
+                () -> dataSource.loadCategoryCorpus(actor, today, request.transactionType()),
+                data -> categoryEngine.recommend(data.history(), data.categories(), request,
+                        scope, generatedAt));
+    }
+
+    /** Current-month projection for an explicit personal or family-public scope. */
+    public AnalysisResult<MonthForecast> forecastMonth(AccessContext actor, PlanningTarget target) {
+        Objects.requireNonNull(actor);
+        Objects.requireNonNull(target);
+        LocalDateTime generatedAt = LocalDateTime.now(clock).withNano(0);
+        LocalDate today = generatedAt.toLocalDate();
+        AnalysisScope scope = planningScope(actor, today);
+        return runAuthorized(actor, scope, generatedAt, AnalysisType.MONTH_END_FORECAST,
+                FinancialForecastEngine.VERSION, () -> dataSource.loadPlanning(actor, today, target),
+                data -> forecastEngine.analyze(data, scope, generatedAt));
+    }
+
+    /** Next-month budget drafts only; adoption still belongs to the existing authorized service. */
+    public AnalysisResult<BudgetSuggestion> suggestBudgets(AccessContext actor,
+            PlanningTarget target) {
+        Objects.requireNonNull(actor);
+        Objects.requireNonNull(target);
+        LocalDateTime generatedAt = LocalDateTime.now(clock).withNano(0);
+        LocalDate today = generatedAt.toLocalDate();
+        AnalysisScope scope = planningScope(actor, today);
+        return runAuthorized(actor, scope, generatedAt, AnalysisType.BUDGET_SUGGESTION,
+                BudgetSuggestionEngine.VERSION, () -> dataSource.loadPlanning(actor, today, target),
+                data -> budgetEngine.analyze(data, scope, generatedAt));
+    }
+
+    private AnalysisScope planningScope(AccessContext actor, LocalDate asOf) {
+        YearMonth month = YearMonth.from(asOf);
+        return new AnalysisScope(actor.identityId(), actor.householdId(), actor.memberId(),
+                new DateRange(month.atDay(1), month.atEndOfMonth()),
+                EnumSet.of(TxnType.INCOME, TxnType.EXPENSE));
+    }
+
+    private <D, T> AnalysisResult<T> runAuthorized(AccessContext actor, AnalysisScope scope,
+            LocalDateTime generatedAt, AnalysisType type, String version, Supplier<D> read,
+            Function<D, AnalysisResult<T>> compute) {
+        long generation = securitySession.generation();
+        AccessContext desktopActor = securitySession.currentOrNull();
+        long started = System.nanoTime();
+        try {
+            if (desktopActor != null && !desktopActor.equals(actor)) {
+                throw new AccessDeniedException();
+            }
+            D snapshot = read.get();
+            AnalysisResult<T> result = compute.apply(snapshot);
+            afterCompute.run();
+            if (identityChanged(generation, desktopActor)) {
+                return AnalysisResult.unavailable(type, scope, generatedAt, version,
+                        AnalysisStatus.STALE, "分析期间身份发生变化，请以当前身份重新分析。");
+            }
+            D current = read.get();
+            if (!snapshot.equals(current) || identityChanged(generation, desktopActor)) {
+                return AnalysisResult.unavailable(type, scope, generatedAt, version,
+                        AnalysisStatus.STALE, "分析期间数据或授权发生变化，请重新分析。");
+            }
+            log.info("本地预测建议完成：版本={}，状态={}，样本数={}，耗时={}ms", version,
+                    result.status(), result.evidence().sampleCount(),
+                    (System.nanoTime() - started) / 1_000_000L);
+            return result;
+        } catch (AccessDeniedException e) {
+            return AnalysisResult.unavailable(type, scope, generatedAt, version,
+                    AnalysisStatus.NO_PERMISSION, "当前身份无权执行这项分析。");
+        } catch (AnalysisDataLimitException e) {
+            return AnalysisResult.unavailable(type, scope, generatedAt, version,
+                    AnalysisStatus.FAILED, "分析范围超过本次安全上限，请缩短历史范围后重试。");
+        } catch (AppException | ArithmeticException e) {
+            log.warn("本地预测建议未完成：版本={}，错误类型={}", version,
+                    e.getClass().getSimpleName());
+            return AnalysisResult.unavailable(type, scope, generatedAt, version,
+                    AnalysisStatus.FAILED, "本地分析暂未完成，请检查数据范围或稍后重试。");
+        }
+    }
+
+    private boolean identityChanged(long generation, AccessContext desktopActor) {
+        return generation != securitySession.generation()
+                || !Objects.equals(desktopActor, securitySession.currentOrNull());
     }
 
     private Phase4BRiskAnalysis unavailable(AnalysisScope scope, LocalDateTime generatedAt,

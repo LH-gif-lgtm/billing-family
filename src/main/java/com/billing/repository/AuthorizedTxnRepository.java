@@ -4,6 +4,7 @@ import com.billing.db.ConnectionManager;
 import com.billing.db.DbException;
 import com.billing.domain.PageResult;
 import com.billing.domain.AuthorizedTxnView;
+import com.billing.domain.DataVisibility;
 import com.billing.domain.TxnQuery;
 import com.billing.domain.TxnStatus;
 import com.billing.domain.TxnType;
@@ -95,7 +96,8 @@ public final class AuthorizedTxnRepository {
      */
     public List<AuthorizedTxnView> fetchAllWithOwner(AccessContext actor, TxnQuery query,
             LocalDateTime now, int limit) {
-        String sql = "SELECT v.*,owner_access.owner_member_id AS access_owner_member_id "
+        String sql = "SELECT v.*,owner_access.owner_member_id AS access_owner_member_id,"
+                + "owner_access.visibility AS access_visibility "
                 + "FROM v_txn_detail v JOIN resource_access owner_access "
                 + "ON owner_access.resource_type='TXN' AND owner_access.resource_id=v.id WHERE"
                 + ACCESS + FILTER + orderBy(query) + " LIMIT ?";
@@ -106,7 +108,8 @@ public final class AuthorizedTxnRepository {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     result.add(new AuthorizedTxnView(RowMappers.toTxnView(rs),
-                            rs.getLong("access_owner_member_id")));
+                            rs.getLong("access_owner_member_id"),
+                            DataVisibility.valueOf(rs.getString("access_visibility"))));
                 }
             }
             return result;
