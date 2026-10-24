@@ -44,6 +44,8 @@ class Phase4CAuthorizationTest {
             Money.parse("10"), "", "分类预测测试咖啡");
     @TempDir Path temp;
     private int fixtureSequence;
+    /** 每次 seed 调用一个序号：账户名必须可预期地唯一（启用中账户名不可重复是生产规则）。 */
+    private int seedCallSequence;
 
     @Test
     void administratorCannotAnalyzeAnotherMembersPrivateHistoryInAnyModule() {
@@ -293,9 +295,13 @@ class Phase4CAuthorizationTest {
     }
 
     private List<Long> seed(Fixture fixture, AccessContext owner, DataVisibility visibility, String amount) {
+        // 账户名带序号：一个用例会 seed 多次（私人 / 家庭 / 共享各一批），
+        // 而启用中账户名唯一是**正确的生产规则**——夹具不能指望用同一个名字反复建账户。
+        // 用例断言的是"按交易可见性隔离的证据"，账户各不相同不影响断言。
+        seedCallSequence++;
         long account = fixture.services.familyFinanceService().createAccount(owner,
-                new AccountService.CreateCommand("预测隔离测试账户", AccountType.CASH,
-                        Money.parse("100000"), null), DataVisibility.PRIVATE);
+                new AccountService.CreateCommand("预测隔离测试账户-" + seedCallSequence,
+                        AccountType.CASH, Money.parse("100000"), null), DataVisibility.PRIVATE);
         List<Long> ids = new ArrayList<>();
         for (int month = 6; month <= 9; month++) {
             for (int day : List.of(8, 25)) {
