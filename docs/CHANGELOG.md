@@ -4,6 +4,27 @@
 
 ---
 
+## [阶段 4C 后置稳定性] 2026-10-24 ~ 10-25 —— S1–S4 任务书修复 + 导入向导端到端验证
+
+**内容**：「立即体检」与导入执行改走后台线程（忙碌遮罩/关闭拦截防误操作，S1）；
+余额调整对话框提交失败保持打开、输入保留（S2）；
+作废后页码夹取，不再停在"第 3 / 2 页"空表（S3）；
+导入向导首次获得真正走完五步的端到端测试——真二次验证弹窗 + 2000 行后台落库核对 +
+错误行拦截（S4）。
+
+**影响范围**：`SettingsController`、`ImportWizardDialog`、`DataSafetyController`、
+`BalanceAdjustDialog`、`TxnListViewModel`；新增 `BackgroundOperationTest`、
+`BalanceAdjustDialogTest`、`ImportWizardE2eTest` 及分页夹取回归测试（共 8 项）。
+
+**验证方式**：全量 `mvn clean verify` **709/709**（4C 收官 701 + 新增 8）；
+S3 夹取测试区分力已实证（禁用→精确失败→还原→全绿）。
+详见 [BILLING_V2_PHASE4_C_STABILITY_ACCEPTANCE.md](phase4/BILLING_V2_PHASE4_C_STABILITY_ACCEPTANCE.md)
+与 [BUG_REPORT.md](BUG_REPORT.md) §8.13。
+
+**已知风险**：导入执行期间窗口不接受关闭（设计如此）；端到端测试会瞬时可见的二次验证窗口。
+
+---
+
 ## [阶段 4C] 2026-10-24 —— 智能分析三模块（技术验收候选）+ 构建恢复
 
 **内容**：分类推荐（整数相似度评分 + 支持数/歧义/分差三重保守拒绝）、
