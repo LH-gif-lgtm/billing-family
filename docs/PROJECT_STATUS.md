@@ -6,7 +6,7 @@
 > [PC 单机版范围调整报告](V2_PC_STANDALONE_SCOPE_ADJUSTMENT.md)。
 
 > 每次开发结束后必须更新本文件（DESIGN.md §16 的阶段门第 ⑧ 项）。
-> 最后更新：2026-10-23（V2.0 第三阶段正式封存）
+> 最后更新：2026-10-24（阶段 4B 已提交；4C 技术验收候选——见 [阶段 4C 验收](phase4/BILLING_V2_PHASE4_C_ACCEPTANCE.md) 与[恢复审计](phase4/BILLING_V2_PHASE4_C_RECOVERY_AND_AUDIT.md)）
 
 ---
 
@@ -22,7 +22,7 @@
 | 阶段三正式标签 | `billing-phase3-complete`（指向纯文档封存提交；代码父提交为上述检查点） |
 | 完整回归 | ✅ `mvn -B clean verify`：610 项，失败 0、错误 0、跳过 0 |
 | 正式启动产物 | ✅ `target/billing.jar` 与 `dist/Billing/app/billing.jar` 哈希及长度一致 |
-| 第四阶段 | A 的六份本地智能分析设计文档已交付；B–F 尚未开发，等待用户另行授权 |
+| 第四阶段 | A 设计文档已交付；**B 已完成并提交（7d3dc48）**；**C 已完成实现与全量回归（701 项全绿），状态为技术验收候选，待用户复核** —— 见 [BILLING_V2_PHASE4_C_ACCEPTANCE.md](phase4/BILLING_V2_PHASE4_C_ACCEPTANCE.md)；D/E/F 未开始 |
 
 阶段三实际人工操作覆盖管理员登录、主要页面查看和固定账单确认入账；其余核心链路由完整自动化回归覆盖。用户已明确接受该验收边界并授权正式封存。正式发布前仍保留一次全业务人工复核建议，详见 [阶段三最终验收报告](V2_PHASE3_FINAL_ACCEPTANCE.md)。
 
