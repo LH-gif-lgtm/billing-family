@@ -7,7 +7,7 @@
 
     <groupId>com.billing</groupId>
     <artifactId>billing</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>2.0.0-phase4-rc1</version>
     <packaging>jar</packaging>
     <name>Billing</name>
     <description>家庭离线财务管理桌面软件（完全离线 / JavaFX / SQLite）</description>
@@ -23,7 +23,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
 
-        <!-- 版本固定在阶段 2（见 docs/DESIGN.md §2.3） -->
+        <!-- 固定依赖版本；软件版本取 project.version，数据库版本独立维护。 -->
         <javafx.version>21.0.12</javafx.version>
         <sqlite.version>3.53.4.0</sqlite.version>
         <jackson.version>2.17.2</jackson.version>
@@ -31,8 +31,10 @@
     <perf.groups></perf.groups>
     <perf.excluded.groups>perf</perf.excluded.groups>
 
-    <log4j.version>2.23.1</log4j.version>
-    <poi.version>5.2.5</poi.version>
+    <log4j.version>2.24.3</log4j.version>
+    <poi.version>5.4.1</poi.version>
+        <commons.compress.version>1.27.1</commons.compress.version>
+        <commons.lang.version>3.18.0</commons.lang.version>
         <slf4j.version>2.0.16</slf4j.version>
         <logback.version>1.5.8</logback.version>
         <junit.version>5.12.2</junit.version>
@@ -85,15 +87,17 @@
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
         </dependency>
-        <!-- 显式钉住 commons-compress：POI 5.2.5 传递依赖 1.25.0 带 DoS 公告
-             （CVE-2024-25710 / CVE-2024-26308，官方修复于 1.26.0）。
-             选 1.26 修复线的最新补丁版 1.26.2——与 POI 声明版本差距最小、
-             无新增安全修复被错过（1.26.0→1.28.0 之间公告页无新增条目）。
-             升级验证记录见 docs/phase4/BILLING_V2_PHASE4_E_ACCEPTANCE.md §E0。 -->
+        <!-- POI 5.4.1 拒绝重复 ZIP 条目（CVE-2025-31672），其压缩依赖保持兼容版本。
+             commons-lang3 3.18.0 修复 CVE-2025-48924。兼容性和限制见阶段 F 报告。 -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-compress</artifactId>
-            <version>1.26.2</version>
+            <version>${commons.compress.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+            <version>${commons.lang.version}</version>
         </dependency>
 
         <!-- 日志 -->
@@ -130,6 +134,18 @@
 
     <build>
         <finalName>billing</finalName>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>false</filtering>
+                <excludes><exclude>billing-version.properties</exclude></excludes>
+            </resource>
+            <resource>
+                <directory>src/main/resources</directory>
+                <filtering>true</filtering>
+                <includes><include>billing-version.properties</include></includes>
+            </resource>
+        </resources>
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -170,6 +186,9 @@
                         <manifest>
                             <mainClass>${main.class}</mainClass>
                         </manifest>
+                        <manifestEntries>
+                            <Implementation-Version>${project.version}</Implementation-Version>
+                        </manifestEntries>
                     </archive>
                 </configuration>
             </plugin>

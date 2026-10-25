@@ -273,6 +273,171 @@ class Phase4DSummaryHealthTest {
         }
     }
 
+    @Test
+    void fixedExpenseMonthFollowsActualBookingRatherThanOccurrenceDueDate() {
+        try (Fixture fixture = fixture(CLOCK)) {
+            FamilyFinanceService finance = fixture.services.familyFinanceService();
+            long ruleId = finance.createRecurringRule(fixture.member, "跨月确认房租", TxnType.EXPENSE,
+                    Money.parse("1000"), fixture.account, fixture.categoryId, RecurrenceFrequency.MONTHLY,
+                    1, LocalDate.of(2026, 9, 10), null, "跨月合成规则", DataVisibility.PRIVATE);
+            finance.generateDueRecurring(fixture.member, LocalDate.of(2026, 10, 20));
+            var pending = finance.pendingRecurringOccurrences(fixture.member).stream()
+                    .filter(item -> item.ruleId() == ruleId).toList();
+            var september = pending.stream().filter(item -> item.dueDate().getMonthValue() == 9)
+                    .findFirst().orElseThrow();
+            var october = pending.stream().filter(item -> item.dueDate().getMonthValue() == 10)
+                    .findFirst().orElseThrow();
+            finance.confirmRecurring(fixture.member, september.id(),
+                    TransactionCommand.expense(Money.parse("40"), fixture.account, fixture.categoryId,
+                            LocalDateTime.of(2026, 10, 5, 9, 0)).confirmedByUser());
+            finance.confirmRecurring(fixture.member, october.id(),
+                    TransactionCommand.expense(Money.parse("1000"), fixture.account, fixture.categoryId,
+                            LocalDateTime.of(2026, 9, 30, 9, 0)).confirmedByUser());
+            expense(fixture, fixture.member, fixture.account, LocalDateTime.of(2026, 10, 6, 9, 0),
+                    DataVisibility.PRIVATE, "10");
+
+            MonthlySummary summary = fixture.services.intelligenceService()
+                    .monthlySummary(fixture.member, PlanningTarget.PERSONAL).findings().getFirst();
+            assertEquals(Money.parse("50"), summary.expense());
+            assertEquals(Money.parse("40"), summary.fixedExpenseDelta().current());
+            assertEquals(Optional.of(Money.parse("1000")), summary.fixedExpenseDelta().previous());
+            assertEquals(1, summary.fixedExpenseCount());
+            HealthReport health = fixture.services.intelligenceService()
+                    .healthIndicators(fixture.member, PlanningTarget.PERSONAL).findings().getFirst();
+            assertIndicator(health, "health.fixed-expense-rate", 8_000,
+                    "仅本月真实入账固定支出40 / 本月总支出50，不能按到期日把上月预付1000加进来");
+        }
+    }
+
+    @Test
+    void editedIncomeTransferAndVoidedConfirmationsAreNoLongerActualFixedExpenses() {
+        try (Fixture fixture = fixture(CLOCK)) {
+            FamilyFinanceService finance = fixture.services.familyFinanceService();
+            long ruleId = finance.createRecurringRule(fixture.member, "改类型确认规则", TxnType.EXPENSE,
+                    Money.parse("40"), fixture.account, fixture.categoryId, RecurrenceFrequency.MONTHLY,
+                    1, LocalDate.of(2026, 10, 10), null, "合成规则", DataVisibility.PRIVATE);
+            finance.generateDueRecurring(fixture.member, LocalDate.of(2026, 10, 20));
+            var occurrence = finance.pendingRecurringOccurrences(fixture.member).stream()
+                    .filter(item -> item.ruleId() == ruleId).findFirst().orElseThrow();
+            long txnId = finance.confirmRecurring(fixture.member, occurrence.id(),
+                    TransactionCommand.expense(Money.parse("40"), fixture.account, fixture.categoryId,
+                            LocalDateTime.of(2026, 10, 10, 9, 0)).confirmedByUser());
+            expense(fixture, fixture.member, fixture.account, LocalDateTime.of(2026, 10, 11, 9, 0),
+                    DataVisibility.PRIVATE, "10");
+            long incomeCategory = fixture.services.categoryService().create(
+                    new CategoryService.CreateCommand("合成退款分类", CategoryType.INCOME, null, null));
+            finance.updateTransaction(fixture.member, txnId,
+                    TransactionCommand.income(Money.parse("40"), fixture.account, incomeCategory,
+                            LocalDateTime.of(2026, 10, 10, 9, 0)).withRemark("退款").confirmedByUser());
+            assertNoActualFixedExpense(fixture);
+
+            long targetAccount = finance.createAccount(fixture.member,
+                    new AccountService.CreateCommand("合成转账账户", AccountType.CASH,
+                            Money.parse("1000"), null), DataVisibility.PRIVATE);
+            finance.updateTransaction(fixture.member, txnId,
+                    TransactionCommand.transfer(Money.parse("40"), fixture.account, targetAccount,
+                            LocalDateTime.of(2026, 10, 10, 9, 0)).confirmedByUser());
+            assertNoActualFixedExpense(fixture);
+
+            finance.updateTransaction(fixture.member, txnId,
+                    TransactionCommand.expense(Money.parse("40"), fixture.account, fixture.categoryId,
+                            LocalDateTime.of(2026, 10, 10, 9, 0)).confirmedByUser());
+            finance.voidTransaction(fixture.member, txnId, "合成作废测试");
+            assertNoActualFixedExpense(fixture);
+        }
+    }
+
+    private void assertNoActualFixedExpense(Fixture fixture) {
+        MonthlySummary summary = fixture.services.intelligenceService()
+                .monthlySummary(fixture.member, PlanningTarget.PERSONAL).findings().getFirst();
+        assertEquals(Money.ZERO, summary.fixedExpenseDelta().current());
+        assertEquals(0, summary.fixedExpenseCount());
+        HealthReport health = fixture.services.intelligenceService()
+                .healthIndicators(fixture.member, PlanningTarget.PERSONAL).findings().getFirst();
+        assertIndicator(health, "health.fixed-expense-rate", 0,
+                "关联交易已改为收入/转账或作废，不得用规则或草稿金额冒充真实固定支出");
+    }
+
+    @Test
+    void categoryCustomThresholdRiskIsExplainedUsingThatComponentInsteadOfAggregateRate() {
+        try (Fixture fixture = fixture(CLOCK)) {
+            FamilyFinanceService finance = fixture.services.familyFinanceService();
+            finance.saveBudget(fixture.member, com.billing.domain.BudgetPeriod.MONTH, "2026-10",
+                    null, Money.parse("1000"), 80, 100, 120, "宽松总预算", DataVisibility.PRIVATE);
+            finance.saveBudget(fixture.member, com.billing.domain.BudgetPeriod.MONTH, "2026-10",
+                    fixture.categoryId, Money.parse("100"), 20, 50, 80, "分类自定义预算",
+                    DataVisibility.PRIVATE);
+            expense(fixture, fixture.member, fixture.account, LocalDateTime.of(2026, 10, 11, 9, 0),
+                    DataVisibility.PRIVATE, "70");
+            MonthlySummary summary = fixture.services.intelligenceService()
+                    .monthlySummary(fixture.member, PlanningTarget.PERSONAL).findings().getFirst();
+            BudgetExecution execution = summary.budget().orElseThrow();
+            assertEquals(700, execution.utilizationBasisPoints(), "总预算实际使用率7%");
+            assertEquals(ForecastBudgetRisk.Level.OVER_BUDGET, execution.level());
+            assertTrue(sectionText(summary, "summary.month.budget").contains("最严重预算分项使用率 70.00%"));
+            HealthReport health = fixture.services.intelligenceService()
+                    .healthIndicators(fixture.member, PlanningTarget.PERSONAL).findings().getFirst();
+            HealthIndicator item = indicator(health, "health.budget-execution");
+            assertEquals(Optional.of(700), item.valueBasisPoints());
+            assertTrue(item.ratingBasis().contains("最严重预算分项已用 70.00%"));
+            assertTrue(item.ratingBasis().contains("50%"));
+        }
+    }
+
+    @Test
+    void missingOrExcludedConfirmationNeverFallsBackToDraftAmountAndRuleEditsDoNotRewriteHistory() {
+        LocalDate asOf = LocalDate.of(2026, 10, 20);
+        List<com.billing.intelligence.model.AnalysisTransaction> txns = new ArrayList<>();
+        txns.add(new com.billing.intelligence.model.AnalysisTransaction(1, 7, TxnType.EXPENSE,
+                Money.ofMinor(10), 1, 31L, 30L, asOf.atTime(9, 0), "普通支出",
+                com.billing.domain.TxnSource.MANUAL, true));
+        txns.add(new com.billing.intelligence.model.AnalysisTransaction(2, 7, TxnType.EXPENSE,
+                Money.ofMinor(100), 1, 31L, 30L, asOf.atTime(9, 0), "不计统计",
+                com.billing.domain.TxnSource.RECURRING, false));
+        txns.add(new com.billing.intelligence.model.AnalysisTransaction(3, 7, TxnType.INCOME,
+                Money.ofMinor(200), 1, 31L, 30L, asOf.atTime(9, 0), "退款收入",
+                com.billing.domain.TxnSource.RECURRING, true));
+        txns.add(new com.billing.intelligence.model.AnalysisTransaction(4, 7, TxnType.EXPENSE,
+                Money.ofMinor(20), 1, 31L, 30L, asOf.atTime(9, 0), "历史真实固定支出",
+                com.billing.domain.TxnSource.RECURRING, true));
+        var rule = new com.billing.domain.RecurringRule(9L, "后来改为收入的规则", TxnType.INCOME,
+                Money.ofMinor(999), 1L, 31L, 7L, RecurrenceFrequency.DAILY, 1,
+                asOf.minusDays(4), null, asOf.plusDays(1), com.billing.domain.RecurringStatus.ACTIVE,
+                null, null, null);
+        List<com.billing.intelligence.model.AnalysisOccurrence> occurrences = List.of(
+                new com.billing.intelligence.model.AnalysisOccurrence(9, asOf.minusDays(4), Money.ofMinor(100),
+                        OccurrenceStatus.CONFIRMED, 2L),
+                new com.billing.intelligence.model.AnalysisOccurrence(9, asOf.minusDays(3), Money.ofMinor(200),
+                        OccurrenceStatus.CONFIRMED, 3L),
+                new com.billing.intelligence.model.AnalysisOccurrence(9, asOf.minusDays(2), Money.ofMinor(20),
+                        OccurrenceStatus.CONFIRMED, 4L),
+                new com.billing.intelligence.model.AnalysisOccurrence(9, asOf.minusDays(1), Money.ofMinor(999),
+                        OccurrenceStatus.CONFIRMED, 99L));
+        var range = com.billing.domain.DateRange.ofMonth(asOf);
+        var data = new com.billing.intelligence.model.PlanningDataset(
+                new com.billing.intelligence.model.AnalysisDataset(range, range, txns, List.of()),
+                List.of(), List.of(), List.of(new com.billing.intelligence.model.PlanningRule(rule,
+                        7L, DataVisibility.PRIVATE)), occurrences, asOf, PlanningTarget.PERSONAL, 7L);
+        var scope = new com.billing.intelligence.model.AnalysisScope(1L, 1L, 7L, range,
+                Set.of(TxnType.INCOME, TxnType.EXPENSE));
+        var generated = asOf.atTime(12, 0);
+        var summary = new com.billing.intelligence.engine.MonthlySummaryEngine().analyze(
+                new com.billing.intelligence.model.SummaryInputs(data, data.history(),
+                        AnalysisResult.unavailable(com.billing.intelligence.model.AnalysisType.MONTH_END_FORECAST,
+                                scope, generated, "forecast-v1", AnalysisStatus.INSUFFICIENT_DATA, "合成不足"),
+                        AnalysisResult.unavailable(com.billing.intelligence.model.AnalysisType.ANOMALY_CONSUMPTION,
+                                scope, generated, "anomaly-v1", AnalysisStatus.INSUFFICIENT_DATA, "合成不足"),
+                        AnalysisResult.unavailable(com.billing.intelligence.model.AnalysisType.SUSPECTED_DUPLICATE,
+                                scope, generated, "duplicate-v1", AnalysisStatus.INSUFFICIENT_DATA, "合成不足")),
+                scope, generated).findings().getFirst();
+        assertEquals(Money.ofMinor(20), summary.fixedExpenseDelta().current());
+        assertEquals(1, summary.fixedExpenseCount());
+        HealthReport health = new com.billing.intelligence.engine.HealthIndicatorEngine()
+                .analyze(data, scope, generated).findings().getFirst();
+        assertIndicator(health, "health.fixed-expense-rate", 6_666,
+                "真实固定支出20 / 全部实际支出30；草稿999、统计排除100和退款200均不计入");
+    }
+
     // ================= 实际与预测的边界 =================
 
     @Test

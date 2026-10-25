@@ -44,6 +44,10 @@ class E5IntelligenceSnapshotTool {
     private static final List<String> FAILURES = new java.util.ArrayList<>();
     private static boolean toolkitAvailable;
 
+    static void assertNoRenderFailures() {
+        org.junit.jupiter.api.Assertions.assertTrue(FAILURES.isEmpty(), FAILURES.toString());
+    }
+
     static {
         try {
             Platform.startup(() -> Platform.setImplicitExit(false));
@@ -145,10 +149,12 @@ class E5IntelligenceSnapshotTool {
     }
 
     /** 打开一个带首次运行数据的临时账本并装进当前 AppContext。 */
-    private Database openTemp(Path dir) {
+    Database openTemp(Path dir) {
         AppPaths paths = TempDb.paths(dir);
         Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
-        AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
+        AppServices services = AppServices.create(database, paths, AppVersion.VERSION,
+                java.time.Clock.fixed(java.time.Instant.parse("2026-10-20T08:00:00Z"),
+                        java.time.ZoneId.of("Asia/Shanghai")));
         AppContext.install(AppContext.normal(paths,
                 com.billing.app.AppConfig.empty(), null, database, services));
         long identityId = services.authenticationService().identities().get(0).id();
@@ -159,7 +165,7 @@ class E5IntelligenceSnapshotTool {
     }
 
     /** 智能中心截图：加载页面 → 等后台分析完成 → 选标签 → 脉冲后截图。 */
-    private void renderIntelligenceAt(Path target, String themeId, int width, int height,
+    void renderIntelligenceAt(Path target, String themeId, int width, int height,
             double fontScale, int tabIndex, String scope) throws Exception {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         CountDownLatch shown = new CountDownLatch(1);
@@ -290,7 +296,7 @@ class E5IntelligenceSnapshotTool {
     }
 
     /** 展开态截图：选中标签页并触发全部「展开依据」后拍摄。 */
-    private void renderIntelligenceExpandedAt(Path target, String themeId, int width, int height,
+    void renderIntelligenceExpandedAt(Path target, String themeId, int width, int height,
             double fontScale, int tabIndex) throws Exception {
         AtomicReference<Throwable> failure = new AtomicReference<>();
         CountDownLatch shown = new CountDownLatch(1);
@@ -336,7 +342,7 @@ class E5IntelligenceSnapshotTool {
     }
 
     /** 驾驶舱截图：等智能洞察后台任务完成后截图。 */
-    private void renderDashboardInsightAt(Path target, String themeId, int width, int height,
+    void renderDashboardInsightAt(Path target, String themeId, int width, int height,
             double fontScale) throws Exception {
         CountDownLatch shown = new CountDownLatch(1);
         AtomicReference<Throwable> failure = new AtomicReference<>();
@@ -377,8 +383,20 @@ class E5IntelligenceSnapshotTool {
         if (failure.get() != null) {
             throw new AssertionError("驾驶舱页面初始化失败：" + target.getFileName(), failure.get());
         }
-        // 等洞察后台任务完成（洞察卡写入 insightPane；失败也会静默，给足等待时间即可）
-        Thread.sleep(4000);
+        // 确认真实后台结果已写入卡片，不能以固定等待代替成功判定。
+        CountDownLatch rendered = new CountDownLatch(1);
+        Platform.runLater(() -> new javafx.animation.AnimationTimer() {
+            @Override public void handle(long now) {
+                var pane = (javafx.scene.layout.HBox) sceneRef.get().lookup("#insightPane");
+                if (pane != null && pane.isVisible() && !pane.getChildren().isEmpty()) {
+                    stop();
+                    rendered.countDown();
+                }
+            }
+        }.start());
+        if (!rendered.await(60, TimeUnit.SECONDS)) {
+            throw new AssertionError("首页智能洞察未完成：" + target.getFileName());
+        }
         selectTabAndShoot(sceneRef.get(), stageRef.get(), -1, target);
     }
 
@@ -412,6 +430,11 @@ class E5IntelligenceSnapshotTool {
                 Parent root = scene.getRoot();
                 root.applyCss();
                 root.layout();
+                if (target.getFileName().toString().contains("recommendation")) {
+                    var tabs = (javafx.scene.control.TabPane) scene.lookup("#intelligenceTabs");
+                    ((javafx.scene.control.ScrollPane) tabs.getSelectionModel().getSelectedItem()
+                            .getContent()).setVvalue(1.0);
+                }
                 afterPulses(5, () -> {
                     try {
                         WritableImage viewport = new WritableImage(
@@ -466,7 +489,7 @@ class E5IntelligenceSnapshotTool {
     }
 
     /** 智能中心演示数据：7 个完整月规律收支；{@code withRisk} 追加离群与重复扣款。 */
-    private static void seedIntelligenceHistory(boolean withRisk) {
+    static void seedIntelligenceHistory(boolean withRisk) {
         AppServices services = AppContext.current().services();
         var actor = services.securitySession().currentOrNull();
         var finance = services.familyFinanceService();

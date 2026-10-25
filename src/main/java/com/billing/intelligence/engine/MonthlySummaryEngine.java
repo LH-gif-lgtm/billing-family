@@ -2,6 +2,7 @@ package com.billing.intelligence.engine;
 
 import com.billing.domain.Budget;
 import com.billing.domain.BudgetPeriod;
+import com.billing.domain.Category;
 import com.billing.domain.DateRange;
 import com.billing.domain.Money;
 import com.billing.domain.OccurrenceStatus;
@@ -105,7 +106,8 @@ public final class MonthlySummaryEngine {
                 previousMonth.atEndOfMonth());
         MonthDelta fixedDelta = delta(fixed.total(), previousFixed.total());
 
-        Optional<BudgetExecution> budget = buildBudget(planning.budgets(), month, expense, monthTxns);
+        Optional<BudgetExecution> budget = buildBudget(planning.budgets(), month, expense, monthTxns,
+                planning.categories());
 
         List<SummaryReminder> reminders = reminders(input, planning.target(), scope, month, asOf);
 
@@ -252,47 +254,47 @@ public final class MonthlySummaryEngine {
     }
 
     /**
-     * 已确认固定支出：按<b>账期（到期日）</b>归属月份，金额取确认入账的那笔真实账单；
+     * 已确认固定支出：按真实统计支出的入账日期归属月份，金额取确认入账的真实账单；
      * 未确认的待确认草稿与识别候选一律不计入（算法规范 §9 固定支出率口径）。
      */
     private FixedExpenses confirmedFixedExpenses(PlanningDataset planning, YearMonth month,
             LocalDate asOf) {
-        Map<Long, PlanningRule> expenseRules = planning.rules().stream()
-                .filter(rule -> rule.rule().txnType() == TxnType.EXPENSE)
-                .collect(Collectors.toMap(rule -> rule.rule().id(), Function.identity(),
-                        (first, second) -> first));
-        if (expenseRules.isEmpty()) {
+        java.util.Set<Long> visibleRuleIds = planning.rules().stream()
+                .filter(rule -> planning.target().includes(rule.ownerMemberId(), rule.visibility(),
+                        planning.memberId()))
+                .map(rule -> rule.rule().id()).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (visibleRuleIds.isEmpty()) {
             return FixedExpenses.EMPTY;
         }
         Map<Long, AnalysisTransaction> txnById = planning.history().transactions().stream()
+                .filter(txn -> planning.target().includes(txn.ownerMemberId(), txn.visibility(),
+                        planning.memberId()))
                 .collect(Collectors.toMap(AnalysisTransaction::transactionId,
                         Function.identity(), (first, second) -> first));
-        LocalDate end = month.atEndOfMonth();
-        if (asOf.isBefore(end)) {
-            end = asOf;
-        }
-        LocalDate periodEnd = end;
         List<AnalysisOccurrence> confirmed = planning.occurrences().stream()
                 .filter(occurrence -> occurrence.status() == OccurrenceStatus.CONFIRMED)
-                .filter(occurrence -> expenseRules.containsKey(occurrence.ruleId()))
-                .filter(occurrence -> !occurrence.dueDate().isBefore(month.atDay(1))
-                        && !occurrence.dueDate().isAfter(periodEnd))
+                .filter(occurrence -> visibleRuleIds.contains(occurrence.ruleId()))
                 .toList();
         if (confirmed.isEmpty()) {
             return FixedExpenses.EMPTY;
         }
         long minor = 0;
+        java.util.Set<Long> countedTransactions = new java.util.HashSet<>();
         List<Long> ruleIds = new ArrayList<>();
         for (AnalysisOccurrence occurrence : confirmed) {
             AnalysisTransaction booked = occurrence.confirmedTransactionId() == null
                     ? null : txnById.get(occurrence.confirmedTransactionId());
-            Money amount = booked == null ? occurrence.amount() : booked.amount();
-            minor = Math.addExact(minor, amount.toMinor());
+            if (booked == null || !booked.isAnalyzableExpense()
+                    || !MonthFlow.inMonth(booked, month, asOf)
+                    || !countedTransactions.add(booked.transactionId())) {
+                continue;
+            }
+            minor = Math.addExact(minor, booked.amount().toMinor());
             if (!ruleIds.contains(occurrence.ruleId())) {
                 ruleIds.add(occurrence.ruleId());
             }
         }
-        return new FixedExpenses(Money.ofMinor(minor), confirmed.size(), List.copyOf(ruleIds));
+        return new FixedExpenses(Money.ofMinor(minor), countedTransactions.size(), List.copyOf(ruleIds));
     }
 
     private SummarySection fixedSentence(String monthLabel, FixedExpenses fixed,
@@ -324,8 +326,8 @@ public final class MonthlySummaryEngine {
 
     /** 预算执行口径唯一实现见 {@link BudgetExecutionCalculator}（与 health-v1 共用）。 */
     private Optional<BudgetExecution> buildBudget(List<PlanningBudget> budgets, YearMonth month,
-            Money monthExpense, List<AnalysisTransaction> monthTxns) {
-        return BudgetExecutionCalculator.forMonth(budgets, month, monthExpense, monthTxns);
+            Money monthExpense, List<AnalysisTransaction> monthTxns, List<Category> categories) {
+        return BudgetExecutionCalculator.forMonth(budgets, month, monthExpense, monthTxns, categories);
     }
 
     private SummarySection budgetSentence(String monthLabel, Optional<BudgetExecution> budget) {
@@ -336,12 +338,18 @@ public final class MonthlySummaryEngine {
         BudgetExecution execution = budget.get();
         String prefix = execution.totalBudget()
                 ? monthLabel + "总预算 " + execution.budgetAmount().format()
-                : monthLabel + "分类预算合计 " + execution.budgetAmount().format() + "（"
-                        + execution.warnPercent() + "% 提醒线）";
+                : monthLabel + (execution.budgetId() == 0 ? "分类预算合计 " : "单项分类预算 ")
+                        + execution.budgetAmount().format();
+        BudgetExecution risk = execution.mostSevereComponent();
+        String riskText = execution.components().isEmpty() ? ""
+                : "；总额仅计算互不重叠范围，最严重预算分项使用率 "
+                        + percent(risk.utilizationBasisPoints()) + "，自身提醒线 "
+                        + risk.warnPercent() + "/" + risk.alertPercent() + "/" + risk.severePercent()
+                        + "%，分项风险不与汇总使用率混为一谈";
         return SummarySection.aggregate("summary.month.budget", prefix + "，已使用 "
                 + percent(execution.utilizationBasisPoints()) + "（"
                 + execution.countedExpense().format() + "），状态：" + levelLabel(execution.level())
-                + "。");
+                + riskText + "。");
     }
 
     private String levelLabel(ForecastBudgetRisk.Level level) {
@@ -433,8 +441,10 @@ public final class MonthlySummaryEngine {
         List<String> suggestions = new ArrayList<>();
         budget.ifPresent(execution -> {
             if (execution.level() != ForecastBudgetRisk.Level.WITHIN_BUDGET) {
+                BudgetExecution risk = execution.mostSevereComponent();
                 suggestions.add("预算" + levelLabel(execution.level()) + "（已用 "
-                        + percent(execution.utilizationBasisPoints()) + "），"
+                        + percent(risk.utilizationBasisPoints())
+                        + (execution.components().isEmpty() ? "" : "，为最严重分项自身使用率") + "），"
                         + "建议在月末前复核支出节奏，调整请走预算页确认流程。");
             }
         });

@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import javafx.application.Platform;
@@ -199,6 +200,25 @@ class ImportWizardE2eTest {
                     "确认页应写明导入数量");
         });
 
+        // 占住真实后台单线程：确认后导入必然仍在排队，不能靠机器快慢或最终结果
+        // 代替“FX 线程可响应 + 关闭被拦截”的实际观察。
+        CountDownLatch workerEntered = new CountDownLatch(1);
+        CountDownLatch releaseWorker = new CountDownLatch(1);
+        com.billing.ui.FxBackgroundTasks.submit(() -> {
+            workerEntered.countDown();
+            try {
+                if (!releaseWorker.await(30, TimeUnit.SECONDS)) {
+                    throw new AssertionError("测试没有及时释放导入后台闸门");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new AssertionError(e);
+            }
+            return Boolean.TRUE;
+        }, ignored -> { }, failure -> { });
+        assertTrue(workerEntered.await(5, TimeUnit.SECONDS), "受控后台闸门应已占住执行线程");
+
+        try {
         // ④→⑤：点确认 → 真二次验证弹窗（showAndWait 嵌套循环）→ 后台导入
         Platform.runLater(() -> navButton("确认导入").fire());
         PasswordField pinField = awaitReverifyDialog();
@@ -211,12 +231,7 @@ class ImportWizardE2eTest {
             ((Button) pane.lookupButton(ok)).fire();
         });
 
-        // PIN 确认的 fire 发生在「确认导入」那次分发的嵌套事件循环里：fire 返回时
-        // closeWith 尚未续跑到 setOnCloseRequest（它在嵌套循环退出后才执行）——
-        // 因此不能在紧邻的下一次分发里断言（会落进嵌套循环读到 null，这正是本测试
-        // 曾经偶发失败的原因）。改用界面线程上的原子轮询：
-        // 「拦截在场且仍第④步」与「已完成进入结果页」任一被观测到即可，
-        // 2000 行导入耗时数秒，观测窗口充足；两者都看不到才是失败。
+        // 必须真正观察到拦截与进行中步骤同时存在；不再接受“已经到⑤结果”替代。
         java.util.concurrent.atomic.AtomicBoolean interceptSeen =
                 new java.util.concurrent.atomic.AtomicBoolean(false);
         awaitUntil(() -> {
@@ -239,10 +254,21 @@ class ImportWizardE2eTest {
                 Thread.currentThread().interrupt();
                 return false;
             }
-            return interceptSeen.get() || "⑤ 结果".equals(stepTitleText());
-        }, 30_000, "导入应在后台执行：要么观测到进行中的关闭拦截，要么已完成进入结果页");
-        assertTrue(interceptSeen.get() || "⑤ 结果".equals(stepTitleText()),
-                "后台导入的两条可观测路径都没有出现（拦截从未在场，也从未进入结果页）");
+            return interceptSeen.get();
+        }, 15_000, "后台闸门关闭时，FX 必须响应并展示第④步的关闭拦截");
+        assertTrue(interceptSeen.get(), "必须观察到进行中的关闭拦截，最终结果不能代替");
+        onFx(() -> {
+            assertEquals("④ 确认导入", stepTitleText(), "后台未释放前不能提前显示完成");
+            assertNotNull(wizard.getOnCloseRequest());
+            wizard.close();
+            assertTrue(wizard.isShowing(), "导入排队期间的关闭请求必须被真实消费");
+            assertEquals("④ 确认导入", stepTitleText());
+        });
+        assertEquals(0, services.txns().count(TxnQuery.builder().build()),
+                "后台任务排队期间不能在 FX 线程偷偷完成导入");
+        } finally {
+            releaseWorker.countDown();
+        }
 
         awaitUntil(() -> "⑤ 结果".equals(stepTitleText()), 30_000,
                 "导入完成后应进入结果页；当前停在：" + stepTitleText());

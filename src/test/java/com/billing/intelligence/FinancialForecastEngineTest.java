@@ -190,6 +190,30 @@ class FinancialForecastEngineTest {
     }
 
     @Test
+    void anEarlierWeeklyPaymentDoesNotCancelLaterWeeks() {
+        List<AnalysisTransaction> history = history(TODAY, 100, 100, 100);
+        history.add(txn(100, TxnType.EXPENSE, 200, LocalDate.of(2026, 10, 1),
+                TxnSource.MANUAL, "固定消费"));
+        var weekly = rule(1, TxnType.EXPENSE, 200, LocalDate.of(2026, 10, 1),
+                RecurrenceFrequency.WEEKLY);
+        var forecast = analyze(dataset(TODAY, history, List.of(weekly), List.of(), List.of()))
+                .findings().getFirst();
+        assertEquals(Money.ofMinor(400), forecast.remainingRecurringExpense(),
+                "10/1当期付款不能抵扣10/22与10/29两个未来期次");
+    }
+
+    @Test
+    void aPaymentOnThePreviousDueDateIsNotTreatedAsNextWeeksPrepayment() {
+        List<AnalysisTransaction> history = history(TODAY, 100, 100, 100);
+        history.add(txn(100, TxnType.EXPENSE, 200, TODAY, TxnSource.MANUAL, "固定消费"));
+        var weekly = rule(1, TxnType.EXPENSE, 200, LocalDate.of(2026, 10, 1),
+                RecurrenceFrequency.WEEKLY);
+        var forecast = analyze(dataset(TODAY, history, List.of(weekly), List.of(), List.of()))
+                .findings().getFirst();
+        assertEquals(Money.ofMinor(400), forecast.remainingRecurringExpense());
+    }
+
+    @Test
     void budgetsUseTheirOwnThresholdsAndDoNotAddTotalAndCategoryBudgets() {
         List<AnalysisTransaction> history = history(TODAY, 100, 100, 100);
         history.add(txn(100, TxnType.EXPENSE, 1_000, TODAY, TxnSource.MANUAL, "购物"));

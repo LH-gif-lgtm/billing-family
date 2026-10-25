@@ -3189,6 +3189,27 @@
     -fx-background-color: transparent;
 }
 
+/* Keep action text tied to semantic colors, including the Button skin's rendered text. */
+.intelligence-page .secondary-button {
+    -fx-text-fill: -color-text-primary;
+}
+
+.intelligence-page .secondary-button > .text {
+    -fx-fill: -color-text-primary;
+}
+
+.intelligence-page .ghost-button {
+    -fx-text-fill: -color-primary;
+}
+
+.intelligence-page .ghost-button > .text {
+    -fx-fill: -color-primary;
+}
+
+.intelligence-page .secondary-button:disabled > .text {
+    -fx-fill: -color-text-secondary;
+}
+
 /* 状态徽标：实际 / 算法估算 / 系统建议 / 数据不足 / 无权限 必须一眼可分。
    尺寸全部走 V2 刻度（字号 0.846 / 圆角 6 / 间距 4·8）。 */
 .intel-chip {
@@ -3273,4 +3294,8 @@
     -fx-background-color: -color-primary-bg;
     -fx-text-fill: -color-on-primary;
     -fx-font-weight: bold;
+}
+
+.intelligence-page .toggle-button.scope-active > .text {
+    -fx-fill: -color-on-primary;
 }

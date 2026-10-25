@@ -155,9 +155,16 @@ class Phase4CAuthorizationTest {
             try (Fixture fixture = fixture()) {
                 List<Long> privateIds = seed(fixture, fixture.member, DataVisibility.PRIVATE, "10");
                 List<Long> grantIds = grant(fixture, privateIds);
+                assertNoEvidence(results(fixture.services.intelligenceService(), fixture.admin,
+                        PlanningTarget.PERSONAL));
                 IntelligenceService service = withCompletion(fixture, () -> grantIds.forEach(id ->
                         fixture.services.accessControlService().revokeGrant(fixture.member, id)));
-                assertNoEvidence(List.of(invoke(service, fixture.admin, module)));
+                // F strengthens invalidation: any authorization change during a request is STALE,
+                // even when the selected personal scope already excludes the granted rows.
+                // Keep all zero-evidence checks, and also require that findings are empty.
+                assertUnavailable(invoke(service, fixture.admin, module), AnalysisStatus.STALE);
+                assertNoEvidence(results(fixture.services.intelligenceService(), fixture.admin,
+                        PlanningTarget.PERSONAL));
             }
         }
     }

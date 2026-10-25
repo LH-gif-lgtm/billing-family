@@ -53,6 +53,13 @@ echo [2/6] Building jar and copying dependencies...
 call mvn -B -q clean package -DskipTests || (echo [ERROR] Maven build failed & exit /b 1)
 call mvn -B -q dependency:copy-dependencies -DoutputDirectory=target\app || (echo [ERROR] dependency copy failed & exit /b 1)
 copy /y target\billing.jar target\app\ >nul || (echo [ERROR] copying billing.jar failed & exit /b 1)
+rem Read the same Maven-filtered version resource used by AppVersion and the jar manifest.
+set "BILLING_BUILD_VERSION="
+for /f "usebackq tokens=1,* delims==" %%A in ("target\classes\billing-version.properties") do (
+    if "%%A"=="version" set "BILLING_BUILD_VERSION=%%B"
+)
+if not defined BILLING_BUILD_VERSION (echo [ERROR] build version resource missing & exit /b 1)
+for /f "tokens=1 delims=-" %%A in ("!BILLING_BUILD_VERSION!") do set "BILLING_PACKAGE_VERSION=%%A"
 
 echo [3/6] Building trimmed runtime (jlink)...
 rem JavaFX modules come from the dependency jars on the class path (they are not JDK modules),
@@ -91,7 +98,7 @@ if exist "dist\Billing" (
 )
 "%JPACKAGE%" --type app-image ^
              --name Billing ^
-             --app-version 1.0.0 ^
+             --app-version !BILLING_PACKAGE_VERSION! ^
              --input target\app ^
              --main-jar billing.jar ^
              --main-class com.billing.Launcher ^

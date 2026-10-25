@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.billing.app.AppConfig;
 import com.billing.app.AppContext;
@@ -22,10 +23,16 @@ import com.billing.service.CategoryService;
 import com.billing.support.TempDb;
 import com.billing.ui.shell.NavItem;
 import com.billing.ui.shell.PageLoader;
+import com.billing.ui.shell.ThemeManager;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.function.Consumer;
 import javafx.application.Platform;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -49,6 +56,8 @@ import org.junit.jupiter.api.io.TempDir;
 class Phase4EIntelligenceUiTest {
 
     private static boolean toolkitAvailable;
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-10-20T08:00:00Z"),
+            ZoneId.of("Asia/Shanghai"));
 
     @TempDir
     Path temp;
@@ -74,7 +83,7 @@ class Phase4EIntelligenceUiTest {
         Assumptions.assumeTrue(toolkitAvailable, "当前环境无法启动 JavaFX 工具包，跳过智能中心界面测试");
         AppPaths paths = TempDb.paths(temp);
         database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
-        AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
+        AppServices services = AppServices.create(database, paths, AppVersion.VERSION, CLOCK);
         AppContext.install(AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null,
                 database, services));
         long identityId = services.authenticationService().identities().get(0).id();
@@ -346,8 +355,11 @@ class Phase4EIntelligenceUiTest {
                 com.billing.service.TransactionCommand.expense(Money.parse("777"),
                         account, category, java.time.LocalDateTime.of(2026, 10, 8, 9, 0))
                         .withRemark("私人账单").confirmedByUser(), DataVisibility.PRIVATE).txnId();
-        services.accessControlService().grantPrivateAccess(member,
+        long grantId = services.accessControlService().grantPrivateAccess(member,
                 services.securitySession().currentOrNull().identityId(),
+                com.billing.domain.SecuredResourceType.TXN, txnId);
+        var grantee = services.securitySession().currentOrNull();
+        services.accessControlService().requireView(grantee,
                 com.billing.domain.SecuredResourceType.TXN, txnId);
 
         // 管理员的个人口径与家庭口径都不得出现这笔私人账单（临时授权不改变归属）
@@ -363,8 +375,11 @@ class Phase4EIntelligenceUiTest {
                 "家庭公开口径同样不得出现私人账单");
 
         // 撤销授权后重新分析：依旧看不到
-        services.accessControlService().revokeGrant(member,
-                services.securitySession().currentOrNull().identityId());
+        services.accessControlService().revokeGrant(member, grantId);
+        assertThrows(com.billing.security.AccessDeniedException.class, () ->
+                services.accessControlService().requireView(grantee,
+                        com.billing.domain.SecuredResourceType.TXN, txnId),
+                "撤销必须使用真实 grantId，并且授权链立即拒绝读取原交易");
         onFx(() -> loader.controllerOf(NavItem.INTELLIGENCE)
                 .filter(PageController.class::isInstance).map(PageController.class::cast)
                 .ifPresent(PageController::onShow));
@@ -395,20 +410,19 @@ class Phase4EIntelligenceUiTest {
         int budgetsBefore = services.familyFinanceService()
                 .analysisBudgets(services.securitySession().currentOrNull()).size();
 
-        javafx.scene.control.TextField amount = (javafx.scene.control.TextField)
-                page.lookup(".text-field");
-        assertNotNull(amount, "应存在金额输入框");
         onFx(() -> {
-            // 找到推荐表单的三个输入框：金额、备注（页面只有这两个 TextField）
             var fields = page.lookupAll(".text-field").stream()
                     .map(javafx.scene.control.TextField.class::cast).toList();
-            fields.get(0).setText("68");
-            fields.get(1).setText("总结测试咖啡");
+            fields.stream().filter(field -> field.getPromptText().startsWith("金额"))
+                    .findFirst().orElseThrow().setText("68");
+            fields.stream().filter(field -> field.getPromptText().startsWith("备注"))
+                    .findFirst().orElseThrow().setText("总结测试咖啡");
         });
         onFx(() -> ((javafx.scene.control.Button) lookupLabel(page, "获取推荐")).fire());
-        awaitFx(() -> textOf(page, "#adviceContent").contains("推荐")
-                        || textOf(page, "#adviceContent").contains("不可用"),
-                "推荐结果或不可用说明出现");
+        awaitFx(() -> !page.lookup("#loadingOverlay").isVisible()
+                        && !vbox(page, "#categoryRecommendationResult").getChildren().isEmpty(),
+                "必须等待真实后台推荐返回，不能用静态标题里的推荐二字判定成功");
+        assertFalse(textOf(page, "#categoryRecommendationResult").contains("金额无法识别"));
 
         assertEquals(txnsBefore, services.txns().count(com.billing.domain.TxnQuery.builder().build()),
                 "推荐交互不得写账单");
@@ -439,12 +453,32 @@ class Phase4EIntelligenceUiTest {
         });
         assertTrue(textOf(page, "#overviewContent").contains("本月关键变化"),
                 "深色主题下内容照常渲染");
+        onFx(() -> {
+            var refresh = (javafx.scene.control.Button) page.lookup("#btnRefresh");
+            var text = (javafx.scene.text.Text) refresh.lookup(".text");
+            var foreground = (javafx.scene.paint.Color) text.getFill();
+            var background = (javafx.scene.paint.Color) refresh.getBackground()
+                    .getFills().getFirst().getFill();
+            double first = relativeLuminance(foreground);
+            double second = relativeLuminance(background);
+            double contrast = (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+            assertTrue(contrast >= 4.5, "深色主题真实按钮文本对比度应≥4.5，实际=" + contrast);
+        });
+    }
+
+    private static double relativeLuminance(javafx.scene.paint.Color color) {
+        double[] channels = {color.getRed(), color.getGreen(), color.getBlue()};
+        for (int i = 0; i < channels.length; i++) {
+            channels[i] = channels[i] <= 0.04045 ? channels[i] / 12.92
+                    : Math.pow((channels[i] + 0.055) / 1.055, 2.4);
+        }
+        return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
     }
 
     // ================= 首页洞察 =================
 
     @Test
-    @DisplayName("首页洞察：卡片出现且重复刷新不叠加（指纹复用）")
+    @DisplayName("首页洞察：卡片出现且重复刷新不叠加（在途合并）")
     void dashboardInsightCardAppearsOncePerState() throws Exception {
         seedCurrentMonth("3000", "120", null);
         Parent dashboard = show(NavItem.DASHBOARD);
@@ -454,7 +488,427 @@ class Phase4EIntelligenceUiTest {
                 .filter(PageController.class::isInstance).map(PageController.class::cast)
                 .ifPresent(PageController::onShow));
         awaitFx(() -> countInsightCards(dashboard) == 1,
-                "重复 onShow 后洞察卡仍只有一张（指纹命中，不重复计算也不叠加）");
+                "重复 onShow 后洞察卡仍只有一张，不保留过期完成结果缓存");
+    }
+
+    @Test
+    @DisplayName("冷启动首查：不预热服务也能生成可靠预测，连续三次结果一致")
+    void coldStartFirstForecastDoesNotNeedASecondRefresh() throws Exception {
+        seedForecastHistory();
+        Parent page = showIntelligenceCenter();
+        awaitFx(() -> textOf(page, "#overviewContent").contains("月底总支出预测"), "首查预测完成");
+        String first = textOf(page, "#overviewContent");
+        assertFalse(first.contains("暂不出预测区间"), "六个完整历史月的首查不能误报样本不足");
+        for (int refresh = 0; refresh < 2; refresh++) {
+            onFx(() -> controller().onShow());
+            awaitFx(() -> textOf(page, "#overviewContent").contains("月底总支出预测"), "再次预测完成");
+            assertEquals(first, textOf(page, "#overviewContent"));
+        }
+    }
+
+    @Test
+    @DisplayName("完成回调乱序：新成员结果先显示后，旧成员结果不能覆盖")
+    void completedOldIdentityCallbackCannotOverwriteNewIdentity() throws Exception {
+        seedCurrentMonth("3000", "120", null);
+        ConcurrentLinkedQueue<Runnable> completions = new ConcurrentLinkedQueue<>();
+        Parent page = showWithHeldCompletions(completions);
+        awaitCompletion(completions, 1);
+        Runnable oldIdentity = completions.remove();
+        var services = AppContext.current().services();
+        var member = registerMember("乱序回调成员");
+        onFx(() -> {
+            services.securitySession().switchTo(member);
+            controller().onShow();
+        });
+        awaitCompletion(completions, 1);
+        onFx(completions.remove());
+        String newIdentityText = textOf(page, "#overviewContent");
+        assertFalse(newIdentityText.contains("3,000.00"));
+        onFx(oldIdentity);
+        assertEquals(newIdentityText, textOf(page, "#overviewContent"), "过期回调必须被丢弃");
+        assertFalse(textOf(page, "#riskContent").contains("3,000.00"));
+    }
+
+    @Test
+    @DisplayName("已完成但未渲染的回调遇到退出：五页持续无敏感金额")
+    void logoutBetweenComputeAndRenderDiscardsEveryPanel() throws Exception {
+        seedCurrentMonth("3000", "120", null);
+        ConcurrentLinkedQueue<Runnable> completions = new ConcurrentLinkedQueue<>();
+        Parent page = showWithHeldCompletions(completions);
+        awaitCompletion(completions, 1);
+        onFx(() -> {
+            AppContext.current().services().securitySession().logout();
+            controller().onShow();
+        });
+        onFx(completions.remove());
+        for (String content : java.util.List.of("#overviewContent", "#riskContent", "#adviceContent",
+                "#summaryContent", "#healthContent")) {
+            assertTrue(textOf(page, content).contains("需要登录"));
+            assertFalse(textOf(page, content).contains("3,000.00"));
+        }
+    }
+
+    @Test
+    @DisplayName("账单在计算完成后作废：待渲染结果失效，不保留旧金额")
+    void mutationBetweenComputeAndRenderInvalidatesTheCompletedSnapshot() throws Exception {
+        seedCurrentMonth("3000", "120", null);
+        ConcurrentLinkedQueue<Runnable> completions = new ConcurrentLinkedQueue<>();
+        Parent page = showWithHeldCompletions(completions);
+        awaitCompletion(completions, 1);
+        var services = AppContext.current().services();
+        var actor = services.securitySession().currentOrNull();
+        long expenseId = services.txns().search(com.billing.domain.TxnQuery.builder().build())
+                .items().stream().filter(row -> row.txn().txnType() == com.billing.domain.TxnType.EXPENSE)
+                .findFirst().orElseThrow().txn().id();
+        services.familyFinanceService().voidTransaction(actor, expenseId, "隔离验收作废");
+        onFx(completions.remove());
+        assertTrue(stateText(page).contains("失效"));
+        assertFalse(textOf(page, "#overviewContent").contains("120.00"));
+        assertFalse(textOf(page, "#overviewContent").contains("3,000.00"));
+    }
+
+    @Test
+    @DisplayName("家庭公开授权在回调前收回：家庭分析旧金额不能展示")
+    void familyVisibilityRevokedBeforeRenderInvalidatesSensitiveSnapshot() throws Exception {
+        var services = AppContext.current().services();
+        var actor = services.securitySession().currentOrNull();
+        long account = services.familyFinanceService().createAccount(actor,
+                new AccountService.CreateCommand("撤回公开测试账户", AccountType.CASH,
+                        Money.parse("10000"), null), DataVisibility.PRIVATE);
+        long category = services.categoryService().create(new CategoryService.CreateCommand(
+                "撤回公开测试分类", CategoryType.EXPENSE, null, null));
+        long txn = services.familyFinanceService().createTransaction(actor,
+                com.billing.service.TransactionCommand.expense(Money.parse("789"), account, category,
+                        java.time.LocalDateTime.of(2026, 10, 8, 9, 0)).withRemark("撤回公开")
+                        .confirmedByUser(), DataVisibility.FAMILY).txnId();
+        Parent page = showIntelligenceCenter();
+        awaitFx(() -> !vbox(page, "#overviewContent").getChildren().isEmpty(), "个人初始页加载");
+        ConcurrentLinkedQueue<Runnable> completions = new ConcurrentLinkedQueue<>();
+        onFx(() -> {
+            setReflectedField(controller(), "completionDispatcher", (Consumer<Runnable>) completions::add);
+            ((javafx.scene.control.ToggleButton) page.lookup("#btnFamilyScope")).fire();
+        });
+        awaitCompletion(completions, 1);
+        services.familyFinanceService().changeVisibility(actor,
+                com.billing.domain.SecuredResourceType.TXN, txn, DataVisibility.PRIVATE);
+        onFx(completions.remove());
+        assertTrue(stateText(page).contains("失效"));
+        assertFalse(textOf(page, "#overviewContent").contains("789.00"));
+        assertFalse(textOf(page, "#summaryContent").contains("789.00"));
+    }
+
+    @Test
+    @DisplayName("风险不可用状态：样本不足、无权限与过期均不得显示无风险")
+    void unavailableRiskStatusesNeverBecomeANormalZeroRiskConclusion() throws Exception {
+        Parent page = showIntelligenceCenter();
+        awaitFx(() -> !vbox(page, "#overviewContent").getChildren().isEmpty(), "空数据加载完成");
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        var scope = new com.billing.intelligence.model.AnalysisScope(actor.identityId(),
+                actor.householdId(), actor.memberId(), com.billing.domain.DateRange.ofMonth("2026-10"),
+                java.util.Set.of(com.billing.domain.TxnType.EXPENSE));
+        for (var status : java.util.List.of(com.billing.intelligence.model.AnalysisStatus.INSUFFICIENT_DATA,
+                com.billing.intelligence.model.AnalysisStatus.NO_PERMISSION,
+                com.billing.intelligence.model.AnalysisStatus.STALE,
+                com.billing.intelligence.model.AnalysisStatus.FAILED)) {
+            var risks = new com.billing.intelligence.model.Phase4BRiskAnalysis(
+                    com.billing.intelligence.model.AnalysisResult.unavailable(
+                            com.billing.intelligence.model.AnalysisType.ANOMALY_CONSUMPTION,
+                            scope, java.time.LocalDateTime.now(CLOCK), "test", status, "当前不可判断"),
+                    com.billing.intelligence.model.AnalysisResult.unavailable(
+                            com.billing.intelligence.model.AnalysisType.SUSPECTED_DUPLICATE,
+                            scope, java.time.LocalDateTime.now(CLOCK), "test", status, "当前不可判断"),
+                    com.billing.intelligence.model.AnalysisResult.unavailable(
+                            com.billing.intelligence.model.AnalysisType.RECURRING_EXPENSE,
+                            scope, java.time.LocalDateTime.now(CLOCK), "test", status, "当前不可判断"));
+            onFx(() -> {
+                try {
+                    var method = controller().getClass().getDeclaredMethod("riskOverviewCard",
+                            com.billing.intelligence.model.Phase4BRiskAnalysis.class);
+                    method.setAccessible(true);
+                    var card = (Node) method.invoke(controller(), risks);
+                    StringBuilder text = new StringBuilder();
+                    collectText(card, text);
+                    assertFalse(text.toString().contains("无风险发现"), status.name());
+                    assertFalse(text.toString().contains("未发现风险"), status.name());
+                } catch (ReflectiveOperationException e) {
+                    throw new AssertionError(e);
+                }
+            });
+        }
+    }
+
+    @Test
+    @DisplayName("首页：账单数量不变的金额编辑也必须刷新洞察")
+    void dashboardRefreshRecomputesAfterAmountEditWithoutChangingCount() throws Exception {
+        long first = seedDashboardDuplicate();
+        var services = AppContext.current().services();
+        Parent dashboard = show(NavItem.DASHBOARD);
+        awaitFx(() -> insightText(dashboard).contains("1 条异常消费 / 疑似重复扣款提醒"), "首页出现真实重复提醒");
+        long before = services.txns().count(com.billing.domain.TxnQuery.builder().build());
+        changeTransactionAmount(first, "20");
+        assertEquals(before, services.txns().count(com.billing.domain.TxnQuery.builder().build()));
+        onFx(() -> dashboardController().onShow());
+        awaitFx(() -> !insightText(dashboard).isBlank()
+                && !insightText(dashboard).contains("1 条异常消费 / 疑似重复扣款提醒"),
+                "金额编辑后不能复用只有账单数的旧缓存");
+        assertEquals(1, countInsightCards(dashboard));
+    }
+
+    @Test
+    @DisplayName("首页：已完成洞察在展示前发生编辑，必须拒绝旧提醒")
+    void dashboardCompletedCallbackRejectsDataChangeBeforeRender() throws Exception {
+        long first = seedDashboardDuplicate();
+        ConcurrentLinkedQueue<Runnable> completions = new ConcurrentLinkedQueue<>();
+        Parent dashboard = showDashboardWithHeldCompletions(completions);
+        awaitCompletion(completions, 1);
+        changeTransactionAmount(first, "20");
+        onFx(completions.remove());
+        assertTrue(insightText(dashboard).contains("数据或授权已变化"));
+        assertFalse(insightText(dashboard).contains("1 条异常消费 / 疑似重复扣款提醒"));
+    }
+
+    @Test
+    @DisplayName("首页：新成员回调先展示，旧成员延迟回调不能恢复风险数量")
+    void dashboardOldMemberCallbackCannotReplaceNewMembersInsight() throws Exception {
+        seedDashboardDuplicate();
+        ConcurrentLinkedQueue<Runnable> completions = new ConcurrentLinkedQueue<>();
+        Parent dashboard = showDashboardWithHeldCompletions(completions);
+        awaitCompletion(completions, 1);
+        Runnable oldCallback = completions.remove();
+        var member = registerMember("首页回调新成员");
+        onFx(() -> {
+            AppContext.current().services().securitySession().switchTo(member);
+            dashboardController().onShow();
+        });
+        awaitCompletion(completions, 1);
+        onFx(completions.remove());
+        String newInsight = insightText(dashboard);
+        assertFalse(newInsight.isBlank());
+        assertFalse(newInsight.contains("1 条异常消费 / 疑似重复扣款提醒"));
+        onFx(oldCallback);
+        assertEquals(newInsight, insightText(dashboard));
+    }
+
+    @Test
+    @DisplayName("首页：退出清理在途洞察，旧回调不能恢复敏感内容")
+    void dashboardLogoutClearsPendingInsightAndRejectsItsCallback() throws Exception {
+        seedDashboardDuplicate();
+        ConcurrentLinkedQueue<Runnable> completions = new ConcurrentLinkedQueue<>();
+        Parent dashboard = showDashboardWithHeldCompletions(completions);
+        awaitCompletion(completions, 1);
+        onFx(() -> {
+            AppContext.current().services().securitySession().logout();
+            dashboardController().onShow();
+        });
+        onFx(completions.remove());
+        assertTrue(insightText(dashboard).isBlank());
+        assertEquals(0, countInsightCards(dashboard));
+    }
+
+    @Test
+    @DisplayName("同一请求在途重复刷新合并，五标签快速切换不额外分析")
+    void pendingRefreshAndFastTabSwitchesCoalesce() throws Exception {
+        seedCurrentMonth("3000", "120", null);
+        ConcurrentLinkedQueue<Runnable> completions = new ConcurrentLinkedQueue<>();
+        Parent page = showWithHeldCompletions(completions);
+        Object firstRequest = reflectedField(controller(), "activeRequest");
+        onFx(() -> {
+            TabPane tabs = (TabPane) page.lookup("#intelligenceTabs");
+            for (int repeat = 0; repeat < 5; repeat++) {
+                controller().onShow();
+                for (int tab = 0; tab < 5; tab++) {
+                    tabs.getSelectionModel().select(tab);
+                }
+            }
+        });
+        assertEquals(firstRequest, reflectedField(controller(), "activeRequest"));
+        awaitCompletion(completions, 1);
+        assertEquals(1, completions.size(), "同一在途状态只能提交一次真实后台任务");
+        onFx(completions.remove());
+        assertEquals(1, countOccurrences(textOf(page, "#overviewContent"), "本月关键变化"));
+    }
+
+    @Test
+    @DisplayName("风险口径：个人重复交易不能进入家庭公开标签，家庭重复不能进入个人标签")
+    void riskFindingsRespectTheSelectedPersonalOrFamilyScope() throws Exception {
+        var services = AppContext.current().services();
+        var actor = services.securitySession().currentOrNull();
+        long account = services.familyFinanceService().createAccount(actor,
+                new AccountService.CreateCommand("风险口径测试账户", AccountType.CASH,
+                        Money.parse("10000"), null), DataVisibility.PRIVATE);
+        long category = services.categoryService().create(new CategoryService.CreateCommand(
+                "风险口径测试分类", CategoryType.EXPENSE, null, null));
+        long personal = duplicatePair(actor, account, category, DataVisibility.PRIVATE, "私密重复");
+        long family = duplicatePair(actor, account, category, DataVisibility.FAMILY, "家庭重复");
+        Parent page = showIntelligenceCenter();
+        awaitFx(() -> !vbox(page, "#riskContent").getChildren().isEmpty(), "个人风险渲染");
+        assertTrue(textOf(page, "#riskContent").contains("账单 #" + personal));
+        assertFalse(textOf(page, "#riskContent").contains("账单 #" + family));
+        onFx(() -> ((javafx.scene.control.ToggleButton) page.lookup("#btnFamilyScope")).fire());
+        awaitFx(() -> textOf(page, "#riskContent").contains("账单 #" + family), "家庭风险渲染");
+        assertFalse(textOf(page, "#riskContent").contains("账单 #" + personal));
+    }
+
+    @Test
+    @DisplayName("金额与大字号：实际内容宽1040时关键金额完整、类型中文、按钮仍可操作")
+    void largeFontAtRealisticContentWidthRetainsAmountsAndChineseTypes() throws Exception {
+        seedCurrentMonth("99999999.99", "120", null);
+        Parent page = showIntelligenceCenter();
+        awaitFx(() -> !vbox(page, "#overviewContent").getChildren().isEmpty(), "大金额渲染");
+        onFx(() -> {
+            page.setStyle("-fx-font-size: 19.5px;");
+            ThemeManager.updateFontScaleStyleClass(page, 1.5);
+            ((javafx.scene.layout.Region) page).setPrefSize(1040, 600);
+            page.resize(1040, 600);
+            page.applyCss();
+            page.layout();
+            assertTrue(textOf(page, "#overviewContent").contains("99,999,999.99"));
+            TabPane tabs = (TabPane) page.lookup("#intelligenceTabs");
+            tabs.getSelectionModel().select(2);
+            page.applyCss();
+            page.layout();
+            var combo = page.lookupAll(".combo-box").stream()
+                    .filter(javafx.scene.control.ComboBox.class::isInstance)
+                    .map(javafx.scene.control.ComboBox.class::cast).findFirst().orElseThrow();
+            @SuppressWarnings("unchecked")
+            javafx.scene.control.ComboBox<com.billing.domain.TxnType> types = combo;
+            assertNotNull(types.getConverter(), "交易类型需要中文转换器");
+            assertEquals("支出", types.getConverter().toString(com.billing.domain.TxnType.EXPENSE));
+            assertEquals("收入", types.getConverter().toString(com.billing.domain.TxnType.INCOME));
+            Node refresh = page.lookup("#btnRefresh");
+            var bounds = refresh.localToScene(refresh.getBoundsInLocal());
+            assertTrue(bounds.getMinX() >= 0 && bounds.getMaxX() <= page.getScene().getWidth());
+            assertFalse(refresh.isDisabled());
+        });
+    }
+
+    private com.billing.ui.intelligence.IntelligenceCenterController controller() {
+        return (com.billing.ui.intelligence.IntelligenceCenterController)
+                loader.controllerOf(NavItem.INTELLIGENCE).orElseThrow();
+    }
+
+    private com.billing.ui.dashboard.DashboardController dashboardController() {
+        return (com.billing.ui.dashboard.DashboardController)
+                loader.controllerOf(NavItem.DASHBOARD).orElseThrow();
+    }
+
+    private Parent showDashboardWithHeldCompletions(ConcurrentLinkedQueue<Runnable> completions)
+            throws Exception {
+        loadOnFxThread(loader, NavItem.DASHBOARD);
+        onFx(() -> setReflectedField(dashboardController(), "completionDispatcher",
+                (Consumer<Runnable>) completions::add));
+        return show(NavItem.DASHBOARD);
+    }
+
+    private String insightText(Parent dashboard) {
+        Node pane = dashboard.lookup("#insightPane");
+        if (pane == null) return "";
+        StringBuilder text = new StringBuilder();
+        collectText(pane, text);
+        return text.toString();
+    }
+
+    private long seedDashboardDuplicate() {
+        var services = AppContext.current().services();
+        var actor = services.securitySession().currentOrNull();
+        long account = services.familyFinanceService().createAccount(actor,
+                new AccountService.CreateCommand("首页洞察重复测试账户", AccountType.CASH,
+                        Money.parse("10000"), null), DataVisibility.PRIVATE);
+        long category = services.categoryService().create(new CategoryService.CreateCommand(
+                "首页洞察重复测试分类", CategoryType.EXPENSE, null, null));
+        return duplicatePair(actor, account, category, DataVisibility.PRIVATE, "首页合成商户");
+    }
+
+    private void changeTransactionAmount(long id, String amount) {
+        var services = AppContext.current().services();
+        var actor = services.securitySession().currentOrNull();
+        var txn = services.authorizedFinanceQueries().transactionDetail(actor, id).txn();
+        services.familyFinanceService().updateTransaction(actor, id,
+                com.billing.service.TransactionCommand.expense(Money.parse(amount), txn.accountId(),
+                        txn.categoryId(), txn.txnTime()).withRemark(txn.remark()).confirmedByUser());
+    }
+
+    private String stateText(Parent page) {
+        StringBuilder text = new StringBuilder();
+        collectText(page.lookup("#stateBanner"), text);
+        return text.toString();
+    }
+
+    private Parent showWithHeldCompletions(ConcurrentLinkedQueue<Runnable> completions) throws Exception {
+        loadOnFxThread(loader, NavItem.INTELLIGENCE);
+        onFx(() -> setReflectedField(controller(), "completionDispatcher",
+                (Consumer<Runnable>) completions::add));
+        return showIntelligenceCenter();
+    }
+
+    private Object reflectedField(Object target, String name) {
+        try {
+            var field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(target);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private void setReflectedField(Object target, String name, Object value) {
+        try {
+            var field = target.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            field.set(target, value);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private void awaitCompletion(ConcurrentLinkedQueue<Runnable> completions, int size)
+            throws InterruptedException {
+        awaitFx(() -> completions.size() >= size, "真实后台分析完成但尚未渲染");
+    }
+
+    private com.billing.security.AccessContext registerMember(String name) {
+        var services = AppContext.current().services();
+        var admin = services.securitySession().currentOrNull();
+        long member = services.memberService().create(name, null);
+        long identity = services.authenticationService().registerIdentity(admin, member, FamilyRole.MEMBER);
+        services.authenticationService().initializeCredential(identity, "PIN", "246810".toCharArray());
+        return services.authenticationService().authenticate(identity, "246810".toCharArray());
+    }
+
+    private void seedForecastHistory() {
+        var services = AppContext.current().services();
+        var actor = services.securitySession().currentOrNull();
+        long account = services.familyFinanceService().createAccount(actor,
+                new AccountService.CreateCommand("冷启动历史账户", AccountType.CASH,
+                        Money.parse("100000"), null), DataVisibility.PRIVATE);
+        long category = services.categoryService().create(new CategoryService.CreateCommand(
+                "冷启动历史分类", CategoryType.EXPENSE, null, null));
+        for (int month = 4; month <= 9; month++) {
+            for (int day : java.util.List.of(8, 25)) {
+                services.familyFinanceService().createTransaction(actor,
+                        com.billing.service.TransactionCommand.expense(Money.parse("10"), account,
+                                category, java.time.LocalDateTime.of(2026, month, day, 9, 0))
+                                .withRemark("冷启动历史支出").confirmedByUser(), DataVisibility.PRIVATE);
+            }
+        }
+        services.familyFinanceService().createTransaction(actor,
+                com.billing.service.TransactionCommand.expense(Money.parse("20"), account,
+                        category, java.time.LocalDateTime.of(2026, 10, 8, 9, 0))
+                        .withRemark("冷启动本月支出").confirmedByUser(), DataVisibility.PRIVATE);
+    }
+
+    private long duplicatePair(com.billing.security.AccessContext actor, long account, long category,
+            DataVisibility visibility, String remark) {
+        var services = AppContext.current().services();
+        long first = 0;
+        for (int minute = 0; minute <= 1; minute++) {
+            long id = services.familyFinanceService().createTransaction(actor,
+                    com.billing.service.TransactionCommand.expense(Money.parse("10"), account,
+                            category, java.time.LocalDateTime.of(2026, 10, 8, 9, minute))
+                            .withRemark(remark).confirmedByUser(), visibility).txnId();
+            if (minute == 0) first = id;
+        }
+        return first;
     }
 
     // ================= 夹具 =================

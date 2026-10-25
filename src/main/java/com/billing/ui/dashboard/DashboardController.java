@@ -3,6 +3,7 @@ package com.billing.ui.dashboard;
 import com.billing.app.AppContext;
 import com.billing.domain.CategoryStat;
 import com.billing.domain.Money;
+import com.billing.domain.AnalysisRevision;
 import com.billing.domain.TrendPoint;
 import com.billing.infra.Messages;
 import com.billing.service.DashboardService;
@@ -18,6 +19,8 @@ import com.billing.ui.shell.PageNavigator;
 import com.billing.ui.viewmodel.DashboardViewModel;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -110,10 +113,11 @@ public class DashboardController implements PageController {
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
     private DashboardViewModel viewModel;
-    /** 智能洞察的指纹缓存：数据与身份没变就复用上次结果，不在每次重绘时重复分析。 */
-    private String insightFingerprint;
-    private javafx.scene.Node cachedInsightCard;
+    /** Only merge the same request while it is running; completed financial results are never cached. */
     private long insightTicket;
+    private InsightRequest activeInsightRequest;
+    private boolean insightInFlight;
+    private Consumer<Runnable> completionDispatcher = Runnable::run;
 
     @FXML
     private void initialize() {
@@ -178,6 +182,7 @@ public class DashboardController implements PageController {
             renderGoals();
             renderAccessState();
         } catch (RuntimeException e) {
+            clearInsights();
             showState("暂时无法读取家庭财务数据",
                     "账本数据没有被修改。请稍后重试；技术详情已写入本地日志。", true);
             UiErrors.show(window(), e);
@@ -191,36 +196,65 @@ public class DashboardController implements PageController {
      * 首页智能洞察（第四阶段 E4）：最多一条卡片、两三行摘要 + 进入智能中心的入口。
      *
      * <p>原则（任务书 E4）：不破坏已封存的首页布局（卡片放进已有的「需要处理」横排）；
-     * 分析走受控后台任务，且用「身份代际 + 账单数」做指纹——数据没变就复用上次结果，
-     * 不在每次刷新时重复昂贵计算；身份变化的结果直接丢弃；失败静默（洞察是锦上添花，
-     * 不能让首页为它报错）。无权限或数据不足时给一行说明，不显示他人统计。
+     * 分析走受控后台任务；每次展示重新授权，只合并尚在运行的相同请求。
+     * 回调复核身份和本地数据版本，无权限、过期与数据不足均明确显示。
      */
     private void renderIntelligenceInsights() {
-        String fingerprint = insightFingerprint();
-        if (fingerprint.equals(insightFingerprint) && cachedInsightCard != null) {
-            insightPane.getChildren().setAll(cachedInsightCard);
-            showInsightPane();
-            return;
-        }
+        var service = AppContext.current().services().intelligenceService();
         var session = AppContext.current().services().securitySession();
         var actor = session.currentOrNull();
         if (actor == null) {
+            clearInsights();
             return; // 未登录：页面已有自己的登录提示
         }
-        long ticket = ++insightTicket;
-        long generation = session.generation();
+        AnalysisRevision revision;
+        try {
+            revision = service.currentRevision(actor);
+        } catch (RuntimeException unavailable) {
+            clearInsights();
+            insightPane.getChildren().setAll(buildInsightCard(List.of("当前身份或账本状态已变化，暂不能完成智能分析。")));
+            showInsightPane();
+            return;
+        }
+        if (insightInFlight && activeInsightRequest != null
+                && insightRequestIsCurrent(activeInsightRequest)
+                && activeInsightRequest.revision().equals(revision)) {
+            return;
+        }
+        insightPane.getChildren().clear();
+        insightPane.setVisible(false);
+        insightPane.setManaged(false);
+        InsightRequest request = new InsightRequest(++insightTicket, actor, session.generation(), service, revision);
+        activeInsightRequest = request;
+        insightInFlight = true;
         FxBackgroundTasks.submit(
             () -> computeInsightLines(actor),
-            lines -> {
-                if (session.generation() != generation || ticket != insightTicket) {
+            lines -> completionDispatcher.accept(() -> {
+                if (!insightRequestIsCurrent(request)) {
                     return; // 身份已切换或已有更新的洞察任务，丢弃旧结果
                 }
-                insightFingerprint = fingerprint;
-                cachedInsightCard = buildInsightCard(lines);
-                insightPane.getChildren().setAll(cachedInsightCard);
+                insightInFlight = false;
+                try {
+                    if (!request.revision().equals(request.service().currentRevision(actor))) {
+                        insightPane.getChildren().setAll(buildInsightCard(List.of("分析期间数据或授权已变化，请重新分析。")));
+                        showInsightPane();
+                        return;
+                    }
+                } catch (RuntimeException unavailable) {
+                    insightPane.getChildren().setAll(buildInsightCard(List.of("当前身份或授权已失效，旧分析已清除。")));
+                    showInsightPane();
+                    return;
+                }
+                insightPane.getChildren().setAll(buildInsightCard(lines));
                 showInsightPane();
-            },
-            error -> { });
+            }),
+            error -> completionDispatcher.accept(() -> {
+                if (insightRequestIsCurrent(request)) {
+                    insightInFlight = false;
+                    insightPane.getChildren().setAll(buildInsightCard(List.of("本地分析暂未完成，请稍后重新分析。")));
+                    showInsightPane();
+                }
+            }));
     }
 
     private void showInsightPane() {
@@ -228,17 +262,21 @@ public class DashboardController implements PageController {
         insightPane.setManaged(true);
     }
 
-    private String insightFingerprint() {
+    private boolean insightRequestIsCurrent(InsightRequest request) {
         var services = AppContext.current().services();
-        var actor = services.securitySession().currentOrNull();
-        long txnCount;
-        try {
-            txnCount = services.txns().count(com.billing.domain.TxnQuery.builder().build());
-        } catch (RuntimeException e) {
-            txnCount = -1;
-        }
-        return services.securitySession().generation() + "/" + (actor == null ? 0 : actor.memberId())
-                + "/" + txnCount;
+        var session = services.securitySession();
+        return request.ticket() == insightTicket && session.generation() == request.generation()
+                && Objects.equals(session.currentOrNull(), request.actor())
+                && services.intelligenceService() == request.service();
+    }
+
+    private void clearInsights() {
+        insightTicket++;
+        insightInFlight = false;
+        activeInsightRequest = null;
+        insightPane.getChildren().clear();
+        insightPane.setVisible(false);
+        insightPane.setManaged(false);
     }
 
     private java.util.List<String> computeInsightLines(com.billing.security.AccessContext actor) {
@@ -248,11 +286,20 @@ public class DashboardController implements PageController {
         java.util.List<String> lines = new java.util.ArrayList<>();
         var risk = intelligence.analyzeRisks(actor,
                 new com.billing.domain.DateRange(month.atDay(1), month.atEndOfMonth()));
+        if (risk.allResults().stream().anyMatch(result -> result.status()
+                == com.billing.intelligence.model.AnalysisStatus.NO_PERMISSION
+                || result.status() == com.billing.intelligence.model.AnalysisStatus.STALE)) {
+            return List.of("当前身份、授权或数据已变化，暂不能完成风险判断，请重新分析。");
+        }
         long alerts = countModuleFindings(risk.anomalies()) + countModuleFindings(risk.duplicates());
         if (alerts > 0) {
             lines.add("本月有 " + alerts + " 条异常消费 / 疑似重复扣款提醒，建议核对。");
         }
         var forecast = intelligence.forecastMonth(actor, PlanningTarget.FAMILY);
+        if (forecast.status() == com.billing.intelligence.model.AnalysisStatus.NO_PERMISSION
+                || forecast.status() == com.billing.intelligence.model.AnalysisStatus.STALE) {
+            return List.of("当前身份、授权或数据已变化，暂不能完成智能分析，请重新分析。");
+        }
         if (forecast.status() == com.billing.intelligence.model.AnalysisStatus.READY
                 && !forecast.findings().isEmpty()
                 && forecast.findings().getFirst().totalExpenseRange().isPresent()) {
@@ -263,11 +310,27 @@ public class DashboardController implements PageController {
                 lines.add("按当前节奏预测，" + risky + " 项预算月底前可能超支（算法估算）。");
             }
         }
-        if (lines.isEmpty()) {
+        boolean riskReady = risk.anomalies().status() == com.billing.intelligence.model.AnalysisStatus.READY
+                && risk.duplicates().status() == com.billing.intelligence.model.AnalysisStatus.READY;
+        if (!riskReady) {
+            boolean failed = risk.allResults().stream().anyMatch(result -> result.status()
+                    == com.billing.intelligence.model.AnalysisStatus.FAILED);
+            lines.add(failed ? "部分风险分析暂未完成，请稍后重试。"
+                    : "历史样本不足，尚不能可靠判断全部消费风险；完整依据见智能财务中心。");
+        } else if (alerts == 0) {
             lines.add("本月暂无异常或重复提醒；完整分析见智能财务中心。");
+        }
+        if (forecast.status() == com.billing.intelligence.model.AnalysisStatus.FAILED) {
+            lines.add("月底预算风险预测暂未完成。");
+        } else if (forecast.status() == com.billing.intelligence.model.AnalysisStatus.INSUFFICIENT_DATA) {
+            lines.add("历史数据不足，暂不能可靠预测月底预算风险。");
         }
         return lines;
     }
+
+    private record InsightRequest(long ticket, com.billing.security.AccessContext actor, long generation,
+                                  com.billing.intelligence.IntelligenceService service,
+                                  AnalysisRevision revision) { }
 
     private long countModuleFindings(com.billing.intelligence.model.AnalysisResult<?> result) {
         return result != null

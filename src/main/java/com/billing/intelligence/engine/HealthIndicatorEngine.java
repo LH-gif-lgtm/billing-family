@@ -72,7 +72,7 @@ public final class HealthIndicatorEngine {
 
         FixedBasis fixed = confirmedFixed(data, month, asOf);
         Optional<BudgetExecution> budget = BudgetExecutionCalculator.forMonth(data.budgets(),
-                month, expense, monthTxns);
+                month, expense, monthTxns, data.categories());
         List<YearMonth> completeMonths = completeMonths(data, month);
         Map<YearMonth, Money> monthlyExpense = monthlyExpense(flow, completeMonths, month);
 
@@ -181,7 +181,7 @@ public final class HealthIndicatorEngine {
         String key = "health.fixed-expense-rate";
         String name = "固定支出率";
         String formula = "已确认固定支出 ÷ 本月总支出 × 100%";
-        String scopeText = "本月月初至分析日；按账期归属，未确认草稿与识别候选不计入";
+        String scopeText = "本月月初至分析日；按真实入账日期归属，未确认草稿与识别候选不计入";
         String source = "授权固定规则期次（CONFIRMED）+ 授权账单";
         if (!expense.isPositive()) {
             return HealthIndicator.insufficient(key, name, formula, scopeText, source,
@@ -213,27 +213,31 @@ public final class HealthIndicatorEngine {
                     "本月没有适用的预算（规范 §9：无预算时不适用）。");
         }
         BudgetExecution execution = budget.get();
-        String basis = execution.totalBudget() ? "总预算" : "分类预算汇总";
+        BudgetExecution risk = execution.mostSevereComponent();
+        String basis = execution.totalBudget() ? "总预算"
+                : execution.budgetId() == 0 ? "互不重叠的分类预算汇总" : "单项分类预算";
+        String riskPrefix = execution.components().isEmpty() ? "已用 " : "最严重预算分项已用 ";
         String rating;
-        if (execution.level() == com.billing.intelligence.model.ForecastBudgetRisk.Level.SEVERE) {
-            rating = "已用 " + percent(execution.utilizationBasisPoints()) + "，严重超支（超过预算 "
-                    + execution.severePercent() + "% 提醒线）。";
-        } else if (execution.level()
+        if (risk.level() == com.billing.intelligence.model.ForecastBudgetRisk.Level.SEVERE) {
+            rating = riskPrefix + percent(risk.utilizationBasisPoints()) + "，严重超支（达到该预算 "
+                    + risk.severePercent() + "% 提醒线）。";
+        } else if (risk.level()
                 == com.billing.intelligence.model.ForecastBudgetRisk.Level.OVER_BUDGET) {
-            rating = "已用 " + percent(execution.utilizationBasisPoints()) + "，已超支（超过预算 "
-                    + execution.alertPercent() + "% 提醒线）。";
-        } else if (execution.level()
+            rating = riskPrefix + percent(risk.utilizationBasisPoints()) + "，已超支（达到该预算 "
+                    + risk.alertPercent() + "% 提醒线）。";
+        } else if (risk.level()
                 == com.billing.intelligence.model.ForecastBudgetRisk.Level.WARNING) {
-            rating = "已用 " + percent(execution.utilizationBasisPoints()) + "，已达提醒线（"
-                    + execution.warnPercent() + "%），注意控制。";
+            rating = riskPrefix + percent(risk.utilizationBasisPoints()) + "，已达自身提醒线（"
+                    + risk.warnPercent() + "%），注意控制。";
         } else {
-            rating = "已用 " + percent(execution.utilizationBasisPoints()) + "，在提醒线以内。";
+            rating = riskPrefix + percent(risk.utilizationBasisPoints()) + "，在自身提醒线以内。";
         }
         return new HealthIndicator(key, name, formula, scopeText, source,
                 java.util.Optional.of(execution.utilizationBasisPoints()),
                 DataSufficiency.SUFFICIENT,
                 basis + " " + execution.budgetAmount().format() + "，已计入支出 "
-                        + execution.countedExpense().format() + "。", rating);
+                        + execution.countedExpense().format() + "。"
+                        + (execution.components().isEmpty() ? "" : "汇总使用率与分项风险分别展示，风险取各预算自身阈值下最严重分项。"), rating);
     }
 
     // ================= 趋势与波动（完整自然月） =================
@@ -359,46 +363,45 @@ public final class HealthIndicatorEngine {
         static final FixedBasis EMPTY = new FixedBasis(Money.ofMinor(0), 0, List.of());
     }
 
-    /** 已确认固定支出（按账期归属本月；金额取确认入账的真实账单）。与 summary-v1 同口径。 */
+    /** 已确认固定支出使用真实统计支出与入账日期，与分母及 summary-v1 同口径。 */
     private FixedBasis confirmedFixed(PlanningDataset data, YearMonth month, LocalDate asOf) {
-        Map<Long, com.billing.intelligence.model.PlanningRule> expenseRules = data.rules().stream()
-                .filter(rule -> rule.rule().txnType() == TxnType.EXPENSE)
-                .collect(Collectors.toMap(rule -> rule.rule().id(), java.util.function.Function.identity(),
-                        (first, second) -> first));
-        if (expenseRules.isEmpty()) {
+        java.util.Set<Long> visibleRuleIds = data.rules().stream()
+                .filter(rule -> data.target().includes(rule.ownerMemberId(), rule.visibility(),
+                        data.memberId()))
+                .map(rule -> rule.rule().id()).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (visibleRuleIds.isEmpty()) {
             return FixedBasis.EMPTY;
         }
         Map<Long, AnalysisTransaction> txnById = data.history().transactions().stream()
+                .filter(txn -> data.target().includes(txn.ownerMemberId(), txn.visibility(), data.memberId()))
                 .collect(Collectors.toMap(AnalysisTransaction::transactionId,
                         java.util.function.Function.identity(), (first, second) -> first));
-        LocalDate end = month.atEndOfMonth();
-        if (asOf.isBefore(end)) {
-            end = asOf;
-        }
-        LocalDate periodEnd = end;
         List<com.billing.intelligence.model.AnalysisOccurrence> confirmed =
                 data.occurrences().stream()
                         .filter(occurrence -> occurrence.status()
                                 == com.billing.domain.OccurrenceStatus.CONFIRMED)
-                        .filter(occurrence -> expenseRules.containsKey(occurrence.ruleId()))
-                        .filter(occurrence -> !occurrence.dueDate().isBefore(month.atDay(1))
-                                && !occurrence.dueDate().isAfter(periodEnd))
+                        .filter(occurrence -> visibleRuleIds.contains(occurrence.ruleId()))
                         .toList();
         if (confirmed.isEmpty()) {
             return FixedBasis.EMPTY;
         }
         long minor = 0;
+        java.util.Set<Long> countedTransactions = new java.util.HashSet<>();
         List<Long> ruleIds = new ArrayList<>();
         for (com.billing.intelligence.model.AnalysisOccurrence occurrence : confirmed) {
             AnalysisTransaction booked = occurrence.confirmedTransactionId() == null
                     ? null : txnById.get(occurrence.confirmedTransactionId());
-            minor = Math.addExact(minor,
-                    (booked == null ? occurrence.amount() : booked.amount()).toMinor());
+            if (booked == null || !booked.isAnalyzableExpense()
+                    || !MonthFlow.inMonth(booked, month, asOf)
+                    || !countedTransactions.add(booked.transactionId())) {
+                continue;
+            }
+            minor = Math.addExact(minor, booked.amount().toMinor());
             if (!ruleIds.contains(occurrence.ruleId())) {
                 ruleIds.add(occurrence.ruleId());
             }
         }
-        return new FixedBasis(Money.ofMinor(minor), confirmed.size(), List.copyOf(ruleIds));
+        return new FixedBasis(Money.ofMinor(minor), countedTransactions.size(), List.copyOf(ruleIds));
     }
 
     /** 账本覆盖的完整自然月：从首笔账单所在月到上一个完整月。 */

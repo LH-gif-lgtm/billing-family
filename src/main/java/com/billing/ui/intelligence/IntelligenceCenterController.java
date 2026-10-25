@@ -2,6 +2,7 @@ package com.billing.ui.intelligence;
 
 import com.billing.app.AppContext;
 import com.billing.domain.Money;
+import com.billing.domain.AnalysisRevision;
 import com.billing.intelligence.IntelligenceService;
 import com.billing.intelligence.model.AnalysisResult;
 import com.billing.intelligence.model.AnalysisStatus;
@@ -32,6 +33,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
+import javafx.util.StringConverter;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -96,8 +99,9 @@ public class IntelligenceCenterController implements PageController {
 
     private PlanningTarget scope = PlanningTarget.PERSONAL;
     private boolean loadInFlight;
-    private long generationAtStart;
-    private com.billing.security.AccessContext actorAtStart;
+    private long loadTicket;
+    private LoadRequest activeRequest;
+    private Consumer<Runnable> completionDispatcher = Runnable::run;
     /** 分类推荐是按需触发的小请求，与主分析分开计数（避免互相顶掉）。 */
     private final AtomicLong recommendationInFlight = new AtomicLong();
 
@@ -115,20 +119,23 @@ public class IntelligenceCenterController implements PageController {
         var session = AppContext.current().services().securitySession();
         // 只有当"在途加载"仍然匹配当前身份与会话时才跳过重复刷新；
         // 身份或会话已经变化的在途结果注定被丢弃，此时必须放行新的加载
-        if (loadInFlight && session.generation() == generationAtStart
-                && Objects.equals(session.currentOrNull(), actorAtStart)) {
+        if (loadInFlight && requestIsCurrent(activeRequest)) {
             return;
         }
         var actorOfSession = session.currentOrNull();
         // 身份或会话与上次渲染不同 → 已展示的敏感结果必须先清掉（不只是隐藏），
         // 且口径回退到个人（最私密的默认，避免新身份沿用旧身份的家庭视角）
-        if (!Objects.equals(actorOfSession, actorAtStart)) {
+        if (activeRequest != null && !Objects.equals(actorOfSession, activeRequest.actor())) {
             scope = PlanningTarget.PERSONAL;
             selectScopeButtons();
         }
         clearSensitiveContent();
+        recommendationInFlight.incrementAndGet();
         hideState();
         if (actorOfSession == null) {
+            loadTicket++;
+            activeRequest = null;
+            setBusy(false);
             renderLoggedOut();
             return;
         }
@@ -138,34 +145,57 @@ public class IntelligenceCenterController implements PageController {
     // ================= 加载（受控后台任务） =================
 
     private void startLoad(com.billing.security.AccessContext actor) {
-        loadInFlight = true;
-        generationAtStart = AppContext.current().services().securitySession().generation();
-        actorAtStart = actor;
+        IntelligenceService service = AppContext.current().services().intelligenceService();
+        AnalysisRevision revision;
+        try {
+            revision = service.currentRevision(actor);
+        } catch (RuntimeException unavailable) {
+            setBusy(false);
+            clearSensitiveContent();
+            for (VBox content : new VBox[] {overviewContent, riskContent, adviceContent,
+                    summaryContent, healthContent}) {
+                content.getChildren().add(noteCard("本地分析暂未完成",
+                        "当前身份或账本状态已变化，请重新登录或稍后重试。", "暂未完成"));
+            }
+            showState("本地分析没有完成", "账本数据没有被修改；当前身份或账本状态已变化，请稍后重新分析。");
+            return;
+        }
+        LoadRequest request = new LoadRequest(++loadTicket, actor,
+                AppContext.current().services().securitySession().generation(), scope, service, revision);
+        activeRequest = request;
         setBusy(true);
-        FxBackgroundTasks.submit(this::computeAll, this::renderAll, this::renderFailure);
+        FxBackgroundTasks.submit(() -> computeAll(request),
+                data -> completionDispatcher.accept(() -> renderAll(request, data)),
+                error -> completionDispatcher.accept(() -> renderFailure(request, error)));
     }
 
-    private IntelligenceData computeAll() {
+    private IntelligenceData computeAll(LoadRequest request) {
         var services = AppContext.current().services();
-        IntelligenceService intelligence = services.intelligenceService();
-        var actor = actorAtStart;
+        IntelligenceService intelligence = request.service();
+        var actor = request.actor();
         LocalDate today = LocalDate.now(services.clock());
         YearMonth month = YearMonth.from(today);
         var risk = intelligence.analyzeRisks(actor,
-                new com.billing.domain.DateRange(month.atDay(1), month.atEndOfMonth()));
-        var forecast = intelligence.forecastMonth(actor, scope);
-        var budgets = intelligence.suggestBudgets(actor, scope);
-        var summary = intelligence.monthlySummary(actor, scope);
-        var health = intelligence.healthIndicators(actor, scope);
+                new com.billing.domain.DateRange(month.atDay(1), month.atEndOfMonth()), request.scope());
+        var forecast = intelligence.forecastMonth(actor, request.scope());
+        var budgets = intelligence.suggestBudgets(actor, request.scope());
+        var summary = intelligence.monthlySummary(actor, request.scope());
+        var health = intelligence.healthIndicators(actor, request.scope());
         return new IntelligenceData(risk, forecast, budgets, summary, health);
     }
 
-    private void renderAll(IntelligenceData data) {
-        if (identityChangedSinceStart()) {
+    private void renderAll(LoadRequest request, IntelligenceData data) {
+        if (!requestIsCurrent(request)) {
             return; // 结果过期：丢弃，不渲染任何旧身份的数字
         }
         setBusy(false);
         clearSensitiveContent();
+        if (!revisionIsCurrent(request, request.revision()) || data.allResults().stream()
+                .anyMatch(result -> result.status() == AnalysisStatus.NO_PERMISSION
+                || result.status() == AnalysisStatus.STALE)) {
+            showState("分析结果已失效", "身份、授权或数据已变化；旧金额与提醒已清除，请重新分析。");
+            return;
+        }
         renderOverview(data);
         renderRisks(data.risks());
         renderAdvice(data);
@@ -173,8 +203,8 @@ public class IntelligenceCenterController implements PageController {
         renderHealth(data.health());
     }
 
-    private void renderFailure(Throwable error) {
-        if (identityChangedSinceStart()) {
+    private void renderFailure(LoadRequest request, Throwable error) {
+        if (!requestIsCurrent(request)) {
             return;
         }
         setBusy(false);
@@ -184,10 +214,20 @@ public class IntelligenceCenterController implements PageController {
         showState("本地分析没有完成", "账本数据没有被修改，技术详情已写入本地日志；可点击「重新分析」重试。");
     }
 
-    private boolean identityChangedSinceStart() {
+    private boolean requestIsCurrent(LoadRequest request) {
         var session = AppContext.current().services().securitySession();
-        return session.generation() != generationAtStart
-                || !Objects.equals(session.currentOrNull(), actorAtStart);
+        return request != null && request.ticket() == loadTicket
+                && request.scope() == scope && session.generation() == request.generation()
+                && Objects.equals(session.currentOrNull(), request.actor());
+    }
+
+    private boolean revisionIsCurrent(LoadRequest request, AnalysisRevision revision) {
+        try {
+            return AppContext.current().services().intelligenceService() == request.service()
+                    && revision.equals(request.service().currentRevision(request.actor()));
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     private void setBusy(boolean busy) {
@@ -295,7 +335,11 @@ public class IntelligenceCenterController implements PageController {
         content.getChildren().add(sectionHeader("月末预测", "算法估算——不是已发生金额，绝不计入实际收支"));
         content.getChildren().add(forecastCompactCard(data.forecast()));
 
-        content.getChildren().add(sectionHeader("风险提醒", "来自风险分析（异常 / 重复 / 周期）"));
+        content.getChildren().add(sectionHeader("风险提醒", "异常与重复检查本月账单；周期候选依据历史支出"));
+        if (!hasMonthData && data.risks().recurringExpenses().status() == AnalysisStatus.READY
+                && !data.risks().recurringExpenses().findings().isEmpty()) {
+            content.getChildren().add(hintLine("本月暂无统计收支；以下周期候选来自历史月份，不代表本月新增账单。"));
+        }
         content.getChildren().add(riskOverviewCard(data.risks()));
 
         content.getChildren().add(sectionHeader("建议速览", "系统建议 · 采纳均需到对应页面二次确认"));
@@ -313,10 +357,17 @@ public class IntelligenceCenterController implements PageController {
     }
 
     private String budgetOneLine(Optional<BudgetExecution> budget) {
-        return budget.map(execution -> String.format("%s %s，已使用 %s（%s）",
-                execution.totalBudget() ? "总预算" : "分类预算汇总",
-                execution.budgetAmount().format(), percent(execution.utilizationBasisPoints()),
-                levelLabel(execution.level())))
+        return budget.map(execution -> {
+            String aggregate = String.format("%s %s，汇总已使用 %s",
+                    execution.totalBudget() ? "总预算" : "分类预算汇总",
+                    execution.budgetAmount().format(), percent(execution.utilizationBasisPoints()));
+            if (!execution.components().isEmpty()) {
+                BudgetExecution component = execution.mostSevereComponent();
+                return aggregate + "；最需关注的分项已使用 " + percent(component.utilizationBasisPoints())
+                        + "（" + levelLabel(component.level()) + "）。";
+            }
+            return aggregate + "（" + levelLabel(execution.level()) + "）。";
+        })
                 .orElse("本月没有适用的预算；到「预算」页设置后这里会展示执行情况。");
     }
 
@@ -351,19 +402,20 @@ public class IntelligenceCenterController implements PageController {
         long risky = item.budgetRisks().stream()
                 .filter(risk -> risk.level() != ForecastBudgetRisk.Level.WITHIN_BUDGET)
                 .count();
-        return risky > 0 ? chip("预测下 " + risky + " 项预算可能超支", "chip-danger")
+        return risky > 0 ? chip("预测下 " + risky + " 项预算需留意", "chip-danger")
                 : chip(item.budgetRisks().isEmpty() ? "无预算对比" : "预算在提醒线内", "chip-ok");
     }
 
     private VBox riskOverviewCard(Phase4BRiskAnalysis analysis) {
         long anomaly = countReady(analysis.anomalies());
         long duplicate = countReady(analysis.duplicates());
-        long recurring = countReady(analysis.recurringExpenses());
         boolean hasFindings = anomaly + duplicate > 0;
+        boolean allReady = analysis.allResults().stream().allMatch(result -> result.status() == AnalysisStatus.READY);
         VBox card = noteCard("风险发现",
-                String.format("异常消费 %d 条，疑似重复扣款 %d 组，周期支出候选 %d 条。",
-                        anomaly, duplicate, recurring),
-                hasFindings ? "需要留意" : "无风险发现");
+                "异常消费：" + riskCountText(analysis.anomalies(), " 条")
+                        + "，疑似重复扣款：" + riskCountText(analysis.duplicates(), " 组")
+                        + "，历史周期支出候选：" + riskCountText(analysis.recurringExpenses(), " 条") + "。",
+                hasFindings ? "需要留意" : allReady ? "未发现" : "尚未完成判断");
         if (hasFindings) {
             card.getStyleClass().add("finding-card-attention");
         }
@@ -375,6 +427,11 @@ public class IntelligenceCenterController implements PageController {
         jump.getChildren().add(open);
         card.getChildren().add(jump);
         return card;
+    }
+
+    private String riskCountText(AnalysisResult<?> result, String unit) {
+        return result.status() == AnalysisStatus.READY ? result.findings().size() + unit
+                : stateText(result.status());
     }
 
     private long countReady(AnalysisResult<?> result) {
@@ -658,7 +715,17 @@ public class IntelligenceCenterController implements PageController {
                 new javafx.scene.control.ComboBox<>();
         typeBox.getItems().addAll(com.billing.domain.TxnType.EXPENSE, com.billing.domain.TxnType.INCOME);
         typeBox.getSelectionModel().selectFirst();
-        typeBox.setPrefWidth(110);
+        typeBox.setConverter(new StringConverter<>() {
+            @Override public String toString(com.billing.domain.TxnType value) {
+                return value == null ? "" : value.label();
+            }
+            @Override public com.billing.domain.TxnType fromString(String value) {
+                return "收入".equals(value) ? com.billing.domain.TxnType.INCOME
+                        : com.billing.domain.TxnType.EXPENSE;
+            }
+        });
+        typeBox.setPrefWidth(150);
+        typeBox.setMinWidth(Region.USE_PREF_SIZE);
         TextField amountField = new TextField();
         amountField.setPromptText("金额，例如 68");
         amountField.setPrefWidth(110);
@@ -672,6 +739,7 @@ public class IntelligenceCenterController implements PageController {
         card.getChildren().add(form);
 
         VBox result = new VBox(6);
+        result.setId("categoryRecommendationResult");
         card.getChildren().add(result);
         recommend.setOnAction(event -> {
             result.getChildren().clear();
@@ -693,13 +761,34 @@ public class IntelligenceCenterController implements PageController {
                 result.getChildren().add(new Label("请先登录。"));
                 return;
             }
+            LoadRequest requestAtStart = activeRequest;
+            if (!requestIsCurrent(requestAtStart)) {
+                setBusy(false);
+                clearSensitiveContent();
+                showState("当前身份已变化", "请重新分析后获取分类推荐。");
+                return;
+            }
+            AnalysisRevision revision;
+            try {
+                revision = requestAtStart.service().currentRevision(actor);
+            } catch (RuntimeException unavailable) {
+                setBusy(false);
+                result.getChildren().add(new Label("当前身份或授权已变化，请重新登录后重试。"));
+                return;
+            }
             FxBackgroundTasks.submit(
-                    () -> AppContext.current().services().intelligenceService()
-                            .recommendCategories(actor, request),
-                    suggestionResult -> {
-                        setBusy(false);
-                        if (recommendationInFlight.get() != ticket) {
+                    () -> requestAtStart.service().recommendCategories(actor, request),
+                    suggestionResult -> completionDispatcher.accept(() -> {
+                        if (recommendationInFlight.get() != ticket || !requestIsCurrent(requestAtStart)) {
                             return; // 已有更新的推荐请求，丢弃旧结果
+                        }
+                        setBusy(false);
+                        if (!revisionIsCurrent(requestAtStart, revision)
+                                || suggestionResult.status() == AnalysisStatus.NO_PERMISSION
+                                || suggestionResult.status() == AnalysisStatus.STALE) {
+                            clearSensitiveContent();
+                            showState("推荐结果已失效", "身份、授权或数据已变化，请重新分析。");
+                            return;
                         }
                         result.getChildren().clear();
                         if (suggestionResult.status() != AnalysisStatus.READY
@@ -726,14 +815,14 @@ public class IntelligenceCenterController implements PageController {
                         }
                         suggestions.addDetail(hintLine("推荐只用于「记一笔」预选；本页不会保存任何账单。"));
                         result.getChildren().add(suggestions);
-                    },
-                    error -> {
-                        setBusy(false);
-                        if (recommendationInFlight.get() == ticket) {
+                    }),
+                    error -> completionDispatcher.accept(() -> {
+                        if (recommendationInFlight.get() == ticket && requestIsCurrent(requestAtStart)) {
+                            setBusy(false);
                             result.getChildren().clear();
                             result.getChildren().add(new Label("推荐暂时不可用，请稍后重试。"));
                         }
-                    });
+                    }));
         });
         return card;
     }
@@ -1092,5 +1181,14 @@ public class IntelligenceCenterController implements PageController {
                                     AnalysisResult<MonthForecast> forecast,
                                     AnalysisResult<BudgetSuggestion> budgets,
                                     AnalysisResult<MonthlySummary> summary,
-                                    AnalysisResult<HealthReport> health) { }
+                                    AnalysisResult<HealthReport> health) {
+        private List<AnalysisResult<?>> allResults() {
+            return List.of(risks.anomalies(), risks.duplicates(), risks.recurringExpenses(),
+                    forecast, budgets, summary, health);
+        }
+    }
+
+    private record LoadRequest(long ticket, com.billing.security.AccessContext actor,
+                               long generation, PlanningTarget scope, IntelligenceService service,
+                               AnalysisRevision revision) { }
 }

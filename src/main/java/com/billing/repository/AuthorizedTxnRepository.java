@@ -4,6 +4,7 @@ import com.billing.db.ConnectionManager;
 import com.billing.db.DbException;
 import com.billing.domain.PageResult;
 import com.billing.domain.AuthorizedTxnView;
+import com.billing.domain.AnalysisRevision;
 import com.billing.domain.DataVisibility;
 import com.billing.domain.TxnQuery;
 import com.billing.domain.TxnStatus;
@@ -38,6 +39,16 @@ public final class AuthorizedTxnRepository {
     private final ConnectionManager connections;
 
     public AuthorizedTxnRepository(ConnectionManager connections) { this.connections = connections; }
+
+    /** Detects local and other-connection writes without inspecting any financial row. */
+    public AnalysisRevision analysisRevision() {
+        String sql = "SELECT total_changes(),data_version FROM pragma_data_version";
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql);
+                ResultSet rs = ps.executeQuery()) {
+            if (!rs.next()) throw new DbException("无法读取本地分析版本。");
+            return new AnalysisRevision(rs.getLong(1), rs.getLong(2));
+        } catch (SQLException e) { throw new DbException("读取本地分析版本失败。", e); }
+    }
 
     public java.util.Optional<TxnView> findById(AccessContext actor, long id, LocalDateTime now) {
         String sql = "SELECT v.* FROM v_txn_detail v WHERE v.id=? AND" + ACCESS;

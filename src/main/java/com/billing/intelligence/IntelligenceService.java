@@ -1,6 +1,7 @@
 package com.billing.intelligence;
 
 import com.billing.domain.DateRange;
+import com.billing.domain.AnalysisRevision;
 import com.billing.domain.TxnType;
 import com.billing.infra.AppException;
 import com.billing.intelligence.data.AnalysisDataLimitException;
@@ -84,8 +85,24 @@ public final class IntelligenceService {
         this.recurringEngine = new RecurringExpenseDetectionEngine();
     }
 
+    /** Lightweight presentation guard; validates the session and never reads a transaction count. */
+    public AnalysisRevision currentRevision(AccessContext actor) {
+        return dataSource.currentRevision(actor);
+    }
+
     /** Runs B1, B2 and B3 against a freshly authorized immutable snapshot. */
     public Phase4BRiskAnalysis analyzeRisks(AccessContext actor, DateRange requestedRange) {
+        return analyzeRisksForScope(actor, requestedRange, null);
+    }
+
+    /** Explicit personal/family scope for the intelligence center; the original B API stays compatible. */
+    public Phase4BRiskAnalysis analyzeRisks(AccessContext actor, DateRange requestedRange,
+            PlanningTarget target) {
+        return analyzeRisksForScope(actor, requestedRange, Objects.requireNonNull(target));
+    }
+
+    private Phase4BRiskAnalysis analyzeRisksForScope(AccessContext actor, DateRange requestedRange,
+            PlanningTarget target) {
         Objects.requireNonNull(actor);
         Objects.requireNonNull(requestedRange);
         LocalDateTime generatedAt = LocalDateTime.now(clock).withNano(0);
@@ -100,8 +117,8 @@ public final class IntelligenceService {
             }
             DateRange loadedRange = new DateRange(requestedRange.from().minusYears(3),
                     requestedRange.to());
-            var dataset = dataSource.load(actor, requestedRange, loadedRange,
-                    EnumSet.of(TxnType.EXPENSE), AuthorizedAnalysisDataSource.DEFAULT_MAX_ROWS);
+            AnalysisRevision revision = currentRevision(actor);
+            var dataset = riskSnapshot(actor, requestedRange, loadedRange, target);
             int threshold = Math.max(0, settings.getInt(AMOUNT_THRESHOLD_KEY, 100_000_000));
             int multiple = Math.max(2, settings.getInt(AMOUNT_MULTIPLE_KEY, 10));
             int duplicateHours = Math.max(1, Math.min(72,
@@ -118,9 +135,9 @@ public final class IntelligenceService {
                         "分析期间身份发生变化，请以当前身份重新分析。");
             }
             // Re-query through the same authorization boundary before releasing any result or count.
-            var currentDataset = dataSource.load(actor, requestedRange, loadedRange,
-                    EnumSet.of(TxnType.EXPENSE), AuthorizedAnalysisDataSource.DEFAULT_MAX_ROWS);
+            var currentDataset = riskSnapshot(actor, requestedRange, loadedRange, target);
             if (!dataset.equals(currentDataset)
+                    || !revision.equals(currentRevision(actor))
                     || sessionGeneration != securitySession.generation()
                     || !Objects.equals(desktopActor, securitySession.currentOrNull())) {
                 return unavailable(scope, generatedAt, AnalysisStatus.STALE,
@@ -145,6 +162,14 @@ public final class IntelligenceService {
             return unavailable(scope, generatedAt, AnalysisStatus.FAILED,
                     "本地分析暂未完成，请稍后重试。");
         }
+    }
+
+    private AnalysisDataset riskSnapshot(AccessContext actor, DateRange requestedRange,
+            DateRange loadedRange, PlanningTarget target) {
+        return target == null ? dataSource.load(actor, requestedRange, loadedRange,
+                EnumSet.of(TxnType.EXPENSE), AuthorizedAnalysisDataSource.DEFAULT_MAX_ROWS)
+                : dataSource.loadScopedRisks(actor, requestedRange, loadedRange,
+                        EnumSet.of(TxnType.EXPENSE), AuthorizedAnalysisDataSource.DEFAULT_MAX_ROWS, target);
     }
 
     /** Unsaved form recommendation; never creates or edits a transaction. */
@@ -235,8 +260,7 @@ public final class IntelligenceService {
         DateRange requested = new DateRange(month.atDay(1), month.atEndOfMonth());
         DateRange riskLoaded = new DateRange(requested.from().minusYears(3), requested.to());
         return new SummarySnapshot(dataSource.loadPlanning(actor, today, target),
-                dataSource.load(actor, requested, riskLoaded, EnumSet.of(TxnType.EXPENSE),
-                        AuthorizedAnalysisDataSource.DEFAULT_MAX_ROWS));
+                riskSnapshot(actor, requested, riskLoaded, target));
     }
 
     /** 两个不可变快照组成的复合读取单位；重读比对时整体判等。 */
@@ -259,6 +283,7 @@ public final class IntelligenceService {
             if (desktopActor != null && !desktopActor.equals(actor)) {
                 throw new AccessDeniedException();
             }
+            AnalysisRevision revision = currentRevision(actor);
             D snapshot = read.get();
             AnalysisResult<T> result = compute.apply(snapshot);
             afterCompute.run();
@@ -267,7 +292,8 @@ public final class IntelligenceService {
                         AnalysisStatus.STALE, "分析期间身份发生变化，请以当前身份重新分析。");
             }
             D current = read.get();
-            if (!snapshot.equals(current) || identityChanged(generation, desktopActor)) {
+            if (!snapshot.equals(current) || !revision.equals(currentRevision(actor))
+                    || identityChanged(generation, desktopActor)) {
                 return AnalysisResult.unavailable(type, scope, generatedAt, version,
                         AnalysisStatus.STALE, "分析期间数据或授权发生变化，请重新分析。");
             }

@@ -2,6 +2,7 @@ package com.billing.service;
 
 import com.billing.domain.PageResult;
 import com.billing.domain.AuthorizedTxnView;
+import com.billing.domain.AnalysisRevision;
 import com.billing.domain.SecuredResourceType;
 import com.billing.domain.TxnQuery;
 import com.billing.domain.TxnView;
@@ -36,6 +37,11 @@ public final class AuthorizedFinanceQueryService {
     public long countTransactions(AccessContext actor, TxnQuery query) {
         authentication.requireActiveSession(actor);
         return transactions.count(actor, query, now());
+    }
+
+    public AnalysisRevision analysisRevision(AccessContext actor) {
+        authentication.requireActiveSession(actor);
+        return transactions.analysisRevision();
     }
 
     public List<TxnView> exportTransactions(AccessContext actor, TxnQuery query, int maxRows) {

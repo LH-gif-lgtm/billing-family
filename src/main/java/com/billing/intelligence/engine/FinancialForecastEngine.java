@@ -30,6 +30,7 @@ import java.math.BigInteger;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -205,11 +206,12 @@ public final class FinancialForecastEngine {
         for (AnalysisOccurrence occurrence : data.occurrences()) {
             occurrences.put(new OccurrenceKey(occurrence.ruleId(), occurrence.dueDate()), occurrence);
         }
-        Map<ManualKey, Integer> possiblePrepayments = new HashMap<>();
+        Map<ManualKey, List<LocalDate>> possiblePrepayments = new HashMap<>();
         for (AnalysisTransaction txn : current) {
             if (txn.source() != TxnSource.RECURRING && !txn.normalizedRemark().isBlank()) {
-                possiblePrepayments.merge(new ManualKey(txn.accountId(), txn.transactionType(),
-                        txn.categoryId(), txn.amount(), txn.normalizedRemark()), 1, Integer::sum);
+                possiblePrepayments.computeIfAbsent(new ManualKey(txn.accountId(), txn.transactionType(),
+                        txn.categoryId(), txn.amount(), txn.normalizedRemark()), ignored -> new ArrayList<>())
+                        .add(txn.transactionTime().toLocalDate());
             }
         }
         List<Upcoming> result = new ArrayList<>();
@@ -235,11 +237,19 @@ public final class FinancialForecastEngine {
                         || rule.remark().isBlank() ? rule.name() : rule.remark());
                 ManualKey manual = new ManualKey(rule.accountId(), rule.txnType(), rule.categoryId(),
                         expected, description);
-                int matches = description.isBlank() ? 0 : possiblePrepayments.getOrDefault(manual, 0);
+                List<LocalDate> matchingDates = description.isBlank() ? List.of()
+                        : possiblePrepayments.getOrDefault(manual, List.of());
+                LocalDate previousDue = index == 0 ? LocalDate.MIN
+                        : rule.occurrenceAt(index - 1);
+                LocalDate occurrenceDate = due;
+                Optional<LocalDate> prepaymentDate = matchingDates.stream()
+                        .filter(day -> day.isAfter(previousDue)
+                                && ChronoUnit.DAYS.between(day, occurrenceDate) <= 3)
+                        .min(Comparator.naturalOrder());
                 if (terminal || processedWithoutVisibleOccurrence) {
                     suppressed++;
-                } else if (matches > 0) {
-                    possiblePrepayments.put(manual, matches - 1);
+                } else if (prepaymentDate.isPresent()) {
+                    matchingDates.remove(prepaymentDate.get());
                     suppressed++;
                 } else {
                     result.add(new Upcoming(rule.id(), rule.txnType(), rule.categoryId(), expected));
@@ -249,7 +259,7 @@ public final class FinancialForecastEngine {
         }
         explanations.add("未来固定收支只纳入分析日之后至月底的启用规则；已确认、跳过、过期及暂停/结束规则不追加。");
         if (suppressed > 0) {
-            explanations.add("有" + suppressed + "个期次已处理或与本月同账户、分类、金额和描述的账单疑似重合，保守排除以避免重复预测。");
+            explanations.add("有" + suppressed + "个期次已处理，或在上期到期日之后且本期到期前三天内存在同账户、分类、金额和描述的疑似预付款，保守排除并需人工核对；较早期次付款不会抵扣未来期次。");
         }
         return result;
     }

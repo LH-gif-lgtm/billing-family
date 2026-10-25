@@ -1,6 +1,7 @@
 package com.billing.intelligence.data;
 
 import com.billing.domain.AuthorizedTxnView;
+import com.billing.domain.AnalysisRevision;
 import com.billing.domain.AuthorizedRecurringRuleView;
 import com.billing.domain.Category;
 import com.billing.domain.DateRange;
@@ -82,6 +83,10 @@ public final class AuthorizedAnalysisDataSource {
         return new AnalysisDataset(requestedRange, loadedRange, transactions, recurringRules);
     }
 
+    public AnalysisRevision currentRevision(AccessContext actor) {
+        return transactionQueries.analysisRevision(actor);
+    }
+
     private Map<Long, Long> rootCategories() {
         Map<Long, Long> roots = new HashMap<>();
         for (Category category : categories.listAll()) {
@@ -91,6 +96,20 @@ public final class AuthorizedAnalysisDataSource {
             }
         }
         return roots;
+    }
+
+    /** The explicit UI planning scope also applies to risk candidates and their baselines. */
+    public AnalysisDataset loadScopedRisks(AccessContext actor, DateRange requestedRange,
+            DateRange loadedRange, Set<TxnType> types, int maxRows, PlanningTarget target) {
+        Objects.requireNonNull(target);
+        AnalysisDataset authorized = load(actor, requestedRange, loadedRange, types, maxRows);
+        Set<Long> ruleIds = familyFinance.analysisRecurringRules(actor).stream()
+                .filter(row -> target.includes(row.ownerMemberId(), row.visibility(), actor.memberId()))
+                .map(row -> row.rule().id()).collect(Collectors.toSet());
+        return new AnalysisDataset(requestedRange, loadedRange,
+                authorized.transactions().stream().filter(row -> target.includes(
+                        row.ownerMemberId(), row.visibility(), actor.memberId())).toList(),
+                authorized.recurringRules().stream().filter(row -> ruleIds.contains(row.ruleId())).toList());
     }
 
     public CategoryDataset loadCategoryCorpus(AccessContext actor, LocalDate asOf, TxnType type) {
