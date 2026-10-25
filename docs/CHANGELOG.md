@@ -4,6 +4,29 @@
 
 ---
 
+## [阶段 4E] 2026-10-25 —— 依赖安全治理 + 智能财务中心 UI
+
+**内容**：E0 把 commons-compress 从 POI 传递的 1.25.0 钉到 1.26.2（CVE-2024-25710/26308
+修复线，xlsx 往返与损坏文件拒绝专项验证，单独提交）。E1–E5 新增「智能财务中心」页面：
+五个标签页（智能概览 / 风险发现 / 智能建议 / 月度总结 / 财务健康），全部数据经
+IntelligenceService 授权门面，实际金额 / 算法估算 / 系统建议 / 数据不足 / 无权限五态视觉
+可分；驾驶舱接入单卡智能洞察（指纹缓存 + 受控后台，不破坏封存布局）。复用封存设计
+系统（新增样式全部走 V2 刻度，DesignSystemTest 守卫绿色）。
+
+**影响范围**：`ui/intelligence`（新）、`NavItem`、`dashboard`（insightPane）、`base.css`、
+`AppServices`（clock 访问器）；测试新增 11 项 + 截图批次 17 张；加强 `AllButtonsSmokeTest`
+（看门狗去动画化 + 栈转储 + 遮罩有界等待）与 `ImportWizardE2eTest`（拦截断言原子轮询，
+消除嵌套事件循环竞态——S4 以来的偶发失败根因）。
+
+**验证方式**：全量 `mvn -B clean verify` **741/741**（730 + 11）；
+17 张真实 Stage 截图（尺寸 × 主题 × 150% 字号 × 空/风险/家庭口径）归档于
+docs/screenshots/phase4-e/。详见 [BILLING_V2_PHASE4_E_ACCEPTANCE.md](phase4/BILLING_V2_PHASE4_E_ACCEPTANCE.md)。
+
+**已知风险**：Mimosa hook 门禁仍未闭环（scanner_enobufs）；「忽略误报」持久化与储蓄目标
+数据源接入待后续批准；访客无权限截图未单独出图（自动化断言覆盖）。
+
+---
+
 ## [阶段 4D] 2026-10-25 —— 月度财务总结（summary-v1）与健康指标（health-v1）引擎
 
 **内容**：D1 家庭/个人月度总结（实际收支与环比、前三分类、预算执行、已确认固定支出、
