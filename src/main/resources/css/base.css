@@ -3226,6 +3226,44 @@
     -fx-padding: 12;
 }
 
+/* ===== 第四阶段 E 视觉精修追加（全部走 V2 刻度与主题令牌） ===== */
+
+/* 高置信发现：左侧危险色描边 + 柔和底色，与普通发现一眼可分 */
+.finding-card-critical {
+    -fx-border-color: -color-danger;
+    -fx-border-width: 0 0 0 3;
+    -fx-border-radius: 12;
+}
+
+/* 概览里的风险提醒卡（有发现时）同样的视觉升级 */
+.finding-card-attention {
+    -fx-border-color: -color-warn;
+    -fx-border-width: 0 0 0 3;
+    -fx-border-radius: 12;
+}
+
+/* 展开卡切换按钮：小号 ghost 形态 */
+.expand-toggle {
+    -fx-font-size: 0.846em;
+    -fx-padding: 4 8 4 8;
+    -fx-background-radius: 6;
+}
+
+/* 展开区：与摘要留出呼吸间隔，左缩进示意从属关系 */
+.expandable-detail {
+    -fx-padding: 8 0 0 12;
+}
+
+/* 字段行的标签列：弱化但不抢正文 */
+.field-key {
+    -fx-text-fill: -color-text-secondary;
+}
+
+/* 预测类数值的暖色强调（与「算法估算」徽标同一语义色） */
+.kpi-forecast {
+    -fx-text-fill: -color-warn;
+}
+
 .finding-link {
     -fx-font-size: 0.962em;
 }

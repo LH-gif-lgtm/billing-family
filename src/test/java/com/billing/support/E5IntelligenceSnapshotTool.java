@@ -71,7 +71,6 @@ class E5IntelligenceSnapshotTool {
             Path richDir = temp.resolve("rich");
             Database rich = openTemp(richDir);
             seedIntelligenceHistory(false);
-
             renderIntelligenceAt(outputDir.resolve("e5-overview-light-1280x800.png"),
                     ThemeManager.THEME_LIGHT, 1280, 800, 1.0, 0, null);
             renderIntelligenceAt(outputDir.resolve("e5-overview-light-1440x900.png"),
@@ -96,6 +95,10 @@ class E5IntelligenceSnapshotTool {
                     ThemeManager.THEME_LIGHT, 1586, 992, 1.0, 4, null);
             renderIntelligenceAt(outputDir.resolve("e5-overview-family-light-1280x800.png"),
                     ThemeManager.THEME_LIGHT, 1280, 800, 1.0, 0, "family");
+            renderIntelligenceExpandedAt(outputDir.resolve("e5-advice-expanded-light-1280x800.png"),
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0, 2);
+            renderIntelligenceExpandedAt(outputDir.resolve("e5-health-expanded-light-1280x800.png"),
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0, 4);
             rich.close();
 
             // 有风险发现的账本：历史基线 + 离群大额 + 相邻重复
@@ -198,6 +201,75 @@ class E5IntelligenceSnapshotTool {
             throw new AssertionError("智能中心页面初始化失败：" + target.getFileName(), failure.get());
         }
         waitIntelligenceReady(sceneRef.get(), target.getFileName().toString(), 90_000);
+        if (target.getFileName().toString().startsWith("e5-overview-light-1280")
+                || target.getFileName().toString().startsWith("e5-summary-light-1280")) {
+            CountDownLatch diag = new CountDownLatch(1);
+            Platform.runLater(() -> {
+                try {
+                    Scene scene = sceneRef.get();
+                    scene.getRoot().applyCss();
+                    scene.getRoot().layout();
+                    var tabs = (javafx.scene.control.TabPane) scene.lookup("#intelligenceTabs");
+                    var content = scene.lookup("#overviewContent");
+                    StringBuilder report = new StringBuilder("[E5DIAG] file=" + target.getFileName());
+                    report.append(" tabsBounds=").append(tabs.getLayoutBounds());
+                    report.append(" tabsVis=").append(tabs.isVisible());
+                    report.append(" contentKids=").append(
+                            content instanceof VBox box ? box.getChildren().size() : -1);
+                    report.append(" contentBounds=").append(
+                            content == null ? "null" : content.getLayoutBounds().toString());
+                    report.append(" tabHeaderKids=").append(
+                            tabs.lookupAll(".tab").size());
+                    report.append(" sceneRoot=").append(scene.getRoot().getClass().getSimpleName());
+                    report.append(" rootChildren=").append(
+                            ((javafx.scene.Parent) scene.getRoot()).getChildrenUnmodifiable().size());
+                    var overlay = scene.lookup("#loadingOverlay");
+                    var banner = scene.lookup("#stateBanner");
+                    report.append(" overlayVisible=").append(overlay == null ? "null"
+                            : String.valueOf(overlay.isVisible()));
+                    report.append(" bannerVisible=").append(banner == null ? "null"
+                            : String.valueOf(banner.isVisible()));
+                    // 对照：单拍 TabPane 节点本身 + 场景坐标
+                    report.append(" tabsParent=").append(tabs.getBoundsInParent());
+                    report.append(" contentParent=").append(
+                            content == null ? "null" : content.getBoundsInParent().toString());
+                    WritableImage tabsShot = tabs.snapshot(null, new WritableImage(
+                            (int) tabs.getWidth(), (int) tabs.getHeight()));
+                    writePng(tabsShot, Path.of("target",
+                            "e5-tabs-" + target.getFileName().toString()));
+                    // 双快照对照：立即 vs 1.5s 后，并对标签内容区采样非透明像素数
+                    WritableImage shot1 = new WritableImage(
+                            (int) scene.getWidth(), (int) scene.getHeight());
+                    scene.snapshot(shot1);
+                    Thread.sleep(1500);
+                    sceneRef.get().getWindow().requestFocus();
+                    WritableImage shot2 = new WritableImage(
+                            (int) scene.getWidth(), (int) scene.getHeight());
+                    scene.snapshot(shot2);
+                    report.append(" pixelsShot1=").append(countOpaque(shot1));
+                    report.append(" pixelsShot2=").append(countOpaque(shot2));
+                    writePng(shot2, Path.of("target",
+                            "e5-scene2-" + target.getFileName().toString()));
+                    Files.writeString(Path.of("target", "e5-refine-diag.txt"),
+                            report + System.lineSeparator(), StandardCharsets.UTF_8,
+                            java.nio.file.StandardOpenOption.CREATE,
+                            java.nio.file.StandardOpenOption.APPEND);
+                } catch (Throwable t) {
+                    try {
+                        Files.writeString(Path.of("target", "e5-refine-diag.txt"),
+                                "[E5DIAG] failed: " + t + System.lineSeparator(),
+                                StandardCharsets.UTF_8,
+                                java.nio.file.StandardOpenOption.CREATE,
+                                java.nio.file.StandardOpenOption.APPEND);
+                    } catch (Exception ignored) {
+                        // 诊断写盘失败不影响截图
+                    }
+                } finally {
+                    diag.countDown();
+                }
+            });
+            diag.await(10, TimeUnit.SECONDS);
+        }
         if ("family".equals(scope)) {
             // 口径切换要等页面挂进 Scene 之后才能触发（未挂载时 lookup 不可达），
             // 切换会引发一次新的后台分析，因此再等一次就绪
@@ -215,6 +287,52 @@ class E5IntelligenceSnapshotTool {
             waitIntelligenceReady(sceneRef.get(), target.getFileName().toString(), 90_000);
         }
         selectTabAndShoot(sceneRef.get(), stageRef.get(), tabIndex, target);
+    }
+
+    /** 展开态截图：选中标签页并触发全部「展开依据」后拍摄。 */
+    private void renderIntelligenceExpandedAt(Path target, String themeId, int width, int height,
+            double fontScale, int tabIndex) throws Exception {
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        CountDownLatch shown = new CountDownLatch(1);
+        AtomicReference<Scene> sceneRef = new AtomicReference<>();
+        AtomicReference<Stage> stageRef = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                Parent page = loadPage(NavItem.INTELLIGENCE.fxmlPath());
+                Object controller = page.getProperties().get(PageLoaderKeys.CONTROLLER);
+                if (controller instanceof PageController pageController) {
+                    pageController.onShow();
+                }
+                if (fontScale != 1.0) {
+                    page.setStyle(String.format(java.util.Locale.ROOT, "-fx-font-size: %.1fpx;",
+                            ThemeManager.BASE_FONT_SIZE * fontScale));
+                }
+                ThemeManager.updateFontScaleStyleClass(page, fontScale);
+                Scene scene = new Scene(page, width, height);
+                scene.getStylesheets().addAll(
+                        resource(ThemeManager.stylesheetOf(themeId)).toExternalForm(),
+                        resource("/css/base.css").toExternalForm());
+                Stage stage = new Stage();
+                stage.setScene(scene);
+                stage.show();
+                stage.setWidth(width + (stage.getWidth() - scene.getWidth()));
+                stage.setHeight(height + (stage.getHeight() - scene.getHeight()));
+                sceneRef.set(scene);
+                stageRef.set(stage);
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                shown.countDown();
+            }
+        });
+        if (!shown.await(60, TimeUnit.SECONDS)) {
+            throw new AssertionError("智能中心页面加载超时：" + target.getFileName());
+        }
+        if (failure.get() != null) {
+            throw new AssertionError("智能中心页面初始化失败：" + target.getFileName(), failure.get());
+        }
+        waitIntelligenceReady(sceneRef.get(), target.getFileName().toString(), 90_000);
+        selectTabAndShoot(sceneRef.get(), stageRef.get(), tabIndex, target, true);
     }
 
     /** 驾驶舱截图：等智能洞察后台任务完成后截图。 */
@@ -267,15 +385,29 @@ class E5IntelligenceSnapshotTool {
     /** 选中标签页并等待若干脉冲后截图。 */
     private void selectTabAndShoot(Scene scene, Stage stage, int tabIndex, Path target)
             throws InterruptedException {
+        selectTabAndShoot(scene, stage, tabIndex, target, false);
+    }
+
+    /** {@code expandAll}=true 时先触发当前标签页全部「展开依据」按钮（拍摄展开态）。 */
+    private void selectTabAndShoot(Scene scene, Stage stage, int tabIndex, Path target,
+            boolean expandAll) throws InterruptedException {
         CountDownLatch shot = new CountDownLatch(1);
         Platform.runLater(() -> {
             try {
                 if (tabIndex >= 0) {
                     var tabs = (javafx.scene.control.TabPane) scene.lookup("#intelligenceTabs");
-                    // 强制一次真实的选择切换：TabPane skin 只在切换时换装内容，
-                    // 若 skin 初始化时内容为空，仅加子节点不会触发重挂
-                    tabs.getSelectionModel().select((tabIndex + 1) % tabs.getTabs().size());
-                    tabs.getSelectionModel().select(tabIndex);
+                    // 只在目标标签未选中时直接选中：早期"邻位往返切换"的强制刷新会在
+                    // 目标即初始标签（0→1→0 净空操作）时破坏该区域的绘制（场景像素为空），
+                    // 而内容挂载问题已由标签页内嵌 ScrollPane 的结构解决，无需再强制切换
+                    if (tabs.getSelectionModel().getSelectedIndex() != tabIndex) {
+                        tabs.getSelectionModel().select(tabIndex);
+                    }
+                }
+                if (expandAll) {
+                    scene.getRoot().lookupAll(".expand-toggle").stream()
+                            .filter(javafx.scene.control.Button.class::isInstance)
+                            .map(javafx.scene.control.Button.class::cast)
+                            .forEach(javafx.scene.control.Button::fire);
                 }
                 Parent root = scene.getRoot();
                 root.applyCss();
@@ -401,6 +533,22 @@ class E5IntelligenceSnapshotTool {
             throw new IllegalStateException("缺少资源：" + path);
         }
         return url;
+    }
+
+    /** 统计图片中非透明像素数（判断区域是否真的画了内容）。 */
+    private static int countOpaque(WritableImage image) {
+        int width = (int) image.getWidth();
+        int height = (int) image.getHeight();
+        var reader = image.getPixelReader();
+        int count = 0;
+        for (int y = 300; y < Math.min(700, height); y += 4) {
+            for (int x = 60; x < width - 40; x += 8) {
+                if (reader.getArgb(x, y) >>> 24 != 0) {
+                    count++;
+                }
+            }
+        }
+        return count;
     }
 
     private static void afterPulses(int remaining, Runnable action) {

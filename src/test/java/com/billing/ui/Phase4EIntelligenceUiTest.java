@@ -129,7 +129,7 @@ class Phase4EIntelligenceUiTest {
         awaitFx(() -> !vbox(page, "#summaryContent").getChildren().isEmpty(), "总结页渲染");
         String summaryText = textOf(page, "#summaryContent");
         assertTrue(summaryText.contains("实际收支"), "总结页应有「实际」分区");
-        assertTrue(summaryText.contains("月底预测"), "总结页应有「预测」分区");
+        assertTrue(summaryText.contains("月末预测"), "总结页应有「预测」分区");
         assertTrue(summaryText.contains("严格分开"), "预测分区必须写明与实际分开");
         assertTrue(summaryText.contains("¥150.00") || summaryText.contains("150.00"),
                 "实际支出金额出现在总结页");
@@ -138,8 +138,12 @@ class Phase4EIntelligenceUiTest {
         awaitFx(() -> !vbox(page, "#healthContent").getChildren().isEmpty(), "健康页渲染");
         String healthText = textOf(page, "#healthContent");
         assertTrue(healthText.contains("储蓄率"), "健康页应展示储蓄率指标");
-        assertTrue(healthText.contains("公式"), "每项指标必须展示公式");
-        assertTrue(healthText.contains("不代表家庭真实财富状况或个人信用"), "免责声明必须在场");
+        // 精修后公式在展开区：默认视图只有数值与简评，展开后才可见
+        assertFalse(healthText.contains("计算公式"), "默认视图不应铺开公式长文本");
+        onFx(() -> fireAllExpandToggles(page, "#healthContent"));
+        awaitFx(() -> textOf(page, "#healthContent").contains("计算公式"), "展开后应显示计算公式");
+        assertTrue(textOf(page, "#healthContent")
+                .contains("不代表家庭真实财富状况或个人信用"), "免责声明必须在场");
 
         onFx(() -> tabs.getSelectionModel().select(1));
         awaitFx(() -> !vbox(page, "#riskContent").getChildren().isEmpty(), "风险页渲染");
@@ -167,6 +171,67 @@ class Phase4EIntelligenceUiTest {
         String health = textOf(page, "#healthContent");
         assertTrue(health.contains("数据不足"), "空账本健康页必须整体数据不足：" + health);
         assertFalse(health.contains("储蓄率 0"), "不得把空账本说成储蓄率 0%");
+    }
+
+    @Test
+    @DisplayName("展开/收起是真实交互：公式与依据默认收起，点击展开可见，再点收起隐藏")
+    void expandCollapseIsARealInteraction() throws Exception {
+        for (int month = 4; month <= 9; month++) {
+            expense(month + "-05", "100");
+        }
+        seedCurrentMonth("2000", "150", null);
+        Parent page = showIntelligenceCenter();
+        awaitFx(() -> !vbox(page, "#overviewContent").getChildren().isEmpty(), "概览渲染");
+        TabPane tabs = (TabPane) page.lookup("#intelligenceTabs");
+
+        // 健康页：默认无公式 → 展开全部 → 公式可见 → 再点一次收起 → 公式隐藏
+        onFx(() -> tabs.getSelectionModel().select(4));
+        awaitFx(() -> !vbox(page, "#healthContent").getChildren().isEmpty(), "健康页渲染");
+        awaitFx(() -> !textOf(page, "#healthContent").contains("计算公式"),
+                "默认收起：公式不可见");
+        onFx(() -> fireAllExpandToggles(page, "#healthContent"));
+        awaitFx(() -> textOf(page, "#healthContent").contains("计算公式"), "展开后公式可见");
+        onFx(() -> fireAllExpandToggles(page, "#healthContent"));
+        awaitFx(() -> !textOf(page, "#healthContent").contains("计算公式"),
+                "再次点击后收起：公式重新隐藏");
+
+        // 建议页：预测依据（历史样本 / 预测局限）也在展开区
+        onFx(() -> tabs.getSelectionModel().select(2));
+        awaitFx(() -> !vbox(page, "#adviceContent").getChildren().isEmpty(), "建议页渲染");
+        awaitFx(() -> !textOf(page, "#adviceContent").contains("预测局限"),
+                "默认视图不铺开算法说明长文本");
+        onFx(() -> fireAllExpandToggles(page, "#adviceContent"));
+        awaitFx(() -> textOf(page, "#adviceContent").contains("历史样本")
+                && textOf(page, "#adviceContent").contains("预测局限"), "展开后依据齐全");
+    }
+
+    @Test
+    @DisplayName("概览三张核心财务卡等宽平分一行（宽屏自适应，金额不截断）")
+    void overviewKpiCardsAreEqualWidth() throws Exception {
+        seedCurrentMonth("3000", "120", "45");
+        Parent page = showIntelligenceCenter();
+        awaitFx(() -> !vbox(page, "#overviewContent").getChildren().isEmpty(), "概览渲染");
+        awaitFx(() -> {
+            page.applyCss();
+            page.layout();
+            var cards = vbox(page, "#overviewContent").lookupAll(".overview-kpi");
+            if (cards.size() < 3) {
+                return false;
+            }
+            double first = -1;
+            for (javafx.scene.Node node : cards) {
+                double width = node.getLayoutBounds().getWidth();
+                if (first < 0) {
+                    first = width;
+                } else if (Math.abs(width - first) > 1.0) {
+                    return false;
+                }
+            }
+            return first > 200; // 1280 宽下每卡约 1/3 内容区，远大于 200px
+        }, "三张核心财务卡应等宽平分一行（每张 >200px）");
+        awaitFx(() -> textOf(page, "#overviewContent").contains("较9月")
+                || textOf(page, "#overviewContent").contains("较 9 月")
+                || textOf(page, "#overviewContent").contains("上月为 0"), "环比标注比较月份");
     }
 
     // ================= 权限与状态处理 =================
@@ -472,6 +537,14 @@ class Phase4EIntelligenceUiTest {
                         .withRemark("历史支出").confirmedByUser(), DataVisibility.PRIVATE);
     }
 
+    /** 点击指定容器里全部展开切换按钮（真实 fire 交互）。 */
+    private void fireAllExpandToggles(Parent page, String fxId) {
+        vbox(page, fxId).lookupAll(".expand-toggle").stream()
+                .filter(javafx.scene.control.Button.class::isInstance)
+                .map(javafx.scene.control.Button.class::cast)
+                .forEach(javafx.scene.control.Button::fire);
+    }
+
     private VBox vbox(Parent root, String fxId) {
         Node node = root.lookup(fxId);
         return node instanceof VBox box ? box : null;
@@ -488,6 +561,10 @@ class Phase4EIntelligenceUiTest {
     }
 
     private void collectText(Node node, StringBuilder builder) {
+        // 只采集可见内容：展开区（visible=false）里的公式/依据不算"界面上铺开的文本"
+        if (!node.isVisible()) {
+            return;
+        }
         if (node instanceof javafx.scene.control.Labeled labeled) {
             builder.append(labeled.getText() == null ? "" : labeled.getText()).append('\n');
         }
