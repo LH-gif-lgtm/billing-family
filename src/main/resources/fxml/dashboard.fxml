@@ -72,6 +72,9 @@
                 <Button fx:id="btnRetry" text="重新加载" styleClass="secondary-button"/>
             </HBox>
 
+            <!-- 第四阶段 E4：首页智能洞察（单独容器，后台受控计算，不改变下方区块顺序） -->
+            <HBox fx:id="insightPane" visible="false" managed="false" spacing="16"/>
+
             <VBox spacing="12">
                 <HBox alignment="CENTER_LEFT" spacing="12">
                     <Label fx:id="attentionTitle" styleClass="section-title"/>

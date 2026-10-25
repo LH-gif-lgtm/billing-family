@@ -128,6 +128,7 @@ public final class AppServices {
     private final AuthorizedExportService authorizedExportService;
     private final FamilyCollaborationService familyCollaborationService;
     private final IntelligenceService intelligenceService;
+    private final Clock clock;
 
     private AppServices(TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
                         MemberRepository members, BudgetRepository budgets,
@@ -149,7 +150,7 @@ public final class AppServices {
                         FamilyFinanceService familyFinanceService,
                         AuthorizedExportService authorizedExportService,
                         FamilyCollaborationService familyCollaborationService,
-                        IntelligenceService intelligenceService) {
+                        IntelligenceService intelligenceService, Clock clock) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -184,6 +185,7 @@ public final class AppServices {
         this.authorizedExportService = authorizedExportService;
         this.familyCollaborationService = familyCollaborationService;
         this.intelligenceService = intelligenceService;
+        this.clock = clock;
     }
 
     /** 按上方的依赖顺序装配全部仓储与服务。 */
@@ -278,7 +280,7 @@ public final class AppServices {
                 backupService, restoreService, familySecurity, authenticationService,
                 accessControlService, authorizedFinanceQueries, securitySession, privilegedOperations,
                 familyFinanceService, authorizedExportService, familyCollaborationService,
-                intelligenceService);
+                intelligenceService, clock);
     }
 
     public TxnRepository txns() {
@@ -402,6 +404,9 @@ public final class AppServices {
     public AuthorizedFinanceQueryService authorizedFinanceQueries() { return authorizedFinanceQueries; }
 
     public SecuritySession securitySession() { return securitySession; }
+
+    /** 分析页与固定时钟对齐的「今天」都用它（测试可注入 Clock）。 */
+    public Clock clock() { return clock; }
 
     public PrivilegedOperationsService privilegedOperations() { return privilegedOperations; }
 

@@ -3173,3 +3173,66 @@
 .chart-pie-label-line {
     -fx-stroke: -color-border;
 }
+
+/* ================= 第四阶段 E：智能财务中心 =================
+   只补结构与状态色引用，全部取自主题令牌——不引入第二套设计系统。 */
+
+.intelligence-hero {
+    -fx-padding: 4 0 0 0;
+}
+
+.intelligence-tab-body {
+    -fx-padding: 12 4 12 4;
+}
+
+.intelligence-tabs > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+/* 状态徽标：实际 / 算法估算 / 系统建议 / 数据不足 / 无权限 必须一眼可分。
+   尺寸全部走 V2 刻度（字号 0.846 / 圆角 6 / 间距 4·8）。 */
+.intel-chip {
+    -fx-padding: 4 8 4 8;
+    -fx-background-radius: 6;
+    -fx-font-size: 0.846em;
+}
+
+.chip-ok {
+    -fx-background-color: -color-primary-soft;
+    -fx-text-fill: -color-primary;
+}
+
+.chip-forecast {
+    -fx-background-color: -color-warn-bg;
+    -fx-text-fill: -color-warn;
+}
+
+.chip-advice {
+    -fx-background-color: -color-primary-soft;
+    -fx-text-fill: -color-primary;
+}
+
+.chip-muted {
+    -fx-background-color: -color-surface-alt;
+    -fx-text-fill: -color-text-secondary;
+}
+
+.chip-blocked {
+    -fx-background-color: -color-danger-bg;
+    -fx-text-fill: -color-danger;
+}
+
+.finding-card {
+    -fx-padding: 12;
+}
+
+.finding-link {
+    -fx-font-size: 0.962em;
+}
+
+/* 口径切换的选中态（ToggleButton 在本页承担"个人 / 家庭公开"切换） */
+.intelligence-page .toggle-button.scope-active {
+    -fx-background-color: -color-primary-bg;
+    -fx-text-fill: -color-on-primary;
+    -fx-font-weight: bold;
+}

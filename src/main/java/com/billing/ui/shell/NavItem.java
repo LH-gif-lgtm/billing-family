@@ -21,6 +21,7 @@ public enum NavItem {
     REPORT("财务分析", "月度、分类、日/月趋势、年度与账户维度的报表", 11, "/fxml/reports.fxml", "report", NavGroup.ANALYSIS),
     BUDGET("预算", "月度 / 年度 · 总预算 / 分类预算，80% / 100% / 120% 三级提醒", 10, "/fxml/budgets.fxml", "budget", NavGroup.ANALYSIS),
     RECURRING("固定账单", "房租、宽带等周期性账单：到期生成待确认草稿，确认后才入账", 10, "/fxml/recurring.fxml", "recurring", NavGroup.ANALYSIS),
+    INTELLIGENCE("智能财务中心", "本地智能分析：风险发现、智能建议、月度总结与健康指标，全部离线计算", 16, "/fxml/intelligence.fxml", "report", NavGroup.ANALYSIS),
     IMPORT("数据导入", "Excel / CSV 导入向导：解析 → 校验 → 预览 → 备份 → 事务导入", 12, "/fxml/import.fxml", "import", NavGroup.ANALYSIS),
     PROFILE("个人中心", "查看当前身份、切换家庭成员并安全退出登录", 3, "/fxml/profile.fxml", "member", NavGroup.SYSTEM),
     SECURITY("数据安全", "备份、恢复、数据库检查、余额体检与数据修复", 13, "/fxml/security.fxml", "security", NavGroup.SYSTEM),

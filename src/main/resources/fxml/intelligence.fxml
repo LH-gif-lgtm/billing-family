@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+    第四阶段 E：智能财务中心。
+
+    统一主页面 + 五个内部标签页（智能概览 / 风险发现 / 智能建议 / 月度总结 / 财务健康）。
+    全部数据来自 IntelligenceService 的本地授权分析（summary-v1 / health-v1 / B / C 模块），
+    页面只做呈现与状态处理：真实金额、算法估算、系统建议、数据不足、无权限五种状态
+    必须在视觉上可区分。复用第三阶段封存的暖系设计系统（page-root / card / kpi-*），
+    不引入第二套样式。
+-->
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.intelligence.IntelligenceCenterController"
+           styleClass="page-root">
+
+    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+        <content>
+            <VBox styleClass="page-pane, page-pane-flat, intelligence-page" spacing="16">
+
+                <!-- 页头：口径切换（个人 / 家庭公开）+ 刷新。口径决定所有标签页的数据范围。 -->
+                <VBox spacing="12" styleClass="intelligence-hero">
+                    <HBox alignment="CENTER_LEFT" spacing="8">
+                        <VBox spacing="3">
+                            <Label text="智能财务中心" styleClass="workspace-title"/>
+                            <Label text="全部结果由本机离线计算：真实金额、算法估算与系统建议分开展示，"
+                                   wrapText="true" styleClass="page-header-description"/>
+                        </VBox>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <ProgressIndicator fx:id="loadingIndicator" prefWidth="22" prefHeight="22"
+                                           visible="false" managed="false"/>
+                        <Button fx:id="btnRefresh" text="重新分析" styleClass="secondary-button"/>
+                    </HBox>
+                    <HBox alignment="CENTER_LEFT" spacing="8" styleClass="period-switcher">
+                        <ToggleButton fx:id="btnPersonalScope" text="个人口径" styleClass="secondary-button"
+                                      selected="true">
+                            <toggleGroup>
+                                <ToggleGroup fx:id="scopeGroup"/>
+                            </toggleGroup>
+                        </ToggleButton>
+                        <ToggleButton fx:id="btnFamilyScope" text="家庭公开口径" styleClass="secondary-button"
+                                      toggleGroup="$scopeGroup"/>
+                        <Label fx:id="scopeHint" styleClass="hint-label" wrapText="true">
+                            个人口径只统计你自己的账单；家庭公开口径只统计标记为家庭公开的账单。
+                        </Label>
+                    </HBox>
+                </VBox>
+
+                <!-- 状态横幅：无权限 / 会话过期 / 分析期间数据变化（复用 dashboard 的 state-banner 样式） -->
+                <HBox fx:id="stateBanner" visible="false" managed="false"
+                      styleClass="dashboard-state-banner" alignment="CENTER_LEFT" spacing="12">
+                    <VBox spacing="2">
+                        <Label fx:id="stateTitle" styleClass="state-title"/>
+                        <Label fx:id="stateMessage" styleClass="state-message" wrapText="true"/>
+                    </VBox>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnRetry" text="重新分析" styleClass="secondary-button"/>
+                </HBox>
+
+                <!-- TabPane 给固定高度并内部滚动：防止内容为空时高度塌陷（截图与实际使用都更稳定） -->
+                <TabPane fx:id="intelligenceTabs" styleClass="intelligence-tabs"
+                         tabClosingPolicy="UNAVAILABLE" prefHeight="560"
+                         VBox.vgrow="ALWAYS">
+                    <Tab text="智能概览" fx:id="tabOverview" closable="false">
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                            <VBox fx:id="overviewContent" spacing="12" styleClass="intelligence-tab-body"/>
+                        </ScrollPane>
+                    </Tab>
+                    <Tab text="风险发现" fx:id="tabRisks" closable="false">
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                            <VBox fx:id="riskContent" spacing="12" styleClass="intelligence-tab-body"/>
+                        </ScrollPane>
+                    </Tab>
+                    <Tab text="智能建议" fx:id="tabAdvice" closable="false">
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                            <VBox fx:id="adviceContent" spacing="12" styleClass="intelligence-tab-body"/>
+                        </ScrollPane>
+                    </Tab>
+                    <Tab text="月度总结" fx:id="tabSummary" closable="false">
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                            <VBox fx:id="summaryContent" spacing="12" styleClass="intelligence-tab-body"/>
+                        </ScrollPane>
+                    </Tab>
+                    <Tab text="财务健康" fx:id="tabHealth" closable="false">
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                            <VBox fx:id="healthContent" spacing="12" styleClass="intelligence-tab-body"/>
+                        </ScrollPane>
+                    </Tab>
+                </TabPane>
+            </VBox>
+        </content>
+    </ScrollPane>
+
+    <!-- 忙碌遮罩：后台分析期间挡住整页，防止重复刷新与误操作（与数据安全页同款） -->
+    <StackPane fx:id="loadingOverlay" visible="false" managed="false" styleClass="loading-overlay">
+        <VBox alignment="CENTER" spacing="10">
+            <ProgressIndicator prefWidth="36" prefHeight="36"/>
+            <Label text="正在本地分析…（几千笔账单也只需数秒）" styleClass="state-message"/>
+        </VBox>
+    </StackPane>
+</StackPane>

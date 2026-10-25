@@ -45,7 +45,7 @@ class FxmlLoadTest {
     /** 已实现页面的菜单项清单（每完成一个阶段就把它加进来，界面进度因此可被测试守住）。 */
     private static final List<NavItem> IMPLEMENTED = List.of(NavItem.DASHBOARD, NavItem.ACCOUNT,
             NavItem.CATEGORY, NavItem.MEMBER, NavItem.NEW_TXN, NavItem.TXN, NavItem.BUDGET,
-            NavItem.RECURRING, NavItem.REPORT, NavItem.IMPORT,
+            NavItem.RECURRING, NavItem.INTELLIGENCE, NavItem.REPORT, NavItem.IMPORT,
             NavItem.SECURITY, NavItem.SETTINGS, NavItem.FAMILY, NavItem.PROFILE);
 
     private static boolean toolkitAvailable;
@@ -89,7 +89,7 @@ class FxmlLoadTest {
     }
 
     @Test
-    @DisplayName("十二个已实现页面（全部导航项）都能加载且控制器注入成功")
+    @DisplayName("全部已实现页面（含智能财务中心）都能加载且控制器注入成功")
     void allImplementedPagesLoad() throws Exception {
         PageLoader loader = new PageLoader();
 

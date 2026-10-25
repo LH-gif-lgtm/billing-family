@@ -10,6 +10,10 @@ import com.billing.ui.PageController;
 import com.billing.ui.UiErrors;
 import com.billing.ui.control.EmptyState;
 import com.billing.ui.shell.NavItem;
+import java.time.YearMonth;
+import com.billing.intelligence.model.PlanningTarget;
+import com.billing.ui.FxBackgroundTasks;
+import javafx.scene.control.Button;
 import com.billing.ui.shell.PageNavigator;
 import com.billing.ui.viewmodel.DashboardViewModel;
 import java.util.ArrayList;
@@ -70,6 +74,7 @@ public class DashboardController implements PageController {
     @FXML private Label stateMessage;
     @FXML private HBox metricPane;
     @FXML private javafx.scene.layout.HBox attentionPane;
+    @FXML private javafx.scene.layout.HBox insightPane;
     @FXML private LineChart<String, Number> monthlyChart;
     @FXML private CategoryAxis monthlyXAxis;
     @FXML private NumberAxis monthlyYAxis;
@@ -105,6 +110,10 @@ public class DashboardController implements PageController {
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
     private DashboardViewModel viewModel;
+    /** 智能洞察的指纹缓存：数据与身份没变就复用上次结果，不在每次重绘时重复分析。 */
+    private String insightFingerprint;
+    private javafx.scene.Node cachedInsightCard;
+    private long insightTicket;
 
     @FXML
     private void initialize() {
@@ -164,6 +173,7 @@ public class DashboardController implements PageController {
             viewModel.reload();
             renderIdentity();
             renderKpiCards();
+            renderIntelligenceInsights();
             renderCharts();
             renderGoals();
             renderAccessState();
@@ -175,6 +185,113 @@ public class DashboardController implements PageController {
             loading.set(false);
             btnRefresh.setDisable(false);
         }
+    }
+
+    /**
+     * 首页智能洞察（第四阶段 E4）：最多一条卡片、两三行摘要 + 进入智能中心的入口。
+     *
+     * <p>原则（任务书 E4）：不破坏已封存的首页布局（卡片放进已有的「需要处理」横排）；
+     * 分析走受控后台任务，且用「身份代际 + 账单数」做指纹——数据没变就复用上次结果，
+     * 不在每次刷新时重复昂贵计算；身份变化的结果直接丢弃；失败静默（洞察是锦上添花，
+     * 不能让首页为它报错）。无权限或数据不足时给一行说明，不显示他人统计。
+     */
+    private void renderIntelligenceInsights() {
+        String fingerprint = insightFingerprint();
+        if (fingerprint.equals(insightFingerprint) && cachedInsightCard != null) {
+            insightPane.getChildren().setAll(cachedInsightCard);
+            showInsightPane();
+            return;
+        }
+        var session = AppContext.current().services().securitySession();
+        var actor = session.currentOrNull();
+        if (actor == null) {
+            return; // 未登录：页面已有自己的登录提示
+        }
+        long ticket = ++insightTicket;
+        long generation = session.generation();
+        FxBackgroundTasks.submit(
+            () -> computeInsightLines(actor),
+            lines -> {
+                if (session.generation() != generation || ticket != insightTicket) {
+                    return; // 身份已切换或已有更新的洞察任务，丢弃旧结果
+                }
+                insightFingerprint = fingerprint;
+                cachedInsightCard = buildInsightCard(lines);
+                insightPane.getChildren().setAll(cachedInsightCard);
+                showInsightPane();
+            },
+            error -> { });
+    }
+
+    private void showInsightPane() {
+        insightPane.setVisible(true);
+        insightPane.setManaged(true);
+    }
+
+    private String insightFingerprint() {
+        var services = AppContext.current().services();
+        var actor = services.securitySession().currentOrNull();
+        long txnCount;
+        try {
+            txnCount = services.txns().count(com.billing.domain.TxnQuery.builder().build());
+        } catch (RuntimeException e) {
+            txnCount = -1;
+        }
+        return services.securitySession().generation() + "/" + (actor == null ? 0 : actor.memberId())
+                + "/" + txnCount;
+    }
+
+    private java.util.List<String> computeInsightLines(com.billing.security.AccessContext actor) {
+        var services = AppContext.current().services();
+        var intelligence = services.intelligenceService();
+        YearMonth month = YearMonth.now(services.clock());
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        var risk = intelligence.analyzeRisks(actor,
+                new com.billing.domain.DateRange(month.atDay(1), month.atEndOfMonth()));
+        long alerts = countModuleFindings(risk.anomalies()) + countModuleFindings(risk.duplicates());
+        if (alerts > 0) {
+            lines.add("本月有 " + alerts + " 条异常消费 / 疑似重复扣款提醒，建议核对。");
+        }
+        var forecast = intelligence.forecastMonth(actor, PlanningTarget.FAMILY);
+        if (forecast.status() == com.billing.intelligence.model.AnalysisStatus.READY
+                && !forecast.findings().isEmpty()
+                && forecast.findings().getFirst().totalExpenseRange().isPresent()) {
+            long risky = forecast.findings().getFirst().budgetRisks().stream()
+                    .filter(item -> item.level() != com.billing.intelligence.model.ForecastBudgetRisk.Level.WITHIN_BUDGET)
+                    .count();
+            if (risky > 0) {
+                lines.add("按当前节奏预测，" + risky + " 项预算月底前可能超支（算法估算）。");
+            }
+        }
+        if (lines.isEmpty()) {
+            lines.add("本月暂无异常或重复提醒；完整分析见智能财务中心。");
+        }
+        return lines;
+    }
+
+    private long countModuleFindings(com.billing.intelligence.model.AnalysisResult<?> result) {
+        return result != null
+                && result.status() == com.billing.intelligence.model.AnalysisStatus.READY
+                ? result.findings().size() : 0;
+    }
+
+    private javafx.scene.Node buildInsightCard(java.util.List<String> lines) {
+        javafx.scene.layout.VBox card = new javafx.scene.layout.VBox(6);
+        card.getStyleClass().addAll("metric-card", "attention-card", "intelligence-insight-card");
+        Label title = new Label("智能洞察 · 离线分析");
+        title.getStyleClass().add("card-title");
+        card.getChildren().add(title);
+        lines.forEach(line -> {
+            Label text = new Label(line);
+            text.setWrapText(true);
+            text.getStyleClass().add("card-label");
+            card.getChildren().add(text);
+        });
+        Button open = new Button("进入智能财务中心");
+        open.getStyleClass().addAll("ghost-button");
+        open.setOnAction(event -> PageNavigator.open(NavItem.INTELLIGENCE));
+        card.getChildren().add(open);
+        return card;
     }
 
     private void renderIdentity() {
