@@ -3206,6 +3206,16 @@
     -fx-fill: -color-primary;
 }
 
+/* 首页洞察卡的按钮在后台线程动态创建，皮肤 text 节点同样不会跟随 -fx-text-fill
+   （与上面 intelligence-page 的规则是同一现象）；用同一主题 token 显式填色。 */
+.intelligence-insight-card .ghost-button {
+    -fx-text-fill: -color-primary;
+}
+
+.intelligence-insight-card .ghost-button > .text {
+    -fx-fill: -color-primary;
+}
+
 .intelligence-page .secondary-button:disabled > .text {
     -fx-fill: -color-text-secondary;
 }
