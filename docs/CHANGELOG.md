@@ -19,9 +19,12 @@ MCP 通道 deep 扫描补扫（364/364 解析、唯一 HIGH 为已裁定不适�
 结论仍为 inconclusive 非认证）。详见
 [BILLING_V2_PHASE4_FINAL_ACCEPTANCE.md](phase4/BILLING_V2_PHASE4_FINAL_ACCEPTANCE.md)。
 
-**已知风险**：Logback 1.5.8 已知公告（人工评估无可达链，登记待升级）；hook 通道
-扫描缺口未闭环；正式封存标签 `billing-phase4-complete` 待用户批准，`dist\Billing`
-仍为旧发布。
+**已知风险**：~~Logback 1.5.8 已知公告~~（收尾已升级 1.5.13 闭合，775/775 复跑）；
+hook 通道扫描缺口未闭环；正式封存标签 `billing-phase4-complete` 待用户批准，
+`dist\Billing` 仍为旧发布。
+
+**收尾追加**（同日）：重写《使用说明》补齐 PIN 登录、家庭中心隐私模型与智能财务中心
+三大节（18 节版本）；Logback 1.5.13 升级专项。
 
 ---
 

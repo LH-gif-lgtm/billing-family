@@ -36,7 +36,9 @@
         <commons.compress.version>1.27.1</commons.compress.version>
         <commons.lang.version>3.18.0</commons.lang.version>
         <slf4j.version>2.0.16</slf4j.version>
-        <logback.version>1.5.8</logback.version>
+        <!-- 1.5.13 修复 CVE-2024-12798 / CVE-2024-12801（配置解析相关；本项目配置无
+             scan/include/DOCTYPE，本无可达链，此为登记项的主动闭合）。 -->
+        <logback.version>1.5.13</logback.version>
         <junit.version>5.12.2</junit.version>
 
         <main.class>com.billing.Launcher</main.class>
