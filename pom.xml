@@ -85,6 +85,16 @@
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
         </dependency>
+        <!-- 显式钉住 commons-compress：POI 5.2.5 传递依赖 1.25.0 带 DoS 公告
+             （CVE-2024-25710 / CVE-2024-26308，官方修复于 1.26.0）。
+             选 1.26 修复线的最新补丁版 1.26.2——与 POI 声明版本差距最小、
+             无新增安全修复被错过（1.26.0→1.28.0 之间公告页无新增条目）。
+             升级验证记录见 docs/phase4/BILLING_V2_PHASE4_E_ACCEPTANCE.md §E0。 -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-compress</artifactId>
+            <version>1.26.2</version>
+        </dependency>
 
         <!-- 日志 -->
         <dependency>

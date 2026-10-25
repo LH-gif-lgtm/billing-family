@@ -294,4 +294,64 @@ class ImporterParserTest {
         assertFalse(result.isOk(), "自定义格式也不能把不存在的日期改成 28 号");
         assertTrue(RowValues.parseDate("2026-02-28", "yyyy-MM-dd").isOk());
     }
+
+    // ================= E0 依赖升级回归：commons-compress 1.25.0 → 1.26.2 =================
+
+    @Test
+    @DisplayName("E0 回归：POI 在升级后的 commons-compress 上仍能正常写出并读回 xlsx")
+    void generatedXlsxRoundTripsOnUpgradedCompress() throws Exception {
+        Path file = temp.resolve("compress-upgrade-roundtrip.xlsx");
+        try (Workbook workbook = new XSSFWorkbook()) {
+            Sheet sheet = workbook.createSheet("账单");
+            Row header = sheet.createRow(0);
+            header.createCell(0).setCellValue("日期");
+            header.createCell(1).setCellValue("金额");
+            header.createCell(2).setCellValue("备注");
+            Row data = sheet.createRow(1);
+            data.createCell(0).setCellValue("2026-09-15");
+            data.createCell(1).setCellValue(68);
+            data.createCell(2).setCellValue("升级回归");
+            try (OutputStream out = Files.newOutputStream(file)) {
+                workbook.write(out);
+            }
+        }
+
+        ExcelParser parser = ExcelParser.parse(file, -1);
+
+        assertEquals(1, parser.rows().size(), "压缩包读回：一行数据");
+        assertEquals("升级回归", parser.rows().getFirst().cell(2), "中文备注原样读回");
+    }
+
+    @Test
+    @DisplayName("E0 回归：损坏 / 截断的 xlsx 必须被优雅拒绝，不得挂死或抛裸异常")
+    void corruptAndTruncatedXlsxAreRejectedGracefully() throws Exception {
+        Path randomBytes = temp.resolve("not-an-xlsx.xlsx");
+        // ZIP 魔数开头 + 随机内容：模拟"改了扩展名的非账单文件"
+        byte[] zipMagic = new byte[1024];
+        zipMagic[0] = 'P';
+        zipMagic[1] = 'K';
+        new java.security.SecureRandom().nextBytes(zipMagic);
+        Files.write(randomBytes, zipMagic);
+        BusinessException rejected = assertThrows(BusinessException.class,
+                () -> ExcelParser.parse(randomBytes, -1));
+        assertTrue(rejected.getMessage().contains("不是有效的 Excel")
+                        || rejected.getMessage().contains("读取 Excel 失败"),
+                "随机内容要给出明确的业务提示，实际：" + rejected.getMessage());
+
+        Path truncated = temp.resolve("truncated.xlsx");
+        try (Workbook workbook = new XSSFWorkbook()) {
+            workbook.createSheet("账单").createRow(0).createCell(0).setCellValue("日期");
+            try (OutputStream out = Files.newOutputStream(truncated)) {
+                workbook.write(out);
+            }
+        }
+        byte[] full = Files.readAllBytes(truncated);
+        Files.write(truncated, java.util.Arrays.copyOf(full, full.length - 64),
+                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING);
+        BusinessException cut = assertThrows(BusinessException.class,
+                () -> ExcelParser.parse(truncated, -1));
+        assertTrue(cut.getMessage().contains("不是有效的 Excel")
+                        || cut.getMessage().contains("读取 Excel 失败"),
+                "截断文件同样走业务异常，实际：" + cut.getMessage());
+    }
 }
