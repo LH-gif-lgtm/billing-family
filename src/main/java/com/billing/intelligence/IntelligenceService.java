@@ -11,6 +11,9 @@ import com.billing.intelligence.engine.RecurringExpenseDetectionEngine;
 import com.billing.intelligence.engine.CategoryRecommendationEngine;
 import com.billing.intelligence.engine.FinancialForecastEngine;
 import com.billing.intelligence.engine.BudgetSuggestionEngine;
+import com.billing.intelligence.engine.HealthIndicatorEngine;
+import com.billing.intelligence.engine.MonthlySummaryEngine;
+import com.billing.intelligence.model.AnalysisDataset;
 import com.billing.intelligence.model.AnalysisResult;
 import com.billing.intelligence.model.AnalysisScope;
 import com.billing.intelligence.model.AnalysisStatus;
@@ -18,9 +21,13 @@ import com.billing.intelligence.model.AnalysisType;
 import com.billing.intelligence.model.Phase4BRiskAnalysis;
 import com.billing.intelligence.model.CategoryRequest;
 import com.billing.intelligence.model.CategorySuggestion;
+import com.billing.intelligence.model.HealthReport;
 import com.billing.intelligence.model.MonthForecast;
 import com.billing.intelligence.model.BudgetSuggestion;
+import com.billing.intelligence.model.MonthlySummary;
+import com.billing.intelligence.model.PlanningDataset;
 import com.billing.intelligence.model.PlanningTarget;
+import com.billing.intelligence.model.SummaryInputs;
 import com.billing.security.AccessContext;
 import com.billing.security.AccessDeniedException;
 import com.billing.security.SecuritySession;
@@ -57,6 +64,8 @@ public final class IntelligenceService {
     private final CategoryRecommendationEngine categoryEngine = new CategoryRecommendationEngine();
     private final FinancialForecastEngine forecastEngine = new FinancialForecastEngine();
     private final BudgetSuggestionEngine budgetEngine = new BudgetSuggestionEngine();
+    private final MonthlySummaryEngine summaryEngine = new MonthlySummaryEngine();
+    private final HealthIndicatorEngine healthEngine = new HealthIndicatorEngine();
 
     public IntelligenceService(AuthorizedAnalysisDataSource dataSource, SettingService settings,
             Clock clock, SecuritySession securitySession) {
@@ -179,6 +188,59 @@ public final class IntelligenceService {
                 BudgetSuggestionEngine.VERSION, () -> dataSource.loadPlanning(actor, today, target),
                 data -> budgetEngine.analyze(data, scope, generatedAt));
     }
+
+    /** 本月总结（summary-v1）：实际收支与月底预测严格分开；家庭/个人口径互不混合。 */
+    public AnalysisResult<MonthlySummary> monthlySummary(AccessContext actor,
+            PlanningTarget target) {
+        Objects.requireNonNull(actor);
+        Objects.requireNonNull(target);
+        LocalDateTime generatedAt = LocalDateTime.now(clock).withNano(0);
+        LocalDate today = generatedAt.toLocalDate();
+        AnalysisScope scope = planningScope(actor, today);
+        return runAuthorized(actor, scope, generatedAt, AnalysisType.MONTHLY_SUMMARY,
+                MonthlySummaryEngine.VERSION, () -> loadSummarySnapshot(actor, today, target),
+                snapshot -> {
+                    int threshold = Math.max(0, settings.getInt(AMOUNT_THRESHOLD_KEY, 100_000_000));
+                    int multiple = Math.max(2, settings.getInt(AMOUNT_MULTIPLE_KEY, 10));
+                    int duplicateHours = Math.max(1, Math.min(72,
+                            settings.getInt(DUPLICATE_WINDOW_KEY, 72)));
+                    var forecast = forecastEngine.analyze(snapshot.planning(), scope, generatedAt);
+                    var anomalies = anomalyEngine.analyze(snapshot.riskWindow(), scope,
+                            generatedAt, new AnomalyDetectionEngine.Config(threshold, multiple));
+                    var duplicates = duplicateEngine.analyze(snapshot.riskWindow(), scope,
+                            generatedAt, new DuplicateDetectionEngine.Config(duplicateHours));
+                    return summaryEngine.analyze(new SummaryInputs(snapshot.planning(),
+                            snapshot.riskWindow(), forecast, anomalies, duplicates), scope,
+                            generatedAt);
+                });
+    }
+
+    /** 财务健康指标（health-v1）：透明公式 + 数据不足策略；不合成综合分。 */
+    public AnalysisResult<HealthReport> healthIndicators(AccessContext actor,
+            PlanningTarget target) {
+        Objects.requireNonNull(actor);
+        Objects.requireNonNull(target);
+        LocalDateTime generatedAt = LocalDateTime.now(clock).withNano(0);
+        LocalDate today = generatedAt.toLocalDate();
+        AnalysisScope scope = planningScope(actor, today);
+        return runAuthorized(actor, scope, generatedAt, AnalysisType.HEALTH_INDICATOR,
+                HealthIndicatorEngine.VERSION, () -> dataSource.loadPlanning(actor, today, target),
+                data -> healthEngine.analyze(data, scope, generatedAt));
+    }
+
+    /** 总结的一次授权读取：规划快照（12 个月窗口）+ 异常/重复所需的支出风险窗口。 */
+    private SummarySnapshot loadSummarySnapshot(AccessContext actor, LocalDate today,
+            PlanningTarget target) {
+        YearMonth month = YearMonth.from(today);
+        DateRange requested = new DateRange(month.atDay(1), month.atEndOfMonth());
+        DateRange riskLoaded = new DateRange(requested.from().minusYears(3), requested.to());
+        return new SummarySnapshot(dataSource.loadPlanning(actor, today, target),
+                dataSource.load(actor, requested, riskLoaded, EnumSet.of(TxnType.EXPENSE),
+                        AuthorizedAnalysisDataSource.DEFAULT_MAX_ROWS));
+    }
+
+    /** 两个不可变快照组成的复合读取单位；重读比对时整体判等。 */
+    private record SummarySnapshot(PlanningDataset planning, AnalysisDataset riskWindow) { }
 
     private AnalysisScope planningScope(AccessContext actor, LocalDate asOf) {
         YearMonth month = YearMonth.from(asOf);

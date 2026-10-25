@@ -56,6 +56,26 @@ public final class RobustStatistics {
         return result.min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
     }
 
+    /**
+     * Signed ratio in fixed-point scale: the sign of the numerator is preserved,
+     * the denominator must already be positive. Truncates toward zero
+     * (the same convention as {@link #scaledRatio} for non-negative inputs).
+     */
+    public static int signedScaledRatio(long numerator, long denominator, int scale) {
+        if (denominator <= 0 || scale < 0) {
+            return 0;
+        }
+        if (numerator == 0) {
+            return 0;
+        }
+        BigInteger result = BigInteger.valueOf(numerator)
+                .multiply(BigInteger.valueOf(scale))
+                .divide(BigInteger.valueOf(denominator));
+        return result.min(BigInteger.valueOf(Integer.MAX_VALUE))
+                .max(BigInteger.valueOf(Integer.MIN_VALUE))
+                .intValue();
+    }
+
     /** Robust Z value multiplied by 100. */
     public static int robustZHundredths(long value, long median, long deviation) {
         if (deviation <= 0) {
