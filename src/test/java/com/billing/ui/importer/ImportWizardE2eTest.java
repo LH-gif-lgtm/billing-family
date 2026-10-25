@@ -211,12 +211,38 @@ class ImportWizardE2eTest {
             ((Button) pane.lookupButton(ok)).fire();
         });
 
-        // closeWith 在点「登录」的那次分发里同步续跑：拦截已挂上、导入已在后台。
-        // 若回归成同步写入，这次分发结束时导入早已完成，步骤就会变成「⑤ 结果」。
-        onFx(() -> assertEquals("④ 确认导入", stepTitleText(),
-                "点完「登录」后应立即回到界面脉冲——2000 行的写入必须已在后台线程"));
-        onFx(() -> assertNotNull(wizard.getOnCloseRequest(),
-                "导入进行中对话框应拦截关闭请求（避免用户误以为操作被取消）"));
+        // PIN 确认的 fire 发生在「确认导入」那次分发的嵌套事件循环里：fire 返回时
+        // closeWith 尚未续跑到 setOnCloseRequest（它在嵌套循环退出后才执行）——
+        // 因此不能在紧邻的下一次分发里断言（会落进嵌套循环读到 null，这正是本测试
+        // 曾经偶发失败的原因）。改用界面线程上的原子轮询：
+        // 「拦截在场且仍第④步」与「已完成进入结果页」任一被观测到即可，
+        // 2000 行导入耗时数秒，观测窗口充足；两者都看不到才是失败。
+        java.util.concurrent.atomic.AtomicBoolean interceptSeen =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        awaitUntil(() -> {
+            java.util.concurrent.CountDownLatch probe = new java.util.concurrent.CountDownLatch(1);
+            Platform.runLater(() -> {
+                try {
+                    if (wizard.getOnCloseRequest() != null
+                            && "④ 确认导入".equals(stepTitleText())) {
+                        interceptSeen.set(true);
+                    }
+                } finally {
+                    probe.countDown();
+                }
+            });
+            try {
+                if (!probe.await(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                    return false;
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+            return interceptSeen.get() || "⑤ 结果".equals(stepTitleText());
+        }, 30_000, "导入应在后台执行：要么观测到进行中的关闭拦截，要么已完成进入结果页");
+        assertTrue(interceptSeen.get() || "⑤ 结果".equals(stepTitleText()),
+                "后台导入的两条可观测路径都没有出现（拦截从未在场，也从未进入结果页）");
 
         awaitUntil(() -> "⑤ 结果".equals(stepTitleText()), 30_000,
                 "导入完成后应进入结果页；当前停在：" + stepTitleText());

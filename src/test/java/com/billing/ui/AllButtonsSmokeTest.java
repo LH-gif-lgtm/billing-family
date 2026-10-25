@@ -79,6 +79,14 @@ class AllButtonsSmokeTest {
      */
     private static final int DIALOG_WATCH_INTERVAL_MS = 200;
 
+    /** 看门狗线程池：daemon 单线程，JVM 退出不阻拦。 */
+    private static final java.util.concurrent.ScheduledExecutorService DIALOG_WATCHER_POOL =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(runnable -> {
+                Thread thread = new Thread(runnable, "smoke-dialog-watcher");
+                thread.setDaemon(true);
+                return thread;
+            });
+
     private static boolean toolkitAvailable;
 
     /** 按过的按钮数与失败清单（跨用例累计，最后统一断言）。 */
@@ -247,11 +255,39 @@ class AllButtonsSmokeTest {
             }
             pressOne(item, button);
         }
-        // 页面必须还活着：加载遮罩收起、根节点还在场景里
+        // 页面必须还活着：加载遮罩收起、根节点还在场景里。
+        // S1 之后长操作都是后台化的（体检、智能分析）：遮罩"立刻不可见"不再是必然，
+        // 因此这里有界等待（最多 10 秒，200ms 一探）它收起——收不起才叫挡住界面。
         Region loading = overlay.get();
-        if (loading != null && loading.isVisible()) {
-            FAILURES.add(item.label() + "：按完按钮后加载遮罩一直没收起来（界面被挡住）");
+        if (loading != null && loading.isVisible() && !awaitOverlayHidden(loading, 10_000)) {
+            FAILURES.add(item.label() + "：按完按钮后加载遮罩一直没收起来（界面被挡住）"
+                    + System.lineSeparator() + fxThreadStack());
         }
+    }
+
+    /** 在界面线程上轮询遮罩是否收起（供后台化的长操作留出完成时间）。 */
+    private boolean awaitOverlayHidden(Region overlay, long timeoutMillis) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        while (System.currentTimeMillis() < deadline) {
+            java.util.concurrent.CountDownLatch probe = new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.atomic.AtomicBoolean hidden =
+                    new java.util.concurrent.atomic.AtomicBoolean(false);
+            Platform.runLater(() -> {
+                try {
+                    hidden.set(!overlay.isVisible());
+                } finally {
+                    probe.countDown();
+                }
+            });
+            if (!probe.await(5, TimeUnit.SECONDS)) {
+                return false;
+            }
+            if (hidden.get()) {
+                return true;
+            }
+            Thread.sleep(200);
+        }
+        return false;
     }
 
     /** 按一个按钮，并把过程中弹出的对话框关掉（等价于用户点「取消」）。 */
@@ -261,7 +297,7 @@ class AllButtonsSmokeTest {
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Platform.runLater(() -> {
-            javafx.animation.Timeline watcher = startDialogWatcher();
+            AutoCloseable watcher = startDialogWatcher();
             try {
                 selectRowsFor(button);
                 if (button.isDisabled()) {
@@ -274,7 +310,11 @@ class AllButtonsSmokeTest {
             } catch (Throwable t) {
                 failure.set(t);
             } finally {
-                watcher.stop();
+                try {
+                    watcher.close();
+                } catch (Exception ignored) {
+                    // 看门狗关闭失败不影响测试结论
+                }
                 closeDialogs();
                 if (done.getCount() > 0) {
                     done.countDown();
@@ -282,8 +322,11 @@ class AllButtonsSmokeTest {
             }
         });
         if (!done.await(30, TimeUnit.SECONDS)) {
-            // 超时最常见的原因：弹了一个必须点按钮的模态框，而我们的关闭任务没能覆盖它
-            FAILURES.add(label + "：按下后界面 30 秒没有返回（很可能卡在一个没人关的对话框上）");
+            // 超时最常见的原因：弹了一个必须点按钮的模态框，而我们的关闭任务没能覆盖它。
+            // 附上界面线程调用栈：没有它只能猜"大概是某个对话框"，
+            // 有了它一眼就能看到是 showAndWait、死循环、还是同步等待。
+            FAILURES.add(label + "：按下后界面 30 秒没有返回（很可能卡在一个没人关的对话框上）"
+                    + System.lineSeparator() + fxThreadStack());
             return;
         }
         pressedCount++;
@@ -332,15 +375,27 @@ class AllButtonsSmokeTest {
         return current instanceof Parent parent ? parent : null;
     }
 
-    /** 启动一个持续关闭对话框的定时器（在模态对话框的嵌套事件循环里也会继续跑）。 */
-    private static javafx.animation.Timeline startDialogWatcher() {
-        javafx.animation.Timeline timeline = new javafx.animation.Timeline(
-                new javafx.animation.KeyFrame(
-                        javafx.util.Duration.millis(DIALOG_WATCH_INTERVAL_MS),
-                        event -> closeDialogs()));
-        timeline.setCycleCount(javafx.animation.Animation.INDEFINITE);
-        timeline.play();
-        return timeline;
+    /** 启动一个持续关闭对话框的看门狗（在模态对话框的嵌套事件循环里也会继续跑）。
+     *
+     * <p>实现用「定时线程 + runLater」而不是 {@code Timeline}：动画关键帧依赖
+     * JavaFX 的渲染脉冲，而关对话框只需要事件队列（嵌套事件循环里 runLater 一定被处理）。
+     * 套件重载时动画脉冲可能长时间得不到调度，事件队列不会——这是本测试曾经
+     * 间歇性卡死在 showAndWait 的根因。
+     */
+    private static AutoCloseable startDialogWatcher() {
+        java.util.concurrent.atomic.AtomicBoolean stopped =
+                new java.util.concurrent.atomic.AtomicBoolean(false);
+        java.util.concurrent.ScheduledFuture<?> handle = DIALOG_WATCHER_POOL.scheduleAtFixedRate(
+                () -> Platform.runLater(() -> {
+                    if (!stopped.get()) {
+                        closeDialogs();
+                    }
+                }),
+                DIALOG_WATCH_INTERVAL_MS, DIALOG_WATCH_INTERVAL_MS, TimeUnit.MILLISECONDS);
+        return () -> {
+            stopped.set(true);
+            handle.cancel(false);
+        };
     }
 
     /**

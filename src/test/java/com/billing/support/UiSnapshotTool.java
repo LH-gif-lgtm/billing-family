@@ -83,6 +83,7 @@ class UiSnapshotTool {
 
     /** 阶段三 E 第四批真实 JavaFX Stage 截图入口。 */
     private static final String BATCH4_OUTPUT_DIR_ENV = "BILLING_BATCH4_SNAPSHOT_DIR";
+    private static final String BATCH5_OUTPUT_DIR_ENV = "BILLING_BATCH5_SNAPSHOT_DIR";
 
     /**
      * 可选：对着一个**已存在的数据目录**渲染（不设置时用临时账本 + 自带演示数据）。
@@ -293,7 +294,7 @@ class UiSnapshotTool {
                 "当前环境无法启动 JavaFX 工具包，跳过截图");
         Platform.setImplicitExit(false);
         FAILURES.clear();
-        Path outputDir = Path.of(raw).toAbsolutePath();
+        Path outputDir = Path.of(raw).toAbsolutePath().normalize();
         Files.createDirectories(outputDir);
         Path temp = Files.createTempDirectory("billing-batch3-snapshot-");
         try {
@@ -398,7 +399,7 @@ class UiSnapshotTool {
                 "当前环境无法启动 JavaFX 工具包，跳过截图");
         Platform.setImplicitExit(false);
         FAILURES.clear();
-        Path outputDir = Path.of(raw).toAbsolutePath();
+        Path outputDir = Path.of(raw).toAbsolutePath().normalize();
         Files.createDirectories(outputDir);
         Path temp = Files.createTempDirectory("billing-batch4-snapshot-");
         try {
