@@ -6,11 +6,11 @@
 > [PC 单机版范围调整报告](V2_PC_STANDALONE_SCOPE_ADJUSTMENT.md)。
 
 > 每次开发结束后必须更新本文件（DESIGN.md §16 的阶段门第 ⑧ 项）。
-> 最后更新：2026-10-24（阶段 4B 已提交；4C 技术验收候选——见 [阶段 4C 验收](phase4/BILLING_V2_PHASE4_C_ACCEPTANCE.md) 与[恢复审计](phase4/BILLING_V2_PHASE4_C_RECOVERY_AND_AUDIT.md)）
+> 最后更新：2026-10-25（阶段四 B–E 已交付；F 代码/回归/截图检查完成，完整安全扫描与正式封存仍待确认——见 [F 最终验收报告](phase4/BILLING_V2_PHASE4_FINAL_ACCEPTANCE.md)）
 
 ---
 
-## 0. 当前有效状态（2026-10-23）
+## 0. 当前有效状态（2026-10-25）
 
 | 项目 | 当前结论 |
 | --- | --- |
@@ -20,9 +20,9 @@
 | 阶段三 | ✅ **PC 桌面端 UI/UX 升级 A–F 已于 2026-10-23 正式封存** |
 | 阶段三代码检查点 | `ca6178d1ca492a68c8fdf232da628d0de2d3244b` |
 | 阶段三正式标签 | `billing-phase3-complete`（指向纯文档封存提交；代码父提交为上述检查点） |
-| 完整回归 | ✅ `mvn -B clean verify`：610 项，失败 0、错误 0、跳过 0 |
-| 正式启动产物 | ✅ `target/billing.jar` 与 `dist/Billing/app/billing.jar` 哈希及长度一致 |
-| 第四阶段 | A 设计文档已交付；**B 已完成并提交（7d3dc48）**；**C 已完成实现与全量回归（701 项全绿），状态为技术验收候选，待用户复核** —— 见 [BILLING_V2_PHASE4_C_ACCEPTANCE.md](phase4/BILLING_V2_PHASE4_C_ACCEPTANCE.md)；D/E/F 未开始 |
+| 完整回归 | ✅ 2026-10-25 `mvn -B clean verify`：**775 项，失败0、错误0、跳过0**；阶段三封存当时为610项 |
+| 正式启动产物 | 阶段三封存时一致；当前 target 是第四阶段候选，**按 F 边界未更新 dist/Billing，现不一致且不作已发布声明** |
+| 第四阶段 | A六份设计完整；B/C/D已交付，E用户视觉确认；F代码安全检查点 `043ce52`，775项完整回归、6项独立性能及34张真实Stage截图；**Mimosa全量扫描未验证、Logback条件风险已登记，正式封存待确认，无完成标签** |
 
 阶段三实际人工操作覆盖管理员登录、主要页面查看和固定账单确认入账；其余核心链路由完整自动化回归覆盖。用户已明确接受该验收边界并授权正式封存。正式发布前仍保留一次全业务人工复核建议，详见 [阶段三最终验收报告](V2_PHASE3_FINAL_ACCEPTANCE.md)。
 
