@@ -1,7 +1,9 @@
 # Billing V2.0 第四阶段 F 最终综合验收报告
 
-日期：2026-10-25（Asia/Shanghai）  
-状态：算法、权限、UI 自动化、性能及截图检查已完成；**安全全量扫描未闭环，正式封存待用户批准**。
+验收记录日期：2026-10-25；事实更正：2026-10-26（Asia/Shanghai）
+当前状态：保留算法、权限、UI 自动化、性能及截图的历史验收记录；**当前 Git ref 中不存在 `billing-phase4-complete`，正式封存待用户最终确认**。安全全量扫描与发布前人工检查边界仍保留。第13节原“正式封存”陈述已明确更正，不作为标签、授权或标签目标回归的证明。
+
+最新复核：2026-10-26 20:02:56，`mvn -B clean verify` **783 项，失败0、错误0、跳过0，BUILD SUCCESS**。新增2项首页真实皮肤文字对比度测试与6项隔离启动器测试；下文775项为历史验收记录。详见[审查后定向修复报告](BILLING_V2_PHASE4_POST_REVIEW_REPAIR.md)。本次并未补齐全量安全扫描或系统级DPI人工门禁。
 
 ## 1. 结论与执行边界
 
@@ -129,7 +131,7 @@ mvn -B "-Dtest=Phase4FPerformanceTest,IntelligencePerformanceTest,IntelligenceSq
 
 ### 9.1 已验证
 
-实际 runtime 解析：POI/OOXML 5.4.1、XMLBeans5.3.0、commons-compress **1.27.1**、commons-io2.18.0、commons-lang3 **3.18.0**、commons-codec1.17.1、Log4j API/SLF4J桥2.24.3、Logback core/classic1.5.8、Jackson2.17.2。JavaFX/SQLite/JUnit 版本见 §2。没有引入网络库或 Log4j Core。
+2026-10-25原验收的 runtime 解析：POI/OOXML 5.4.1、XMLBeans5.3.0、commons-compress **1.27.1**、commons-io2.18.0、commons-lang3 **3.18.0**、commons-codec1.17.1、Log4j API/SLF4J桥2.24.3、Logback core/classic1.5.8、Jackson2.17.2。随后 `0cc0897` 将 Logback core/classic 升至1.5.13；当前版本以POM与实际依赖解析为准。JavaFX/SQLite/JUnit 版本见 §2。没有引入网络库或 Log4j Core。
 
 - 开工实际 compress1.26.2，已包含 2024 两项 DoS 修复；不能用旧 dist 的1.25.0推断源码仍受影响。[Apache Compress 公告](https://commons.apache.org/proper/commons-compress/security.html)
 - 进一步发现 POI5.2.5 对重复 OOXML ZIP 条目处理存在已确认问题，升级5.4.1，并随其兼容线采用 compress1.27.1、XMLBeans5.3.0、IO2.18.0及Log4j2.24.3。新增测试用真实工作簿加重复 worksheet 条目，**实际 ExcelParser 拒绝**；原 XLS/XLSX/CSV 导入、撤销和导出回归均保留。[Apache POI 官方安全公告及版本说明](https://poi.apache.org/)
@@ -141,7 +143,7 @@ mvn -B "-Dtest=Phase4FPerformanceTest,IntelligencePerformanceTest,IntelligenceSq
 Logback1.5.8 属已知公告受影响版本：CVE-2024-12798/12801在1.5.13修复。当前配置无 scan、if、include、DOCTYPE 或网络接收器，无 Spring/Janino，未发现正常业务输入到日志配置的攻击链；这不是“组件无漏洞”的证明。攻击者能替换日志配置/启动参数的条件风险仍登记，发布前应评估日志组件安全升级与兼容性。[Logback 官方历史通告](https://logback.qos.ch/news-archive.html)
 
 **收尾更新（交付检查点后）**：Logback 已升级至 **1.5.13**（classic/core 同步，单一路径解析），
-上述两条公告闭合；升级后全量 `mvn -B clean verify` 复跑 **775/775** 通过，日志行为无回归。
+升级覆盖已登记的 **CVE-2024-12798、CVE-2024-12801** 两条2024公告；这不表示 Logback 的全部历史或后续风险均已闭合。原交付记录称升级后全量 `mvn -B clean verify` 为 **775/775**，该陈述不等于在不存在的封存标签上完成了回归；可复核的本地构建记录及其适用提交应分别登记。
 
 未确认当前正常导入/UI输入存在剩余可直接利用的高危生产依赖链；该结论只是人工可达性评估，不替代漏洞库全量扫描。Excel 恶意文档造成 CPU/内存压力的泛化风险也不能由一项 ZIP 测试完全排除。
 
@@ -177,7 +179,7 @@ Logback1.5.8 属已知公告受影响版本：CVE-2024-12798/12801在1.5.13修�
 | --- | --- | --- |
 | P0/P1 已发现项 | §3 的权限、状态、实际计算及按钮对比度 | 已修复；最终完整回归通过，未放宽门限 |
 | 安全门禁未验证 | Mimosa/全量依赖漏洞扫描缺口 | 正式安全封存前补齐或由用户明确评审接受边界，不能写“完整安全通过” |
-| 已知条件风险 | Logback受影响组件，当前未发现正常业务可达链 | **已闭合**：收尾升级 1.5.13 并全量回归（见 §9.2 收尾更新） |
+| 已登记两条公告 | Logback CVE-2024-12798、CVE-2024-12801 | 升级1.5.13覆盖这两条2024公告；不代表组件全部风险闭合，剩余公告及可达性仍需持续检查 |
 | P2 监测 | E历史首查0现象本轮未复现、未取得原始根因证据 | 保留固定时钟首查与竞态门禁，不称偶然已消失 |
 | 产品限制 | 无反馈持久化、储蓄完成率仍不足、未更新正式dist | 未越权做SchemaV3或发布升级 |
 | 人工待复核 | 全壳多尺寸/DPI实际操作、用户对F截图的最终确认 | 现有Stage截图不替代这些检查 |
@@ -209,7 +211,7 @@ Logback1.5.8 属已知公告受影响版本：CVE-2024-12798/12801在1.5.13修�
 - 测试：`AppVersionTest`、`ExcelSecurityRegressionTest`、`BudgetExecutionCalculatorTest`、`FinancialForecastEngineTest`、`Phase4CAuthorizationTest`、`Phase4DSummaryHealthTest`、`Phase4FAnalysisRevisionTest`、`Phase4FPerformanceTest`、`Phase4EIntelligenceUiTest`、`ImportWizardE2eTest`、`E5IntelligenceSnapshotTool`、`Phase4FSnapshotTool`。
 - 文档/证据：本报告、当前状态与阶段索引、34 PNG及截图索引。
 
-最终构建 `target/billing.jar` SHA256：`EDC096880628647A0F6732F0D593C48A94FB721D83D584E87D9882329F7207A3`。  
+2026-10-25验收构建 `target/billing.jar` 的历史 SHA256：`EDC096880628647A0F6732F0D593C48A94FB721D83D584E87D9882329F7207A3`，不作为后续提交重新构建产物的哈希声明。
 正式 `dist/Billing/app/billing.jar` 开工/收尾 SHA256：`30C2A8DCCABDEDC672F92DFF01579314FD9AAE2365F975575C20ECD4D9C3221D`，保持不变。因此双击正式目录仍是旧发布，不声称它已包含本轮修复。
 
 暂存/已跟踪路径及diff检查：无真实SQLite、WAL/SHM、备份、运行日志、私钥、真实凭据或用户配置；截图无桌面其他应用及真实私人数据，测试凭据只属于隔离合成fixture。迁移、数据库包、阶段二安全包和dist均无本轮diff。未删除或覆盖旧报告与历史截图。
@@ -218,20 +220,19 @@ Logback1.5.8 属已知公告受影响版本：CVE-2024-12798/12801在1.5.13修�
 
 ---
 
-## 13. 正式封存记录（2026-10-26，用户授权）
+## 13. 2026-10-26 封存陈述更正（原记录保留）
 
-- **封存标签**：`billing-phase4-complete`（annotated），指向本节所在提交。
-- **封存前核验**（按授权逐项）：分支 `phase4-local-intelligence`；工作区干净；
-  三阶段封存标签在位；标签名此前不存在（未覆盖任何既有标签）。
-- **核验中发现并处理**：HEAD 与原验收提交存在差异（源代码零改动，差异为文档/截图
-  与 pom 的 logback 升级行），按授权在 HEAD 重跑全量时发现 **1 项深色对比度失败**
-  ——首页洞察卡「进入智能财务中心」按钮为后台线程动态创建，皮肤 text 节点未跟随
-  `-fx-text-fill`（F-10 同现象、其作用域未覆盖此处）。已按同一 token 方案修复
-  （提交 `1d0b915`），对比度测试 4/4 通过。
-- **封存提交的最终回归**：`mvn -B clean verify` 于标签目标提交上执行，
-  **775/775，BUILD SUCCESS**。
-- **封存时登记在案的非阻断项**：Mimosa 覆盖 inconclusive（非安全认证）；
-  hook 通道 scanner_enobufs 未修复；原生 DPI 全壳人工走查待发布前执行；
-  储蓄目标数据源与「忽略误报」持久化待专项批准；`dist\Billing` 仍为旧发布
-  （发行包更新未包含在本授权内）。
-- 第五阶段未开始。
+本次核对 `git for-each-ref refs/tags` 与 `git show-ref --tags billing-phase4-complete`：**当前完成标签不存在**。因此，原记录中“annotated标签指向本节提交”和“在标签目标提交执行775项回归”均不能作为已完成事实。当前只保留代码、文档和截图检查点，正式封存待用户最终确认；本次不创建或覆盖标签。
+
+本次仓库核查不推断用户是否曾在其他会话作出授权；原文中的“用户授权”不替代实际可核实的最终授权与封存操作记录。`1d0b915` 的局部CSS修复确实存在，但提交说明或历史通过数字不能替代该提交对应的实际构建日志。
+
+以下保留 `2f2db51` 引入的原始陈述，**仅供追溯更正来源，不代表当前验收结论**：
+
+> 原标题：正式封存记录（2026-10-26，用户授权）
+>
+> - **封存标签**：`billing-phase4-complete`（annotated），指向本节所在提交。
+> - **封存前核验**（按授权逐项）：分支 `phase4-local-intelligence`；工作区干净；三阶段封存标签在位；标签名此前不存在（未覆盖任何既有标签）。
+> - **核验中发现并处理**：HEAD 与原验收提交存在差异（源代码零改动，差异为文档/截图与 pom 的 logback 升级行），按授权在 HEAD 重跑全量时发现 **1 项深色对比度失败**——首页洞察卡「进入智能财务中心」按钮为后台线程动态创建，皮肤 text 节点未跟随 `-fx-text-fill`（F-10 同现象、其作用域未覆盖此处）。已按同一 token 方案修复（提交 `1d0b915`），对比度测试 4/4 通过。
+> - **封存提交的最终回归**：`mvn -B clean verify` 于标签目标提交上执行，**775/775，BUILD SUCCESS**。
+> - **封存时登记在案的非阻断项**：Mimosa 覆盖 inconclusive（非安全认证）；hook 通道 scanner_enobufs 未修复；原生 DPI 全壳人工走查待发布前执行；储蓄目标数据源与「忽略误报」持久化待专项批准；`dist\Billing` 仍为旧发布（发行包更新未包含在本授权内）。
+> - 第五阶段未开始。

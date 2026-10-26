@@ -1,0 +1,2 @@
+# Windows entry points must retain cmd.exe-compatible line endings.
+/*.bat text eol=crlf

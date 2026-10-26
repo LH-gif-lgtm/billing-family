@@ -321,6 +321,13 @@ class ColorContrastTest {
 
     /** 取节点上 JavaFX 真正解析出来的文字色（必须在 applyCss + layout 之后读）。 */
     private static Color resolvedTextFill(Labeled labeled) {
+        if (labeled instanceof javafx.scene.control.ButtonBase) {
+            Node rendered = labeled.lookup(".text");
+            assertTrue(rendered instanceof javafx.scene.text.Text,
+                    "按钮必须具有已布局的真实文字节点：" + labeled.getText());
+            Paint actual = ((javafx.scene.text.Text) rendered).getFill();
+            return actual instanceof Color color ? color : null;
+        }
         Paint paint = labeled.getTextFill();
         return paint instanceof Color color ? color : null;
     }
@@ -460,7 +467,55 @@ class ColorContrastTest {
             throw new AssertionError("页面加载失败：" + fxml, failure.get());
         }
         assertNotNull(result.get());
+        if (fxml == null) {
+            awaitDashboardInsight(result.get());
+        }
         return result.get();
+    }
+
+    /** Four queued FX turns do not imply that a background analysis has finished. */
+    private void awaitDashboardInsight(Parent root) throws Exception {
+        CountDownLatch ready = new CountDownLatch(1);
+        AtomicReference<javafx.scene.layout.HBox> paneRef = new AtomicReference<>();
+        AtomicReference<javafx.collections.ListChangeListener<Node>> listenerRef = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                var pane = (javafx.scene.layout.HBox) root.lookup("#insightPane");
+                assertNotNull(pane, "外壳必须加载首页洞察容器");
+                paneRef.set(pane);
+                Runnable inspect = () -> {
+                    if (pane.isVisible() && pane.lookup(".intelligence-insight-card .ghost-button") != null) {
+                        ready.countDown();
+                    }
+                };
+                javafx.collections.ListChangeListener<Node> listener = change -> Platform.runLater(inspect);
+                listenerRef.set(listener);
+                pane.getChildren().addListener(listener);
+                inspect.run();
+            } catch (Throwable error) {
+                failure.set(error);
+                ready.countDown();
+            }
+        });
+        boolean loaded = ready.await(60, TimeUnit.SECONDS);
+        CountDownLatch layoutDone = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            try {
+                if (paneRef.get() != null && listenerRef.get() != null) {
+                    paneRef.get().getChildren().removeListener(listenerRef.get());
+                }
+                root.applyCss();
+                root.layout();
+            } catch (Throwable error) {
+                failure.set(error);
+            } finally {
+                layoutDone.countDown();
+            }
+        });
+        assertTrue(layoutDone.await(30, TimeUnit.SECONDS), "首页洞察生成后必须完成真实布局");
+        if (failure.get() != null) throw new AssertionError("等待首页异步洞察失败", failure.get());
+        assertTrue(loaded, "首页洞察入口必须实际生成，不能仅等待固定次数的界面脉冲");
     }
 
     private void afterPulses(int pulses, Runnable action) {

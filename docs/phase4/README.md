@@ -21,7 +21,7 @@
 
 B1 异常消费、B2 疑似重复扣款和 B3 固定周期支出的实际规则、测试结果、限制与安全检查点见 [阶段四 B 验收报告](BILLING_V2_PHASE4_B_ACCEPTANCE.md)。本轮不包含阶段四 C–F；持久反馈与 Schema V3 仍需单独批准。
 
-## 当前交付索引（2026-10-25）
+## 当前交付索引（2026-10-26）
 
 上面的 A/B 门禁是当时历史，不代表目前仍未开发。后续已获用户分阶段授权：
 
@@ -29,6 +29,8 @@ B1 异常消费、B2 疑似重复扣款和 B3 固定周期支出的实际规则�
 - [C 稳定性修复](BILLING_V2_PHASE4_C_STABILITY_ACCEPTANCE.md)
 - [D 月度总结与健康指标](BILLING_V2_PHASE4_D_ACCEPTANCE.md)
 - [E 智能中心](BILLING_V2_PHASE4_E_ACCEPTANCE.md)、[视觉精修](BILLING_V2_PHASE4_E_VISUAL_REFINEMENT.md)
-- [F 最终综合验收](BILLING_V2_PHASE4_FINAL_ACCEPTANCE.md)：775项完整回归通过、6项独立性能与34张真实Stage截图。代码检查点 `043ce52`；安全全量扫描未闭环，正式封存待用户批准。
+- [F 最终综合验收](BILLING_V2_PHASE4_FINAL_ACCEPTANCE.md)：保留2026-10-25的775项完整回归、6项独立性能与34张真实Stage截图记录。代码检查点 `043ce52`；随后有日志依赖和局部CSS修复。第13节已明确更正旧封存陈述，当前没有可核实的阶段四完成标签，正式封存待用户最终确认。
 
-没有创建 `billing-phase4-complete`；没有进入第五阶段，没有 Schema V3，也未更新正式 `dist/Billing`。
+当前 Git ref 中不存在 `billing-phase4-complete`；没有进入第五阶段，没有 Schema V3，也未整体更新正式 `dist/Billing`。Logback升级仅闭合已登记的两条2024公告，不代表组件或全项目安全认证；Mimosa部分覆盖及发布前人工/DPI检查边界仍保留。
+
+- [2026-10-26 审查后定向修复](BILLING_V2_PHASE4_POST_REVIEW_REPAIR.md)：新旧启动依赖隔离、实际按钮文字回归、说明书与封存事实更正、截图索引；最终完整回归 **783/0/0/0**，不创建完成标签。

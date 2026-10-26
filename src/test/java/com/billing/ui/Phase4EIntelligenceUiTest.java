@@ -492,6 +492,109 @@ class Phase4EIntelligenceUiTest {
     }
 
     @Test
+    @DisplayName("首页异步洞察入口：浅色常态和悬停的真实文字对比度均至少4.5")
+    void dashboardInsightEntryTextIsReadableInLightThemeAndHover() throws Exception {
+        assertDashboardInsightEntryContrast("LIGHT");
+    }
+
+    @Test
+    @DisplayName("首页异步洞察入口：深色常态和悬停的真实文字对比度均至少4.5")
+    void dashboardInsightEntryTextIsReadableInDarkThemeAndHover() throws Exception {
+        assertDashboardInsightEntryContrast("DARK");
+    }
+
+    private void assertDashboardInsightEntryContrast(String theme) throws Exception {
+        seedCurrentMonth("3000", "120", null);
+        Parent dashboard = show(NavItem.DASHBOARD);
+        onFx(() -> {
+            dashboard.getScene().getStylesheets().setAll(
+                    Phase4EIntelligenceUiTest.class.getResource("/css/theme-" + theme.toLowerCase(java.util.Locale.ROOT)
+                            + ".css").toExternalForm(),
+                    Phase4EIntelligenceUiTest.class.getResource("/css/base.css").toExternalForm());
+            dashboard.applyCss();
+            dashboard.layout();
+        });
+        javafx.scene.control.Button button = awaitDashboardInsightEntry(dashboard);
+        onFx(() -> {
+            assertEquals("进入智能财务中心", button.getText());
+            assertFalse(button.isDisabled());
+            dashboard.applyCss();
+            dashboard.layout();
+            javafx.scene.paint.Color normalBackground = opaqueBackground(button);
+            assertRenderedButtonContrast(button, theme + " 常态");
+            button.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("hover"), true);
+            try {
+                dashboard.applyCss();
+                dashboard.layout();
+                assertTrue(button.getPseudoClassStates().contains(javafx.css.PseudoClass.getPseudoClass("hover")));
+                assertFalse(normalBackground.equals(opaqueBackground(button)), "悬停规则必须实际改变按钮底色");
+                assertRenderedButtonContrast(button, theme + " 悬停");
+            } finally {
+                button.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("hover"), false);
+                dashboard.applyCss();
+            }
+        });
+    }
+
+    /** Observe the actual asynchronous card insertion; elapsed time alone never counts as readiness. */
+    private javafx.scene.control.Button awaitDashboardInsightEntry(Parent dashboard) throws Exception {
+        CountDownLatch ready = new CountDownLatch(1);
+        AtomicReference<javafx.scene.control.Button> entry = new AtomicReference<>();
+        AtomicReference<javafx.scene.layout.HBox> paneRef = new AtomicReference<>();
+        AtomicReference<javafx.collections.ListChangeListener<Node>> listenerRef = new AtomicReference<>();
+        onFx(() -> {
+            var pane = (javafx.scene.layout.HBox) dashboard.lookup("#insightPane");
+            assertNotNull(pane, "首页必须包含智能洞察容器");
+            paneRef.set(pane);
+            Runnable inspect = () -> {
+                var card = pane.lookup(".intelligence-insight-card");
+                if (pane.isVisible() && card instanceof Parent parent
+                        && parent.lookup(".ghost-button") instanceof javafx.scene.control.Button button) {
+                    entry.set(button);
+                    ready.countDown();
+                }
+            };
+            javafx.collections.ListChangeListener<Node> listener = change -> Platform.runLater(inspect);
+            listenerRef.set(listener);
+            pane.getChildren().addListener(listener);
+            inspect.run();
+        });
+        try {
+            assertTrue(ready.await(30, TimeUnit.SECONDS), "必须等待真实异步洞察入口生成后再测颜色");
+        } finally {
+            onFx(() -> paneRef.get().getChildren().removeListener(listenerRef.get()));
+        }
+        return entry.get();
+    }
+
+    private void assertRenderedButtonContrast(javafx.scene.control.Button button, String state) {
+        Node rendered = button.lookup(".text");
+        assertTrue(rendered instanceof javafx.scene.text.Text, state + " 必须存在真实Button皮肤文字节点");
+        var text = (javafx.scene.text.Text) rendered;
+        assertEquals(button.getText(), text.getText(), "必须检查入口本身的文字，而不是其他标签");
+        assertTrue(text.getFill() instanceof javafx.scene.paint.Color);
+        var foreground = (javafx.scene.paint.Color) text.getFill();
+        var background = opaqueBackground(button);
+        double first = relativeLuminance(foreground);
+        double second = relativeLuminance(background);
+        double contrast = (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+        assertTrue(contrast >= 4.5, state + " 真实文字对比度必须≥4.5，实际=" + contrast);
+    }
+
+    private javafx.scene.paint.Color opaqueBackground(Node node) {
+        for (Node current = node; current != null; current = current.getParent()) {
+            if (current instanceof javafx.scene.layout.Region region && region.getBackground() != null) {
+                for (var fill : region.getBackground().getFills()) {
+                    if (fill.getFill() instanceof javafx.scene.paint.Color color && color.getOpacity() >= 0.99) {
+                        return color;
+                    }
+                }
+            }
+        }
+        throw new AssertionError("找不到按钮实际不透明背景，不能跳过对比度断言");
+    }
+
+    @Test
     @DisplayName("冷启动首查：不预热服务也能生成可靠预测，连续三次结果一致")
     void coldStartFirstForecastDoesNotNeedASecondRefresh() throws Exception {
         seedForecastHistory();
