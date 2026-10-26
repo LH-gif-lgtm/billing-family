@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "mimosa-security-scan-findings/v1",
+  "scanId": "scan-2026-10-26T15-14-47.509Z-eb87fbb30604",
+  "verdictEffect": "none",
+  "findings": [
+    {
+      "findingId": "finding:92dd04c939017ca684b47795",
+      "occurrenceId": "occurrence:0bc3efabfc82145cc78a3ca5",
+      "identity": {
+        "publicClass": "other-security",
+        "anchor": "sha256:91a572ad629123e1999b67ba8f2eb380c0f528e392dd04c939017ca684b47795",
+        "instance": "sha256:a3df4fd9440ccfc73af26fc699bc9a12d2ad9a6f0bc3efabfc82145cc78a3ca5"
+      },
+      "kind": "cross-file",
+      "severity": "high",
+      "title": "find_scale_reference 是 path-traversal 入口",
+      "message": "不可信数据「命令行参数」流入 find_scale_reference() → 污点链：find_scale_reference(sink:path-traversal)",
+      "cwe": [],
+      "advisory": true,
+      "evidenceState": "static-finding",
+      "verdictEffect": "none",
+      "location": {
+        "path": "tools/ui-capture/postprocess.py",
+        "line": 109,
+        "endLine": 109
+      },
+      "proofGaps": [
+        "静态 advisory 需要人工确认真实数据流和可利用性。"
+      ]
+    }
+  ],
+  "totals": {
+    "high": 1,
+    "medium": 0,
+    "low": 0,
+    "info": 0,
+    "businessLogic": 0
+  }
+}
