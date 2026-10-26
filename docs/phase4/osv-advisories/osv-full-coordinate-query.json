@@ -1,0 +1,256 @@
+{
+ "ch.qos.logback:logback-core@1.5.13": [
+  {
+   "id": "GHSA-25qh-j22f-pwp8",
+   "aliases": [
+    "CVE-2025-11226"
+   ],
+   "summary": "QOS.CH logback-core is vulnerable to Arbitrary Code Execution through file processing",
+   "fixed": [
+    "1.5.19",
+    "1.3.16"
+   ]
+  },
+  {
+   "id": "GHSA-jhq6-gfmj-v8fx",
+   "aliases": [
+    "CVE-2026-10532"
+   ],
+   "summary": "Logback vulnerable to Object Injection through HardenedObjectInputStream modules",
+   "fixed": [
+    "1.5.34"
+   ]
+  },
+  {
+   "id": "GHSA-p47f-322f-whfh",
+   "aliases": [
+    "CVE-2026-9828"
+   ],
+   "summary": "QOS.CH Sarl logback logback-core has a deserialization of untrusted data vulnerability",
+   "fixed": [
+    "1.5.33"
+   ]
+  },
+  {
+   "id": "GHSA-qqpg-mvqg-649v",
+   "aliases": [
+    "CVE-2026-1225"
+   ],
+   "summary": "Logback allows an attacker to instantiate classes already present on the class path",
+   "fixed": [
+    "1.5.25"
+   ]
+  }
+ ],
+ "ch.qos.logback:logback-classic@1.5.13": [],
+ "com.fasterxml.jackson.core:jackson-databind@2.17.2": [
+  {
+   "id": "GHSA-3pjw-73gf-8qr5",
+   "aliases": [
+    "CVE-2026-59888"
+   ],
+   "summary": "jackson-databind: @JsonIgnore on a Record property is bypassed with a PropertyNamingStrategy",
+   "fixed": [
+    "2.18.8",
+    "2.21.4",
+    "3.1.4"
+   ]
+  },
+  {
+   "id": "GHSA-5gvw-p9qm-jgwh",
+   "aliases": [
+    "CVE-2026-59889"
+   ],
+   "summary": "jackson-databind: @JsonView bypassed for @JsonUnwrapped container properties on deserialization",
+   "fixed": [
+    "2.21.5",
+    "3.1.5",
+    "2.18.9"
+   ]
+  },
+  {
+   "id": "GHSA-5jmj-h7xm-6q6v",
+   "aliases": [
+    "CVE-2026-54515"
+   ],
+   "summary": "jackson-databind has case-insensitive deserialization bypasses per-property @JsonIgnoreProperties",
+   "fixed": [
+    "3.1.4",
+    "3.1.4",
+    "2.18.9"
+   ]
+  },
+  {
+   "id": "GHSA-cxp5-3px4-pw24",
+   "aliases": [
+    "CVE-2026-91777"
+   ],
+   "summary": "jackson-databind quadratic forward-reference completion ",
+   "fixed": [
+    "2.21.7",
+    "3.1.7",
+    "3.2.3"
+   ]
+  },
+  {
+   "id": "GHSA-gx83-3vf8-gh7j",
+   "aliases": [
+    "CVE-2026-83557"
+   ],
+   "summary": "jackson-databind: Comparable missing from DefaultBaseTypeLimitingValidator's unsafe base types (incomplete PolymorphicTypeValidato",
+   "fixed": [
+    "3.1.6",
+    "3.2.2",
+    "2.18.10"
+   ]
+  },
+  {
+   "id": "GHSA-hgj6-7826-r7m5",
+   "aliases": [
+    "CVE-2026-54514"
+   ],
+   "summary": "jackson-databind: InetSocketAddress deserialization triggers eager DNS resolution (SSRF)",
+   "fixed": [
+    "2.18.8",
+    "2.21.4",
+    "3.1.4"
+   ]
+  },
+  {
+   "id": "GHSA-j3rv-43j4-c7qm",
+   "aliases": [
+    "CVE-2026-54512"
+   ],
+   "summary": "jackson-databind has a PolymorphicTypeValidator bypass via generic type parameters that allows arbitrary class instantiation",
+   "fixed": [
+    "2.18.8",
+    "3.1.4",
+    "2.21.4"
+   ]
+  },
+  {
+   "id": "GHSA-q4xh-88c3-wmh7",
+   "aliases": [
+    "CVE-2026-68497"
+   ],
+   "summary": "jackson-databind: Duration XMLGregorianCalendar Unbounded Number Parse DoS",
+   "fixed": [
+    "3.2.2",
+    "3.1.6",
+    "2.18.10"
+   ]
+  },
+  {
+   "id": "GHSA-rmj7-2vxq-3g9f",
+   "aliases": [
+    "CVE-2026-54513"
+   ],
+   "summary": "jackson-databind has an array subtype allowlist bypass in BasicPolymorphicTypeValidator (allowIfSubTypeIsArray)",
+   "fixed": [
+    "2.18.8",
+    "2.21.4",
+    "3.1.4"
+   ]
+  },
+  {
+   "id": "GHSA-vvgp-rfg2-7rr6",
+   "aliases": [
+    "CVE-2026-77310"
+   ],
+   "summary": "jackson-databind: Incomplete fix for CVE-2026-54514: eager DNS resolution (SSRF) still present in InetAddress deserialization",
+   "fixed": [
+    "2.18.9",
+    "2.21.5",
+    "2.22.1"
+   ]
+  },
+  {
+   "id": "GHSA-wjgm-6hv5-3cvf",
+   "aliases": [
+    "CVE-2026-19032"
+   ],
+   "summary": "jackson-databind: Path Deserialization Missing Scheme Allowlist for FileSystemProvider Resolution",
+   "fixed": [
+    "3.1.6",
+    "3.2.2",
+    "2.18.10"
+   ]
+  },
+  {
+   "id": "GHSA-wv8q-qhhj-9h54",
+   "aliases": [
+    "CVE-2026-91776"
+   ],
+   "summary": "jackson-databind retains every unknown raw type ID ",
+   "fixed": [
+    "2.18.11",
+    "2.21.7",
+    "2.22.3"
+   ]
+  }
+ ],
+ "com.fasterxml.jackson.core:jackson-core@2.17.2": [
+  {
+   "id": "GHSA-72hv-8253-57qq",
+   "aliases": [
+    "CVE-2026-18401"
+   ],
+   "summary": "jackson-core: Number Length Constraint Bypass in Async Parser Leads to Potential DoS Condition",
+   "fixed": [
+    "3.1.0",
+    "2.21.1",
+    "2.18.6"
+   ]
+  },
+  {
+   "id": "GHSA-7hhh-6rmp-j9qf",
+   "aliases": [
+    "CVE-2026-89425"
+   ],
+   "summary": "jackson-core: UTF8DataInputJsonParser._reportInvalidToken() missing maxErrorTokenLength limit -> unbounded StringBuilder growth (D",
+   "fixed": [
+    "2.21.7",
+    "2.22.3",
+    "3.1.7"
+   ]
+  },
+  {
+   "id": "GHSA-p6pp-m3f8-5c89",
+   "aliases": [
+    "CVE-2026-89407"
+   ],
+   "summary": " jackson-core: ReDoS: quadratic backtracking in NumberInput.PATTERN_FLOAT via looksLikeValidNumber()",
+   "fixed": [
+    "2.18.11",
+    "2.21.7",
+    "2.22.3"
+   ]
+  },
+  {
+   "id": "GHSA-r7wm-3cxj-wff9",
+   "aliases": [
+    "CVE-2026-68494"
+   ],
+   "summary": "jackson-core: Async parser maxNumberLength bypass via chunked digit accumulation (incomplete fix for GHSA-72hv-8253-57qq)",
+   "fixed": [
+    "2.18.8",
+    "2.21.4",
+    "3.1.4"
+   ]
+  }
+ ],
+ "org.apache.logging.log4j:log4j-api@2.24.3": [
+  {
+   "id": "GHSA-qv9r-c865-cp47",
+   "aliases": [
+    "CVE-2026-49844"
+   ],
+   "summary": "Apache Log4j API: Improper encoding of non-finite floating-point values during MapMessage JSON serialization",
+   "fixed": [
+    "2.25.5",
+    "2.26.1"
+   ]
+  }
+ ],
+ "org.apache.commons:commons-compress@1.27.1": []
+}

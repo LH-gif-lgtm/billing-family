@@ -1,0 +1,6 @@
+{
+ "logback-core": [],
+ "jackson-databind": [],
+ "log4j-api": [],
+ "commons-compress": []
+}

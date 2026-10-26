@@ -1,0 +1,8 @@
+{
+ "logback-core@1.5.13": [],
+ "logback-classic@1.5.13": [],
+ "jackson-core@2.17.2": [],
+ "jackson-databind@2.17.2": [],
+ "log4j-api@2.24.3": [],
+ "commons-compress@1.27.1": []
+}

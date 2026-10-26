@@ -26,19 +26,19 @@
         <!-- 固定依赖版本；软件版本取 project.version，数据库版本独立维护。 -->
         <javafx.version>21.0.12</javafx.version>
         <sqlite.version>3.53.4.0</sqlite.version>
-        <jackson.version>2.17.2</jackson.version>
+        <jackson.version>2.18.11</jackson.version>
         <!-- 性能测试（@Tag("perf")）默认排除；跑法见 surefire 配置的注释 -->
     <perf.groups></perf.groups>
     <perf.excluded.groups>perf</perf.excluded.groups>
 
-    <log4j.version>2.24.3</log4j.version>
+    <log4j.version>2.25.5</log4j.version>
     <poi.version>5.4.1</poi.version>
         <commons.compress.version>1.27.1</commons.compress.version>
         <commons.lang.version>3.18.0</commons.lang.version>
         <slf4j.version>2.0.16</slf4j.version>
         <!-- 1.5.13 修复 CVE-2024-12798 / CVE-2024-12801（配置解析相关；本项目配置无
              scan/include/DOCTYPE，本无可达链，此为登记项的主动闭合）。 -->
-        <logback.version>1.5.13</logback.version>
+        <logback.version>1.5.34</logback.version>
         <junit.version>5.12.2</junit.version>
 
         <main.class>com.billing.Launcher</main.class>
@@ -49,6 +49,18 @@
         <plugin.dependency.version>3.8.1</plugin.dependency.version>
         <plugin.javafx.version>0.0.8</plugin.javafx.version>
     </properties>
+
+    <!-- 统一钉住传递依赖版本：jackson-databind 2.18.11 传递引入 log4j-api 2.24.3
+         （受 CVE-2026-49844 影响，修复于 2.25.5），直接声明使调解取修复版。 -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.apache.logging.log4j</groupId>
+                <artifactId>log4j-api</artifactId>
+                <version>${log4j.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- 界面 -->
