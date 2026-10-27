@@ -226,9 +226,16 @@ public class BillingApplication extends Application {
         alert.setTitle(Messages.Startup.ALREADY_RUNNING_TITLE);
         alert.setHeaderText(Messages.Startup.ALREADY_RUNNING_TITLE);
         alert.setContentText(Messages.Startup.ALREADY_RUNNING_BODY);
-        alert.setOnHidden(e -> Platform.exit());
+        alert.setOnHidden(e -> {
+            Platform.exit();
+            // Platform.exit 只停止 FX 线程；启动器以隐藏窗口预启动的实例里，
+            // 非守护线程会让 JVM 挂住——残留的无窗口进程会一直持有"让用户无法再启动"的
+            // 单实例锁。显式退出确保进程一定结束（本路径未打开任何账本资源）。
+            System.exit(0);
+        });
         alert.showAndWait();
         Platform.exit();
+        System.exit(0);
     }
 
     private void showStartupFailure(Exception e) {
