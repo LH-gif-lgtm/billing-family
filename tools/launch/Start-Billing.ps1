@@ -75,7 +75,13 @@ try {
         Write-Host 'Prepared only. No application or ledger was opened; dist was not modified.'
         exit 0
     }
-    $process = Start-Process -FilePath $java -ArgumentList ('@"' + $argFile + '"') -WorkingDirectory $projectRoot -WindowStyle Hidden -PassThru -RedirectStandardOutput (Join-Path $runDir 'stdout.log') -RedirectStandardError (Join-Path $runDir 'stderr.log')
+    # Start the app with javaw.exe (windowless console) instead of hiding java.exe:
+    # a process started with -WindowStyle Hidden passes SW_HIDE to its FIRST window,
+    # which used to leave the JavaFX login window invisible (the 'cannot open' report).
+    # javaw.exe has no console to hide, so the app window shows normally.
+    $javaw = Join-Path (Split-Path $java) 'javaw.exe'
+    $appExe = if (Test-Path -LiteralPath $javaw -PathType Leaf) { $javaw } else { $java }
+    $process = Start-Process -FilePath $appExe -ArgumentList ('@"' + $argFile + '"') -WorkingDirectory $projectRoot -PassThru
     Write-Host "Billing process started (PID $($process.Id)). Startup diagnostics: $runDir"
     exit 0
 } catch {
