@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-27",
+  "baselineCommit": "7c8814c377f67a17434687fe3f99c4a36dbb03e7",
+  "tagObject": "ccd51e4985d7176122d4545953173335b0d4a73b",
+  "protectedRoots": [
+    "dist/Billing",
+    "data",
+    "config"
+  ],
+  "baselineFiles": 162,
+  "afterFiles": 209,
+  "changedCountWithinValidBaseline": 0,
+  "removedCountWithinValidBaseline": 0,
+  "filesWithoutUsableBeforeHash": 47,
+  "scope": "File-byte hashes only; no SQLite connection or runtime interaction. Initial tool transport truncated one portion of the serialized manifest inside a string; that malformed entry was excluded, not treated as a real file change. All 162 valid baseline records match, including production JAR and enumerated ledger/config files. 47 runtime files have after hashes only; no complete 209-file before/after attestation. Does not attest prior agents' writes or uninspected external data paths.",
+  "businessCodeChanged": false,
+  "pomChanged": false,
+  "testSourceChanged": false,
+  "schemaMigrationChanged": false,
+  "fullTestsRunThisRound": false,
+  "productionJarSha256": "30C2A8DCCABDEDC672F92DFF01579314FD9AAE2365F975575C20ECD4D9C3221D",
+  "sensitiveCheck": "New documentation only; no database/WAL/SHM/backup/user config/log/private key files added. Targeted credential-marker inspection of new evidence and diff review; not a complete secret scanner certification."
+}

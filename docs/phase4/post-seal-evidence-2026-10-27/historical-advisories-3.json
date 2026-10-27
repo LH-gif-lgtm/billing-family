@@ -1,0 +1,2008 @@
+{
+  "queryDate": "2026-10-27",
+  "source": "https://api.osv.dev/v1/vulns/{id}",
+  "note": "Selected fields from OSV responses; not a verbatim full response. Current-version applicability is separately checked by osv-request/response.",
+  "records": [
+    {
+      "id": "GHSA-wjgm-6hv5-3cvf",
+      "aliases": [
+        "CVE-2026-19032"
+      ],
+      "published": "2026-09-28T20:19:19Z",
+      "modified": "2026-09-28T20:30:05.331167692Z",
+      "withdrawn": null,
+      "summary": "jackson-databind: Path Deserialization Missing Scheme Allowlist for FileSystemProvider Resolution",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:L"
+        }
+      ],
+      "database_specific": {
+        "github_reviewed_at": "2026-09-28T20:19:19Z",
+        "nvd_published_at": "2026-09-01T04:18:00Z",
+        "cwe_ids": [
+          "CWE-470",
+          "CWE-610"
+        ],
+        "severity": "MODERATE",
+        "github_reviewed": true
+      },
+      "affected": [
+        {
+          "package": {
+            "name": "tools.jackson.core:jackson-databind",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "3.0.0"
+                },
+                {
+                  "fixed": "3.1.6"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "3.0.0",
+            "3.0.1",
+            "3.0.2",
+            "3.0.3",
+            "3.0.4",
+            "3.1.0",
+            "3.1.0-rc1",
+            "3.1.1",
+            "3.1.2",
+            "3.1.3",
+            "3.1.4",
+            "3.1.5"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-wjgm-6hv5-3cvf/GHSA-wjgm-6hv5-3cvf.json"
+          }
+        },
+        {
+          "package": {
+            "name": "tools.jackson.core:jackson-databind",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "3.2.0"
+                },
+                {
+                  "fixed": "3.2.2"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "3.2.0",
+            "3.2.1"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-wjgm-6hv5-3cvf/GHSA-wjgm-6hv5-3cvf.json"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-databind",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.8.0"
+                },
+                {
+                  "fixed": "2.18.10"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.10.0",
+            "2.10.0.pr1",
+            "2.10.0.pr2",
+            "2.10.0.pr3",
+            "2.10.1",
+            "2.10.2",
+            "2.10.3",
+            "2.10.4",
+            "2.10.5",
+            "2.10.5.1",
+            "2.11.0",
+            "2.11.0.rc1",
+            "2.11.1",
+            "2.11.2",
+            "2.11.3",
+            "2.11.4",
+            "2.12.0",
+            "2.12.0-rc1",
+            "2.12.0-rc2",
+            "2.12.1",
+            "2.12.2",
+            "2.12.3",
+            "2.12.4",
+            "2.12.5",
+            "2.12.6",
+            "2.12.6.1",
+            "2.12.7",
+            "2.12.7.1",
+            "2.12.7.2",
+            "2.13.0",
+            "2.13.0-rc1",
+            "2.13.0-rc2",
+            "2.13.1",
+            "2.13.2",
+            "2.13.2.1",
+            "2.13.2.2",
+            "2.13.3",
+            "2.13.4",
+            "2.13.4.1",
+            "2.13.4.2",
+            "2.13.5",
+            "2.14.0",
+            "2.14.0-rc1",
+            "2.14.0-rc2",
+            "2.14.0-rc3",
+            "2.14.1",
+            "2.14.2",
+            "2.14.3",
+            "2.15.0",
+            "2.15.0-rc1",
+            "2.15.0-rc2",
+            "2.15.0-rc3",
+            "2.15.1",
+            "2.15.2",
+            "2.15.3",
+            "2.15.4",
+            "2.16.0",
+            "2.16.0-rc1",
+            "2.16.1",
+            "2.16.2",
+            "2.17.0",
+            "2.17.0-rc1",
+            "2.17.1",
+            "2.17.2",
+            "2.17.3",
+            "2.18.0",
+            "2.18.0-rc1",
+            "2.18.1",
+            "2.18.2",
+            "2.18.3",
+            "2.18.4",
+            "2.18.5",
+            "2.18.6",
+            "2.18.7",
+            "2.18.8",
+            "2.18.9",
+            "2.8.0",
+            "2.8.1",
+            "2.8.10",
+            "2.8.11",
+            "2.8.11.1",
+            "2.8.11.2",
+            "2.8.11.3",
+            "2.8.11.4",
+            "2.8.11.5",
+            "2.8.11.6",
+            "2.8.2",
+            "2.8.3",
+            "2.8.4",
+            "2.8.5",
+            "2.8.6",
+            "2.8.7",
+            "2.8.8",
+            "2.8.8.1",
+            "2.8.9",
+            "2.9.0",
+            "2.9.0.pr1",
+            "2.9.0.pr2",
+            "2.9.0.pr3",
+            "2.9.0.pr4",
+            "2.9.1",
+            "2.9.10",
+            "2.9.10.1",
+            "2.9.10.2",
+            "2.9.10.3",
+            "2.9.10.4",
+            "2.9.10.5",
+            "2.9.10.6",
+            "2.9.10.7",
+            "2.9.10.8",
+            "2.9.2",
+            "2.9.3",
+            "2.9.4",
+            "2.9.5",
+            "2.9.6",
+            "2.9.7",
+            "2.9.8",
+            "2.9.9",
+            "2.9.9.1",
+            "2.9.9.2",
+            "2.9.9.3"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-wjgm-6hv5-3cvf/GHSA-wjgm-6hv5-3cvf.json"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-databind",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.19.0"
+                },
+                {
+                  "fixed": "2.21.6"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.19.0",
+            "2.19.1",
+            "2.19.2",
+            "2.19.3",
+            "2.19.4",
+            "2.20.0",
+            "2.20.0-rc1",
+            "2.20.1",
+            "2.20.2",
+            "2.21.0",
+            "2.21.1",
+            "2.21.2",
+            "2.21.3",
+            "2.21.4",
+            "2.21.5"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-wjgm-6hv5-3cvf/GHSA-wjgm-6hv5-3cvf.json"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-databind",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.22.0"
+                },
+                {
+                  "fixed": "2.22.2"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.22.0",
+            "2.22.1"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-wjgm-6hv5-3cvf/GHSA-wjgm-6hv5-3cvf.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/security/advisories/GHSA-wjgm-6hv5-3cvf"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-19032"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/pull/6129"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/commit/cc6756b61ed90b6b9227f670e0408d5d9bd48551"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/commit/ce26eda3481cd796f76ba4c53ffe1da23b53f166"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/commit/d94bb632becfe0ba96926b9909ab06d1f87aad6d"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/FasterXML/jackson-databind"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-2.18.10"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-2.21.6"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-2.22.2"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-3.1.6"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-3.2.2"
+        }
+      ],
+      "queryStatus": "retrieved"
+    },
+    {
+      "id": "GHSA-wv8q-qhhj-9h54",
+      "aliases": [
+        "CVE-2026-91776"
+      ],
+      "published": "2026-09-30T15:36:55Z",
+      "modified": "2026-09-30T15:46:18.451708212Z",
+      "withdrawn": null,
+      "summary": "jackson-databind retains every unknown raw type ID ",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ],
+      "database_specific": {
+        "cwe_ids": [
+          "CWE-400"
+        ],
+        "severity": "HIGH",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-09-30T15:36:55Z",
+        "nvd_published_at": "2026-09-23T03:17:04Z"
+      },
+      "affected": [
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-databind",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.0.0"
+                },
+                {
+                  "fixed": "2.18.11"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.0.0",
+            "2.0.1",
+            "2.0.2",
+            "2.0.4",
+            "2.0.5",
+            "2.0.6",
+            "2.1.0",
+            "2.1.1",
+            "2.1.2",
+            "2.1.3",
+            "2.1.4",
+            "2.1.5",
+            "2.10.0",
+            "2.10.0.pr1",
+            "2.10.0.pr2",
+            "2.10.0.pr3",
+            "2.10.1",
+            "2.10.2",
+            "2.10.3",
+            "2.10.4",
+            "2.10.5",
+            "2.10.5.1",
+            "2.11.0",
+            "2.11.0.rc1",
+            "2.11.1",
+            "2.11.2",
+            "2.11.3",
+            "2.11.4",
+            "2.12.0",
+            "2.12.0-rc1",
+            "2.12.0-rc2",
+            "2.12.1",
+            "2.12.2",
+            "2.12.3",
+            "2.12.4",
+            "2.12.5",
+            "2.12.6",
+            "2.12.6.1",
+            "2.12.7",
+            "2.12.7.1",
+            "2.12.7.2",
+            "2.13.0",
+            "2.13.0-rc1",
+            "2.13.0-rc2",
+            "2.13.1",
+            "2.13.2",
+            "2.13.2.1",
+            "2.13.2.2",
+            "2.13.3",
+            "2.13.4",
+            "2.13.4.1",
+            "2.13.4.2",
+            "2.13.5",
+            "2.14.0",
+            "2.14.0-rc1",
+            "2.14.0-rc2",
+            "2.14.0-rc3",
+            "2.14.1",
+            "2.14.2",
+            "2.14.3",
+            "2.15.0",
+            "2.15.0-rc1",
+            "2.15.0-rc2",
+            "2.15.0-rc3",
+            "2.15.1",
+            "2.15.2",
+            "2.15.3",
+            "2.15.4",
+            "2.16.0",
+            "2.16.0-rc1",
+            "2.16.1",
+            "2.16.2",
+            "2.17.0",
+            "2.17.0-rc1",
+            "2.17.1",
+            "2.17.2",
+            "2.17.3",
+            "2.18.0",
+            "2.18.0-rc1",
+            "2.18.1",
+            "2.18.10",
+            "2.18.2",
+            "2.18.3",
+            "2.18.4",
+            "2.18.5",
+            "2.18.6",
+            "2.18.7",
+            "2.18.8",
+            "2.18.9",
+            "2.2.0",
+            "2.2.0-rc1",
+            "2.2.1",
+            "2.2.2",
+            "2.2.3",
+            "2.2.4",
+            "2.3.0",
+            "2.3.0-rc1",
+            "2.3.1",
+            "2.3.2",
+            "2.3.3",
+            "2.3.4",
+            "2.3.5",
+            "2.4.0",
+            "2.4.0-rc1",
+            "2.4.0-rc2",
+            "2.4.0-rc3",
+            "2.4.1",
+            "2.4.1.1",
+            "2.4.1.2",
+            "2.4.1.3",
+            "2.4.2",
+            "2.4.3",
+            "2.4.4",
+            "2.4.5",
+            "2.4.5.1",
+            "2.4.6",
+            "2.4.6.1",
+            "2.5.0",
+            "2.5.0-rc1",
+            "2.5.1",
+            "2.5.2",
+            "2.5.3",
+            "2.5.4",
+            "2.5.5",
+            "2.6.0",
+            "2.6.0-rc1",
+            "2.6.0-rc2",
+            "2.6.0-rc3",
+            "2.6.0-rc4",
+            "2.6.1",
+            "2.6.2",
+            "2.6.3",
+            "2.6.4",
+            "2.6.5",
+            "2.6.6",
+            "2.6.7",
+            "2.6.7.1",
+            "2.6.7.2",
+            "2.6.7.3",
+            "2.6.7.4",
+            "2.6.7.5",
+            "2.7.0",
+            "2.7.0-rc1",
+            "2.7.0-rc2",
+            "2.7.0-rc3",
+            "2.7.1",
+            "2.7.1-1",
+            "2.7.2",
+            "2.7.3",
+            "2.7.4",
+            "2.7.5",
+            "2.7.6",
+            "2.7.7",
+            "2.7.8",
+            "2.7.9",
+            "2.7.9.1",
+            "2.7.9.2",
+            "2.7.9.3",
+            "2.7.9.4",
+            "2.7.9.5",
+            "2.7.9.6",
+            "2.7.9.7",
+            "2.8.0",
+            "2.8.0.rc1",
+            "2.8.0.rc2",
+            "2.8.1",
+            "2.8.10",
+            "2.8.11",
+            "2.8.11.1",
+            "2.8.11.2",
+            "2.8.11.3",
+            "2.8.11.4",
+            "2.8.11.5",
+            "2.8.11.6",
+            "2.8.2",
+            "2.8.3",
+            "2.8.4",
+            "2.8.5",
+            "2.8.6",
+            "2.8.7",
+            "2.8.8",
+            "2.8.8.1",
+            "2.8.9",
+            "2.9.0",
+            "2.9.0.pr1",
+            "2.9.0.pr2",
+            "2.9.0.pr3",
+            "2.9.0.pr4",
+            "2.9.1",
+            "2.9.10",
+            "2.9.10.1",
+            "2.9.10.2",
+            "2.9.10.3",
+            "2.9.10.4",
+            "2.9.10.5",
+            "2.9.10.6",
+            "2.9.10.7",
+            "2.9.10.8",
+            "2.9.2",
+            "2.9.3",
+            "2.9.4",
+            "2.9.5",
+            "2.9.6",
+            "2.9.7",
+            "2.9.8",
+            "2.9.9",
+            "2.9.9.1",
+            "2.9.9.2",
+            "2.9.9.3"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 2.18.10",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-wv8q-qhhj-9h54/GHSA-wv8q-qhhj-9h54.json"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-databind",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.19.0"
+                },
+                {
+                  "fixed": "2.21.7"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.19.0",
+            "2.19.1",
+            "2.19.2",
+            "2.19.3",
+            "2.19.4",
+            "2.20.0",
+            "2.20.0-rc1",
+            "2.20.1",
+            "2.20.2",
+            "2.21.0",
+            "2.21.1",
+            "2.21.2",
+            "2.21.3",
+            "2.21.4",
+            "2.21.5",
+            "2.21.6"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 2.21.6",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-wv8q-qhhj-9h54/GHSA-wv8q-qhhj-9h54.json"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-databind",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-databind"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.22.0"
+                },
+                {
+                  "fixed": "2.22.3"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.22.0",
+            "2.22.1",
+            "2.22.2"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 2.22.2",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-wv8q-qhhj-9h54/GHSA-wv8q-qhhj-9h54.json"
+          }
+        },
+        {
+          "package": {
+            "name": "tools.jackson.core:jackson-databind",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "3.0.0"
+                },
+                {
+                  "fixed": "3.1.7"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "3.0.0",
+            "3.0.1",
+            "3.0.2",
+            "3.0.3",
+            "3.0.4",
+            "3.1.0",
+            "3.1.0-rc1",
+            "3.1.1",
+            "3.1.2",
+            "3.1.3",
+            "3.1.4",
+            "3.1.5",
+            "3.1.6"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 3.1.6",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-wv8q-qhhj-9h54/GHSA-wv8q-qhhj-9h54.json"
+          }
+        },
+        {
+          "package": {
+            "name": "tools.jackson.core:jackson-databind",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/tools.jackson.core/jackson-databind"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "3.2.0"
+                },
+                {
+                  "fixed": "3.2.3"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "3.2.0",
+            "3.2.1",
+            "3.2.2"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 3.2.2",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/09/GHSA-wv8q-qhhj-9h54/GHSA-wv8q-qhhj-9h54.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/security/advisories/GHSA-wv8q-qhhj-9h54"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-91776"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/issues/6203"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/commit/2870d1d6dc1b7e1c07ee11dd5b04ab71cddbb577"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/FasterXML/jackson-databind"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-2.18.11"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-2.21.7"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-2.22.3"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-3.1.7"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-databind/releases/tag/jackson-databind-3.2.3"
+        }
+      ],
+      "queryStatus": "retrieved"
+    },
+    {
+      "id": "GHSA-72hv-8253-57qq",
+      "aliases": [
+        "CVE-2026-18401"
+      ],
+      "published": "2026-02-28T02:01:05Z",
+      "modified": "2026-09-10T03:50:34.318297905Z",
+      "withdrawn": null,
+      "summary": "jackson-core: Number Length Constraint Bypass in Async Parser Leads to Potential DoS Condition",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N"
+        }
+      ],
+      "database_specific": {
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-02-28T02:01:05Z",
+        "nvd_published_at": null,
+        "cwe_ids": [
+          "CWE-770"
+        ],
+        "severity": "MODERATE"
+      },
+      "affected": [
+        {
+          "package": {
+            "name": "tools.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/tools.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "3.0.0"
+                },
+                {
+                  "fixed": "3.1.0"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "3.0.0",
+            "3.0.1",
+            "3.0.2",
+            "3.0.3",
+            "3.0.4",
+            "3.1.0-rc1"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/02/GHSA-72hv-8253-57qq/GHSA-72hv-8253-57qq.json"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.19.0"
+                },
+                {
+                  "fixed": "2.21.1"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.19.0",
+            "2.19.1",
+            "2.19.2",
+            "2.19.3",
+            "2.19.4",
+            "2.20.0",
+            "2.20.0-rc1",
+            "2.20.1",
+            "2.20.2",
+            "2.21.0"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/02/GHSA-72hv-8253-57qq/GHSA-72hv-8253-57qq.json"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.15.0"
+                },
+                {
+                  "fixed": "2.18.6"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.15.0",
+            "2.15.1",
+            "2.15.2",
+            "2.15.3",
+            "2.15.4",
+            "2.16.0",
+            "2.16.0-rc1",
+            "2.16.1",
+            "2.16.2",
+            "2.17.0",
+            "2.17.0-rc1",
+            "2.17.1",
+            "2.17.2",
+            "2.17.3",
+            "2.18.0",
+            "2.18.0-rc1",
+            "2.18.1",
+            "2.18.2",
+            "2.18.3",
+            "2.18.4",
+            "2.18.4.1",
+            "2.18.5"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 2.18.5",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/02/GHSA-72hv-8253-57qq/GHSA-72hv-8253-57qq.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/security/advisories/GHSA-72hv-8253-57qq"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-18401"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/pull/1555"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/commit/b0c428e6f993e1b5ece5c1c3cb2523e887cd52cf"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/FasterXML/jackson-core"
+        }
+      ],
+      "queryStatus": "retrieved"
+    },
+    {
+      "id": "GHSA-7hhh-6rmp-j9qf",
+      "aliases": [
+        "CVE-2026-89425"
+      ],
+      "published": "2026-10-01T15:20:27Z",
+      "modified": "2026-10-01T15:30:05.552671898Z",
+      "withdrawn": null,
+      "summary": "jackson-core: UTF8DataInputJsonParser._reportInvalidToken() missing maxErrorTokenLength limit -> unbounded StringBuilder growth (DoS)",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ],
+      "database_specific": {
+        "cwe_ids": [
+          "CWE-400",
+          "CWE-770"
+        ],
+        "severity": "HIGH",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-10-01T15:20:27Z",
+        "nvd_published_at": "2026-09-23T03:17:04Z"
+      },
+      "affected": [
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.19.0"
+                },
+                {
+                  "fixed": "2.21.7"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.19.0",
+            "2.19.1",
+            "2.19.2",
+            "2.19.3",
+            "2.19.4",
+            "2.20.0",
+            "2.20.0-rc1",
+            "2.20.1",
+            "2.20.2",
+            "2.21.0",
+            "2.21.1",
+            "2.21.2",
+            "2.21.3",
+            "2.21.4",
+            "2.21.5",
+            "2.21.6"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-7hhh-6rmp-j9qf/GHSA-7hhh-6rmp-j9qf.json",
+            "last_known_affected_version_range": "<= 2.21.6"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.22.0"
+                },
+                {
+                  "fixed": "2.22.3"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.22.0",
+            "2.22.1",
+            "2.22.2"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 2.22.2",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-7hhh-6rmp-j9qf/GHSA-7hhh-6rmp-j9qf.json"
+          }
+        },
+        {
+          "package": {
+            "name": "tools.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/tools.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "3.0.0"
+                },
+                {
+                  "fixed": "3.1.7"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "3.0.0",
+            "3.0.1",
+            "3.0.2",
+            "3.0.3",
+            "3.0.4",
+            "3.1.0",
+            "3.1.0-rc1",
+            "3.1.1",
+            "3.1.2",
+            "3.1.3",
+            "3.1.4",
+            "3.1.5",
+            "3.1.6"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 3.1.6",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-7hhh-6rmp-j9qf/GHSA-7hhh-6rmp-j9qf.json"
+          }
+        },
+        {
+          "package": {
+            "name": "tools.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/tools.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "3.2.0"
+                },
+                {
+                  "fixed": "3.2.3"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "3.2.0",
+            "3.2.1",
+            "3.2.2"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 3.2.2",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-7hhh-6rmp-j9qf/GHSA-7hhh-6rmp-j9qf.json"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.8.0"
+                },
+                {
+                  "fixed": "2.18.11"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.10.0",
+            "2.10.0.pr1",
+            "2.10.0.pr2",
+            "2.10.0.pr3",
+            "2.10.1",
+            "2.10.2",
+            "2.10.3",
+            "2.10.4",
+            "2.10.5",
+            "2.11.0",
+            "2.11.0.rc1",
+            "2.11.1",
+            "2.11.2",
+            "2.11.3",
+            "2.11.4",
+            "2.12.0",
+            "2.12.0-rc1",
+            "2.12.0-rc2",
+            "2.12.1",
+            "2.12.2",
+            "2.12.3",
+            "2.12.4",
+            "2.12.5",
+            "2.12.6",
+            "2.12.7",
+            "2.13.0",
+            "2.13.0-rc1",
+            "2.13.0-rc2",
+            "2.13.1",
+            "2.13.2",
+            "2.13.3",
+            "2.13.4",
+            "2.13.5",
+            "2.14.0",
+            "2.14.0-rc1",
+            "2.14.0-rc2",
+            "2.14.0-rc3",
+            "2.14.1",
+            "2.14.2",
+            "2.14.3",
+            "2.15.0",
+            "2.15.0-rc1",
+            "2.15.0-rc2",
+            "2.15.0-rc3",
+            "2.15.1",
+            "2.15.2",
+            "2.15.3",
+            "2.15.4",
+            "2.16.0",
+            "2.16.0-rc1",
+            "2.16.1",
+            "2.16.2",
+            "2.17.0",
+            "2.17.0-rc1",
+            "2.17.1",
+            "2.17.2",
+            "2.17.3",
+            "2.18.0",
+            "2.18.0-rc1",
+            "2.18.1",
+            "2.18.10",
+            "2.18.2",
+            "2.18.3",
+            "2.18.4",
+            "2.18.4.1",
+            "2.18.5",
+            "2.18.6",
+            "2.18.7",
+            "2.18.8",
+            "2.18.9",
+            "2.8.0",
+            "2.8.1",
+            "2.8.10",
+            "2.8.11",
+            "2.8.2",
+            "2.8.3",
+            "2.8.4",
+            "2.8.5",
+            "2.8.6",
+            "2.8.7",
+            "2.8.8",
+            "2.8.9",
+            "2.9.0",
+            "2.9.0.pr1",
+            "2.9.0.pr2",
+            "2.9.0.pr3",
+            "2.9.0.pr4",
+            "2.9.1",
+            "2.9.10",
+            "2.9.2",
+            "2.9.3",
+            "2.9.4",
+            "2.9.5",
+            "2.9.6",
+            "2.9.7",
+            "2.9.8",
+            "2.9.9"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 2.18.10",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-7hhh-6rmp-j9qf/GHSA-7hhh-6rmp-j9qf.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/security/advisories/GHSA-7hhh-6rmp-j9qf"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-89425"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/pull/1698"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/commit/211cf2c5d91abbec38067f37efc1363cd4e88ee3"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/FasterXML/jackson-core"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/releases/tag/jackson-core-2.18.11"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/releases/tag/jackson-core-3.2.3"
+        }
+      ],
+      "queryStatus": "retrieved"
+    },
+    {
+      "id": "GHSA-p6pp-m3f8-5c89",
+      "aliases": [
+        "CVE-2026-89407"
+      ],
+      "published": "2026-10-01T15:19:21Z",
+      "modified": "2026-10-01T15:30:13.452657713Z",
+      "withdrawn": null,
+      "summary": " jackson-core: ReDoS: quadratic backtracking in NumberInput.PATTERN_FLOAT via looksLikeValidNumber()",
+      "severity": [
+        {
+          "type": "CVSS_V3",
+          "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+        }
+      ],
+      "database_specific": {
+        "cwe_ids": [
+          "CWE-1333",
+          "CWE-400"
+        ],
+        "severity": "HIGH",
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-10-01T15:19:21Z",
+        "nvd_published_at": "2026-09-22T15:17:21Z"
+      },
+      "affected": [
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.17.0"
+                },
+                {
+                  "fixed": "2.18.11"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.17.0",
+            "2.17.1",
+            "2.17.2",
+            "2.17.3",
+            "2.18.0",
+            "2.18.0-rc1",
+            "2.18.1",
+            "2.18.10",
+            "2.18.2",
+            "2.18.3",
+            "2.18.4",
+            "2.18.4.1",
+            "2.18.5",
+            "2.18.6",
+            "2.18.7",
+            "2.18.8",
+            "2.18.9"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 2.18.10",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-p6pp-m3f8-5c89/GHSA-p6pp-m3f8-5c89.json"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.19.0"
+                },
+                {
+                  "fixed": "2.21.7"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.19.0",
+            "2.19.1",
+            "2.19.2",
+            "2.19.3",
+            "2.19.4",
+            "2.20.0",
+            "2.20.0-rc1",
+            "2.20.1",
+            "2.20.2",
+            "2.21.0",
+            "2.21.1",
+            "2.21.2",
+            "2.21.3",
+            "2.21.4",
+            "2.21.5",
+            "2.21.6"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-p6pp-m3f8-5c89/GHSA-p6pp-m3f8-5c89.json",
+            "last_known_affected_version_range": "<= 2.21.6"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.22.0"
+                },
+                {
+                  "fixed": "2.22.3"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.22.0",
+            "2.22.1",
+            "2.22.2"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 2.22.2",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-p6pp-m3f8-5c89/GHSA-p6pp-m3f8-5c89.json"
+          }
+        },
+        {
+          "package": {
+            "name": "tools.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/tools.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "3.0.0"
+                },
+                {
+                  "fixed": "3.1.7"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "3.0.0",
+            "3.0.1",
+            "3.0.2",
+            "3.0.3",
+            "3.0.4",
+            "3.1.0",
+            "3.1.0-rc1",
+            "3.1.1",
+            "3.1.2",
+            "3.1.3",
+            "3.1.4",
+            "3.1.5",
+            "3.1.6"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 3.1.6",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-p6pp-m3f8-5c89/GHSA-p6pp-m3f8-5c89.json"
+          }
+        },
+        {
+          "package": {
+            "name": "tools.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/tools.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "3.2.0"
+                },
+                {
+                  "fixed": "3.2.2"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "3.2.0",
+            "3.2.1"
+          ],
+          "database_specific": {
+            "last_known_affected_version_range": "<= 3.2.1",
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/10/GHSA-p6pp-m3f8-5c89/GHSA-p6pp-m3f8-5c89.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/security/advisories/GHSA-p6pp-m3f8-5c89"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-89407"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/issues/1649"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/pull/1650"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/pull/1701"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/commit/731e794f62623aa0d86ced52490166be903fbb1d"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/commit/e7acd64cc99bd346704423dc2bfea1ab0a08ddff"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/FasterXML/jackson-core"
+        }
+      ],
+      "queryStatus": "retrieved"
+    },
+    {
+      "id": "GHSA-r7wm-3cxj-wff9",
+      "aliases": [
+        "CVE-2026-68494"
+      ],
+      "published": "2026-07-21T21:58:53Z",
+      "modified": "2026-10-02T23:15:06.853935725Z",
+      "withdrawn": null,
+      "summary": "jackson-core: Async parser maxNumberLength bypass via chunked digit accumulation (incomplete fix for GHSA-72hv-8253-57qq)",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:H/SC:N/SI:N/SA:N"
+        }
+      ],
+      "database_specific": {
+        "github_reviewed": true,
+        "github_reviewed_at": "2026-07-21T21:58:53Z",
+        "nvd_published_at": null,
+        "cwe_ids": [
+          "CWE-770"
+        ],
+        "severity": "HIGH"
+      },
+      "affected": [
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "2.18.8"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.0.0",
+            "2.0.0-RC1",
+            "2.0.0-RC2",
+            "2.0.0-RC3",
+            "2.0.1",
+            "2.0.2",
+            "2.0.4",
+            "2.0.5",
+            "2.0.6",
+            "2.1.0",
+            "2.1.1",
+            "2.1.2",
+            "2.1.3",
+            "2.1.4",
+            "2.1.5",
+            "2.10.0",
+            "2.10.0.pr1",
+            "2.10.0.pr2",
+            "2.10.0.pr3",
+            "2.10.1",
+            "2.10.2",
+            "2.10.3",
+            "2.10.4",
+            "2.10.5",
+            "2.11.0",
+            "2.11.0.rc1",
+            "2.11.1",
+            "2.11.2",
+            "2.11.3",
+            "2.11.4",
+            "2.12.0",
+            "2.12.0-rc1",
+            "2.12.0-rc2",
+            "2.12.1",
+            "2.12.2",
+            "2.12.3",
+            "2.12.4",
+            "2.12.5",
+            "2.12.6",
+            "2.12.7",
+            "2.13.0",
+            "2.13.0-rc1",
+            "2.13.0-rc2",
+            "2.13.1",
+            "2.13.2",
+            "2.13.3",
+            "2.13.4",
+            "2.13.5",
+            "2.14.0",
+            "2.14.0-rc1",
+            "2.14.0-rc2",
+            "2.14.0-rc3",
+            "2.14.1",
+            "2.14.2",
+            "2.14.3",
+            "2.15.0",
+            "2.15.0-rc1",
+            "2.15.0-rc2",
+            "2.15.0-rc3",
+            "2.15.1",
+            "2.15.2",
+            "2.15.3",
+            "2.15.4",
+            "2.16.0",
+            "2.16.0-rc1",
+            "2.16.1",
+            "2.16.2",
+            "2.17.0",
+            "2.17.0-rc1",
+            "2.17.1",
+            "2.17.2",
+            "2.17.3",
+            "2.18.0",
+            "2.18.0-rc1",
+            "2.18.1",
+            "2.18.2",
+            "2.18.3",
+            "2.18.4",
+            "2.18.4.1",
+            "2.18.5",
+            "2.18.6",
+            "2.18.7",
+            "2.2.0",
+            "2.2.0-rc1",
+            "2.2.1",
+            "2.2.2",
+            "2.2.3",
+            "2.2.4",
+            "2.3.0",
+            "2.3.0-rc1",
+            "2.3.1",
+            "2.3.2",
+            "2.3.3",
+            "2.3.4",
+            "2.3.5",
+            "2.4.0",
+            "2.4.0-rc1",
+            "2.4.0-rc2",
+            "2.4.0-rc3",
+            "2.4.1",
+            "2.4.1.1",
+            "2.4.2",
+            "2.4.3",
+            "2.4.4",
+            "2.4.5",
+            "2.4.6",
+            "2.5.0",
+            "2.5.0-rc1",
+            "2.5.1",
+            "2.5.2",
+            "2.5.3",
+            "2.5.4",
+            "2.5.5",
+            "2.6.0",
+            "2.6.0-rc1",
+            "2.6.0-rc2",
+            "2.6.0-rc3",
+            "2.6.0-rc4",
+            "2.6.1",
+            "2.6.2",
+            "2.6.3",
+            "2.6.4",
+            "2.6.5",
+            "2.6.6",
+            "2.6.7",
+            "2.7.0",
+            "2.7.0-rc1",
+            "2.7.0-rc2",
+            "2.7.0-rc3",
+            "2.7.1",
+            "2.7.2",
+            "2.7.3",
+            "2.7.4",
+            "2.7.5",
+            "2.7.6",
+            "2.7.7",
+            "2.7.8",
+            "2.7.9",
+            "2.8.0",
+            "2.8.0.rc1",
+            "2.8.0.rc2",
+            "2.8.1",
+            "2.8.10",
+            "2.8.11",
+            "2.8.2",
+            "2.8.3",
+            "2.8.4",
+            "2.8.5",
+            "2.8.6",
+            "2.8.7",
+            "2.8.8",
+            "2.8.9",
+            "2.9.0",
+            "2.9.0.pr1",
+            "2.9.0.pr2",
+            "2.9.0.pr3",
+            "2.9.0.pr4",
+            "2.9.1",
+            "2.9.10",
+            "2.9.2",
+            "2.9.3",
+            "2.9.4",
+            "2.9.5",
+            "2.9.6",
+            "2.9.7",
+            "2.9.8",
+            "2.9.9"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/07/GHSA-r7wm-3cxj-wff9/GHSA-r7wm-3cxj-wff9.json"
+          }
+        },
+        {
+          "package": {
+            "name": "com.fasterxml.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.19.0"
+                },
+                {
+                  "fixed": "2.21.4"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.19.0",
+            "2.19.1",
+            "2.19.2",
+            "2.19.3",
+            "2.19.4",
+            "2.20.0",
+            "2.20.0-rc1",
+            "2.20.1",
+            "2.20.2",
+            "2.21.0",
+            "2.21.1",
+            "2.21.2",
+            "2.21.3"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/07/GHSA-r7wm-3cxj-wff9/GHSA-r7wm-3cxj-wff9.json"
+          }
+        },
+        {
+          "package": {
+            "name": "tools.jackson.core:jackson-core",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/tools.jackson.core/jackson-core"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "3.0.0"
+                },
+                {
+                  "fixed": "3.1.4"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "3.0.0",
+            "3.0.1",
+            "3.0.2",
+            "3.0.3",
+            "3.0.4",
+            "3.1.0",
+            "3.1.0-rc1",
+            "3.1.1",
+            "3.1.2",
+            "3.1.3"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/07/GHSA-r7wm-3cxj-wff9/GHSA-r7wm-3cxj-wff9.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/security/advisories/GHSA-r7wm-3cxj-wff9"
+        },
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-68494"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/pull/1611"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/commit/050b429804dce2a7e08f0be1b0b4c3d040fdb9cd"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/commit/4cdd529749da396cc7edf6d4a2aad41d47902641"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/FasterXML/jackson-core/commit/c5941e5aae7fd5aeac55d66933cfb82b9aabeef8"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/FasterXML/jackson-core"
+        }
+      ],
+      "queryStatus": "retrieved"
+    },
+    {
+      "id": "GHSA-qv9r-c865-cp47",
+      "aliases": [
+        "CVE-2026-49844"
+      ],
+      "published": "2026-07-11T00:31:48Z",
+      "modified": "2026-09-10T03:50:52.972700022Z",
+      "withdrawn": null,
+      "summary": "Apache Log4j API: Improper encoding of non-finite floating-point values during MapMessage JSON serialization",
+      "severity": [
+        {
+          "type": "CVSS_V4",
+          "score": "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:L/SA:N"
+        }
+      ],
+      "database_specific": {
+        "github_reviewed_at": "2026-08-13T18:28:30Z",
+        "nvd_published_at": "2026-07-10T22:16:42Z",
+        "cwe_ids": [
+          "CWE-116"
+        ],
+        "severity": "MODERATE",
+        "github_reviewed": true
+      },
+      "affected": [
+        {
+          "package": {
+            "name": "org.apache.logging.log4j:log4j-api",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/org.apache.logging.log4j/log4j-api"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.13.1"
+                },
+                {
+                  "fixed": "2.25.5"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.13.1",
+            "2.13.2",
+            "2.13.3",
+            "2.14.0",
+            "2.14.1",
+            "2.15.0",
+            "2.16.0",
+            "2.17.0",
+            "2.17.1",
+            "2.17.2",
+            "2.18.0",
+            "2.19.0",
+            "2.20.0",
+            "2.21.0",
+            "2.21.1",
+            "2.22.0",
+            "2.22.1",
+            "2.23.0",
+            "2.23.1",
+            "2.24.0",
+            "2.24.1",
+            "2.24.2",
+            "2.24.3",
+            "2.25.0",
+            "2.25.1",
+            "2.25.2",
+            "2.25.3",
+            "2.25.4"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/07/GHSA-qv9r-c865-cp47/GHSA-qv9r-c865-cp47.json"
+          }
+        },
+        {
+          "package": {
+            "name": "org.apache.logging.log4j:log4j-api",
+            "ecosystem": "Maven",
+            "purl": "pkg:maven/org.apache.logging.log4j/log4j-api"
+          },
+          "ranges": [
+            {
+              "type": "ECOSYSTEM",
+              "events": [
+                {
+                  "introduced": "2.26.0"
+                },
+                {
+                  "fixed": "2.26.1"
+                }
+              ]
+            }
+          ],
+          "versions": [
+            "2.26.0"
+          ],
+          "database_specific": {
+            "source": "https://github.com/github/advisory-database/blob/main/advisories/github-reviewed/2026/07/GHSA-qv9r-c865-cp47/GHSA-qv9r-c865-cp47.json"
+          }
+        }
+      ],
+      "references": [
+        {
+          "type": "ADVISORY",
+          "url": "https://nvd.nist.gov/vuln/detail/CVE-2026-49844"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/apache/logging-log4j2/pull/4163"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/apache/logging-log4j2/commit/19edb23e162d6c728a8c2221a240037d389ed300"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/apache/logging-log4j2/commit/feadf8eb0b4acb6ddfa4c0ab2bbc6d88b8e12d82"
+        },
+        {
+          "type": "PACKAGE",
+          "url": "https://github.com/apache/logging-log4j2"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/apache/logging-log4j2/releases/tag/rel/2.25.5"
+        },
+        {
+          "type": "WEB",
+          "url": "https://github.com/apache/logging-log4j2/releases/tag/rel/2.26.1"
+        },
+        {
+          "type": "WEB",
+          "url": "https://logging.apache.org/cyclonedx/vdr.xml"
+        },
+        {
+          "type": "WEB",
+          "url": "https://logging.apache.org/log4j/2.x/manual/json-template-layout.html#event-template-resolver-message"
+        },
+        {
+          "type": "WEB",
+          "url": "https://logging.apache.org/security.html#CVE-2026-49844"
+        }
+      ],
+      "queryStatus": "retrieved"
+    }
+  ]
+}

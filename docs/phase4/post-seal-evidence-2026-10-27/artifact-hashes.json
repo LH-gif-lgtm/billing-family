@@ -1,0 +1,81 @@
+{
+  "date": "2026-10-27",
+  "note": "Hashes of workspace bytes before Git CRLF normalization; verify local bytes or normalize using repository attributes when comparing Git blobs. This file excludes itself.",
+  "files": [
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/dependency-tree-verbose.txt",
+      "sha256": "2CAC5012C0A136343E320066FEE93D030EF0D2D6DD1000FA375B047FF93D707C",
+      "bytes": 4497
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/dependency-tree.json",
+      "sha256": "7993D7366099B39BC3B602F4CE997860BBFD0DA43A215EE870D0571B608F09F9",
+      "bytes": 17130
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/existing-evidence-index.json",
+      "sha256": "083DBA6DB82CFAF02338F5C58AD3EDC304DB73B231E4E12EF20A60D2DB5ACAE3",
+      "bytes": 10646
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/historical-advisories-1.json",
+      "sha256": "D16E292780A1B80B5D09B141876C832E96A8235B154DD10BBBBE3E0E13403CA1",
+      "bytes": 37172
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/historical-advisories-2.json",
+      "sha256": "698BDB0B5A07332CA7C975FEC633F300895401061D631F8F6BCCB7E61F3B2BA6",
+      "bytes": 57610
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/historical-advisories-3.json",
+      "sha256": "263C82E46259C158E73182F13FBC1737B26715D91F0DDE24C2203D167C997844",
+      "bytes": 54938
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/historical-advisories-retry.json",
+      "sha256": "286D9CFCB57DF1833FCBA203E0AAA14B3254AD484AAECF89D3DF15937BFCFC3D",
+      "bytes": 19356
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/osv-request.json",
+      "sha256": "D8E3672D10DA0ECB36A583F7532EABF12B23852163774E23C0B073D94B97E4BB",
+      "bytes": 3825
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/osv-response.json",
+      "sha256": "FA66F02AB108D9290B9B81136142D827B4C64C2A7681583281FC0585EAC71E73",
+      "bytes": 490
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/README.md",
+      "sha256": "DB7CA5738ED1063D23220CBE4EB0AAA0964335E2FCCE96029C70A2F2BB73ACF7",
+      "bytes": 20660
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/runtime-inventory.json",
+      "sha256": "C661B17B013AD7A3F8C8F5D14957AF80E8905F668F537C0DFDE6ACD863D87741",
+      "bytes": 10453
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/runtime-tree.json",
+      "sha256": "1A2C4071A00B09208AA8DD2B7B59A989F8252B43EDA5F6C2BEE1C4B4E4E72D2C",
+      "bytes": 7723
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/safety-check.json",
+      "sha256": "6082CDB6E77BE1F52BD1333C1CCF87145F5A857016A7BA5EECF1C76D7D1D3C0A",
+      "bytes": 1364
+    },
+    {
+      "path": "docs/phase4/post-seal-evidence-2026-10-27/test-record-index.json",
+      "sha256": "3DE05716B246A9126947E7A0C7E66D1997D77B2B00848A3D667DBF2C48EDB19C",
+      "bytes": 57693
+    },
+    {
+      "path": "docs/phase4/BILLING_V2_PHASE4_FINAL_ACCEPTANCE.md",
+      "sha256": "DB87F2842F730C85A30241E27B63037DB45D100890C1D9C9D360181290C02023",
+      "bytes": 31542
+    }
+  ]
+}

@@ -1,0 +1,1607 @@
+{
+  "sourceCommit": "7c8814c377f67a17434687fe3f99c4a36dbb03e7",
+  "note": "Existing local test evidence reviewed, not executed in this documentation round. Log finishes before commit creation; no embedded source SHA attestation.",
+  "logName": "final4.log",
+  "logSha256": "B7B86BD7D16A0C1BDBA16993C5E6DF0166D263ECC75B21E2CF7CA00A85B2B503",
+  "summary": [
+    "[INFO] Tests run: 783, Failures: 0, Errors: 0, Skipped: 0",
+    "[INFO] BUILD SUCCESS",
+    "[INFO] Total time:  02:00 min",
+    "[INFO] Finished at: 2026-10-27T00:15:14+08:00"
+  ],
+  "suites": [
+    {
+      "suite": "com.billing.app.AppConfigTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9CBEFF771C82EF0F834429ABD5FFF94AB7B55991914BBBD25BB761038F0D1E47",
+      "cases": [
+        "emptyConfigUsesDefaults",
+        "brokenFileDegradesGracefully",
+        "missingFileDoesNotCreateAnything",
+        "windowsPathIsNotEscapeInterpreted",
+        "blankDataDirMeansUnset",
+        "ignoresCommentsAndMalformedLines",
+        "readsConfiguredValues",
+        "quotedValueIsAccepted",
+        "invalidLogLevelFallsBack",
+        "templateIsWrittenOnce"
+      ]
+    },
+    {
+      "suite": "com.billing.app.AppPathsTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "DF1C7C096C019B7F22E71EF880ABC2A1323C4D3DE1211CAE59794BD6E8C74BCD",
+      "cases": [
+        "defaultLayoutUsesInstallDir",
+        "createsAllDirectories",
+        "writesTemplateOnlyWhenAbsent",
+        "ordinaryLocalDirectoryIsNotFlagged",
+        "writableCheckActuallyWrites",
+        "detectsUncPath",
+        "detectsCloudSyncDirectory",
+        "honorsConfiguredDataDir",
+        "fallsBackWhenInstallDirNotWritable",
+        "fallsBackWhenConfiguredDataDirNotWritable"
+      ]
+    },
+    {
+      "suite": "com.billing.app.AppVersionTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "C00119BB971600A70FBD8B53343D6B7146D50F09D486DEB974305361A8760000",
+      "cases": [
+        "buildAndRuntimeUseOneSoftwareVersionWhileSchemaRemainsV2"
+      ]
+    },
+    {
+      "suite": "com.billing.app.LatestLauncherTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "EED14E137F9F588FDEE92383195FE98DF49975841EC9F11213D92579C7E7407B",
+      "cases": [
+        "prepareUsesCurrentDependenciesAndPreservesPortableAnchor",
+        "failedBuildCannotLaunchStaleArtifacts",
+        "missingDependencyFailsClosed",
+        "sourceModeExplicitlyUsesDifferentDataAnchor",
+        "checkDoesNotBuildOrOpenLedger",
+        "doubleClickEntryPointsWorkWithChineseAndSpacePaths"
+      ]
+    },
+    {
+      "suite": "com.billing.app.SingleInstanceLockTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D1625C52CA1B8E62D9015765063B455A962126C1D5A8A2E7459BE1484F2F6A68",
+      "cases": [
+        "secondAcquireFails",
+        "writesOwnerInfo",
+        "acquiresLock",
+        "canReacquireAfterClose"
+      ]
+    },
+    {
+      "suite": "com.billing.arch.ArchitectureTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8E10262B48EFD39F1CAF9A027BC057A3E0962274ED8FA5588971812C60025942",
+      "cases": [
+        "domainLayerIsDependencyFree",
+        "sqlOnlyInAllowedLayers",
+        "intelligenceEnginesArePure",
+        "noFloatingPointMoneyFields",
+        "sourcesAreScannable",
+        "noNetworkCode",
+        "uiLayerHasNoDatabaseAccess",
+        "moneyConversionOnlyInMoneyAndRepositories",
+        "statsCriteriaIsDefinedOnce"
+      ]
+    },
+    {
+      "suite": "com.billing.backup.BackupRestoreTest",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B8389D3D8BE071CEDA3B1EF73AF772C27D2406DE4E83E3283B33149F12F7EC88",
+      "cases": [
+        "backupFailsClearlyWhenDirectoryUnusable",
+        "fullLedgerRoundTripPreservesTransactionsAndBalances",
+        "corruptedBackupIsMarked",
+        "cleanupNeverTouchesTheLiveDatabase",
+        "cleanupRespectsSixConditions",
+        "orphanFilesAreShownButNeverDeleted",
+        "clockSkewIsDetectedButDoesNotBlockBackup",
+        "restoreRequiresConfirmationWord",
+        "adoptOrphanRefusesFilesThatFailVerification",
+        "dailyBackupIsDeduplicated",
+        "restoreReturnsToTheBackupPoint",
+        "dailyBackupCanBeDisabled",
+        "missingFileIsDetected",
+        "restoreRecordsSchemaVersion",
+        "cleanupAlwaysKeepsTheLatestSuccessfulBackup",
+        "restoreRollsBackOnFailure",
+        "residueIsDetectedAndCanBeRolledBack",
+        "restoreRefusesInvalidBackup",
+        "backupIsVerifiedAndRegistered"
+      ]
+    },
+    {
+      "suite": "com.billing.backup.DbSnapshotTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9942D1DB007222A3B85F37B22E123AC051AD00F7B57CFDC8FBFFDC0A7E1C6661",
+      "cases": [
+        "createsVerifiableSnapshot",
+        "snapshotContainsFullSchema",
+        "backupFileNaming",
+        "verifyNonDatabaseFileFailsSafely",
+        "snapshotIsIndependentOfSource",
+        "verifyMissingFileFailsSafely"
+      ]
+    },
+    {
+      "suite": "com.billing.db.ConnectionManagerTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D873E342E2A696414957342524A5E8A597BDC3760A366950CEDD17EE477DAA74",
+      "cases": [
+        "closedManagerRefusesConnection",
+        "missingDirectoryFailsLoudly",
+        "readConnectionPragmas",
+        "writeConnectionPragmas"
+      ]
+    },
+    {
+      "suite": "com.billing.db.DbConstraintsTest",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "342392E6705A3F578A33A3F2BE621AD1A124FB5020A643A2D863EEAC10FAA5C9",
+      "cases": [
+        "foreignKeysAreEnforced",
+        "duplicateSubmitTokenIsRejected",
+        "amountRangeIsEnforced",
+        "timeFormatIsEnforced",
+        "physicalDeleteByIdIsRejected",
+        "remarkLengthIsEnforced",
+        "transferFieldCombinationsAreEnforced",
+        "cannotDeleteAccountReferencedByTransactions",
+        "categoryTypeMustMatchTxnType",
+        "cannotDeactivateLastActiveAccount",
+        "secondDefaultMemberIsRejected",
+        "voidedTxnAmountIsImmutable",
+        "physicalDeleteAllIsRejected",
+        "categoryHierarchyIsEnforced",
+        "nonTransferFieldCombinationsAreEnforced",
+        "sameTokenOnSameRowIsAllowed",
+        "duplicateCategoryNameIsRejected",
+        "voidConsistencyIsEnforced",
+        "budgetThresholdsMustIncrease",
+        "duplicateActiveAccountNameIsRejected",
+        "budgetUniquenessIsEnforced",
+        "budgetPeriodKeyFormatIsEnforced",
+        "importSourceRequiresBatch"
+      ]
+    },
+    {
+      "suite": "com.billing.db.IntegrityCheckerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8BF50CA8D9ECE4E86DA6381348826AB4A7F406A0D8EE61507FD5BFBC0CCA2EE5",
+      "cases": [
+        "inconsistentVoidFieldsAreDetected",
+        "freshDatabaseIsHealthy",
+        "droppedTriggerIsDetected",
+        "reportsModeName",
+        "tamperedBalanceIsDetected"
+      ]
+    },
+    {
+      "suite": "com.billing.db.MigratorTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5C565ADB86E993CC5ED1EDDD0A4A2B744A356F2C33CC0DA47732EC275B3F8638",
+      "cases": [
+        "bundledScriptChecksumMatchesResource",
+        "refusesDowngrade",
+        "migrationIsIdempotent",
+        "scriptListIsSane",
+        "v1LedgerUpgradePreservesDataAndUsesPrivateOwnership",
+        "freshDatabaseIsMigrated",
+        "firstRunCreatesDefaults"
+      ]
+    },
+    {
+      "suite": "com.billing.db.SeedDataTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "415C396B183C2C2331998BFC9766285AC53C0F927F3B9135A4206D13C8607085",
+      "cases": [
+        "systemCategoriesAreProtected",
+        "balanceAdjustmentCategoriesAreExcludedFromStats",
+        "categorySeedsAreComplete",
+        "defaultSettingsContainKeyParameters",
+        "categoriesCanBeAddedButNotBroken"
+      ]
+    },
+    {
+      "suite": "com.billing.db.SqlScriptSplitterTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E203C46C25D59AB535714A952F8C7109694020176213957774BDF3605598F97F",
+      "cases": [
+        "keepsCaseEndInsideTriggerBody",
+        "ignoresSemicolonsInsideStrings",
+        "handlesEscapedQuoteInsideString",
+        "dropsCommentOnlyFragments",
+        "splitsSimpleStatements",
+        "stripsLeadingCommentsAndIgnoresCommentSemicolons",
+        "splitsRealMigrationScript",
+        "keepsTriggerBodyTogether",
+        "handlesEmptyStringLiteral"
+      ]
+    },
+    {
+      "suite": "com.billing.db.TxManagerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E10BAECAE78EBB844C1BED330660CDDE14CCE120A235F0A4DFA1AEA93C5B7865",
+      "cases": [
+        "commitsOnSuccess",
+        "rollsBackOnFailure",
+        "reportsTransactionState",
+        "nestedSuccessCommitsTogether",
+        "nestedFailureRollsBackOuter"
+      ]
+    },
+    {
+      "suite": "com.billing.domain.DateRangeBoundaryTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D273261FCD156255822D658C7DB75E7B0E3A44DDBF854D1FA42FC04BD32313DC",
+      "cases": [
+        "nonLeapYearFebruaryContainsTwentyEightDays",
+        "leapYearFebruaryContainsTwentyNineDays",
+        "decemberRollsOverToNextYearWithoutLosingADay",
+        "monthStartAndEndAreInclusive"
+      ]
+    },
+    {
+      "suite": "com.billing.domain.LedgerEffectsTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E26E1B8F4320B8A57109517EC53861E1DB4583128C16221399BE28C0EC711E1E",
+      "cases": [
+        "differenceForTypeChange",
+        "expenseReducesAccount",
+        "transferAffectsBothAccountsAtOnce",
+        "transferEffectsAlwaysSumToZero",
+        "incomeIncreasesAccount",
+        "voidedTransactionHasNoEffect",
+        "differenceFromVoidedToNormal",
+        "differenceForAmountChange",
+        "differenceForTransferDirectionSwap",
+        "signedAmountMatchesEffects",
+        "mergeCombinesSameAccount",
+        "differenceForAccountChange",
+        "reversalCancelsOriginalEffect",
+        "effectToStringIsReadable",
+        "differenceIsEmptyWhenNothingChanges",
+        "requireTargetAccountIdFailsFast",
+        "transferReversalCoversBothAccounts"
+      ]
+    },
+    {
+      "suite": "com.billing.domain.LedgerViewEquivalenceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "CF7F83A568D9605345CB552652592985B84D5E2C031B025225AF6926A13B2B9B",
+      "cases": [
+        "javaEffectsMatchDatabaseView",
+        "viewReflectsBothSidesOfTransfer"
+      ]
+    },
+    {
+      "suite": "com.billing.domain.MoneyTest",
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "EB7BCDB7A451F32264BE3B8B1F7A481405F2F3245EFFCCFA4F633E68F2B0DE5D",
+      "cases": [
+        "balanceRangeIsWiderThanSingleTransactionLimit",
+        "comparisonIsByMinorUnit",
+        "parsesNegativeForms",
+        "nonNegativeRequirement",
+        "balanceLimitIsEnforced",
+        "moreThanTwoDecimalsIsRejectedNotRounded",
+        "aggregationOfManySmallAmountsStaysExact",
+        "requirePositiveRejectsZeroAndNegative",
+        "rejectsUnparsableInput(String)[1]",
+        "rejectsUnparsableInput(String)[2]",
+        "rejectsUnparsableInput(String)[3]",
+        "rejectsUnparsableInput(String)[4]",
+        "rejectsUnparsableInput(String)[5]",
+        "rejectsUnparsableInput(String)[6]",
+        "rejectsUnparsableInput(String)[7]",
+        "rejectsUnparsableInput(String)[8]",
+        "decimalArithmeticIsExact",
+        "formatsForDisplay",
+        "plainStringHasNoCurrencySymbol",
+        "parsesReasonableInputs(String, long)[1]",
+        "parsesReasonableInputs(String, long)[2]",
+        "parsesReasonableInputs(String, long)[3]",
+        "parsesReasonableInputs(String, long)[4]",
+        "parsesReasonableInputs(String, long)[5]",
+        "parsesReasonableInputs(String, long)[6]",
+        "parsesReasonableInputs(String, long)[7]",
+        "parsesReasonableInputs(String, long)[8]",
+        "parsesReasonableInputs(String, long)[9]",
+        "conversionsAndArithmeticAreLossless",
+        "singleTransactionLimitIsEnforced",
+        "sameSignDetection"
+      ]
+    },
+    {
+      "suite": "com.billing.domain.RecurringScheduleTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4D7C236CF8A7464CDFEB9CD433C61C1F1A1C1AD0AF7572AFB6725278EDEDBBF7",
+      "cases": [
+        "dueDatesRespectUpperBoundAndLimit",
+        "indexLookupIsExact",
+        "quarterly",
+        "onlyActiveRulesGenerate",
+        "yearlyLeapDayAnchor",
+        "upcomingPreviewStopsAtEndDate",
+        "monthlyAnchorDoesNotDrift",
+        "countDueUntilRespectsEndDate",
+        "endDateStopsTheSeries",
+        "countDueUntilDoesNotOvercountWhenUntilIsNotADueDate",
+        "biweeklyAcrossMonthsAndYears"
+      ]
+    },
+    {
+      "suite": "com.billing.importer.ExcelSecurityRegressionTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "DECA7F4505103ACD2F0E42B0AB0D2E9B2A2FE13D53981A882EE7DEA8839FC038",
+      "cases": [
+        "duplicateOoxmlEntryIsRejectedByActualImportParser"
+      ]
+    },
+    {
+      "suite": "com.billing.importer.ImporterParserTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B0D94D11AC89934D30CE3A5B37CE509227D757046961C1C809056FE5B0FFB719",
+      "cases": [
+        "corruptAndTruncatedXlsxAreRejectedGracefully",
+        "detectsDelimiters",
+        "brokenExcelFileGivesReadableError",
+        "generatedXlsxRoundTripsOnUpgradedCompress",
+        "delimiterDetectionIgnoresHeaderNoise",
+        "detectsHeaderRowBelowPreamble",
+        "doubledQuotesMeanOneQuote",
+        "detectsEncodings",
+        "impossibleDatesAreRejectedNotSilentlyAdjusted",
+        "userPatternIsStrictToo",
+        "excelDatesFormulasAndMergedCells",
+        "quotedFieldsSurviveDelimitersAndNewlines",
+        "rejectsUnknownFormat",
+        "rowNumbersMatchTheFile"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.AnomalyDetectionEngineTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "CAA30031C13F444193FD0591EA7072A3948D17A69460A07F77881A57F446C542",
+      "cases": [
+        "mixedHistoryDoesNotDescribeUnevaluatedCategoriesAsNormal",
+        "insufficientEvidenceDescribesOneActualBaselineRatherThanCombiningGroups",
+        "detectsExtremeExpenseAgainstSixCompleteMonthsWithStableExplanation",
+        "excludesTransfersNonStatisticalRowsAndConfirmedRecurringExpense",
+        "zeroMadDoesNotClaimHighConfidenceAndOversizedThresholdDoesNotOverflowMoney",
+        "findingsAreStableWhenTheAuthorizedInputOrderChanges",
+        "emptyAndInsufficientHistoryReturnInsufficientInsteadOfFakeNormal"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.BudgetExecutionCalculatorTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B8893EE504A8D2F69F81348662FEA053DBA0E752AEF48CFC97DEC13D5DDB394D",
+      "cases": [
+        "independentCategoryAggregateDoesNotHideOneSeverelyExceededCategory",
+        "legacyCallWithUnknownAncestryDoesNotPretendPotentiallyOverlappingLimitsAreDisjoint",
+        "oneCategoryKeepsItsOwnThresholds",
+        "parentAndChildLimitsAreNotAddedButChildSevereRiskRemainsVisible",
+        "unrelatedChildAndRootBudgetsCanBeSummedWithoutDoubleCounting",
+        "totalIsNotAddedToCategoryAmountsAndStillExposesCategoryRisk"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.BudgetSuggestionEngineTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B3BA57D6D95CB375F5019B2B4E5F52746ACC05BF21F8CF943D493C0606DD305D",
+      "cases": [
+        "aSingleExtremeMonthDoesNotInflateRecommendation",
+        "aNewFixedCategoryContributesToDisjointTotalAndSkippedOccurrencesDoNot",
+        "stableCategorySuggestsNextMonthAndRetainsCompleteAmounts",
+        "suggestionsOutsideExistingServiceLimitReturnFailure",
+        "transfersAdjustmentsAndRefundIncomeDoNotChangeExpenseButRefundWarns",
+        "fixedExpensesAreAFloorRatherThanAnAdditionalHistoricalCharge",
+        "emptyAndSparseObservedMonthsDoNotInventHistory",
+        "personalAndFamilyRemainDisjointEvenForAuthorizedForeignRows",
+        "stoppedAndUnclassifiedHistoryRemainInTotalWithoutInvalidCategorySuggestions",
+        "higherVariationUsesMedianAndMad",
+        "sparseCategoriesDoNotBecomeAZeroTotalOrAMisleadingRangeFailure",
+        "currentMonthDoesNotLeakIntoCompletedHistoryAndInputOrderIsStable",
+        "existingTotalIsComparedIndependentlyAndOnlyForNextMonth",
+        "parentAndChildExpensesAreOnlyCountedOnce"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.CategoryRecommendationEngineTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9BB028E36E39711B0EE2D3C699829A8FDA7830ACBAD6D5451612FA729587510A",
+      "cases": [
+        "blankDescriptionAndInvalidDraftAmountReturnHelpfulInsufficientState",
+        "futureAndOutOfRangeRowsCannotProvideSupportingEvidence",
+        "supportedSimilarDescriptionsCanOfferAnExplainableRuleSuggestion",
+        "disabledHiddenExcludedAndDisabledParentCategoriesCannotBeSuggested",
+        "familyPublicDictionarySupportsRecommendationsWithoutBorrowingPersonalHabits",
+        "otherMembersPrivateAndPersonalSharedExamplesDoNotEnterTrainingEvenWhenSuppliedAuthorized",
+        "emptySingleAndTwoHistoricalExamplesDoNotInventARecommendation",
+        "contradictoryKeywordsAndTiedClassificationDoNotForceAChoice",
+        "exactDescriptionReturnsCategoryReasonsAndTheDocumentedScore",
+        "anExtremeAmountDoesNotReplaceHistoricalDescriptionEvidence",
+        "incomeAndExpenseAreSeparateAndTransfersOrExcludedRowsAreNeverTrainingData",
+        "sameFixedTimeAndInputProduceIdenticalOutputRegardlessOfRowOrder"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.DuplicateDetectionEngineTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E247E6B1AF0795BB5DE167F4BC728A0C5F383DBE55FC81F1AA816A0F6DCB608C",
+      "cases": [
+        "normalRepeatedSameAmountPatternIsDowngradedRatherThanBlindlyHigh",
+        "sameDaySameAmountAtDifferentMerchantsDoesNotTriggerADuplicate",
+        "respectsTimeWindowAndInputOrderAcrossTheYearBoundary",
+        "differentAmountsAndTransfersAreNotPaired",
+        "normalizedReferencesMatchButShortSubstringsDoNotFakeHighSimilarity",
+        "detectsTrueDuplicateWithExplainableHighConfidenceScore",
+        "missingRemarksNeedTwoMinuteProximityAndRemainLowConfidence",
+        "emptyAndSingleExpenseAreInsufficient"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.FinancialForecastEngineTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B72E44B57996E60C9FDB67C87986854120F9741C20745C317E31A46DEEECE5C2",
+      "cases": [
+        "emptySingleAndTwoHistoryMonthsDoNotInventPredictions",
+        "transfersExcludedStatisticsAndFutureDatedTransactionsDoNotAffectActuals",
+        "incompleteLoadedMonthDoesNotCountAsACompleteSample",
+        "budgetsUseTheirOwnThresholdsAndDoNotAddTotalAndCategoryBudgets",
+        "separatesActualFutureTotalAndNetWithoutGuessingIncome",
+        "threeSamplesUseIntegerMadAndExtremeMonthDoesNotDominateSixSamples",
+        "monthEndHasNoFutureVariableOrFixedExpense",
+        "anEarlierWeeklyPaymentDoesNotCancelLaterWeeks",
+        "processedScheduleWithoutOccurrenceAndAmbiguousManualPrepaymentAreConservative",
+        "pureEngineDefensivelySeparatesPersonalFamilyAndOtherMembersPrivateScopes",
+        "annualBudgetIsComparedWithYearToCurrentMonthEndRatherThanOneMonthAlone",
+        "skippedExpiredPausedAndEndedRulesAreExcludedWhilePendingAmountIsUsed",
+        "identicalInputAndReorderedTransactionsProduceStableResults",
+        "naturalMonthProgressHandlesLeapDayAndYearBoundary",
+        "fewerThanThreeElapsedDaysShowsActualsAndKnownFixedAmountsOnly",
+        "aPaymentOnThePreviousDueDateIsNotTreatedAsNextWeeksPrepayment",
+        "confirmedPrepaymentAndHistoricalRecurringTransactionsAreNotAddedTwice"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.IntelligenceAuthorizationTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A1787695456739417529386F5B5A7A0D7577844EEA6599909B11E911AB7E63A2",
+      "cases": [
+        "safetyLimitRejectsCompleteAuthorizedInputRatherThanSilentlyTruncating",
+        "switchingDesktopIdentityDuringComputationDiscardsPreviousIdentityResult",
+        "deactivatedMemberSessionIsRejectedWithoutLeakingPreviousCounts",
+        "deactivationDuringComputationDiscardsPreviousCounts",
+        "revokedGrantDuringComputationDiscardsAllFindingsAndCounts",
+        "logoutDuringComputationDiscardsPreviousCounts",
+        "logoutAndMemberChangeCannotReusePreviousAnalysisInput",
+        "guestOnlyAnalyzesFamilyVisibilityWhileOrdinaryMemberCanAnalyzePersonalShared",
+        "privateTransactionsRequireExplicitGrantAndRevocationAppliesOnNextRun",
+        "recurringRuleSecurityOwnerIsIndependentFromLastTemplateMember",
+        "voidedTransactionIsExcludedFromDuplicateAnalysis"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.Phase4CAuthorizationTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2F8DD40DBAD2FF7B69014F3F593DD7B545916226F5B0CBEE1A068DCC0389B0FD",
+      "cases": [
+        "personalAndFamilyForecastsAndBudgetSuggestionsUseDisjointEvidence",
+        "deactivationDuringEachComputationDiscardsFindingsAndCounts",
+        "memberSwitchDuringEachComputationClearsOldSensitiveResult",
+        "revokedPrivateGrantsNeverLeaveOldEvidenceInAnyNewModule",
+        "explicitPrivateGrantsDoNotTurnOtherMembersHistoryIntoPersonalTraining",
+        "administratorCannotAnalyzeAnotherMembersPrivateHistoryInAnyModule",
+        "grantRevokedDuringEachComputationCannotExposeAnExcludedPrivateTransactionOrCount",
+        "stableFixedClockCallsHaveIdenticalResultsAndDoNotCreateTransactionsOrBudgets",
+        "guestCanUseFamilyDictionaryAndPlanningWithoutPrivateOrPersonalSharedEvidence",
+        "desktopIdentityMismatchRejectsAllThreeEntryPoints",
+        "logoutDuringEachComputationDiscardsFindingsAndCounts",
+        "disablingCategoryDuringComputationDiscardsTheAlreadyComputedSuggestion",
+        "loggedOutSessionsCannotReusePreviouslyReadyResults",
+        "disablingCategoryImmediatelyRemovesCachedOrPreviouslyRecommendedChoice"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.Phase4DPerformanceTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0B6A35B42AB1DBF9061BEDC057F3BE306F5C103747C894FF9C9CE671331B962F",
+      "cases": [
+        "tenThousandTxnsCompleteWithinBudgetWithExactTotals"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.Phase4DSummaryHealthTest",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "27257FDBFC15EBCB1EC9671BE25081CA96E41009EA3CECF6B78F5435EB567329",
+      "cases": [
+        "totalBudgetExecutionUsesBudgetOwnThresholdsAndFeedsHealth",
+        "editedIncomeTransferAndVoidedConfirmationsAreNoLongerActualFixedExpenses",
+        "summarySurfacesAnomalyAndDuplicateRemindersWithinTargetScope",
+        "refundsStayInIncomeAndDoNotReduceExpense",
+        "fixedExpenseMonthFollowsActualBookingRatherThanOccurrenceDueDate",
+        "categoryCustomThresholdRiskIsExplainedUsingThatComponentInsteadOfAggregateRate",
+        "emptyLedgerYieldsFactualZeroSummaryAndInsufficientHealth",
+        "singleMonthTotalsWithAbsoluteOnlyDeltaWhenPreviousMonthIsEmpty",
+        "categoryBudgetsAggregateWithoutDoubleCounting",
+        "transfersAndVoidedTxnsAreExcludedFromTotals",
+        "forecastIsExplicitlyLabeledAndNeverCountedAsActual",
+        "memberSwitchDuringComputationStalesBothEngines",
+        "revocationDuringComputationStalesTheSummary",
+        "stableFixedClockProducesIdenticalResults",
+        "topThreeCategoriesAreRankedWithExactShares",
+        "missingOrExcludedConfirmationNeverFallsBackToDraftAmountAndRuleEditsDoNotRewriteHistory",
+        "familyMonthlySummaryNeverExposesMembersPrivateDataEvenWhenGranted",
+        "crossYearDeltaAndLeapDayAreHandledByCalendarMonths",
+        "multiMonthDataGivesPercentDeltasAndReadyTrendIndicators",
+        "fixedExpensesCountOnlyConfirmedOccurrencesWithActualAmounts",
+        "personalAndFamilySummariesAreDisjoint",
+        "logoutAndIdentityMismatchRejectWithNoPermission"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.Phase4FAnalysisRevisionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1DEA6C2BAFFF19AA4B87D30F7D313C3847AB2F40FED9805ED0DECBF1ABDFD978",
+      "cases": [
+        "ownConnectionWritesChangeTheRevisionWithoutNeedingTransactionCountChanges",
+        "loggedOutOrDeactivatedSessionsCannotReadAFreshnessMarker",
+        "committedOtherConnectionWriteChangesExternalVersion",
+        "realGrantRevocationChangesRevisionAndImmediatelyRemovesAuthorizedEvidence",
+        "stableReadsDoNotChangeTheRevisionOrFinancialData"
+      ]
+    },
+    {
+      "suite": "com.billing.intelligence.RecurringExpenseDetectionEngineTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "214E580A3191EEA59ACBE2DDF559E37C5B70A879489A72612503970E44004942",
+      "cases": [
+        "incomeRuleDoesNotSuppressExpenseAndOutputIgnoresInputOrdering",
+        "monthlyAnchorAcceptsSmallOffsetsAcrossMonthAndYearBoundaries",
+        "recognizesWeeklyExpensesAcrossTheYearBoundary",
+        "recognizesQuarterlyAndLeapYearAnnualCadences",
+        "emptyHistoryIsExplicitlyInsufficient",
+        "recognizesMonthEndSequenceAcrossLeapFebruaryAndDateOffsets",
+        "excludesExistingRuleAndRejectsUnstableAmounts",
+        "monthlyAndYearlyOffsetsCannotAccumulateAwayFromTheirOriginalAnchor",
+        "emptyAndSingleTransactionAreInsufficientAndOutputIsStable"
+      ]
+    },
+    {
+      "suite": "com.billing.repository.AccountRepositoryTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5ADB415F27372E5B47667DE4FCBDBE6AC57A2A4F8434172D0FCB5DF0897A9C2D",
+      "cases": [
+        "canReuseNameAfterDeactivation",
+        "updateChangesEditableFields",
+        "countsSeparateTotalAndActive",
+        "insertAndReadBack",
+        "totalActiveBalanceExcludesInactive",
+        "duplicateActiveNameIsRejected",
+        "initialAndCurrentBalanceAreIndependent",
+        "existsByNameConsidersStatus",
+        "updateUnsavedAccountFails",
+        "findAllOrdersByStatusThenSortOrder",
+        "negativeBalancesAreAllowed",
+        "overwriteBalanceSetsAbsoluteValue",
+        "applyBalanceDeltaOnMissingAccountFails",
+        "applyBalanceDeltaAccumulates",
+        "findByNameReturnsEmptyWhenMissing"
+      ]
+    },
+    {
+      "suite": "com.billing.repository.CategoryRepositoryTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "EFC932C18405F094B3240BE391D162C60B4983616E5FABA36237327B2098C746",
+      "cases": [
+        "childrenLookupAndCount",
+        "selectableExcludesHiddenAndInactive",
+        "systemCategoriesAreIdentifiable",
+        "findAllGroupsChildrenUnderParent",
+        "duplicateNameSuggestsRestoringInactive",
+        "sortOrderUpdateWorks",
+        "sameNameUnderDifferentParentsIsAllowed",
+        "updateEditableFields",
+        "insertChildAndReadBack",
+        "countMatchesSeed",
+        "findByNameAndParentDistinguishesLevels",
+        "hierarchyConstraintsAreTranslated"
+      ]
+    },
+    {
+      "suite": "com.billing.repository.MemberRepositoryTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B6402497A7A3BC76E03B1C6FB6338D8C703DB81858D0B06DCF7CFE06DBD24BD8",
+      "cases": [
+        "secondDefaultIsRejected",
+        "switchDefaultMovesFlagAtomically",
+        "updateUnsavedFails",
+        "duplicateNameIsRejected",
+        "insertAndReadBack",
+        "switchDefaultOnMissingMemberFails",
+        "existenceAndCount",
+        "defaultMemberFromSeed",
+        "updateEditableFields",
+        "findAllOrdersByStatusThenSort"
+      ]
+    },
+    {
+      "suite": "com.billing.repository.TxnRepositoryTest",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "174AB26CEF89246DE27B2D5B7390EA01E6C2A878DF3A560C6C38D6286ACC865C",
+      "cases": [
+        "duplicateCandidates",
+        "submitTokenPreventsDoubleSubmit",
+        "fetchAllRespectsMaxRows",
+        "rangeBoundariesAreInclusive",
+        "pagingIsStableWithSameTimestamp",
+        "sumByTypeMatchesManualAddition",
+        "updateMissingTxnReturnsFalse",
+        "pagingBoundaries",
+        "emptyResultIsNotAnError",
+        "timeRangeIsLeftClosedRightOpen",
+        "quotesAndBackslashesAreSafe",
+        "updateChangesAllEditableFields",
+        "fetchAllMatchesPagedSearch",
+        "allFilterCombinationsExecute",
+        "transferViewShowsBothAccounts",
+        "expenseRoundTrip",
+        "referenceCounts",
+        "markVoidIsIdempotentAware",
+        "sortDirectionTakesEffect",
+        "accountFilterDoesNotMatchOtherAccounts",
+        "viewCarriesDisplayNames",
+        "categoryFilterIncludesChildren",
+        "transferRoundTrip",
+        "likeWildcardsAreEscaped",
+        "allSortVariantsReturnSameRows",
+        "filterParamCountIsFixed",
+        "importBatchQueries",
+        "categoryFilterNeverMatchesTransfers"
+      ]
+    },
+    {
+      "suite": "com.billing.security.FamilyFinanceAuthorizationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9D9A7B179A98203FDF12D1E4AD58D1E80B281AEAF109CCD007DF085253F22962",
+      "cases": [
+        "guestCannotWriteAndMemberCannotAdministerIdentities",
+        "accountBalancesBudgetsAndGoalsAreScopedAtSqlBoundary",
+        "budgetUsageUsesOnlyAuthorizedTransactionsAndPrivateBudgetCannotBeOverwritten",
+        "sharedAccountTransactionsAreFamilyVisibleAndMixedScopeTransferIsRejected",
+        "statisticsCsvAndXlsxNeverContainPrivateTransaction",
+        "recurringDraftAndConfirmedTransactionKeepPrivateOwnership"
+      ]
+    },
+    {
+      "suite": "com.billing.security.FamilySecurityTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8C7D7AA0BC056993E16C0058D9858D11417ED65BDEE340A865B1CC3E1D573893",
+      "cases": [
+        "administratorDoesNotAutomaticallySeePrivateMemberData",
+        "administratorCanResetAnotherMemberToFirstLoginState",
+        "authorizedQueryFiltersBeforeMaterializingAndGrantRevocationIsImmediate",
+        "fiveFailuresLockCredential",
+        "memberCanChangeCredentialAndOtherSessionsAreRevoked",
+        "uiCanPreflightWhetherAnActiveSessionNeedsReverification",
+        "administratorCannotResetOwnCredential",
+        "reverifiedSessionReplacesAndRevokesPreviousSession",
+        "credentialUsesSaltedPbkdf2AndAuthenticates",
+        "switchClearsSensitiveStateAndDeactivatedSessionCannotBeReused",
+        "deactivationPreservesMemberAndRevokesLogin",
+        "lastActiveAdministratorCannotBeDemoted",
+        "highRiskOperationsRequireAdminAndRecentVerification"
+      ]
+    },
+    {
+      "suite": "com.billing.service.AccountServiceTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "17C3D857EF2A700375535B0DF12BE8A7B11D8CCD82B55D0A550E82734C359977",
+      "cases": [
+        "requireMissingAccountFails",
+        "recalculateBalancesRepairsOnlyCache",
+        "duplicateNameIsRejectedWithSuggestion",
+        "breakdownSumsToBalance",
+        "recalculateIsNoOpWhenConsistent",
+        "createAccountValidation",
+        "activateAccountWithNameClash",
+        "totalAssetsAndAdjustmentDelta",
+        "cannotDeactivateLastActiveAccount",
+        "deleteRejectedWhenBalanceNotZero",
+        "createAccount",
+        "updateAccount",
+        "deleteOnlyWhenUnused"
+      ]
+    },
+    {
+      "suite": "com.billing.service.AuditServiceTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8462CA7697C79C160844B2DF19F277F75AA255095DCC7E6CEAB6A686B9CE1549",
+      "cases": [
+        "failureAuditSurvivesRollback",
+        "historyByTarget",
+        "auditSnapshotsAreJson",
+        "successAuditRollsBackWithBusinessTransaction",
+        "oversizedSnapshotBecomesValidSummary",
+        "queryByFilters",
+        "actionLabelsAreReadable"
+      ]
+    },
+    {
+      "suite": "com.billing.service.BudgetServiceTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "58CF3D3A903E1932B5F1E440717ED719AAFAA918542412ED1810FAB8370127B5",
+      "cases": [
+        "copyFromPreviousPeriod",
+        "thresholdsAtExactBoundaries",
+        "parentBudgetIncludesChildren",
+        "repeatedSaveUpdatesInsteadOfFailing",
+        "validationRules",
+        "yearlyBudgetUsesWholeYear",
+        "usageFollowsTxnTimeNotEntryTime",
+        "deactivateAndDelete",
+        "noBudgetSaysSoInsteadOfZero",
+        "transferAdjustmentAndVoidedDoNotCount"
+      ]
+    },
+    {
+      "suite": "com.billing.service.CategoryAndMemberServiceTest",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F2B1C35F3F7BA2BCD9402B7ABA669E3F81D0D97C6ADE9019F589F3B7E6947828",
+      "cases": [
+        "defaultMemberCannotBeDeactivated",
+        "hiddenCategoryNotSelectable",
+        "deactivateAndReactivateMember",
+        "activateParentRestoresChildren",
+        "memberReferenceCount",
+        "systemCategoriesAreProtected",
+        "duplicateNameHandling",
+        "createChildCategory",
+        "resolveByName",
+        "childTypeMustMatchParent",
+        "resolveByNameMayReturnAnySameNamedCategory",
+        "switchDefaultMember",
+        "treeOrdering",
+        "cannotActivateChildWhileParentInactive",
+        "updateCategory",
+        "categoryNameLengthValidated",
+        "createMember",
+        "threeLevelsRejected",
+        "deactivateParentAlsoDeactivatesChildren",
+        "switchDefaultBackToAnEarlierMember"
+      ]
+    },
+    {
+      "suite": "com.billing.service.ConsistencyFuzzTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "44AEB662D20C0DA6D98FE19BE880F1CC04FAED135420BAF30D1C1E22B9851748",
+      "cases": [
+        "balancesStayExplainable",
+        "statsExcludeNonIncomeExpense"
+      ]
+    },
+    {
+      "suite": "com.billing.service.ErrorCodesAndSettingsTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "9F508E1EB330EAABA723F1BF6497B14270EE9E7DCC43498925933A82E6B10280",
+      "cases": [
+        "errorCodeFormatAndIncrement",
+        "timeAndRangeValidation",
+        "nameLengthMatchesDatabaseConstraint",
+        "sequencePersistsAcrossAllocators",
+        "amountValidation",
+        "settingChangeIsAudited",
+        "invalidSettingFallsBack",
+        "settingsReadWriteAndFallback",
+        "validationCollectsAllErrors",
+        "errorCodeSurvivesBrokenStore"
+      ]
+    },
+    {
+      "suite": "com.billing.service.ImportExportServiceTest",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1B9369274085C86CC254359EC1F44EA4403A8B62C0260F7003BFECCF3DDC6339",
+      "cases": [
+        "importCannotWriteIntoDeactivatedAccountByName",
+        "profileSavesAndReusesMapping",
+        "csvStartsWithUtf8Bom",
+        "revertBatchVoidsTxnsAndRestoresBalance",
+        "csvEscapesSpecialCharacters",
+        "exportNeverOverwrites",
+        "importWritesTxnsWithBatch",
+        "importRowsAreValidatedEvenIfParsingWasBypassed",
+        "warnsWhenSimilarTxnAlreadyExists",
+        "monthQueryExportsOnlyThatMonth",
+        "exportDoesNotTouchData",
+        "failedImportWritesNothing",
+        "previewNeverWrites",
+        "duplicateRowsWithinFileAreWarnings",
+        "importRefusesWhenMappingDefaultAccountWasDeactivated",
+        "previewCountsMatchRealityAndExecuteIsBlocked",
+        "previewClassifiesRows",
+        "xlsxExportProducesReadableFile",
+        "typeColumnWinsOverSignConvention",
+        "twoColumnAmountMode",
+        "unknownCategoryFallsBackWithWarning",
+        "realFailureAtRow300",
+        "revertIsIdempotent"
+      ]
+    },
+    {
+      "suite": "com.billing.service.RecurringServiceTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "C0D6232B274F32663C314A16DB07478303241D22E023735444657DB7ADC4838E",
+      "cases": [
+        "generationNeverTouchesMoney",
+        "ruleEndsWhenEndDatePasses",
+        "confirmationHappensAtMostOnce",
+        "incomeRecurringRuleCanActuallyBeConfirmed",
+        "generationIsCappedPerRun",
+        "ruleValidation",
+        "confirmWithModifiedAmount",
+        "skipRequiresReasonAndCreatesNoTxn",
+        "pausedRuleGeneratesNothing",
+        "expireOldDrafts",
+        "generationIsIdempotent",
+        "pendingListCarriesRuleContext",
+        "auditTrail",
+        "resumeDoesNotBackfillHistory",
+        "draftAmountIsSnapshot",
+        "rulesWithDraftsCannotBeDeleted"
+      ]
+    },
+    {
+      "suite": "com.billing.service.StatsReportTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A24CF962B40D31E0F144419E8869A8B854413134421AC9DC917A27D77ECCFC74",
+      "cases": [
+        "emptyDataIsSafe",
+        "balanceSharesOnlyPositiveAccounts",
+        "dailyTrendIsCompleteAndSumsUp",
+        "crossMonthAndYearBoundaries",
+        "threePlacesAgreeOnTheSameNumber",
+        "accountReportReconciles",
+        "categorySharesRollUpAndSumToTotal",
+        "yearlyTrendSumsUp",
+        "onlyIncomeAndExpenseCount",
+        "dashboardAlertsAggregateBothSources",
+        "recentMonthsTrendUsesGivenDate",
+        "childBreakdownMatchesParent",
+        "memberStatsSumToTotalExpense"
+      ]
+    },
+    {
+      "suite": "com.billing.service.TransactionServiceTest",
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "821B55890CEE66D083189B3DC9F493D201AE5CE8E46E843E2AFD392B5B90738B",
+      "cases": [
+        "createTransfer",
+        "remarkSimilarityRules",
+        "voidRestoresBalance",
+        "voidTransferReversesBothAccounts",
+        "submitTokenMakesCreateIdempotent",
+        "balancesStayExplainable",
+        "voidRequiresReason",
+        "balanceAdjustmentDoesNotPolluteStats",
+        "statsScopeExcludesTransfersAndAdjustments",
+        "differentTypeIsNotDuplicate",
+        "updateAppliesAmountDifference",
+        "transferWithCategoryIsRejected",
+        "detailAndSearch",
+        "abnormalAmountNeedsConfirmation",
+        "updateVoidedTxnIsRejected",
+        "updateSwapsTransferDirection",
+        "voidBatchSkipsAlreadyVoidedAndRevertsBalances",
+        "balanceAdjustmentDowngradeAndNoOp",
+        "abnormalDateNeedsConfirmation",
+        "unvoidReappliesEffects",
+        "createExpense",
+        "transferIsAtomicWhenSecondUpdateFails",
+        "requireMissingTxn",
+        "updateAppliesAccountChange",
+        "createIncome",
+        "duplicateDetectionWarnsWithoutBlocking",
+        "amountAboveConfiguredThresholdWarns",
+        "voidTwiceIsRejected",
+        "negativeBalanceNeedsConfirmation",
+        "voidBatchRejectsInvalidInput"
+      ]
+    },
+    {
+      "suite": "com.billing.support.AppLaunchTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "51927D9D2891CC17CC957ADDB9302A00FDC7CC1432A23EA75CF2C2387527FCFC",
+      "cases": [
+        "secondLaunchSucceedsAfterCleanExit",
+        "applicationStartsShowsWindowAndExitsCleanly"
+      ]
+    },
+    {
+      "suite": "com.billing.support.CrashTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D9DB690482526721314C0BD1D26B123B7A1FE5FD4C0E5E749738CBA6ABA1028C",
+      "cases": [
+        "normalRunIsTheBaseline",
+        "killedMidTransactionLeavesNothing",
+        "killedRightAfterCommitKeepsEverything"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.account.BalanceAdjustDialogTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F4AB58222A10CA1AC337FB97DFC8C36A8244B0E8410915A091ED88A11BC9BC74",
+      "cases": [
+        "failedSubmitKeepsTheDialogOpenWithInput",
+        "successfulSubmitWritesTheAdjustment",
+        "dialogClosesAfterSuccessSoNoDoubleSubmit"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.AccountsPageTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "51742B82415A4A1C4CB2A7D62E233BC7F9EC20A24F9EA007B590683657F7C606",
+      "cases": [
+        "deactivatedAccountsRemainVisibleAndSelectable",
+        "rendersOneEqualSizedCardPerAccount",
+        "showsEmptyStateWhenNoAccounts",
+        "clickingCardSelectsItAndLoadsDetail"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.AllButtonsSmokeTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1C7FCE132B651474253938D404A300F2BEBB536A204FFBCE9A353C0ECF15A1A6",
+      "cases": [
+        "everyButtonCanBePressedWithoutBlowingUp"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.BackgroundOperationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "34A300414AF0561EBEE6D74EA2F2A763EFA125071954C7325C13FF5CBB28CEFD",
+      "cases": [
+        "doubleFireDoesNotRunConcurrentChecks",
+        "integrityCheckRunsInBackgroundAndRecovers"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.BudgetAndRecurringUiTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "6BCE6426E4CF10016F33AC65E99E27958E58B3D178744847B6C48EA57E786B56",
+      "cases": [
+        "pendingSkipNeedsReason",
+        "budgetRowsCarryLevelAndPeriods",
+        "budgetValidationReachesService",
+        "deleteOnlyWhenNoDrafts",
+        "pendingConfirmWithModifiedAmount",
+        "pendingOverdueAndExpire",
+        "pendingCannotConfirmTwice",
+        "pauseAndResumeThroughViewModel",
+        "budgetDeactivateAndDelete",
+        "pendingPageGeneratesThenConfirms",
+        "budgetPeriodNavigation",
+        "previewUsesTheSameAnchorRuleAsGeneration"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.ColorContrastTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "ABC4AC12C73A4A3AD0D0A23BE1A81EF4761B30F7EE22DC3F76972F367369557F",
+      "cases": [
+        "tableTextIsReadableInDarkTheme",
+        "pageTextIsReadableInBothThemes",
+        "tableTextIsReadableInLightTheme",
+        "sidebarNavigationTextIsReadable",
+        "txnEditFormIsReadable"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.CommandPaletteTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "CB50CE7A4445B09951EAE33F5DC0454D2C68F42E28374D665EDE633B5B38C72E",
+      "cases": [
+        "catalogMatchesAvailablePages",
+        "filterMatchesNameKeywordAndPinyin",
+        "themeCommandPersistsToSettings",
+        "emptyInputReturnsAllAndGarbageReturnsNothing",
+        "unimplementedItemsAreAbsent"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.control.DateInputTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "C8EAEE25849407079517544DB2E08C4A6609B4EF70EF2218AD7678E57F78A0C6",
+      "cases": [
+        "leapYearIsHandledStrictly",
+        "unparsableTextIsRejected",
+        "impossibleDateGetsASpecificMessage",
+        "formatsUseIsoStyle",
+        "impossibleDatesAreRejectedNotAdjusted",
+        "commonFormatsAreAccepted",
+        "blankMeansNotFilledYet"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.control.MoneyFieldTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3E5DB6D5610A089E24DA33E05EB40AFA41EBEA46A6835B15EF0A23323A9609E7",
+      "cases": [
+        "clearingTheModelClearsTheField",
+        "settingTheModelUpdatesTheField",
+        "typingIsNotInterruptedByReverseSync"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.DashboardAndReportUiTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "29BE2B768D6780ACB727A8EBB25DBA840F0B48C8E84CC9C25CCB53F6065BCA91",
+      "cases": [
+        "dashboardHighlightsThingsToDo",
+        "dashboardRecentAndCharts",
+        "pieGroupsSmallCategoriesWithoutLosingMoney",
+        "dashboardWithNoData",
+        "reportPeriodSwitchingAndShares",
+        "dashboardAndReportAgreeOnThisMonthExpense",
+        "reportYearAndAccountTabs",
+        "dashboardShowsAuthorizedSavingsGoals"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.DesignSystemTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8F1C39D720C4025936C61431A048935B1F61A5F9E2D3FB03B0DB41FD027FEFFC",
+      "cases": [
+        "buttonHierarchyExists",
+        "everyNavItemBelongsToANonEmptyGroup",
+        "everyNavItemHasARealIcon",
+        "themesDefineTheSameTokens",
+        "paddingsStayOnScale",
+        "sidebarStyleClassesExist",
+        "moneyAndBadgeStylesExist",
+        "fontSizesStayOnScale",
+        "radiiStayOnScale",
+        "noHardcodedColorsInBaseCss",
+        "atMostOnePrimaryButtonPerScreen",
+        "fontSizesUseEmExceptBase",
+        "chartsUseThemeColors"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.FamilyCollaborationUiTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "014241471DEC16494434FAC70CB47055E65FF7AC9F04B9E4D399A04946C1613C",
+      "cases": [
+        "pagesRenderAcrossThemesSizesAndLargeFont",
+        "familyCenterHasCompleteCollaborationSurface",
+        "guestSeesReadOnlyPermissionState",
+        "profileKeepsAllSecurityActions"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.FxmlLoadTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "516133550F65D14E9B9050A3D40D8FFFF74F4CE647EECADBF48CB029A61487BC",
+      "cases": [
+        "standaloneLoginSurfaceLoads",
+        "batch4GuestCannotRetainManagementData",
+        "profileContainsCredentialManagementActions",
+        "txnEditFormHasExactlyOneSelectedType",
+        "unimplementedItemsHaveNoPage",
+        "importWizardBuilds",
+        "allImplementedPagesLoad",
+        "pagesRenderAtScaledUpSize",
+        "implementedPagesLoadWithData",
+        "budgetAndRecurringTablesRenderCells"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.importer.ImportWizardE2eTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "04FD55F84F0C77317318C5C57C78C46CD84FD0F5A736F502E53FD16505433CA2",
+      "cases": [
+        "fiveStepsImportAndDataLands",
+        "errorRowsBlockAdvancingPastPreview"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.ImportExportUiTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5B2C6534190EBAA570B2944EC80FE34E2DF9ACBD462D3079E0C93ADD0EE6B8F4",
+      "cases": [
+        "saveProfileAndReuse",
+        "exportAppearsInRecentList",
+        "importedTxnsAreMarked",
+        "suggestsMappingFromHeaderNames",
+        "parseNotesAreVisible",
+        "suggestsTwoColumnModeForBankExports",
+        "executeThenUndoThroughTheViewModel",
+        "previewFeedsTheWizardSteps",
+        "doesNotGuessUnknownColumns",
+        "previewWithoutFileFailsClearly"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.LayoutGeometryTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4BE3F653AEC886CBB2E4088C7543BB6369224FB53E9731EC0C75BCB25811A1BE",
+      "cases": [
+        "shellRegionsDoNotOverlap",
+        "statusBarItemsFit",
+        "tabbedPagesShowExactlyOnePrimaryButton",
+        "dashboardSectionsAreOrdered",
+        "metricCardsAreEqualAndAligned",
+        "keyColumnsStayReadableAtMinimumWidth",
+        "chartCardsFollowDashboardHierarchy",
+        "dashboardCriticalTextIsCompleteAtLargeFont",
+        "metricCardsGrowWithWindow",
+        "toolbarsDoNotOverflowAtMinimumWidth",
+        "topbarFitsAtMinimumWindowSize",
+        "chartsHaveRealHeight"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.MoneyInputTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "506FF4DB28A2602437EF34B8AF8D7A3A596B066518B3D2D3B503E41220207DDB",
+      "cases": [
+        "normalizationRules",
+        "invalidInputExplainsItself",
+        "blankInputIsNotAnError",
+        "parsesCommonForms",
+        "requirePositiveAmountRules",
+        "overLimitExplainsLimit",
+        "tooManyDecimalsIsRejected"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.Phase4EIntelligenceUiTest",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "AF1B3C24ACC89FAF914CCF549C60C65FC934F3471A4DBAF8911CACF1EFB00F63",
+      "cases": [
+        "pageRendersUnderDarkTheme",
+        "dashboardInsightEntryTextIsReadableInDarkThemeAndHover",
+        "logoutBetweenComputeAndRenderDiscardsEveryPanel",
+        "completedOldIdentityCallbackCannotOverwriteNewIdentity",
+        "largeFontAtRealisticContentWidthRetainsAmountsAndChineseTypes",
+        "unavailableRiskStatusesNeverBecomeANormalZeroRiskConclusion",
+        "coldStartFirstForecastDoesNotNeedASecondRefresh",
+        "memberSwitchClearsOldNumbersAndRendersNewIdentity",
+        "emptyLedgerShowsInsufficientStates",
+        "categoryAdviceInteractionWritesNothing",
+        "dashboardOldMemberCallbackCannotReplaceNewMembersInsight",
+        "dashboardRefreshRecomputesAfterAmountEditWithoutChangingCount",
+        "dashboardCompletedCallbackRejectsDataChangeBeforeRender",
+        "dashboardLogoutClearsPendingInsightAndRejectsItsCallback",
+        "mutationBetweenComputeAndRenderInvalidatesTheCompletedSnapshot",
+        "riskFindingsRespectTheSelectedPersonalOrFamilyScope",
+        "asyncFailureShowsStateBanner",
+        "pendingRefreshAndFastTabSwitchesCoalesce",
+        "allFiveTabsRenderAndSummarySeparatesActualFromForecast",
+        "overviewKpiCardsAreEqualWidth",
+        "dashboardInsightCardAppearsOncePerState",
+        "loggedOutShowsBlockedPanelsWithoutAmounts",
+        "doubleRefreshDoesNotDuplicateContent",
+        "overviewBindsRealAmountsWithDistinctStateChips",
+        "expandCollapseIsARealInteraction",
+        "dashboardInsightEntryTextIsReadableInLightThemeAndHover",
+        "revokedGrantKeepsPrivateAmountsOutOfAdminScopes",
+        "familyVisibilityRevokedBeforeRenderInvalidatesSensitiveSnapshot"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.PlanningPagesUiTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2313FB6AF97076640E8D4B15368051B2CDD1073821C78196BFA8662D95419BCE",
+      "cases": [
+        "savingsGoalsAreProgressRecordsNotTransfers",
+        "recurringPendingListRemainsUsableAtMinimumWindow",
+        "planningPagesRenderAcrossThemesAndSizes",
+        "contentDrivenListsUseBoundedHeights",
+        "budgetPageHasOverviewAndSafeActions",
+        "recurringPageHasOverviewAndSelectionGuard"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.SafetyRulesUiTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "FB6422E043B3BEE27D6693D94F3A84F08AD17C7386A6D2BEF27B66565A07E972",
+      "cases": [
+        "editingExistingTxnIsDirtyAfterChange",
+        "validDateParsesToLocalDate",
+        "freshFormIsNotDirty",
+        "savedFormIsNotDirty",
+        "changingBackIsNotDirty",
+        "fillingTheFormMakesItDirty",
+        "invalidDateDoesNotSilentlyKeepOldValue"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.SettingsAndThemeTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "93947444DE365C5B53642F177743EC5A87D2E06F71C74A1007FE851B4FBC32E8",
+      "cases": [
+        "baseFontSizeMatchesStylesheet",
+        "themeIdsFallBackToLight",
+        "largeFontScaleAddsLayoutMarker",
+        "themeMapsToStylesheet",
+        "fontScaleIsClamped",
+        "fontScaleOptionsAreSane"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.ShellUiTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "181C003D8A65C45F12B6BEF4E8D509F0B03A0A4B8329C884DC0A76619E77163D",
+      "cases": [
+        "topbarTitleFollowsCurrentPage",
+        "shellLoadsAndLaysOut",
+        "sidebarShowsGroupedNavigation",
+        "monthSummaryShowsPlaceholderRatherThanZero",
+        "themeButtonTogglesAndPersists"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.StyleApplicationTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "81AF1DEA928597D1E7000C29913A46D34DBFE7A34629B75728DF913567049D7C",
+      "cases": [
+        "segmentButtonSelectedIsFilled",
+        "selectedRowTextStaysReadable",
+        "primaryButtonIsFilled",
+        "tableHeaderLabelAlignsWithCells",
+        "pieLegendShowsAmountAndShare",
+        "accountCardHasSurface",
+        "timeColumnTextIsNotClipped",
+        "selectedTabIsMarked",
+        "promptTextIsReadable"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.StylesheetParseTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A84FF2CB587CA24AF1933034D9AA0021C68DA02CBAAE7CFC91883C90BE2A1425",
+      "cases": [
+        "stylesheetsParseWithoutErrors"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.TxnEditInteractionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A3FBE6FE2299903594BCFC2D9417853B31D3EEFB9FCE3F2D33C331B4D1E3BC8D",
+      "cases": [
+        "saveWithCompleteFormWritesTheTransaction",
+        "saveWithIncompleteFormDoesNotFreezeThePage",
+        "resetButtonClearsTheForm",
+        "doubleClickSavesOnlyOnce",
+        "sidebarNavigationHonoursTheUnsavedChangesGuard"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.TxnListInteractionTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "416ED58623499DDEEA21F80960208839BC22DD1575853486333A2299A6B256E8",
+      "cases": [
+        "reportDrilldownAppliesExistingAuthorizedFilters",
+        "categorySelectionImmediatelyReloads",
+        "clearingFiltersRestoresEverything",
+        "keywordSearchActuallyFilters"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.TxnUiViewModelTest",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3D19E63A0B2A06A4B8398900840F53222800C2774EF0707C5D16EC9110AE1B2D",
+      "cases": [
+        "createTransfer",
+        "listKeywordDateMemberFilters",
+        "invalidDateOrTimeIsReportedInsteadOfSilentlyReplaced",
+        "listPagingBoundaries",
+        "confirmationFlowBeforeSaving",
+        "listFiltersAndFooters",
+        "typeSwitchKeepsCategoryConsistent",
+        "listUnvoidRestoresBalance",
+        "newFormGetsNewToken",
+        "editExistingTxn",
+        "pageClampsWhenTotalPagesShrinkAfterVoid",
+        "doubleSubmitOnlyCreatesOne",
+        "exportUsesSameFilters",
+        "listSortOptionsAreWhitelisted",
+        "recentPicksAreEmptyOnFreshLedger",
+        "createFormDefaults",
+        "batchVoidWithImpactPreview",
+        "batchVoidValidationAndSkipping",
+        "recentPicksRankByUsage",
+        "saveExpenseThenReset",
+        "createFormValidation",
+        "listStatusFilterFindsVoided"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.UiErrorsTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "09DFDF3261D6C6E1A95EC4073DB6D9D9D7477995F3D78843270E3FE9A19247C9",
+      "cases": [
+        "noStackTraceFragments",
+        "validationFailureListsFields",
+        "databaseFailureHidesTechnicalDetails",
+        "businessFailureFormat",
+        "unexpectedFailureIsHonest",
+        "fieldLabelsAreFriendly"
+      ]
+    },
+    {
+      "suite": "com.billing.ui.ViewModelTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "542E42866698296D44FFA7A8E773C65D3B7B035CFDE706347A981F247C580E54",
+      "cases": [
+        "memberListRules",
+        "accountDetailClearsOnSelectionChange",
+        "categoryDeactivateExplainsImpact",
+        "systemCategoriesAreProtected",
+        "balanceAdjustPreviewAndConfirm",
+        "balanceAdjustValidation",
+        "accountDetailBreakdownIsConsistent",
+        "accountListSurfacesBusinessFailure",
+        "accountDetailWarnsOnInconsistency",
+        "accountListExplainsDeleteRestriction",
+        "memberDeactivateAndActivate",
+        "categoryCreateRejectsDuplicate",
+        "accountListLoads",
+        "categoryTreeFlattening"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,259 @@
+{
+  "reviewDate": "2026-10-27",
+  "existingMimosaArtifactChecks": [
+    {
+      "file": "scan-manifest.json",
+      "expected": "sha256:2172c0d9b5318f2b3317e3b0235c862ba6d012ef5e190576d5285de3a42ce8de",
+      "actual": "sha256:2172c0d9b5318f2b3317e3b0235c862ba6d012ef5e190576d5285de3a42ce8de",
+      "matches": true
+    },
+    {
+      "file": "findings.json",
+      "expected": "sha256:e36008629e013b40eac917278581d6370b54217cb67901f7eea70d919196a65c",
+      "actual": "sha256:e36008629e013b40eac917278581d6370b54217cb67901f7eea70d919196a65c",
+      "matches": true
+    },
+    {
+      "file": "coverage.json",
+      "expected": "sha256:3c5872f9fdd70faf97f367122233afe892a015a8d3a10bd2e963743103b5e234",
+      "actual": "sha256:3c5872f9fdd70faf97f367122233afe892a015a8d3a10bd2e963743103b5e234",
+      "matches": true
+    }
+  ],
+  "images": [
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/advice-DARK-1586x992.png",
+      "sha256": "01EED42E17DFE953A2B34A31B0C7B73049AC0217722F4E54B7CFDCE6B7D14F64",
+      "bytes": 97225
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/advice-expanded-1440x900.png",
+      "sha256": "830F1DF0947679F3B2AA68D34E667E2CB26DF8E4C7168C2350CC99EC20D310D3",
+      "bytes": 106116
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/advice-large150-1280x800.png",
+      "sha256": "77999B1D50CC80324E4FA239D444B6205603AEA4175C481103DC0005BDEA8E85",
+      "bytes": 85589
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/advice-light-1280x800.png",
+      "sha256": "D5EC7EE3C87A773291D4DF5673255A935171134ECA139E021154F4E22BC1A43B",
+      "bytes": 75439
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/advice-LIGHT-1586x992.png",
+      "sha256": "6EFBDDBB4DEA22310400099502A270D96A020743CC22E7F37FB95142F92725F8",
+      "bytes": 99474
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/dashboard-dark-1280x800.png",
+      "sha256": "E522C8B2EB18C66CDBD9E0A54C821DB8CF19F0F2D9864A513B3BD9FD13D30428",
+      "bytes": 260829
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/dashboard-large150-1280x800.png",
+      "sha256": "AAF2B097BC3A64A820021537621DF5505B422932E54C0AB6AF8188954C115592",
+      "bytes": 244852
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/dashboard-light-1586x992.png",
+      "sha256": "9BE215728313BECBD4ECB2D13EF7A02EEA8A36A14AEBDB62354D130C226B1E53",
+      "bytes": 301672
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/health-DARK-1586x992.png",
+      "sha256": "4B87E7FDBF4516339AAC99DCFD7D3EB29358DDCD14D9A1D5A00A93945A6C0EB3",
+      "bytes": 74953
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/health-empty-1280x800.png",
+      "sha256": "08899AD582C90C8BC1844F63CD1F69D57F6C8EA1FDCC134DF67B3608018689EC",
+      "bytes": 27955
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/health-expanded-1440x900.png",
+      "sha256": "47959F2A07ED9FB934EAAD4A77132C2535ABEBB67365C5FA60B7D6CF0B4CCA5D",
+      "bytes": 88414
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/health-large150-1280x800.png",
+      "sha256": "19D9CC46DC56B6C0FE25F465221C008ED9A81A54F356979A11508DC62B289622",
+      "bytes": 71452
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/health-light-1280x800.png",
+      "sha256": "24CDD0306D524503B8CBAC844703AEE006CA89ED7B15E2611EB2CB5C1D53AB4C",
+      "bytes": 59400
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/health-LIGHT-1586x992.png",
+      "sha256": "51C5F3ADF4904D36554AD534A7354763BC88A4B260384A68A7DC6EC3623B5380",
+      "bytes": 76570
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-DARK-1586x992.png",
+      "sha256": "79AA81C6F2456CD05D13D9CE231B66F150DA5AA34C7774BD06A11F8EC64444D5",
+      "bytes": 96100
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-empty-1280x800.png",
+      "sha256": "4BEF4AD20EBCE302BB75D0004F35C76712BCBA573C72EBC8AE3FF467605BCF52",
+      "bytes": 72315
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-failed-1280x800.png",
+      "sha256": "B953913DBC686FDDAA96FACE7BC096931ECA4F174520D9843A20084578A53057",
+      "bytes": 32533
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-family-1440x900.png",
+      "sha256": "1A227C064CDFBB804EB03485ABAC85D6EEF6CE7EEA43E17644F61CB206A1BEF9",
+      "bytes": 85396
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-guest-1280x800.png",
+      "sha256": "4BEF4AD20EBCE302BB75D0004F35C76712BCBA573C72EBC8AE3FF467605BCF52",
+      "bytes": 72315
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-historical-no-current-1440x900.png",
+      "sha256": "498E9D9FD396D7C1E592B4776391322D3960A549DD11DBFE30FD90CC6B395242",
+      "bytes": 90309
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-large150-1280x800.png",
+      "sha256": "251E7D5737CC4BB076D80C8154B66A6DA74FA8513554756F4F99BC8F046DFF47",
+      "bytes": 89490
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-light-1280x800.png",
+      "sha256": "9DFEAE85288C26C08DF4268CA9E44BEEDD173CDEAEC8B72E9D346AA82B6ADC83",
+      "bytes": 77561
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-light-1440x900.png",
+      "sha256": "60C9373E7A7EE4D588571EA843E2487BC354057AC89C874B923798D7D2432744",
+      "bytes": 84154
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-LIGHT-1586x992.png",
+      "sha256": "209AC3952B8D1C0D56160651CCE425E57A46D1B3EB257174E462FD89F369DF23",
+      "bytes": 97489
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/overview-no-permission-1280x800.png",
+      "sha256": "9143B4FDDA77EA10787C3703A5B44A31C79C25C7B1F4CF01AF672FF350E23E3F",
+      "bytes": 27467
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/recommendation-large150-1280x800.png",
+      "sha256": "CF0F362AD47C7030CE4F39424E705CC48A8ECFA913C64C3AFE6CCE00EF77209B",
+      "bytes": 94342
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/risks-DARK-1586x992.png",
+      "sha256": "F69384CF4EFEEA8E45FC64F6E34DD01C2659BAF09199E2680F3FE86D7C3EC2A1",
+      "bytes": 105555
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/risks-large150-1280x800.png",
+      "sha256": "B0C78B86041F42BC9ECFB2D4B29AED9235185B76821794956CB7424504B76D5B",
+      "bytes": 114020
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/risks-light-1280x800.png",
+      "sha256": "FF5F9321D9C5595F877EFF08E0306BC445BF1178FC8ACB71E178915FF3AF65BE",
+      "bytes": 94241
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/risks-LIGHT-1586x992.png",
+      "sha256": "414E4799C0B6A44C3EDF5D4CF21D64C90BDAE7B29B648CD434C6FCE0492071D5",
+      "bytes": 106164
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/summary-DARK-1586x992.png",
+      "sha256": "6F2724C58A85096C25A7725BAE05EC7FE2028C5DBF5D69F7DE44123535CBEC52",
+      "bytes": 80053
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/summary-large150-1280x800.png",
+      "sha256": "DC974FF5A163A0DA5CF081BBF87A7EA2878761CA9B9B91D2A250477BC87034DE",
+      "bytes": 74039
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/summary-light-1280x800.png",
+      "sha256": "8BEDD950A61604567BCF4A84098A6031C7F2DFFA167A8D9B2019A52EED426C5A",
+      "bytes": 64022
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/summary-LIGHT-1586x992.png",
+      "sha256": "C4BD8FE7535BFDACA297E255986326E7106416F2434AC4C55B61CF9AF88FA1E5",
+      "bytes": 81624
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-after-click.png",
+      "sha256": "4F5B31DFD50EE6AB0AE91B519FB4C9DC877C84FE0147F294792AE7CFB43F25C0",
+      "bytes": 94857
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-after-enter.png",
+      "sha256": "0A13B9984A6C82665A9EF8833BB5E87642E427EFF0E7197E2A5ACE6C7B9AF4CF",
+      "bytes": 346728
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-login-state.png",
+      "sha256": "BF2AEE3D8BC3EDF57BA26E4A3C9720BF1297ED034AC071EBFDCE0FC085DD9442",
+      "bytes": 83042
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-members.png",
+      "sha256": "E0BDBD8AA0E74E25A1D7EB28CCA276A4821E87671837860E44B094222815A594",
+      "bytes": 81740
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-members2.png",
+      "sha256": "979F10A3953442C03812DC9B6051CC688BDC65D3D347C344F168CB13A510B5D0",
+      "bytes": 82301
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-members3.png",
+      "sha256": "FF2657413260B370E0F40F4C7255A77C305199B7AFFB97D647D96F703F751EDE",
+      "bytes": 95315
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-pin-step.png",
+      "sha256": "EA4D3F5CE5AA4D502CB5695BE0C51156D9CA9D1AE699549DE1161F6DC8974B1F",
+      "bytes": 96577
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-pinstep2.png",
+      "sha256": "BA61A4151BA944203AD40D81370CE0A4E44DD3DC0E860D86E84C8BD063EE6883",
+      "bytes": 344912
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-wide.png",
+      "sha256": "1F4C146D8C292DB59E76B228D68DF02027F508E01B9B1C1018FDE714A4BFACE5",
+      "bytes": 201037
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-wide2.png",
+      "sha256": "F6387F5384AE9C34A67554E533ED04F494A16A2FA04DF436248237D21EFF4366",
+      "bytes": 290569
+    },
+    {
+      "path": "docs/screenshots/phase4-final-acceptance/manual-review/manual2-wide3.png",
+      "sha256": "46C8403BCE649B53FEBC6C2964D53987013DE1C2B84D73B344A04E8B38EE0C14",
+      "bytes": 347995
+    }
+  ],
+  "snapshotLogSha256": "95B9DCECA39AB817A4D8C639C6189F4935DCA13AF98EBDB636A86CC453F7CE42",
+  "snapshotLogSummary": [
+    "[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 11.30 s -- in com.billing.support.Phase4FSnapshotTool",
+    "[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0",
+    "[INFO] BUILD SUCCESS",
+    "[INFO] Finished at: 2026-10-26T23:57:30+08:00"
+  ],
+  "tagObject": "ccd51e4985d7176122d4545953173335b0d4a73b",
+  "tagTarget": "7c8814c377f67a17434687fe3f99c4a36dbb03e7"
+}
