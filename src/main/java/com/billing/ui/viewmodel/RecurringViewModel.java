@@ -14,6 +14,7 @@ import com.billing.service.CategoryService;
 import com.billing.service.MemberService;
 import com.billing.service.RecurringService;
 import com.billing.service.FamilyFinanceService;
+import com.billing.security.AccessDeniedException;
 import com.billing.security.SecuritySession;
 import com.billing.domain.DataVisibility;
 import java.time.LocalDate;
@@ -139,7 +140,13 @@ public final class RecurringViewModel {
     /** 立即检查到期并生成草稿（可以随便点：同一期只会有一条草稿）。 */
     public String generateNow() {
         if (familyFinance != null) {
-            familyFinance.generateDueRecurring(session.requireCurrent(), LocalDate.now());
+            var actor = session.requireCurrent();
+            if (!actor.role().canWrite()) {
+                // 只读身份：不触发草稿生成，只刷新可见列表并如实说明
+                reload();
+                return "当前身份只读，已刷新可见固定账单；生成到期草稿需要可写权限。";
+            }
+            familyFinance.generateDueRecurring(actor, LocalDate.now());
             reload();
             return "已检查到期固定账单，仅显示当前成员有权查看的待确认项";
         }
@@ -268,8 +275,15 @@ public final class RecurringViewModel {
     }
 
     private String accountNameOf(RecurringRule rule) {
-        return (familyFinance == null ? accountService.require(rule.accountId())
-                : familyFinance.account(session.requireCurrent(), rule.accountId())).name();
+        if (familyFinance == null) {
+            return accountService.require(rule.accountId()).name();
+        }
+        try {
+            return familyFinance.account(session.requireCurrent(), rule.accountId()).name();
+        } catch (AccessDeniedException e) {
+            // 规则本身对当前身份可见，但引用的账户不可见：名称降级为占位符，不让整页失败
+            return "（无权查看）";
+        }
     }
 
     private String categoryPathOf(RecurringRule rule) {

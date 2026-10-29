@@ -83,7 +83,13 @@ public final class PendingViewModel {
         return generateNoticeText.getReadOnlyProperty();
     }
 
-    /** 刷新：先按当前日期生成到期草稿（幂等），再列出待确认项。 */
+    /**
+     * 刷新：列出当前身份有权查看的待确认项。
+     *
+     * <p>有写权限的身份（管理员 / 普通成员）先按当前日期生成到期草稿（幂等），再列出；
+     * 访客等只读身份<b>只列出</b>已有的待确认项——生成草稿是需要写权限的操作，
+     * 页面刷新不应触发它，也不应因权限拒绝而中断整页刷新（PERM-MAN-01）。
+     */
     public void reload() {
         LocalDate today = LocalDate.now();
         List<RecurringService.PendingRow> pending;
@@ -93,9 +99,15 @@ public final class PendingViewModel {
                     ? result.describe() : "");
             pending = recurringService.listPending();
         } else {
-            familyFinance.generateDueRecurring(session.requireCurrent(), today);
-            generateNoticeText.set("");
-            pending = familyFinance.pendingRecurringRows(session.requireCurrent());
+            var actor = session.requireCurrent();
+            if (actor.role().canWrite()) {
+                familyFinance.generateDueRecurring(actor, today);
+                generateNoticeText.set("");
+            } else {
+                // 只读身份：不触发草稿生成；提示行如实说明，避免被误读为"已生成 0 条"
+                generateNoticeText.set("访客身份只查看待确认账单；生成到期草稿需要可写权限。");
+            }
+            pending = familyFinance.pendingRecurringRows(actor);
         }
         rows.setAll(pending.stream()
                 .map(row -> toRow(row, today))
