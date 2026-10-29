@@ -1,0 +1,408 @@
+{
+  "baseline": "b10eb1e208a55c5004cf2e70051590128c5a3166",
+  "capture": "Real OS client-area captures; not Stage snapshots; timestamps preserved",
+  "screens": [
+    {
+      "file": "screens/01-identities.png",
+      "capturedAt": "2026-10-29T11:51:41.1577069+08:00",
+      "bytes": 610677,
+      "sha256": "73F05657DBE457B1BC82A625258380177EA276D5A07EE711493A0DBB48132E8F"
+    },
+    {
+      "file": "screens/02-A-pin.png",
+      "capturedAt": "2026-10-29T11:52:31.6819307+08:00",
+      "bytes": 591973,
+      "sha256": "744FA4138DD5F8783148AB5715ED5C93C9CC40732C81B59972B753A080CDC2A7"
+    },
+    {
+      "file": "screens/03-A-transactions.png",
+      "capturedAt": "2026-10-29T11:54:15.4687469+08:00",
+      "bytes": 436604,
+      "sha256": "AB60501D667166DE538B1E3C8597E8C4C37773167F4C0BEF7C6E0DF0DE120640"
+    },
+    {
+      "file": "screens/04-A-private-search.png",
+      "capturedAt": "2026-10-29T11:55:02.6482453+08:00",
+      "bytes": 425633,
+      "sha256": "A4F1504D6E0D2A61FD875036ED8D3D49C87E0B3A301386AF44AE3363C1F8CBA2"
+    },
+    {
+      "file": "screens/05-A-accounts.png",
+      "capturedAt": "2026-10-29T11:55:03.5284093+08:00",
+      "bytes": 453670,
+      "sha256": "219057D3B48C114EEB1A25A5672A61013FFBB50AC35A7A66D226AA86B5000929"
+    },
+    {
+      "file": "screens/06-A-budget.png",
+      "capturedAt": "2026-10-29T11:55:04.3732279+08:00",
+      "bytes": 427946,
+      "sha256": "89ECBF50C64651A663F9AE6FF45200D3D2DBD023A21641FF2070440EBBC5F5BE"
+    },
+    {
+      "file": "screens/07-A-recurring.png",
+      "capturedAt": "2026-10-29T11:55:05.1862400+08:00",
+      "bytes": 430460,
+      "sha256": "1527764FF1905A434EEF6BDB4577DB7413D16218B08B392BB369B64D70C866DA"
+    },
+    {
+      "file": "screens/08-A-family.png",
+      "capturedAt": "2026-10-29T11:55:49.7219151+08:00",
+      "bytes": 445502,
+      "sha256": "313D27776CC6FA378B993174917773904826871EE9751C5C05F8A311258CF830"
+    },
+    {
+      "file": "screens/09-A-intelligence.png",
+      "capturedAt": "2026-10-29T11:55:50.5419724+08:00",
+      "bytes": 441711,
+      "sha256": "A52AB05B5E9F9B37E0408E555858862EC6EB92554D2F24A6C9D9475AB4C7EAB9"
+    },
+    {
+      "file": "screens/10-A-export-entry.png",
+      "capturedAt": "2026-10-29T11:55:51.3569864+08:00",
+      "bytes": 396689,
+      "sha256": "7CED21AB079CA34E3D10130576EEF80D1F347E5C6584B03E1B7785A058ADE56F"
+    },
+    {
+      "file": "screens/11-A-profile.png",
+      "capturedAt": "2026-10-29T11:55:52.2042188+08:00",
+      "bytes": 515552,
+      "sha256": "71A9105DA28509C920378CB12438C080DC98C9B312E70F24F8033CF97C697F56"
+    },
+    {
+      "file": "screens/12-switch-B.png",
+      "capturedAt": "2026-10-29T12:00:37.1624313+08:00",
+      "bytes": 610678,
+      "sha256": "E79DCFFA93757A2808F6F86BF36E79D21C25EA069240B7E4D2CAD2B209B92452"
+    },
+    {
+      "file": "screens/13-restart-login.png",
+      "capturedAt": "2026-10-29T17:42:54.1504133+08:00",
+      "bytes": 610683,
+      "sha256": "C8CD5CF38ECA043E4E0B4AF352A737B92A4A2A9DAB75B9D894A2AC3E826FE4D4"
+    },
+    {
+      "file": "screens/14-B-login.png",
+      "capturedAt": "2026-10-29T17:43:29.9905281+08:00",
+      "bytes": 592046,
+      "sha256": "B22030F0FFD094F478A730299594500B421489B6710F1C7E08D2128CAA9EE06A"
+    },
+    {
+      "file": "screens/15-B-transactions.png",
+      "capturedAt": "2026-10-29T17:45:15.9997755+08:00",
+      "bytes": 460369,
+      "sha256": "27A049522E9CF262DA45ADE3E354B33CB04EB8034A74B58DF0391848E95D9ABD"
+    },
+    {
+      "file": "screens/16-B-C-private-search.png",
+      "capturedAt": "2026-10-29T17:45:54.1625158+08:00",
+      "bytes": 425581,
+      "sha256": "FE7F1433050BD2FE5C6DF746BA8891053F51E1C11F09428563CFD42791821EC4"
+    },
+    {
+      "file": "screens/17-B-accounts.png",
+      "capturedAt": "2026-10-29T17:45:54.9589566+08:00",
+      "bytes": 453993,
+      "sha256": "5CCCEA6E2BC0DE81D66ACA1F84245C3EC6AE1D65FAB951EC6F6512864215E77F"
+    },
+    {
+      "file": "screens/18-B-budget.png",
+      "capturedAt": "2026-10-29T17:45:55.7436226+08:00",
+      "bytes": 435773,
+      "sha256": "8F07937C39684D7AA473E91D3B7AC6B76F9725C590CA2759F4F042A38076C538"
+    },
+    {
+      "file": "screens/19-B-recurring.png",
+      "capturedAt": "2026-10-29T17:45:56.5279370+08:00",
+      "bytes": 437276,
+      "sha256": "097C87A4B0D24C98BEB34DCFADE4DCA335CF450B68A5CB6B2B7A7425C3197CF6"
+    },
+    {
+      "file": "screens/20-B-intelligence.png",
+      "capturedAt": "2026-10-29T17:46:36.3123418+08:00",
+      "bytes": 438412,
+      "sha256": "436039E00F9BB5433C8657D8DCAD9EA9E13ABE78CB941230472261B83CB3C32C"
+    },
+    {
+      "file": "screens/21-B-export.png",
+      "capturedAt": "2026-10-29T17:46:37.4887530+08:00",
+      "bytes": 382427,
+      "sha256": "A93F46B9CA5D86462DC710154DEDC17C4DD1DE4A37E761B102797D2936478F35"
+    },
+    {
+      "file": "screens/22-B-family.png",
+      "capturedAt": "2026-10-29T17:46:38.2593366+08:00",
+      "bytes": 444663,
+      "sha256": "34F0C9AFD6B07E000C17E268D86B99F84DAF21FE417E302EEC5BCA2BEBB9033E"
+    },
+    {
+      "file": "screens/23-B-grant-form.png",
+      "capturedAt": "2026-10-29T17:47:16.9661004+08:00",
+      "bytes": 452163,
+      "sha256": "F3C2CAB7F84690095DE0544A7AC775DB2F8C8F9B94A8506F6EC70E61E58F4DD3"
+    },
+    {
+      "file": "screens/24-B-resource-options.png",
+      "capturedAt": "2026-10-29T17:48:00.3368135+08:00",
+      "bytes": 459399,
+      "sha256": "CAF81B595CB7B147823F4C0FE76B7961EA852AACCB34B244DDC4E87239F8E23C"
+    },
+    {
+      "file": "screens/25-B-grant-selected.png",
+      "capturedAt": "2026-10-29T17:48:44.8767436+08:00",
+      "bytes": 450748,
+      "sha256": "2F06ABAE6ED2D5633C5DD983A11AFCBA1FCE131B5C94247BA7D811AA5EF0C496"
+    },
+    {
+      "file": "screens/26-B-reverify.png",
+      "capturedAt": "2026-10-29T17:49:58.0489234+08:00",
+      "bytes": 15082,
+      "sha256": "2D1497006239C3D47426979A568D105E723303E63C7CE539CDFF816369961803"
+    },
+    {
+      "file": "screens/27-B-grant-record.png",
+      "capturedAt": "2026-10-29T17:50:39.8416091+08:00",
+      "bytes": 456721,
+      "sha256": "E2B1FC6A8B69F21D2B2CAB77A57247147F1869326B69406E55BC159CBFBEAAD9"
+    },
+    {
+      "file": "screens/28-B-grant-detail.png",
+      "capturedAt": "2026-10-29T17:51:21.9436181+08:00",
+      "bytes": 451777,
+      "sha256": "068C5AFF8E72AEE6DA1E3C73E40F9EBC22BCB898CFA3C571CBE6594462D5B7ED"
+    },
+    {
+      "file": "screens/29-B-profile.png",
+      "capturedAt": "2026-10-29T17:51:22.7465091+08:00",
+      "bytes": 483994,
+      "sha256": "2C5010F16EFCA2F9F0216C57425504CE6A9FBBD037649E6907D127B36D388C2C"
+    },
+    {
+      "file": "screens/30-switch-state.png",
+      "capturedAt": "2026-10-29T17:54:04.3504870+08:00",
+      "bytes": 610801,
+      "sha256": "67FCF937636FF1863EC65318C4143FAD6F4A6D43BD9D339AEF02875A8D41E64A"
+    },
+    {
+      "file": "screens/31-A-pin-after-switch.png",
+      "capturedAt": "2026-10-29T17:54:45.4001557+08:00",
+      "bytes": 591982,
+      "sha256": "849942ABDF7EDB5D7094DD6EF36A3E3604FCE4EA2F3AA5567995105F7B1F43E4"
+    },
+    {
+      "file": "screens/32-A-granted-account.png",
+      "capturedAt": "2026-10-29T17:56:05.3703934+08:00",
+      "bytes": 454283,
+      "sha256": "12093BEC22AC77BD4724878F55BC9044206DBA9789D559E517C8E30D98D45B1D"
+    },
+    {
+      "file": "screens/33-A-granted-detail.png",
+      "capturedAt": "2026-10-29T17:56:51.9553863+08:00",
+      "bytes": 455208,
+      "sha256": "8D61B5C11D675EA57633E2A8EE76014C6B627AC288D1577E237C66E40EDC0D20"
+    },
+    {
+      "file": "screens/34-A-grant-txn-scope.png",
+      "capturedAt": "2026-10-29T17:56:52.7643335+08:00",
+      "bytes": 436603,
+      "sha256": "505E74D20A636BF49B77358D5BECB150DA6D657611B932AF8D03B5B1FBE79E10"
+    },
+    {
+      "file": "screens/35-switch-back-B.png",
+      "capturedAt": "2026-10-29T17:58:22.9173149+08:00",
+      "bytes": 610683,
+      "sha256": "4FC5188C6702DBF7B7BD0677C68511299160CABB95B85F3C1C8D1C39BB7EA2DD"
+    },
+    {
+      "file": "screens/36-B-revoke-record.png",
+      "capturedAt": "2026-10-29T18:00:32.4968832+08:00",
+      "bytes": 433913,
+      "sha256": "81A0E82800A07CB8A5E11B4CFCFE2623253B9A2397B00BC793EBDA29CF33DF9D"
+    },
+    {
+      "file": "screens/37-B-revoke-confirm.png",
+      "capturedAt": "2026-10-29T18:01:57.5899522+08:00",
+      "bytes": 25473,
+      "sha256": "2EB522465E1790674C54CD60608A1719F97EB425E702BCAFA59810F359F53BD7"
+    },
+    {
+      "file": "screens/38-B-revoked.png",
+      "capturedAt": "2026-10-29T18:04:03.0370844+08:00",
+      "bytes": 424305,
+      "sha256": "F2D06C4EC4C75A93ACC397D6E762D48708DDD1BFB24393335AA78EFBE741C7A6"
+    },
+    {
+      "file": "screens/39-switch-state.png",
+      "capturedAt": "2026-10-29T18:07:56.3485181+08:00",
+      "bytes": 610802,
+      "sha256": "B2BA1D56604579BBE49F1A5B9EFEDFC80981589FECAE201B6537C90141059169"
+    },
+    {
+      "file": "screens/40-A-pin.png",
+      "capturedAt": "2026-10-29T18:08:46.9683493+08:00",
+      "bytes": 591970,
+      "sha256": "D5FA36D868983B2B0F3E0EEF63ECAD8E57371092D08F42F4792F5CCC93275910"
+    },
+    {
+      "file": "screens/41-A-revoked-accounts.png",
+      "capturedAt": "2026-10-29T18:10:26.8489811+08:00",
+      "bytes": 453672,
+      "sha256": "834C6E5B2DC3BAC244F96B7C39CDA379563BCDFE1AEA6287F680FF45F93A1F85"
+    },
+    {
+      "file": "screens/42-A-revoked-dashboard.png",
+      "capturedAt": "2026-10-29T18:10:27.6888772+08:00",
+      "bytes": 634595,
+      "sha256": "8CAD63F79DEC40E9950999A205315899C28D729BEA9DF0840AA5DD7E21300248"
+    },
+    {
+      "file": "screens/43-A-revoked-report.png",
+      "capturedAt": "2026-10-29T18:10:28.5040012+08:00",
+      "bytes": 409776,
+      "sha256": "2E539182AD3E3E9811E70FD5074C28F45673252B4D142FDD8B60196589C507BD"
+    },
+    {
+      "file": "screens/44-A-revoked-intelligence.png",
+      "capturedAt": "2026-10-29T18:10:29.3141146+08:00",
+      "bytes": 441713,
+      "sha256": "FE0D935C7CDD8CB58D8015197C7B0663FBC7C387C417E25D724D7E2C20621EA9"
+    },
+    {
+      "file": "screens/45-A-revoked-search.png",
+      "capturedAt": "2026-10-29T18:11:17.4212138+08:00",
+      "bytes": 425106,
+      "sha256": "4044A136275FFA55C6CB6AAD1BBB06A975953CD3F82663020E5C3EB1EDDF10F5"
+    },
+    {
+      "file": "screens/46-A-revoked-export.png",
+      "capturedAt": "2026-10-29T18:12:03.8993401+08:00",
+      "bytes": 380276,
+      "sha256": "6C6A4BAA87196CC4BD1109268B946F623B8F306BB520196C316A72520E955E49"
+    },
+    {
+      "file": "screens/47-resume-login.png",
+      "capturedAt": "2026-10-29T23:25:08.5974556+08:00",
+      "bytes": 610688,
+      "sha256": "4707C4E128188E4B454CFA28066A385EBFDC3915C7FED9980FBBCB3E62209E35"
+    },
+    {
+      "file": "screens/48-C-pin.png",
+      "capturedAt": "2026-10-29T23:25:44.9271632+08:00",
+      "bytes": 592092,
+      "sha256": "5BFB93D981CF18E8E92E10FE99C2121868C8E269980C2342A9C4DC010A848062"
+    },
+    {
+      "file": "screens/49-C-transactions.png",
+      "capturedAt": "2026-10-29T23:27:35.7252732+08:00",
+      "bytes": 460706,
+      "sha256": "B9275F5615E69BCE3D373291708034E7538574B2D885816819200A1751BD2FDB"
+    },
+    {
+      "file": "screens/50-C-B-private-search.png",
+      "capturedAt": "2026-10-29T23:28:14.8779016+08:00",
+      "bytes": 425645,
+      "sha256": "FB65873C1B7BB683AA979CAC3BBC91D3FCD4ACE87EA368023253E88DF0D11299"
+    },
+    {
+      "file": "screens/51-C-accounts.png",
+      "capturedAt": "2026-10-29T23:28:15.6838589+08:00",
+      "bytes": 452889,
+      "sha256": "135A860A9468BCA10BCD834EF5BA5E6F54E5BC635ABB8B01A12D40E8B401B3FD"
+    },
+    {
+      "file": "screens/52-C-budget.png",
+      "capturedAt": "2026-10-29T23:28:16.5127702+08:00",
+      "bytes": 435301,
+      "sha256": "3D3C6DAC6494013EB3725C17741F0E8C3B2771C2E8EAB472E51B96CA4EE6FE7D"
+    },
+    {
+      "file": "screens/53-C-recurring.png",
+      "capturedAt": "2026-10-29T23:28:17.3068645+08:00",
+      "bytes": 437436,
+      "sha256": "AE63958B39AB81FD3E6175A31BFCDFD611321725A37188F78052B6373875B156"
+    },
+    {
+      "file": "screens/54-C-family.png",
+      "capturedAt": "2026-10-29T23:28:57.7022551+08:00",
+      "bytes": 445431,
+      "sha256": "3534AFCD2EDA489C039484EE20DAEC6EE828FE4274F66D9604A3E3DDDF7BD084"
+    },
+    {
+      "file": "screens/55-C-intelligence.png",
+      "capturedAt": "2026-10-29T23:28:58.5447093+08:00",
+      "bytes": 439074,
+      "sha256": "E2A87D7587CE9908D1FE90A51D3C210B46D23D2BE5213DE87E2B8E97AD3CDCA1"
+    },
+    {
+      "file": "screens/56-C-export-entry.png",
+      "capturedAt": "2026-10-29T23:28:59.7145884+08:00",
+      "bytes": 382461,
+      "sha256": "06F7F0B5C1DE9496B9B5E0F8CA3DCA84B650C2AAF1BD019757D28935F532483A"
+    },
+    {
+      "file": "screens/57-C-profile.png",
+      "capturedAt": "2026-10-29T23:29:00.5092556+08:00",
+      "bytes": 484231,
+      "sha256": "7254B0F56F83024228A40C72E16D35B227CCEE387D1C8455A04DDC4163EA0A12"
+    },
+    {
+      "file": "screens/58-C-logged-out.png",
+      "capturedAt": "2026-10-29T23:30:22.8164901+08:00",
+      "bytes": 610690,
+      "sha256": "29B3AF603FF688640FA2F7C65DC7EC2B397C4ABCC051628E58E66BD5F6CD9EEA"
+    },
+    {
+      "file": "screens/59-D-pin.png",
+      "capturedAt": "2026-10-29T23:30:24.0378540+08:00",
+      "bytes": 591751,
+      "sha256": "258C1262707D68E49BCA9F131FD93EBA5E6E79094BB0356799523F8543D963EE"
+    },
+    {
+      "file": "screens/60-D-transactions.png",
+      "capturedAt": "2026-10-29T23:31:48.2437598+08:00",
+      "bytes": 422063,
+      "sha256": "B3BFE40FBDAD17BC187976CEE8FCD30AF45997AD3ECF2AE83B0155F259B64963"
+    },
+    {
+      "file": "screens/61-D-private-search.png",
+      "capturedAt": "2026-10-29T23:31:50.0378009+08:00",
+      "bytes": 424946,
+      "sha256": "D2D791E1B5B8385211FC50BB93C88E9B0EA68005F7FFA54255D0DD297E9C7A89"
+    },
+    {
+      "file": "screens/62-D-accounts.png",
+      "capturedAt": "2026-10-29T23:31:50.8609895+08:00",
+      "bytes": 431041,
+      "sha256": "42810CA2048597B475EE49EE3BEA1E192946A1CD8117AF8C42368704EF082959"
+    },
+    {
+      "file": "screens/63-D-quick-entry-unsubmitted.png",
+      "capturedAt": "2026-10-29T23:33:21.2093496+08:00",
+      "bytes": 406084,
+      "sha256": "56CC98ADE47A29406A0D704023B4065891F795688DF485CEAEBB9F683A832E00"
+    },
+    {
+      "file": "screens/64-D-budget.png",
+      "capturedAt": "2026-10-29T23:33:22.0023335+08:00",
+      "bytes": 426094,
+      "sha256": "A24A6649134359D50E21D5FF3500E77CF2763E3AC0CE2E746A53477414334BB1"
+    },
+    {
+      "file": "screens/65-D-recurring.png",
+      "capturedAt": "2026-10-29T23:33:22.8083549+08:00",
+      "bytes": 419494,
+      "sha256": "5B41F69795B9041F20A52CC32C8A9D804FE7630CF2A280B52453C10F6DC81F79"
+    },
+    {
+      "file": "screens/66-D-recurring-loading.png",
+      "capturedAt": "2026-10-29T23:33:23.6280879+08:00",
+      "bytes": 419446,
+      "sha256": "552B883E0FEF70694AC0DFE2B8EE88DA1F1696B5C75883D92929267F456F1C28"
+    },
+    {
+      "file": "screens/68-D-after-error.png",
+      "capturedAt": "2026-10-29T23:38:53.5556310+08:00",
+      "bytes": 429759,
+      "sha256": "0522CC1191F132D3D2848F04E829FD1E95119C42A78BFEEE4CA2DB0A891343A3"
+    }
+  ]
+}
