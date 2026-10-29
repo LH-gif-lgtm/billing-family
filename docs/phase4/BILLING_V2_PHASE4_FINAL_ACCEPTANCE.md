@@ -1,6 +1,17 @@
 # Billing V2.0 第四阶段 F 最终综合验收报告
 
-## 当前有效状态：权限实际操作补证（2026-10-29 晚，Asia/Shanghai）
+## 当前有效状态：PERM-MAN-01 修复完成并经真实桌面复验（2026-10-30 凌晨，Asia/Shanghai）
+
+本轮基线为 `a3eebfd`（恢复报告提交）之后的工作区；标签 `billing-phase4-complete` 仍指向 `92f4f0d`，未移动。依"恢复接管确认与 PERM-MAN-01 最小修复授权"执行：
+
+- **修复一（授权项）**：`PendingViewModel.reload()` 读写分离——访客只走授权读取，不触发草稿生成；提示行如实说明。回归 `GuestRecurringAccessTest` 8 项。
+- **修复二（桌面复验发现）**：`RecurringViewModel` 规则页在"规则可见但引用账户不可见"时对账户名降级为「（无权查看）」而非整页报错；「刷新并检查到期日」按角色分流，只读身份不触发生成。服务层 `requireWriter`/`orElseThrow` 权限边界零改动。新增回归 2 项。
+- **全量回归**：`mvn -B verify` 793 项、0 失败、0 错误、BUILD SUCCESS（791 基线 + 2 新增）。
+- **真实桌面复验**（隔离账本，访客 D）：固定账单页无错误弹窗、页面完整、概览与列表一致、账户列降级占位符、访客刷新不产生草稿。修复前对照 acc-10。证据见[权限专项报告第 10 节](BILLING_V2_PHASE4_PERMISSION_MANUAL_ACCEPTANCE.md)及 `docs/screenshots/phase4-final-acceptance/manual-review/`。
+- **正式 dist**：仅替换 `app/billing.jar`（`409B44B2…` → `2045DF44…`，与复验同一构建）；数据目录未动，真实账本零写入。
+- 权限专项第 9 节其余补验事项（家庭中心、智能中心五标签、导出、写入拒绝、成员停用、5 分钟/12 小时会话边界）仍待后续授权；不进入第五阶段，不移动封存标签。
+
+## 历史状态：权限实际操作补证（2026-10-29 晚，Asia/Shanghai）
 
 本次基线为 `b10eb1e208a55c5004cf2e70051590128c5a3166`，开始时工作区干净；现有标签仍指向 `92f4f0de654216a1c243fbe4d3ca963086002985`，未移动。以下补证文档晚于标签，不改变产品版本。
 
