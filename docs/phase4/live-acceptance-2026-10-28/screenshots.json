@@ -1,0 +1,151 @@
+{
+  "capturedDate": "2026-10-28",
+  "archivedDate": "2026-10-29",
+  "method": "Unresized OS client-area captures; Windows Settings region excludes account sidebar; not JavaFX Scene snapshots.",
+  "screenshots": [
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/05-wrong-pin.png",
+      "capturedAt": "2026-10-28T18:10:19+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 594675,
+      "sha256": "C8E97D7E82045CF96F09C8561E56B87DB73CB6F1D6BF84900213D23FE604F4F7"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/06-dashboard.png",
+      "capturedAt": "2026-10-28T18:13:47+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 639891,
+      "sha256": "6F71C77EE73CAB70D80C3EB6032C60C5E9DAA8836129C83B720691A523058F54"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/07-intelligence-overview.png",
+      "capturedAt": "2026-10-28T18:17:18+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 442491,
+      "sha256": "CCA14D883E9E10759AEE273F6C8D13F1E908F947B8FCEF1AB5B7D52BB0405A34"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/08-risks.png",
+      "capturedAt": "2026-10-28T18:17:55+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 409730,
+      "sha256": "EBABC1D15C5CD9C53D0F1CEF2FC7F28C3AF5E1877EF599CFC5B001B35A9D1D9D"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/09-suggestions.png",
+      "capturedAt": "2026-10-28T18:17:56+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 434926,
+      "sha256": "F5C18AC4144B948BEFC6A28AEDF64EE14211443E59555AAC455885EB6A708B28"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/11-month-summary.png",
+      "capturedAt": "2026-10-28T18:19:57+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 434002,
+      "sha256": "23DA0FEBA7AF3F5184FE2F5143628E5421043386EB5D5CEA5EFC1527C607DA6B"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/12-health.png",
+      "capturedAt": "2026-10-28T18:19:58+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 388184,
+      "sha256": "D0F3BE18C980543863F662AAE593B74970DF024192B967CF2180D839DAE98238"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/13-family-scope-health.png",
+      "capturedAt": "2026-10-28T18:20:39+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 389441,
+      "sha256": "EFC8ACB03A6015DFC2C3A91630CE7766748F8F6729201ED54E9A676BDCD5E732"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/14-dark-health.png",
+      "capturedAt": "2026-10-28T18:20:39+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 393056,
+      "sha256": "AFDE97908CFBBB8B50FF5757BED45B733511A46FBCAFE1CAAA6CD1F956A0DD9F"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/15-quick-entry.png",
+      "capturedAt": "2026-10-28T18:21:18+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 406574,
+      "sha256": "56376FE8CE1425F0BD698B4728059428E50DFCF3695D05C44C6FD4C1166671F0"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/16-entry-ready.png",
+      "capturedAt": "2026-10-28T18:22:02+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 405577,
+      "sha256": "59396C002D8641DD0C8233EDB6B6412C944ACC16D96A219350C4BED2465B1651"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/19-entry-actions.png",
+      "capturedAt": "2026-10-28T18:24:05+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 403395,
+      "sha256": "D755837DD49EE2FC2A24F8BF1CCDFD331637B0DADB87408B9BD5C1B0250D5942"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/20-reauth-dialog.png",
+      "capturedAt": "2026-10-28T18:26:52+08:00",
+      "width": 476,
+      "height": 319,
+      "bytes": 15406,
+      "sha256": "5E4B4A6B26B2ECD2BF34BF0427F1E40A9C2E8BDAB71A6B5885CFF03FD5CE1DF7"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/23-health-expanded.png",
+      "capturedAt": "2026-10-28T18:29:28+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 437338,
+      "sha256": "FCC898044F1842C5664321D6E4D9CB02487F8B0875C37B749778A061945D880E"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/24-summary-with-expense.png",
+      "capturedAt": "2026-10-28T18:29:29+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 424863,
+      "sha256": "701143206322D5F6488B752DD70843927ED33065DED7D1FA0521740A6F68D155"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/25-profile.png",
+      "capturedAt": "2026-10-28T18:29:30+08:00",
+      "width": 2228,
+      "height": 1364,
+      "bytes": 508285,
+      "sha256": "2DEB91E9EBAD8CA57375A89A0971EDF00F32D2A16074ED52403421879E014391"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/26-logout-login-gate.png",
+      "capturedAt": "2026-10-28T18:31:17+08:00",
+      "width": 1230,
+      "height": 870,
+      "bytes": 77217,
+      "sha256": "B030DB43C9D15AE515E8D22F53A44833AB7E6F19CFDA805BE1B4DED34D1DBC22"
+    },
+    {
+      "file": "docs/screenshots/phase4-live-acceptance-2026-10-28/27-windows-dpi-settings-region.png",
+      "capturedAt": "2026-10-28T18:35:33+08:00",
+      "width": 1530,
+      "height": 960,
+      "bytes": 95068,
+      "sha256": "01F7F95F0B0BCDB442ABD02616C099EFD0445911355C0E42E8F46E8A8117ADB2"
+    }
+  ]
+}

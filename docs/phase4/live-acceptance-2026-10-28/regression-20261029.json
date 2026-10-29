@@ -1,0 +1,756 @@
+{
+  "command": "mvn -B clean verify",
+  "productCommit": "92f4f0de654216a1c243fbe4d3ca963086002985",
+  "preEvidenceHead": "687e3d1c1d8a8313859384fbd167fd5a3028c320",
+  "isolatedDirectory": "C:/Users/L.L/AppData/Local/Temp/Billing-evidence-verify-20261029",
+  "completedAt": "2026-10-29T11:30:20+08:00",
+  "result": "BUILD SUCCESS",
+  "exitCode": 0,
+  "sourceComparisonBefore": {
+    "checked": 403,
+    "missing": [],
+    "different": []
+  },
+  "sourceComparisonAfter": {
+    "checked": 403,
+    "mismatches": []
+  },
+  "logSha256": "12B6FC784941FF2BC2098C8976D53464FC809F0BB245CC670FEB35612F28194F",
+  "jarSha256": "AE987AE8D501E8F29F588143DE2A52A6DC0C4A5B0F6BDCBFE5FE2753426A8772",
+  "suiteCount": 81,
+  "tests": 783,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "suites": [
+    {
+      "name": "com.billing.app.AppConfigTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.188",
+      "xmlSha256": "CE392CCF5C2CF6B80CC6364DCFE81E5A72AE4F23F27DC47FF1BF9277D06EF5E7"
+    },
+    {
+      "name": "com.billing.app.AppPathsTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.181",
+      "xmlSha256": "C43157B64529595374CB130B5BF071330FB63D67E7735CBD68ECCE1A4593A4FF"
+    },
+    {
+      "name": "com.billing.app.AppVersionTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.045",
+      "xmlSha256": "0A247DBFB206C930F21B0099910BF0B016D024C0C3FA7B2FC725CB6F6C1926EB"
+    },
+    {
+      "name": "com.billing.app.LatestLauncherTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "3.755",
+      "xmlSha256": "74D9420F2B773D7AE68EA399640F1B738F8918E6FCB106C22362C5E9D62F162E"
+    },
+    {
+      "name": "com.billing.app.SingleInstanceLockTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.027",
+      "xmlSha256": "A1D825B92E8E0DA8A0121630E20D47D87C8E7694363CA4CEC7617C6695B066C5"
+    },
+    {
+      "name": "com.billing.arch.ArchitectureTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.32",
+      "xmlSha256": "16A730B0B6968763511C4A3462E5A48FC1C604A1770C9AFDF28C6760DB8416CF"
+    },
+    {
+      "name": "com.billing.backup.BackupRestoreTest",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "2.109",
+      "xmlSha256": "9721613BA0DD1DB22F30484024EEA30A194E5CDFEA3D9DC62ACBAFFEE185F267"
+    },
+    {
+      "name": "com.billing.backup.DbSnapshotTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.242",
+      "xmlSha256": "83E4CD8C59E5EC6C36DA90457F363531F00E7D94626B31950E6E1EA931B0E9A6"
+    },
+    {
+      "name": "com.billing.db.ConnectionManagerTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.077",
+      "xmlSha256": "85E305C0DCB29E3F29DC871BCA596FE547CBFDFAA95159217867A18640548BBE"
+    },
+    {
+      "name": "com.billing.db.DbConstraintsTest",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.858",
+      "xmlSha256": "0CE721EC94E888990A6C9D11B11C0051795BD2AB2DDBB6444A077DB7ED29804E"
+    },
+    {
+      "name": "com.billing.db.IntegrityCheckerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.197",
+      "xmlSha256": "F7F78B53077C2BC9BDDE4A829B42F0A19D2C84373794B90B25550B20E1F77777"
+    },
+    {
+      "name": "com.billing.db.MigratorTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.218",
+      "xmlSha256": "35E78874D6DB13817FEB44C54990043896013BEC550ECEFDAA576FBABD581670"
+    },
+    {
+      "name": "com.billing.db.SeedDataTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.18",
+      "xmlSha256": "F4DCDA8050D3AA3DE499ECE468B57E8E6B87076BAFE2DF8F57FC1C3339175C5D"
+    },
+    {
+      "name": "com.billing.db.SqlScriptSplitterTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.007",
+      "xmlSha256": "93D1AD880FAD31D4A0F490B4AC75ACAA2910593FE03366B9A2512452EFD80946"
+    },
+    {
+      "name": "com.billing.db.TxManagerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.423",
+      "xmlSha256": "F59610D8CACBD4FAEE5470DD7BFF3F214D669E52140B087CEE48CBDCA8768DCA"
+    },
+    {
+      "name": "com.billing.domain.DateRangeBoundaryTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.001",
+      "xmlSha256": "0754A2B167BA2B477FA5F86F45276E46995B67067F10153BBCE83942F673AEF0"
+    },
+    {
+      "name": "com.billing.domain.LedgerEffectsTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.012",
+      "xmlSha256": "574845DF861FC51AF49E0761E36BF6BB09A18FAC745705B462C579E07FC640AA"
+    },
+    {
+      "name": "com.billing.domain.LedgerViewEquivalenceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.081",
+      "xmlSha256": "FB1BCD6CB2A02E513561BF4444AD794D1C9FA5A6C3EEE734049E95A2C0D8A6AD"
+    },
+    {
+      "name": "com.billing.domain.MoneyTest",
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.092",
+      "xmlSha256": "4BD8146A068BFB9009B4E59557E18D350C02E229326F9E8FE153680C644C7213"
+    },
+    {
+      "name": "com.billing.domain.RecurringScheduleTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.004",
+      "xmlSha256": "50F98BBB0FEA30C5686DAB4B4D472086AA02B9ED0B49B565489B8463297295AC"
+    },
+    {
+      "name": "com.billing.importer.ExcelSecurityRegressionTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.62",
+      "xmlSha256": "A9F7B4CDC28A7D3D66B7638E1DA327F180B855DFF4240799FB5BBAF6FF554BD7"
+    },
+    {
+      "name": "com.billing.importer.ImporterParserTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.238",
+      "xmlSha256": "DBE709E06EE957572288ADCCBD5C0D43CCCD4569E376E3C1DD88BDDDC32FC3BE"
+    },
+    {
+      "name": "com.billing.intelligence.AnomalyDetectionEngineTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.039",
+      "xmlSha256": "CE61878C731E4172B2AC596543FE4EA7E8F6F502EAE7DA6B75093374F83CE51F"
+    },
+    {
+      "name": "com.billing.intelligence.BudgetExecutionCalculatorTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.01",
+      "xmlSha256": "67C15FC0C1F014EF8C46587F7848ED2227744550499EB5EEF873FC9CD89572F8"
+    },
+    {
+      "name": "com.billing.intelligence.BudgetSuggestionEngineTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.026",
+      "xmlSha256": "E1D67784FC13BB43617DA938470ACB6A7882A6D86070113390BD5EA026A3AFE5"
+    },
+    {
+      "name": "com.billing.intelligence.CategoryRecommendationEngineTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.023",
+      "xmlSha256": "FAA2E2CBCB20AC0826DCCDFBAC51B13EF8DD540146B91367C045A6D3CBC2190E"
+    },
+    {
+      "name": "com.billing.intelligence.DuplicateDetectionEngineTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.012",
+      "xmlSha256": "FC6D41E52FE85F72662E757C3F9E2681675652B731C1054807FF0C048991D30F"
+    },
+    {
+      "name": "com.billing.intelligence.FinancialForecastEngineTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.023",
+      "xmlSha256": "13EEC71743FABF865E28687131D90F96A9B782E0C53E1BB6B2C8C180E087B91A"
+    },
+    {
+      "name": "com.billing.intelligence.IntelligenceAuthorizationTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "2.325",
+      "xmlSha256": "33CE23182822DFBBFA75A893A297B40E496DE3BA58202ED1CDD00A31AA4D6478"
+    },
+    {
+      "name": "com.billing.intelligence.Phase4CAuthorizationTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "4.662",
+      "xmlSha256": "DFDBA05CEE77438DF750366DDF2937ECD8D8485E015A27D70653B9FB1DD82957"
+    },
+    {
+      "name": "com.billing.intelligence.Phase4DPerformanceTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "16.168",
+      "xmlSha256": "FD557095CA8EB5D26F5875B9056714D7CF70C9033774252182596A7A4B85CD1B"
+    },
+    {
+      "name": "com.billing.intelligence.Phase4DSummaryHealthTest",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "4.47",
+      "xmlSha256": "36372CF5D571BA95D9FB3D3BBC663C21A0B47A89A62D2726F77D8B46D9F9E63A"
+    },
+    {
+      "name": "com.billing.intelligence.Phase4FAnalysisRevisionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.726",
+      "xmlSha256": "74122C4ECBB7EDF3B32F773B856BD7519ECB6FF27E08E77E00BAFF36C512DB1E"
+    },
+    {
+      "name": "com.billing.intelligence.RecurringExpenseDetectionEngineTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.006",
+      "xmlSha256": "8F3E26F78F0DC74A4B13A35B877653F09C78402FDEEE8D0D4D3395C4BC3D3578"
+    },
+    {
+      "name": "com.billing.repository.AccountRepositoryTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.524",
+      "xmlSha256": "A1976B178A8FC1672E7E4D617AF319D48C276DC6414E9B6E21ECF0B0BCC1A1C9"
+    },
+    {
+      "name": "com.billing.repository.CategoryRepositoryTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.423",
+      "xmlSha256": "F80ADBA1193E2F1DC6763447863CB4AC1346E432A2F7F49ED88DCB888B7718D9"
+    },
+    {
+      "name": "com.billing.repository.MemberRepositoryTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.35",
+      "xmlSha256": "BAA83C4D62B258BE67414EFB422095EB7ED1F9C4BCC295EC951B078ABFC0735B"
+    },
+    {
+      "name": "com.billing.repository.TxnRepositoryTest",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "1.034",
+      "xmlSha256": "16A1C7A709762AAA1560D6EBF7810755D426832E9B032C0A60A97BC3CBDDDC09"
+    },
+    {
+      "name": "com.billing.security.FamilyFinanceAuthorizationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "1.422",
+      "xmlSha256": "2D661A713131F5C9601C35C5029CCD2F40451E318385B191EDBA236C1A85E15C"
+    },
+    {
+      "name": "com.billing.security.FamilySecurityTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "2.362",
+      "xmlSha256": "4B344ED7522F6B0D555A36032EE5BE9FFDA33148B6BE5DBCAC58DC1AABA32310"
+    },
+    {
+      "name": "com.billing.service.AccountServiceTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.498",
+      "xmlSha256": "5064A69A74A6871D1C0750F3855E7E741864283F42BCDB9F0D2AD46710998209"
+    },
+    {
+      "name": "com.billing.service.AuditServiceTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.25",
+      "xmlSha256": "D0BF44F13E8FE8736F308023D9C923FAC1942A242361A3DF2A1002A6FAB1B785"
+    },
+    {
+      "name": "com.billing.service.BudgetServiceTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.429",
+      "xmlSha256": "A8607E839E97E55C7735E9D06A11783B9DF19E3A6819B9BCEF3DFA82D35D78AB"
+    },
+    {
+      "name": "com.billing.service.CategoryAndMemberServiceTest",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.783",
+      "xmlSha256": "7A6ADE7FF19014F4322FB33CBEF86B374A459C5694C8630B9F4FF20586F0F5B3"
+    },
+    {
+      "name": "com.billing.service.ConsistencyFuzzTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.707",
+      "xmlSha256": "75EF6C50AC4329CF283B88FA40FCB2BA2FD414244F7837FB6A6359D7D01A9A30"
+    },
+    {
+      "name": "com.billing.service.ErrorCodesAndSettingsTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.391",
+      "xmlSha256": "E29DE48B85FE5EABF1C1E8F4219CF087938849B3D5F319E389289FCBEA272074"
+    },
+    {
+      "name": "com.billing.service.ImportExportServiceTest",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "1.153",
+      "xmlSha256": "32B0EB5949378FE31DD2C115AAD12C85BC206EB117D1723DCF5EA7581C332561"
+    },
+    {
+      "name": "com.billing.service.RecurringServiceTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.877",
+      "xmlSha256": "DF8771D5B0B52F9A196D0B3C28EFFFE1C5EAEFC9175DD2983765B053C36660AF"
+    },
+    {
+      "name": "com.billing.service.StatsReportTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.575",
+      "xmlSha256": "7F748D30C38CE4F175CC438FB7A13F1248B03A1B1892EC820BF2F818BB9BF832"
+    },
+    {
+      "name": "com.billing.service.TransactionServiceTest",
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "1.135",
+      "xmlSha256": "A6AB8630DD28E992CAE3CB167F4E566D204B46CAB01BCADE041CCC4CF7FD7401"
+    },
+    {
+      "name": "com.billing.support.AppLaunchTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "20.975",
+      "xmlSha256": "0660C8432369FB417E4F1BF36E8A00C669C5D79706E56E9C8DDB884418BDC199"
+    },
+    {
+      "name": "com.billing.support.CrashTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "3.135",
+      "xmlSha256": "85165AAC069A6340566E08B27465E6BFD9FF0CE6D8B5A63DA1166564C6C8935A"
+    },
+    {
+      "name": "com.billing.ui.account.BalanceAdjustDialogTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "1.21",
+      "xmlSha256": "283F722A258C991E42856D481BA8B9A9696A0C5FE0496501DC66CF88F583B048"
+    },
+    {
+      "name": "com.billing.ui.AccountsPageTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.957",
+      "xmlSha256": "1A56683667A6293BD34F3CAD8F5EA05E0C041DF02C57889428A39D1B037E5A97"
+    },
+    {
+      "name": "com.billing.ui.AllButtonsSmokeTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "6.707",
+      "xmlSha256": "DE57C8DFC6474498288F1D734AA201B857E23E6CA2F4D872F0E4AA32359DDE67"
+    },
+    {
+      "name": "com.billing.ui.BackgroundOperationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.302",
+      "xmlSha256": "23CC8C5626EF1F8428619B3120037C9B3D7456C81162E3192EB2859872928EF8"
+    },
+    {
+      "name": "com.billing.ui.BudgetAndRecurringUiTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.499",
+      "xmlSha256": "44E8A7BEE0E4B77BCF6354DF901FA19D1B11FD53FF9FEC7004918AE208E2289C"
+    },
+    {
+      "name": "com.billing.ui.ColorContrastTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "2.149",
+      "xmlSha256": "62C5DD5F19D5F6255CEFCD077A92548E2C76E67B14E52D7C8D2ECE5EA951B6D3"
+    },
+    {
+      "name": "com.billing.ui.CommandPaletteTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.187",
+      "xmlSha256": "CDC5BA337E859375A5A96D7B58EEE27BC8A26AA05C0D9E1F5A08935D23407A4F"
+    },
+    {
+      "name": "com.billing.ui.control.DateInputTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.003",
+      "xmlSha256": "E0E0B1A3C51CEA57BE4CBFEB026654C071ED98AA4E7F235569B8E20B220461B1"
+    },
+    {
+      "name": "com.billing.ui.control.MoneyFieldTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.008",
+      "xmlSha256": "21490CD6B511311A9AF3DB0438FC735B76A3F2884A5325FC714C1A4B447D5CA8"
+    },
+    {
+      "name": "com.billing.ui.DashboardAndReportUiTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.939",
+      "xmlSha256": "645810D0377682889A23BDE1040B4C4DBDEE700A5B308F5E71E77DC4FA6A6330"
+    },
+    {
+      "name": "com.billing.ui.DesignSystemTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.02",
+      "xmlSha256": "84779AC8FC871BA3E90EE8CD412FAC364585CB4EA9FC8DDC704F14F8028C905F"
+    },
+    {
+      "name": "com.billing.ui.FamilyCollaborationUiTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "1.145",
+      "xmlSha256": "2243A9519C10ADE841A3BF6119AE3218B285331829034CE9AC6366881C7131E5"
+    },
+    {
+      "name": "com.billing.ui.FxmlLoadTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "1.696",
+      "xmlSha256": "B465766A6E2579CD77206FEB42CBF6D497E873C9CEB98DD791A7CE215178B22C"
+    },
+    {
+      "name": "com.billing.ui.importer.ImportWizardE2eTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.912",
+      "xmlSha256": "1DC11B15711D5F2A0038AADC9743CAC3975A7A437717D42DE240DA2AEE0A7E19"
+    },
+    {
+      "name": "com.billing.ui.ImportExportUiTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.41",
+      "xmlSha256": "AADC66E7D99FE6C07B1F134038F536E4E6FF73027C88B1FE89E1C3A8ADB59EB7"
+    },
+    {
+      "name": "com.billing.ui.LayoutGeometryTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "3.233",
+      "xmlSha256": "9392DF8E9D0E6B39DE1A0BA4E654D133D850A051492AB0A6E8B5E6F6693D0828"
+    },
+    {
+      "name": "com.billing.ui.MoneyInputTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.001",
+      "xmlSha256": "AEFAF8839B236E5F29BC48E0B4578E834375C868F9CEE981D56DA4B497E4F011"
+    },
+    {
+      "name": "com.billing.ui.Phase4EIntelligenceUiTest",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "7.953",
+      "xmlSha256": "87817BB1D16D7E4F1ED1DB2C854C525197C940FEDBA074E0BBB548EEBF9703B8"
+    },
+    {
+      "name": "com.billing.ui.PlanningPagesUiTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "1.178",
+      "xmlSha256": "20CCA544D8100CE116A7C6FE57050C1DDD2C013F5BA55B56535A1BEE5FF63C81"
+    },
+    {
+      "name": "com.billing.ui.SafetyRulesUiTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.242",
+      "xmlSha256": "39C1D24FBC59A3BFCB746CB105B25374604132485481C24C25FDFF0C7807CA84"
+    },
+    {
+      "name": "com.billing.ui.SettingsAndThemeTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.002",
+      "xmlSha256": "DAED68A5EF3BD3FDD8ED48283578DD9A1840FF639AB535BC5DDF26C6AD4FD28E"
+    },
+    {
+      "name": "com.billing.ui.ShellUiTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.926",
+      "xmlSha256": "8CBD4B7C0764FC2B00C48422D4B4214DCFF7C79F98B849C3B17FD72440B5AEBB"
+    },
+    {
+      "name": "com.billing.ui.StyleApplicationTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "1.573",
+      "xmlSha256": "C5DB65E6C75815A459648D4DE51A94347E7CA8B0F5CB3CB333B90A960E4C7A17"
+    },
+    {
+      "name": "com.billing.ui.StylesheetParseTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.24",
+      "xmlSha256": "54DE63BFD05202D163868EE94E400C27CF79BEFF2D34E179B7BDDD16112D1CA9"
+    },
+    {
+      "name": "com.billing.ui.TxnEditInteractionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.847",
+      "xmlSha256": "C2262A8693F722704F95C563FBB8BAC6895C156CBE7F90C69EDAE6552E4F4E5E"
+    },
+    {
+      "name": "com.billing.ui.TxnListInteractionTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.629",
+      "xmlSha256": "50EC9C0C7AA70EB2EAB79ECBB03C4A517F8CDF2E278411C766025A0422FAABE6"
+    },
+    {
+      "name": "com.billing.ui.TxnUiViewModelTest",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.877",
+      "xmlSha256": "558C28863A2D10335BCB2619454E7DB9D93D3B046CBDBC0F91E8DA6975D94F60"
+    },
+    {
+      "name": "com.billing.ui.UiErrorsTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.001",
+      "xmlSha256": "A1CB2FD0A6D659F98E08277CA20A4F4DED8F2ED5CD493E692C1CE7D6D84FA849"
+    },
+    {
+      "name": "com.billing.ui.ViewModelTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "seconds": "0.502",
+      "xmlSha256": "1FF8CCAB5A8034B9C79F1BDD0A12DA19BAD3A867256A85B01233FB88D6B33193"
+    }
+  ]
+}

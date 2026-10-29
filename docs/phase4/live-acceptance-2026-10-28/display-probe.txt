@@ -1,0 +1,24 @@
+file.encoding      = UTF-8
+native.encoding    = GBK
+stdout.encoding    = GBK
+sun.java2d.uiScale = null
+glass.win.uiScale  = null
+prism.allowhidpi   = null
+AWT screenSize     = 1707x1067
+AWT displayMode    = 2560x1600 @300Hz bitDepth=32
+AWT dpiAware prop  = null
+10�� 28, 2026 6:35:35 ���� com.sun.javafx.application.PlatformImpl startup
+����: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @4470f8a6'
+FX screen dpi      = 125.0
+FX outputScale     = 1.5 / 1.5
+FX bounds(logical) = 0,0 1707x1067
+FX visualBounds    = 1707x1019
+java.lang.IllegalStateException: This operation is permitted on the event thread only; currentThread = JavaFX Application Thread
+	at com.sun.glass.ui.Application.checkEventThread(Application.java:447)
+	at com.sun.glass.ui.Screen.getVideoRefreshPeriod(Screen.java:50)
+	at com.sun.javafx.tk.quantum.QuantumToolkit.runToolkit(QuantumToolkit.java:388)
+	at com.sun.javafx.tk.quantum.QuantumToolkit.lambda$startup$10(QuantumToolkit.java:290)
+	at com.sun.glass.ui.Application.lambda$run$1(Application.java:155)
+	at com.sun.glass.ui.win.WinApplication._runLoop(Native Method)
+	at com.sun.glass.ui.win.WinApplication.lambda$runLoop$3(WinApplication.java:190)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
