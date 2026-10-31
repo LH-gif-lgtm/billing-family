@@ -112,7 +112,7 @@ public final class AccountListViewModel {
     public String deactivate(long accountId) {
         Account account = familyFinance == null ? accountService.require(accountId)
                 : familyFinance.account(session.requireCurrent(), accountId);
-        if (familyFinance == null) accountService.deactivate(accountId);
+        if (familyFinance == null) accountService.deactivate(null, accountId);
         else familyFinance.setAccountActive(session.requireCurrent(), accountId, false);
         reload();
         return "已停用账户「" + account.name() + "」，历史记录仍然保留";
@@ -122,7 +122,7 @@ public final class AccountListViewModel {
     public String activate(long accountId) {
         Account account = familyFinance == null ? accountService.require(accountId)
                 : familyFinance.account(session.requireCurrent(), accountId);
-        if (familyFinance == null) accountService.activate(accountId);
+        if (familyFinance == null) accountService.activate(null, accountId);
         else familyFinance.setAccountActive(session.requireCurrent(), accountId, true);
         reload();
         return "已启用账户「" + account.name() + "」";
@@ -132,7 +132,7 @@ public final class AccountListViewModel {
     public String delete(long accountId) {
         Account account = familyFinance == null ? accountService.require(accountId)
                 : familyFinance.account(session.requireCurrent(), accountId);
-        if (familyFinance == null) accountService.deleteIfEmpty(accountId);
+        if (familyFinance == null) accountService.deleteIfEmpty(null, accountId);
         else familyFinance.deleteEmptyAccount(session.requireCurrent(), accountId);
         reload();
         return "已删除空账户「" + account.name() + "」";

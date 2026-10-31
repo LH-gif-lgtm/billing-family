@@ -41,16 +41,16 @@ class RecurringServiceTest extends ServiceTestBase {
     void generationIsIdempotent() {
         long ruleId = monthlyRule(JANUARY_31, null);
 
-        RecurringService.GenerationResult first = recurringService.generateDue(LocalDate.of(2026, 3, 31));
+        RecurringService.GenerationResult first = recurringService.generateDue(adminActor(), LocalDate.of(2026, 3, 31));
         assertEquals(3, first.created(), "1/31、2/28、3/31 三期");
 
-        RecurringService.GenerationResult second = recurringService.generateDue(LocalDate.of(2026, 3, 31));
+        RecurringService.GenerationResult second = recurringService.generateDue(adminActor(), LocalDate.of(2026, 3, 31));
         assertEquals(0, second.created(), "重复执行不得产生新草稿");
         assertEquals(0, second.existing(), "已推进的规则不会重复看到同一期");
 
         // 即便把下次到期日人为拨回去（模拟"两个入口同时生成"），数据库的唯一索引也会拦住
         recurringRules.updateNextDueDate(ruleId, JANUARY_31);
-        RecurringService.GenerationResult third = recurringService.generateDue(LocalDate.of(2026, 3, 31));
+        RecurringService.GenerationResult third = recurringService.generateDue(adminActor(), LocalDate.of(2026, 3, 31));
         assertEquals(0, third.created(), "同一期不可能生成第二条草稿");
         assertEquals(3, third.existing(), "三次都识别为已存在");
 
@@ -80,7 +80,7 @@ class RecurringServiceTest extends ServiceTestBase {
         RecurringOccurrence draft = pendingOf(ruleId, LocalDate.of(2026, 1, 31));
         long cashBefore = balanceOf(cashAccountId);
 
-        long txnId = recurringService.confirm(draft.id(), expenseCommand(draft.amount(),
+        long txnId = recurringService.confirm(adminActor(), draft.id(), expenseCommand(draft.amount(),
                 LocalDate.of(2026, 1, 31)));
 
         assertEquals(cashBefore - draft.amount().toMinor(), balanceOf(cashAccountId),
@@ -91,11 +91,11 @@ class RecurringServiceTest extends ServiceTestBase {
         assertEquals(txnId, recurringService.requireOccurrence(draft.id()).confirmedTxnId());
 
         BusinessException again = assertThrows(BusinessException.class, () -> recurringService
-                .confirm(draft.id(), expenseCommand(draft.amount(), LocalDate.of(2026, 1, 31))));
+                .confirm(adminActor(), draft.id(), expenseCommand(draft.amount(), LocalDate.of(2026, 1, 31))));
         assertTrue(again.getMessage().contains("已经处理过"), again.getMessage());
 
         // 结构兜底：确定性令牌 + UNIQUE(submit_token)，即使绕过状态检查也只会得到同一笔账单
-        long sameTxn = transactionService.createFromRecurring(
+        long sameTxn = transactionService.createFromRecurring(adminActor(),
                 expenseCommand(draft.amount(), LocalDate.of(2026, 1, 31)),
                 TransactionService.recurringToken(draft.id()));
         assertEquals(txnId, sameTxn, "同一草稿的令牌必须指向同一笔账单");
@@ -110,7 +110,7 @@ class RecurringServiceTest extends ServiceTestBase {
         RecurringOccurrence draft = pendingOf(ruleId, LocalDate.of(2026, 1, 31));
         long cashBefore = balanceOf(cashAccountId);
 
-        long txnId = recurringService.confirm(draft.id(),
+        long txnId = recurringService.confirm(adminActor(), draft.id(),
                 expenseCommand(Money.parse("3180.50"), LocalDate.of(2026, 1, 31)));
 
         assertEquals(Money.parse("3180.50"), transactionService.require(txnId).amountMinor());
@@ -127,7 +127,7 @@ class RecurringServiceTest extends ServiceTestBase {
         RecurringOccurrence january = pendingOf(ruleId, JANUARY_31);
 
         RecurringRule rule = recurringService.requireRule(ruleId);
-        recurringService.updateRule(ruleId, rule.name(), rule.txnType(), Money.parse("3300"),
+        recurringService.updateRule(adminActor(), ruleId, rule.name(), rule.txnType(), Money.parse("3300"),
                 rule.accountId(), rule.categoryId(), rule.memberId(), rule.frequency(),
                 rule.intervalCount(), rule.startDate(), rule.endDate(), rule.remark());
 
@@ -147,9 +147,9 @@ class RecurringServiceTest extends ServiceTestBase {
         recurgingGenerate(LocalDate.of(2026, 3, 31));
         RecurringOccurrence draft = pendingOf(ruleId, JANUARY_31);
 
-        assertThrows(ValidationException.class, () -> recurringService.skip(draft.id(), "  "));
+        assertThrows(ValidationException.class, () -> recurringService.skip(adminActor(), draft.id(), "  "));
 
-        recurringService.skip(draft.id(), "本月免租");
+        recurringService.skip(adminActor(), draft.id(), "本月免租");
 
         RecurringOccurrence skipped = recurringService.requireOccurrence(draft.id());
         assertEquals(OccurrenceStatus.SKIPPED, skipped.status());
@@ -165,19 +165,19 @@ class RecurringServiceTest extends ServiceTestBase {
     void pausedRuleGeneratesNothing() {
         long ruleId = monthlyRule(JANUARY_31, null);
 
-        recurringService.generateDue(LocalDate.of(2026, 1, 31));
-        recurringService.pause(ruleId);
+        recurringService.generateDue(adminActor(), LocalDate.of(2026, 1, 31));
+        recurringService.pause(adminActor(), ruleId);
 
         RecurringService.GenerationResult whilePaused =
-                recurringService.generateDue(LocalDate.of(2026, 6, 30));
+                recurringService.generateDue(adminActor(), LocalDate.of(2026, 6, 30));
         assertEquals(0, whilePaused.created(), "暂停期间不得生成任何草稿");
         assertEquals(1, recurringService.occurrencesOf(ruleId).size());
 
-        recurringService.resume(ruleId);
+        recurringService.resume(adminActor(), ruleId);
         LocalDate nextDue = recurringService.requireRule(ruleId).nextDueDate();
         assertFalse(nextDue.isBefore(LocalDate.now(TEST_CLOCK)), "恢复后下次到期日必须落在今天之后");
 
-        recurringService.generateDue(nextDue);
+        recurringService.generateDue(adminActor(), nextDue);
         assertEquals(2, recurringService.occurrencesOf(ruleId).size());
     }
 
@@ -185,10 +185,10 @@ class RecurringServiceTest extends ServiceTestBase {
     @DisplayName("T-Rec-12（BR-809）：暂停 6 个月后恢复不会补发 6 条历史草稿")
     void resumeDoesNotBackfillHistory() {
         long ruleId = monthlyRule(LocalDate.now(TEST_CLOCK).minusMonths(6), null);
-        recurringService.pause(ruleId);
-        recurringService.resume(ruleId);
+        recurringService.pause(adminActor(), ruleId);
+        recurringService.resume(adminActor(), ruleId);
 
-        RecurringService.GenerationResult result = recurringService.generateDue(LocalDate.now(TEST_CLOCK));
+        RecurringService.GenerationResult result = recurringService.generateDue(adminActor(), LocalDate.now(TEST_CLOCK));
         assertTrue(result.created() <= 2,
                 "恢复后最多生成当前这一期（可能因日期先后多一期），绝不能补 6 期：" + result.created());
     }
@@ -202,7 +202,7 @@ class RecurringServiceTest extends ServiceTestBase {
 
         assertEquals(RecurringStatus.ENDED, recurringService.requireRule(ruleId).status());
         assertEquals(2, recurringService.occurrencesOf(ruleId).size(), "只应生成 1/31 与 2/28 两期");
-        assertEquals(0, recurringService.generateDue(LocalDate.of(2026, 7, 31)).created());
+        assertEquals(0, recurringService.generateDue(adminActor(), LocalDate.of(2026, 7, 31)).created());
     }
 
     // ================= T-Rec-13：单轮上限 =================
@@ -210,11 +210,11 @@ class RecurringServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("T-Rec-13（BR-810）：单轮最多生成 12 条，并提示还有多少期未生成")
     void generationIsCappedPerRun() {
-        long ruleId = recurringService.createRule("每日通勤", TxnType.EXPENSE, Money.parse("10"),
+        long ruleId = recurringService.createRule(adminActor(), "每日通勤", TxnType.EXPENSE, Money.parse("10"),
                 cashAccountId, waterCategoryId, null, RecurrenceFrequency.DAILY, 1,
                 LocalDate.of(2026, 1, 1), null, null);
 
-        RecurringService.GenerationResult result = recurringService.generateDue(LocalDate.of(2026, 6, 30));
+        RecurringService.GenerationResult result = recurringService.generateDue(adminActor(), LocalDate.of(2026, 6, 30));
 
         assertEquals(12, result.created(), "单轮上限 12 条");
         assertEquals(1, result.notices().size(), "必须提示还有多少期没生成");
@@ -222,7 +222,7 @@ class RecurringServiceTest extends ServiceTestBase {
         assertEquals(12, recurringService.draftCount(ruleId));
 
         // 下次再刷新会继续补，不会一次涌入
-        RecurringService.GenerationResult more = recurringService.generateDue(LocalDate.of(2026, 6, 30));
+        RecurringService.GenerationResult more = recurringService.generateDue(adminActor(), LocalDate.of(2026, 6, 30));
         assertEquals(12, more.created());
     }
 
@@ -235,18 +235,18 @@ class RecurringServiceTest extends ServiceTestBase {
         recurgingGenerate(LocalDate.of(2026, 1, 31));
 
         BusinessException refused = assertThrows(BusinessException.class,
-                () -> recurringService.deleteRule(usedRule));
+                () -> recurringService.deleteRule(adminActor(), usedRule));
         assertTrue(refused.getMessage().contains("不能删除"), refused.getMessage());
         assertTrue(refused.suggestions().get(0).contains("结束"), refused.suggestions().toString());
         assertEquals(1, recurringRules.count(), "拒绝之后规则必须还在");
 
-        recurringService.end(usedRule);
+        recurringService.end(adminActor(), usedRule);
         assertEquals(RecurringStatus.ENDED, recurringService.requireRule(usedRule).status());
         assertEquals(1, recurringService.occurrencesOf(usedRule).size(), "结束不删除草稿");
 
         // 从未生成过任何草稿的规则（例如建错了）可以真正删除
         long unusedRule = monthlyRule(LocalDate.of(2027, 1, 31), null);
-        recurringService.deleteRule(unusedRule);
+        recurringService.deleteRule(adminActor(), unusedRule);
         assertEquals(1, recurringRules.count());
     }
 
@@ -255,13 +255,13 @@ class RecurringServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("清理过期草稿（用户主动）：只影响指定天数之前的待确认草稿，且不产生账单")
     void expireOldDrafts() {
-        long ruleId = recurringService.createRule("每日通勤", TxnType.EXPENSE, Money.parse("10"),
+        long ruleId = recurringService.createRule(adminActor(), "每日通勤", TxnType.EXPENSE, Money.parse("10"),
                 cashAccountId, waterCategoryId, null, RecurrenceFrequency.DAILY, 1,
                 LocalDate.now(TEST_CLOCK).minusDays(10), null, null);
-        recurringService.generateDue(LocalDate.now(TEST_CLOCK));
+        recurringService.generateDue(adminActor(), LocalDate.now(TEST_CLOCK));
         assertEquals(11, recurringService.pendingCount(), "10 天前到今天共 11 期");
 
-        int expired = recurringService.expireOldDrafts(5);
+        int expired = recurringService.expireOldDrafts(adminActor(), 5);
 
         assertEquals(5, expired, "只清理 5 天以前的那 5 期（-10 ~ -6 天），近 5 期仍然待确认");
         assertEquals(6, recurringService.pendingCount());
@@ -273,16 +273,16 @@ class RecurringServiceTest extends ServiceTestBase {
     @DisplayName("校验：支出必须选分类、间隔必须在 1~99、收入不需要分类")
     void ruleValidation() {
         ValidationException noCategory = assertThrows(ValidationException.class,
-                () -> recurringService.createRule("房租", TxnType.EXPENSE, Money.parse("3000"),
+                () -> recurringService.createRule(adminActor(), "房租", TxnType.EXPENSE, Money.parse("3000"),
                         cashAccountId, null, null, RecurrenceFrequency.MONTHLY, 1,
                         LocalDate.of(2026, 1, 1), null, null));
         assertTrue(noCategory.getMessage().contains("必须选择分类"), noCategory.getMessage());
 
-        assertThrows(ValidationException.class, () -> recurringService.createRule("房租",
+        assertThrows(ValidationException.class, () -> recurringService.createRule(adminActor(), "房租",
                 TxnType.EXPENSE, Money.parse("3000"), cashAccountId, rentCategoryId, null,
                 RecurrenceFrequency.MONTHLY, 0, LocalDate.of(2026, 1, 1), null, null));
 
-        assertThrows(ValidationException.class, () -> recurringService.createRule("工资",
+        assertThrows(ValidationException.class, () -> recurringService.createRule(adminActor(), "工资",
                 TxnType.EXPENSE, Money.parse("3000"), cashAccountId, salaryCategoryId, null,
                 RecurrenceFrequency.MONTHLY, 1, LocalDate.of(2026, 1, 1), null, null));
 
@@ -293,7 +293,7 @@ class RecurringServiceTest extends ServiceTestBase {
         // （非转账账单必须有分类），于是"每月工资"永远确认不了、界面上也没有补救入口。
         // 因此改成断言正确行为，并在下面用一条端到端用例证明这条路真的走通了。
         ValidationException incomeNoCategory = assertThrows(ValidationException.class,
-                () -> recurringService.createRule("月薪", TxnType.INCOME, Money.parse("20000"),
+                () -> recurringService.createRule(adminActor(), "月薪", TxnType.INCOME, Money.parse("20000"),
                         bankAccountId, null, null, RecurrenceFrequency.MONTHLY, 1,
                         LocalDate.of(2026, 1, 10), null, null));
         assertTrue(incomeNoCategory.getMessage().contains("必须选择收入分类"),
@@ -301,19 +301,19 @@ class RecurringServiceTest extends ServiceTestBase {
 
         // 收入规则填支出分类同样被拒（提示要说清是类型不匹配）
         ValidationException wrongType = assertThrows(ValidationException.class,
-                () -> recurringService.createRule("月薪", TxnType.INCOME, Money.parse("20000"),
+                () -> recurringService.createRule(adminActor(), "月薪", TxnType.INCOME, Money.parse("20000"),
                         bankAccountId, rentCategoryId, null, RecurrenceFrequency.MONTHLY, 1,
                         LocalDate.of(2026, 1, 10), null, null));
         assertTrue(wrongType.getMessage().contains("不能用于收入账单"), wrongType.getMessage());
 
-        long salaryRule = recurringService.createRule("月薪", TxnType.INCOME, Money.parse("20000"),
+        long salaryRule = recurringService.createRule(adminActor(), "月薪", TxnType.INCOME, Money.parse("20000"),
                 bankAccountId, salaryCategoryId, null, RecurrenceFrequency.MONTHLY, 1,
                 LocalDate.of(2026, 1, 10), null, null);
         assertEquals(salaryCategoryId, recurringService.requireRule(salaryRule).categoryId(),
                 "收入型规则应当带上收入分类");
 
         // 结束日期早于开始日期
-        assertThrows(ValidationException.class, () -> recurringService.createRule("房租",
+        assertThrows(ValidationException.class, () -> recurringService.createRule(adminActor(), "房租",
                 TxnType.EXPENSE, Money.parse("3000"), cashAccountId, rentCategoryId, null,
                 RecurrenceFrequency.MONTHLY, 1, LocalDate.of(2026, 3, 1),
                 LocalDate.of(2026, 2, 1), null));
@@ -341,7 +341,7 @@ class RecurringServiceTest extends ServiceTestBase {
         long ruleId = monthlyRule(JANUARY_31, null);
         recurgingGenerate(LocalDate.of(2026, 1, 31));
         RecurringOccurrence draft = pendingOf(ruleId, JANUARY_31);
-        recurringService.confirm(draft.id(), expenseCommand(draft.amount(), JANUARY_31));
+        recurringService.confirm(adminActor(), draft.id(), expenseCommand(draft.amount(), JANUARY_31));
 
         assertEquals(1, audit.query(null, null, AuditAction.RECURRING_CREATE, null, null, 1, 10)
                 .totalCount());
@@ -358,12 +358,12 @@ class RecurringServiceTest extends ServiceTestBase {
     // ================= 夹具 =================
 
     private long monthlyRule(LocalDate start, LocalDate end) {
-        return recurringService.createRule("房租", TxnType.EXPENSE, Money.parse("3000"),
+        return recurringService.createRule(adminActor(), "房租", TxnType.EXPENSE, Money.parse("3000"),
                 cashAccountId, rentCategoryId, meId, RecurrenceFrequency.MONTHLY, 1, start, end, null);
     }
 
     private void recurgingGenerate(LocalDate today) {
-        recurringService.generateDue(today);
+        recurringService.generateDue(adminActor(), today);
     }
 
     private RecurringOccurrence pendingOf(long ruleId, LocalDate dueDate) {
@@ -386,16 +386,16 @@ class RecurringServiceTest extends ServiceTestBase {
     @DisplayName("收入型固定账单能真正确认入账（曾经是一条永远走不通的死路）")
     void incomeRecurringRuleCanActuallyBeConfirmed() {
         LocalDate today = LocalDate.of(2026, 9, 20);
-        long ruleId = recurringService.createRule("月薪", TxnType.INCOME, Money.parse("20000"),
+        long ruleId = recurringService.createRule(adminActor(), "月薪", TxnType.INCOME, Money.parse("20000"),
                 bankAccountId, salaryCategoryId, null, RecurrenceFrequency.MONTHLY, 1,
                 today.minusMonths(1), null, null);
 
-        recurringService.generateDue(today);
+        recurringService.generateDue(adminActor(), today);
         RecurringOccurrence draft = pendingOf(ruleId, today.minusMonths(1));
         long bankBefore = balanceOf(bankAccountId);
 
         // 这条用例存在的意义就是这一句：它过去必定抛 ValidationException("请选择分类")
-        long txnId = recurringService.confirm(draft.id(),
+        long txnId = recurringService.confirm(adminActor(), draft.id(),
                 com.billing.service.TransactionCommand
                         .income(Money.parse("20000"), bankAccountId, salaryCategoryId, today.atTime(9, 0))
                         .withRemark("月薪")

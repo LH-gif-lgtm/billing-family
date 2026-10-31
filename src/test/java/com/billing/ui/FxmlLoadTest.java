@@ -199,7 +199,7 @@ class FxmlLoadTest {
     @DisplayName("第四批页面切换到访客后清除管理员导入与备份信息")
     void batch4GuestCannotRetainManagementData() throws Exception {
         AppServices services = AppContext.current().services();
-        services.backupService().backup(com.billing.domain.BackupType.MANUAL,
+        services.backupService().backup(services.securitySession().requireCurrent(), com.billing.domain.BackupType.MANUAL,
                 "MANUAL", "管理员临时备份");
         PageLoader loader = new PageLoader();
         Parent importPage = loadOnFxThread(loader, NavItem.IMPORT);

@@ -28,6 +28,7 @@ import com.billing.repository.ImportBatchRepository;
 import com.billing.repository.ImportProfileRepository;
 import com.billing.repository.MemberRepository;
 import com.billing.repository.TxnRepository;
+import com.billing.security.AccessContext;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -417,7 +418,7 @@ public final class ImportService {
      * <p>顺序是有讲究的：<b>先做预快照</b>（失败则整个操作中止，G-32），
      * 再在<b>一个事务</b>里写批次、写账单、更新批次状态。
      */
-    public ImportResult execute(ImportPreview preview, Long profileId) {
+    public ImportResult execute(AccessContext actor, ImportPreview preview, Long profileId) {
         if (!preview.canImport()) {
             throw new BusinessException(preview.blockedReason(),
                     "请修正文件后重新导入；如果只是个别行有问题，可以先把那些行处理掉再导入。");
@@ -440,7 +441,7 @@ public final class ImportService {
                 batches.update(batch.succeeded(preview.validCount(), preview.warningRowCount(),
                         snapshot.getFileName().toString(), now())
                         .withId(id));
-                audit.success(AuditAction.IMPORT, AuditLog.TargetType.TXN, null,
+                audit.success(actor, AuditAction.IMPORT, AuditLog.TargetType.TXN, null,
                         Map.of("file", preview.fileName(),
                                 "sha256", preview.fileSha256() == null ? "" : preview.fileSha256()),
                         Map.of("batchId", id, "imported", preview.validCount(),
@@ -454,7 +455,7 @@ public final class ImportService {
             return new ImportResult(batchId, preview.validCount(), preview.warningRowCount(),
                     snapshot, previous.map(ImportBatch::createdAt).orElse(null));
         } catch (RuntimeException failure) {
-            recordFailure(batch, preview, failure);
+            recordFailure(actor, batch, preview, failure);
             throw failure;
         }
     }
@@ -466,7 +467,7 @@ public final class ImportService {
      * 才能如实反映"这次导入没有成功"。写这条记录本身再失败也不能掩盖原始错误——
      * 原始异常照旧抛给调用方。
      */
-    private void recordFailure(ImportBatch batch, ImportPreview preview, RuntimeException failure) {
+    private void recordFailure(AccessContext actor, ImportBatch batch, ImportPreview preview, RuntimeException failure) {
         try {
             long batchId = transactions.inTransaction(() -> {
                 long id = batches.insert(batch);
@@ -475,7 +476,7 @@ public final class ImportService {
                         now()).withId(id));
                 return id;
             });
-            audit.failure(AuditAction.IMPORT, AuditLog.TargetType.IMPORT_BATCH, batchId, null,
+            audit.failure(actor, AuditAction.IMPORT, AuditLog.TargetType.IMPORT_BATCH, batchId, null,
                     String.format("导入失败（批次 %d，批次记录已保留）：%s", batchId,
                             failure.getMessage()));
             log.warn("导入失败（批次 {} 已记录为失败，数据未写入）：{}", batchId, failure.getMessage());
@@ -524,7 +525,7 @@ public final class ImportService {
      * <p>幂等（BR-912）：已经撤销过的批次会直接拒绝，而不是"再撤销一次"——
      * 后者会让用户在不知情的情况下把余额多退一遍。
      */
-    public RevertResult undoBatch(long batchId, String reason) {
+    public RevertResult undoBatch(AccessContext actor, long batchId, String reason) {
         ImportBatch batch = requireBatch(batchId);
         if (batch.status() == ImportBatchStatus.REVERTED) {
             throw new BusinessException(
@@ -545,9 +546,9 @@ public final class ImportService {
         // 事务管理器支持嵌套，voidBatch 内部的事务会并入这里的外层事务。
         TransactionService.BatchVoidResult voided = transactions.inTransaction(() -> {
             TransactionService.BatchVoidResult result =
-                    transactionService.voidBatch(txnIds, "撤销导入（" + trimmed + "）", snapshot);
+                    transactionService.voidBatch(actor, txnIds, "撤销导入（" + trimmed + "）", snapshot);
             batches.update(batch.reverted(trimmed, now()));
-            audit.success(AuditAction.IMPORT_UNDO, AuditLog.TargetType.TXN, null,
+            audit.success(actor, AuditAction.IMPORT_UNDO, AuditLog.TargetType.TXN, null,
                     Map.of("batchId", batchId, "status", batch.status().dbValue()),
                     Map.of("status", ImportBatchStatus.REVERTED.dbValue(), "voided", result.voided(),
                             "reason", trimmed, "snapshot", snapshot.getFileName().toString()));

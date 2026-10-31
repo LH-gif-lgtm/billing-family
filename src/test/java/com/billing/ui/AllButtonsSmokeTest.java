@@ -477,21 +477,21 @@ class AllButtonsSmokeTest {
                 .orElseThrow().id();
         LocalDate today = LocalDate.now();
         for (int i = 0; i < 6; i++) {
-            services.transactionService().create(TransactionCommand
+            services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                     .expense(Money.parse("68.00"), cash, food, today.minusDays(i).atTime(12, 0))
                     .withRemark("按钮冒烟")
                     .confirmedByUser());
         }
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                 .income(Money.parse("18500.00"), bank, salary, today.atTime(9, 0))
                 .confirmedByUser());
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                 .transfer(Money.parse("1000.00"), bank, cash, today.minusDays(2).atTime(10, 0))
                 .confirmedByUser());
-        services.budgetService().save(BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today), null,
+        services.budgetService().save(services.securitySession().requireCurrent(), BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today), null,
                 Money.parse("8000.00"), 80, 100, 120, "按钮冒烟");
-        services.recurringService().createRule("房租", TxnType.EXPENSE, Money.parse("5200.00"),
+        services.recurringService().createRule(services.securitySession().requireCurrent(), "房租", TxnType.EXPENSE, Money.parse("5200.00"),
                 bank, rent, null, RecurrenceFrequency.MONTHLY, 1, today.minusMonths(1), null, null);
-        services.recurringService().generateDue(today);
+        services.recurringService().generateDue(services.securitySession().requireCurrent(), today);
     }
 }

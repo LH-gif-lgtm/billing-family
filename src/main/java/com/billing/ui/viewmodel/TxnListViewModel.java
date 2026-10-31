@@ -343,7 +343,7 @@ public final class TxnListViewModel {
     public String voidOne(long txnId, String reason) {
         TxnView view = familyFinance == null ? transactionService.detail(txnId)
                 : familyFinance.transaction(session.requireCurrent(), txnId);
-        if (familyFinance == null) transactionService.voidTxn(txnId, reason);
+        if (familyFinance == null) transactionService.voidTxn(null, txnId, reason);
         else familyFinance.voidTransaction(session.requireCurrent(), txnId, reason);
         reload();
         return String.format("已作废这笔 %s 的「%s」账单，余额已回退",
@@ -353,7 +353,7 @@ public final class TxnListViewModel {
 
     /** 撤销作废；返回提示文案。 */
     public String unvoidOne(long txnId) {
-        if (familyFinance == null) transactionService.unvoid(txnId);
+        if (familyFinance == null) transactionService.unvoid(null, txnId);
         else familyFinance.unvoidTransaction(session.requireCurrent(), txnId);
         reload();
         return "已撤销作废，这笔账单重新计入余额与统计";
@@ -362,7 +362,7 @@ public final class TxnListViewModel {
     /** 批量作废（P-07）：由 Service 负责事前快照与单事务（G-31）。 */
     public String voidSelected(List<Long> txnIds, String reason) {
         TransactionService.BatchVoidResult result = familyFinance == null
-                ? transactionService.voidBatch(txnIds, reason)
+                ? transactionService.voidBatch(null, txnIds, reason)
                 : familyFinance.voidTransactions(session.requireCurrent(), txnIds, reason);
         reload();
         return result.describe();

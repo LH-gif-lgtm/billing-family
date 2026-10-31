@@ -95,7 +95,7 @@ class ViewModelTest {
     void accountListExplainsDeleteRestriction() {
         AccountListViewModel viewModel = new AccountListViewModel(services.accountService(),
                 services.transactionService());
-        long id = services.transactionService().create(
+        long id = services.transactionService().create(services.securitySession().requireCurrent(),
                 com.billing.service.TransactionCommand
                         .expense(Money.parse("68"), cashId, foodId, LocalDateTime.now())
                         .confirmedByUser()).txnId();
@@ -105,7 +105,7 @@ class ViewModelTest {
                 "有账单的账户应给出不可删除的原因");
         assertTrue(viewModel.deleteDisabledReason(cashId).orElseThrow().contains("账单"),
                 viewModel.deleteDisabledReason(cashId).orElseThrow());
-        long unused = services.accountService().create(new com.billing.service.AccountService.CreateCommand(
+        long unused = services.accountService().create(services.securitySession().requireCurrent(), new com.billing.service.AccountService.CreateCommand(
                 "备用现金", AccountType.CASH, Money.ZERO, null));
         assertTrue(viewModel.deleteDisabledReason(unused).isEmpty(),
                 "未使用且余额为 0 的账户可以删除，实际原因："
@@ -360,7 +360,7 @@ class ViewModelTest {
 
     private void insertWithEffects(Txn txn) {
         long id = services.transactionService()
-                .create(new com.billing.service.TransactionCommand(txn.txnType(), txn.amountMinor(),
+                .create(services.securitySession().requireCurrent(), new com.billing.service.TransactionCommand(txn.txnType(), txn.amountMinor(),
                         txn.accountId(), null, txn.categoryId(), txn.memberId(), txn.txnTime(),
                         txn.remark(), null, true))
                 .txnId();

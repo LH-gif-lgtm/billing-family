@@ -94,7 +94,7 @@ public final class PendingViewModel {
         LocalDate today = LocalDate.now();
         List<RecurringService.PendingRow> pending;
         if (familyFinance == null) {
-            RecurringService.GenerationResult result = recurringService.generateDue(today);
+            RecurringService.GenerationResult result = recurringService.generateDue(null, today);
             generateNoticeText.set(result.hasNewDrafts() || !result.notices().isEmpty()
                     ? result.describe() : "");
             pending = recurringService.listPending();
@@ -132,7 +132,7 @@ public final class PendingViewModel {
         TransactionCommand command = new TransactionCommand(row.rule().txnType(), amount,
                 row.rule().accountId(), null, row.rule().categoryId(), row.rule().memberId(), when,
                 remark == null || remark.isBlank() ? row.rule().name() : remark.strip(), null, true);
-        long txnId = familyFinance == null ? recurringService.confirm(occurrenceId, command)
+        long txnId = familyFinance == null ? recurringService.confirm(null, occurrenceId, command)
                 : familyFinance.confirmRecurring(session.requireCurrent(), occurrenceId, command);
         reload();
         return String.format("已按 %s 入账（%s），账单编号 %d，可在「账单」里查看",
@@ -142,7 +142,7 @@ public final class PendingViewModel {
     /** 跳过本次（原因必填）。 */
     public String skip(long occurrenceId, String reason) {
         RecurringService.PendingRow row = requireRow(occurrenceId);
-        if (familyFinance == null) recurringService.skip(occurrenceId, reason);
+        if (familyFinance == null) recurringService.skip(null, occurrenceId, reason);
         else familyFinance.skipRecurring(session.requireCurrent(), occurrenceId, reason);
         reload();
         return String.format("已跳过 %s（%s）", row.occurrence().dueDate(), reason.strip());
@@ -150,7 +150,7 @@ public final class PendingViewModel {
 
     /** 清理过期草稿。 */
     public String expireOld(int days) {
-        int expired = familyFinance == null ? recurringService.expireOldDrafts(days)
+        int expired = familyFinance == null ? recurringService.expireOldDrafts(null, days)
                 : familyFinance.expireRecurring(session.requireCurrent(), days);
         reload();
         return expired == 0

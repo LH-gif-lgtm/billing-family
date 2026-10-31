@@ -107,7 +107,7 @@ class TransactionServiceTest extends ServiceTestBase {
         long id = save(TransactionCommand.expense(Money.parse("68"),
                 cashAccountId, foodCategoryId, WHEN)).txnId();
 
-        transactionService.update(id, TransactionCommand.expense(Money.parse("86"), cashAccountId,
+        transactionService.update(adminActor(), id, TransactionCommand.expense(Money.parse("86"), cashAccountId,
                 foodCategoryId, WHEN).confirmedByUser());
 
         assertEquals(-8600L, balanceOf(cashAccountId), "差额 −18 元，而不是 −86 元");
@@ -121,7 +121,7 @@ class TransactionServiceTest extends ServiceTestBase {
                 cashAccountId, foodCategoryId, WHEN)).txnId();
         long totalBefore = balanceOf(cashAccountId) + balanceOf(bankAccountId);
 
-        transactionService.update(id, TransactionCommand.expense(Money.parse("68"), bankAccountId,
+        transactionService.update(adminActor(), id, TransactionCommand.expense(Money.parse("68"), bankAccountId,
                 foodCategoryId, WHEN).confirmedByUser());
 
         assertEquals(0L, balanceOf(cashAccountId), "旧账户完整回退");
@@ -135,7 +135,7 @@ class TransactionServiceTest extends ServiceTestBase {
         long id = save(TransactionCommand.transfer(Money.parse("500"),
                 bankAccountId, cashAccountId, WHEN)).txnId();
 
-        transactionService.update(id, TransactionCommand.transfer(Money.parse("500"),
+        transactionService.update(adminActor(), id, TransactionCommand.transfer(Money.parse("500"),
                 cashAccountId, bankAccountId, WHEN).confirmedByUser());
 
         assertEquals(-50_000L, balanceOf(cashAccountId), "现金从 +500 变为 −500");
@@ -158,10 +158,10 @@ class TransactionServiceTest extends ServiceTestBase {
     void updateVoidedTxnIsRejected() {
         long id = save(TransactionCommand.expense(Money.parse("68"),
                 cashAccountId, foodCategoryId, WHEN)).txnId();
-        transactionService.voidTxn(id, "记错了");
+        transactionService.voidTxn(adminActor(), id, "记错了");
 
         BusinessException failure = assertThrows(BusinessException.class,
-                () -> transactionService.update(id, TransactionCommand.expense(Money.parse("86"),
+                () -> transactionService.update(adminActor(), id, TransactionCommand.expense(Money.parse("86"),
                         cashAccountId, foodCategoryId, WHEN).confirmedByUser()));
 
         assertTrue(failure.userMessage().contains("已作废"), failure.userMessage());
@@ -178,7 +178,7 @@ class TransactionServiceTest extends ServiceTestBase {
                 cashAccountId, foodCategoryId, WHEN)).txnId();
         assertEquals(before - 6800L, balanceOf(cashAccountId), "记账后余额减少 68 元");
 
-        transactionService.voidTxn(id, "记错了");
+        transactionService.voidTxn(adminActor(), id, "记错了");
 
         assertEquals(before, balanceOf(cashAccountId), "余额必须完整回退到记账前的值");
         assertEquals(TxnStatus.VOID, transactionService.require(id).status());
@@ -191,9 +191,9 @@ class TransactionServiceTest extends ServiceTestBase {
     void unvoidReappliesEffects() {
         long id = save(TransactionCommand.expense(Money.parse("68"),
                 cashAccountId, foodCategoryId, WHEN)).txnId();
-        transactionService.voidTxn(id, "手滑了");
+        transactionService.voidTxn(adminActor(), id, "手滑了");
 
-        transactionService.unvoid(id);
+        transactionService.unvoid(adminActor(), id);
 
         assertEquals(-6800L, balanceOf(cashAccountId));
         assertEquals(TxnStatus.NORMAL, transactionService.require(id).status());
@@ -206,10 +206,10 @@ class TransactionServiceTest extends ServiceTestBase {
     void voidTwiceIsRejected() {
         long id = save(TransactionCommand.expense(Money.parse("68"),
                 cashAccountId, foodCategoryId, WHEN)).txnId();
-        transactionService.voidTxn(id, "记错了");
+        transactionService.voidTxn(adminActor(), id, "记错了");
 
         BusinessException failure = assertThrows(BusinessException.class,
-                () -> transactionService.voidTxn(id, "再作废一次"));
+                () -> transactionService.voidTxn(adminActor(), id, "再作废一次"));
 
         assertTrue(failure.userMessage().contains("已经是作废状态"), failure.userMessage());
         assertEquals(0L, balanceOf(cashAccountId), "余额没有被二次回退");
@@ -224,7 +224,7 @@ class TransactionServiceTest extends ServiceTestBase {
                 cashAccountId, foodCategoryId, WHEN)).txnId();
 
         ValidationException failure = assertThrows(ValidationException.class,
-                () -> transactionService.voidTxn(id, "   "));
+                () -> transactionService.voidTxn(adminActor(), id, "   "));
 
         assertEquals("voidReason", failure.fieldErrors().get(0).field());
         assertEquals(TxnStatus.NORMAL, transactionService.require(id).status(), "未填写原因不得作废");
@@ -236,7 +236,7 @@ class TransactionServiceTest extends ServiceTestBase {
         long id = save(TransactionCommand.transfer(Money.parse("500"),
                 bankAccountId, cashAccountId, WHEN)).txnId();
 
-        transactionService.voidTxn(id, "重复记账");
+        transactionService.voidTxn(adminActor(), id, "重复记账");
 
         assertEquals(0L, balanceOf(cashAccountId));
         assertEquals(200_000L, balanceOf(bankAccountId));
@@ -270,7 +270,7 @@ class TransactionServiceTest extends ServiceTestBase {
         TransactionCommand again = TransactionCommand.expense(Money.parse("236"), cashAccountId,
                 foodCategoryId, WHEN.plusHours(2)).withRemark("超市采购");
 
-        SaveOutcome outcome = transactionService.create(again);
+        SaveOutcome outcome = transactionService.create(adminActor(), again);
 
         assertTrue(outcome.isNeedsConfirmation(), outcome.describe());
         assertEquals(SaveOutcome.Warning.Kind.DUPLICATE, outcome.warnings().get(0).kind());
@@ -321,7 +321,7 @@ class TransactionServiceTest extends ServiceTestBase {
             save(TransactionCommand.expense(Money.parse("20"), cashAccountId,
                     foodCategoryId, WHEN.minusDays(i + 1)));
         }
-        SaveOutcome outcome = transactionService.create(large);
+        SaveOutcome outcome = transactionService.create(adminActor(), large);
 
         assertTrue(outcome.isNeedsConfirmation(), outcome.describe());
         assertEquals(SaveOutcome.Warning.Kind.ABNORMAL_AMOUNT, outcome.warnings().get(0).kind());
@@ -333,7 +333,7 @@ class TransactionServiceTest extends ServiceTestBase {
     void amountAboveConfiguredThresholdWarns() {
         settings.setInt("txn.amount.warn.minor", 100_00);
 
-        SaveOutcome outcome = transactionService.create(
+        SaveOutcome outcome = transactionService.create(adminActor(),
                 TransactionCommand.expense(Money.parse("200"), cashAccountId, foodCategoryId, WHEN));
 
         assertTrue(outcome.isNeedsConfirmation());
@@ -343,12 +343,12 @@ class TransactionServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("T-Txn-11（G-12）：未来日期与远古日期提示确认")
     void abnormalDateNeedsConfirmation() {
-        SaveOutcome future = transactionService.create(TransactionCommand.expense(Money.parse("10"),
+        SaveOutcome future = transactionService.create(adminActor(), TransactionCommand.expense(Money.parse("10"),
                 cashAccountId, foodCategoryId, WHEN.plusYears(73)));
         assertTrue(future.isNeedsConfirmation(), future.describe());
         assertEquals(SaveOutcome.Warning.Kind.ABNORMAL_DATE, future.warnings().get(0).kind());
 
-        SaveOutcome ancient = transactionService.create(TransactionCommand.expense(Money.parse("10"),
+        SaveOutcome ancient = transactionService.create(adminActor(), TransactionCommand.expense(Money.parse("10"),
                 cashAccountId, foodCategoryId, LocalDateTime.of(1900, 1, 1, 8, 0)));
         assertTrue(ancient.isNeedsConfirmation());
         assertEquals(SaveOutcome.Warning.Kind.ABNORMAL_DATE, ancient.warnings().get(0).kind());
@@ -360,7 +360,7 @@ class TransactionServiceTest extends ServiceTestBase {
         TransactionCommand command = TransactionCommand.expense(Money.parse("68"), cashAccountId,
                 foodCategoryId, WHEN);
 
-        SaveOutcome outcome = transactionService.create(command);
+        SaveOutcome outcome = transactionService.create(adminActor(), command);
 
         assertTrue(outcome.isNeedsConfirmation(), outcome.describe());
         assertEquals(SaveOutcome.Warning.Kind.NEGATIVE_BALANCE, outcome.warnings().get(0).kind());
@@ -380,7 +380,7 @@ class TransactionServiceTest extends ServiceTestBase {
                 foodCategoryId, WHEN).confirmedByUser());
         assertEquals(-6800L, balanceOf(cashAccountId));
 
-        SaveOutcome outcome = transactionService.adjustBalance(cashAccountId, Money.parse("100"), "对不上账");
+        SaveOutcome outcome = transactionService.adjustBalance(adminActor(), cashAccountId, Money.parse("100"), "对不上账");
 
         assertTrue(outcome.isSaved());
         assertEquals(10_000L, balanceOf(cashAccountId), "余额被调整到实际值 100 元");
@@ -402,12 +402,12 @@ class TransactionServiceTest extends ServiceTestBase {
                 salaryCategoryId, WHEN));
         assertEquals(10_000L, balanceOf(cashAccountId));
 
-        SaveOutcome outcome = transactionService.adjustBalance(cashAccountId, Money.parse("20"), null);
+        SaveOutcome outcome = transactionService.adjustBalance(adminActor(), cashAccountId, Money.parse("20"), null);
         assertEquals(2000L, balanceOf(cashAccountId), "余额被调整到 20 元");
         assertEquals(TxnType.EXPENSE, transactionService.require(outcome.txnId()).txnType());
 
         BusinessException failure = assertThrows(BusinessException.class,
-                () -> transactionService.adjustBalance(cashAccountId, Money.parse("20"), null));
+                () -> transactionService.adjustBalance(adminActor(), cashAccountId, Money.parse("20"), null));
         assertTrue(failure.userMessage().contains("无需调整"), failure.userMessage());
     }
 
@@ -420,10 +420,10 @@ class TransactionServiceTest extends ServiceTestBase {
                 salaryCategoryId, WHEN));
         save(TransactionCommand.transfer(Money.parse("500"), bankAccountId,
                 cashAccountId, WHEN));
-        transactionService.adjustBalance(bankAccountId, Money.parse("1600"), "对账");
+        transactionService.adjustBalance(adminActor(), bankAccountId, Money.parse("1600"), "对账");
         long voided = save(TransactionCommand.expense(Money.parse("30"),
                 cashAccountId, foodCategoryId, WHEN)).txnId();
-        transactionService.voidTxn(voided, "重复记账");
+        transactionService.voidTxn(adminActor(), voided, "重复记账");
 
         TxnQuery september = TxnQuery.forMonth(LocalDate.of(2026, 9, 15));
         List<TxnRepository.AmountByType> totals = transactionService.statsTotalsForMonth(LocalDate.of(2026, 9, 15));
@@ -473,7 +473,7 @@ class TransactionServiceTest extends ServiceTestBase {
 
     /** 测试里的"正常保存"：金额/日期/余额警示由各自的专项测试覆盖，其余场景一律带确认提交。 */
     private SaveOutcome save(TransactionCommand command) {
-        SaveOutcome outcome = transactionService.create(command.confirmedByUser());
+        SaveOutcome outcome = transactionService.create(adminActor(), command.confirmedByUser());
         assertTrue(outcome.isSaved(), "本应保存成功，实际：" + outcome.describe());
         return outcome;
     }
@@ -491,10 +491,10 @@ class TransactionServiceTest extends ServiceTestBase {
                 salaryCategoryId, WHEN));
         long transferId = save(TransactionCommand.transfer(Money.parse("500"),
                 bankAccountId, cashAccountId, WHEN)).txnId();
-        transactionService.update(transferId, TransactionCommand.transfer(Money.parse("300"),
+        transactionService.update(adminActor(), transferId, TransactionCommand.transfer(Money.parse("300"),
                 bankAccountId, cashAccountId, WHEN).confirmedByUser());
-        transactionService.voidTxn(transferId, "改主意了");
-        transactionService.adjustBalance(cashAccountId, Money.parse("500"), "对账");
+        transactionService.voidTxn(adminActor(), transferId, "改主意了");
+        transactionService.adjustBalance(adminActor(), cashAccountId, Money.parse("500"), "对账");
 
         assertTrue(accountService.verifyBalances().isEmpty(),
                 "所有账户的余额都应等于按流水重算的结果");
@@ -525,12 +525,12 @@ class TransactionServiceTest extends ServiceTestBase {
         assertEquals(-6000L, afterCreates, "三笔支出共 60 元");
 
         // 第三笔先单独作废：它必须被批量作废"跳过"，而不是被算进本次成功笔数
-        transactionService.voidTxn(third, "先手动作废");
+        transactionService.voidTxn(adminActor(), third, "先手动作废");
         long afterSingleVoid = balanceOf(cashAccountId);
         assertEquals(-3000L, afterSingleVoid, "作废 30 元后应回退到 -30 元");
 
         TransactionService.BatchVoidResult result =
-                transactionService.voidBatch(List.of(first, second, third), "重复记账");
+                transactionService.voidBatch(adminActor(), List.of(first, second, third), "重复记账");
 
         assertEquals(2, result.voided(), "三笔里有两笔是正常账单，应当作废两笔");
         assertEquals(1, result.skipped(), "已作废的那笔应当被跳过");
@@ -554,9 +554,9 @@ class TransactionServiceTest extends ServiceTestBase {
         long before = balanceOf(cashAccountId);
 
         assertThrows(com.billing.infra.ValidationException.class,
-                () -> transactionService.voidBatch(List.of(), "重复记账"));
+                () -> transactionService.voidBatch(adminActor(), List.of(), "重复记账"));
         assertThrows(com.billing.infra.ValidationException.class,
-                () -> transactionService.voidBatch(List.of(id), "  "));
+                () -> transactionService.voidBatch(adminActor(), List.of(id), "  "));
 
         assertEquals(before, balanceOf(cashAccountId), "被拒绝的调用不得改动余额");
         assertEquals(TxnStatus.NORMAL, transactionService.require(id).status());

@@ -22,6 +22,7 @@ import com.billing.repository.AccountRepository;
 import com.billing.repository.CategoryRepository;
 import com.billing.repository.MemberRepository;
 import com.billing.repository.TxnRepository;
+import com.billing.security.AccessContext;
 import com.billing.service.validation.ValidationResult;
 import com.billing.service.validation.Validators;
 import java.time.LocalDateTime;
@@ -108,7 +109,7 @@ public final class TransactionService {
      *
      * @return 已保存、或"需要确认"（不写库）；重复提交会返回原账单（G-07）
      */
-    public SaveOutcome create(TransactionCommand command) {
+    public SaveOutcome create(AccessContext actor, TransactionCommand command) {
         // G-07：幂等令牌——同一次表单提交重复进来时，不产生第二笔，也不报错
         if (command.submitToken() != null && !command.submitToken().isBlank()) {
             Optional<Txn> existing = txns.findBySubmitToken(command.submitToken());
@@ -128,7 +129,7 @@ public final class TransactionService {
             long newId = txns.insert(txn);
             Txn saved = txns.findById(newId).orElseThrow();
             applyEffects(LedgerEffects.effects(saved));
-            audit.success(AuditAction.TXN_CREATE, AuditLog.TargetType.TXN, newId, null, saved);
+            audit.success(actor, AuditAction.TXN_CREATE, AuditLog.TargetType.TXN, newId, null, saved);
             return newId;
         });
         log.info("已记账：账单 {}", id);
@@ -210,7 +211,7 @@ public final class TransactionService {
      *
      * @return 生成的账单 id（重复确认时返回首次生成的那一笔）
      */
-    public long createFromRecurring(TransactionCommand command, String submitToken) {
+    public long createFromRecurring(AccessContext actor, TransactionCommand command, String submitToken) {
         Optional<Txn> already = txns.findBySubmitToken(submitToken);
         if (already.isPresent()) {
             log.info("固定账单重复确认已拦截，返回既有账单 {}", already.get().id());
@@ -222,7 +223,7 @@ public final class TransactionService {
             long newId = txns.insert(txn);
             Txn saved = txns.findById(newId).orElseThrow();
             applyEffects(LedgerEffects.effects(saved));
-            audit.success(AuditAction.TXN_CREATE, AuditLog.TargetType.TXN, newId, null, saved);
+            audit.success(actor, AuditAction.TXN_CREATE, AuditLog.TargetType.TXN, newId, null, saved);
             return newId;
         });
         log.info("固定账单已确认入账：账单 {}", id);
@@ -244,7 +245,7 @@ public final class TransactionService {
      * <p>差值算法一次覆盖四种修改：改金额、换账户、改类型、转账方向互换——
      * 它们都只是两个效应集合之差，因此不存在"换了账户却只在新账户上应用了效应"这类漏洞。
      */
-    public SaveOutcome update(long txnId, TransactionCommand command) {
+    public SaveOutcome update(AccessContext actor, long txnId, TransactionCommand command) {
         Txn existing = require(txnId);
         if (existing.isVoid()) {
             throw new BusinessException("这笔账单已作废，不能直接修改。",
@@ -263,7 +264,7 @@ public final class TransactionService {
                 throw new BusinessException("这笔账单已不存在，可能已被删除。", "请刷新列表后重试。");
             }
             applyEffects(LedgerEffects.difference(existing, updated));
-            audit.success(AuditAction.TXN_UPDATE, AuditLog.TargetType.TXN, txnId, existing, updated);
+            audit.success(actor, AuditAction.TXN_UPDATE, AuditLog.TargetType.TXN, txnId, existing, updated);
             return null;
         });
         log.info("已修改账单 {}", txnId);
@@ -277,7 +278,7 @@ public final class TransactionService {
     /**
      * 作废账单（BR-309/310）：必须填原因；反向应用余额效应；记录留痕。
      */
-    public void voidTxn(long txnId, String reason) {
+    public void voidTxn(AccessContext actor, long txnId, String reason) {
         ValidationResult validation = new ValidationResult();
         if (reason == null || reason.isBlank()) {
             validation.reject("voidReason", "请填写作废原因（例如：记错了、重复记账）");
@@ -298,7 +299,7 @@ public final class TransactionService {
                 throw new BusinessException("这笔账单已被作废，本次没有重复处理。", "请刷新列表查看最新状态。");
             }
             applyEffects(LedgerEffects.reversed(existing));
-            audit.success(AuditAction.TXN_VOID, AuditLog.TargetType.TXN, txnId,
+            audit.success(actor, AuditAction.TXN_VOID, AuditLog.TargetType.TXN, txnId,
                     Map.of("status", existing.status().dbValue(), "amount", existing.amountMinor().format()),
                     Map.of("status", TxnStatus.VOID.dbValue(), "voidReason", reason.strip()));
             return null;
@@ -307,7 +308,7 @@ public final class TransactionService {
     }
 
     /** 撤销作废（BR-312）：恢复为正常并重新应用余额效应。 */
-    public void unvoid(long txnId) {
+    public void unvoid(AccessContext actor, long txnId) {
         Txn existing = require(txnId);
         if (!existing.isVoid()) {
             throw new BusinessException("这笔账单没有作废，无需撤销。");
@@ -318,7 +319,7 @@ public final class TransactionService {
             }
             Txn restored = txns.findById(txnId).orElseThrow();
             applyEffects(LedgerEffects.effects(restored));
-            audit.success(AuditAction.TXN_UNVOID, AuditLog.TargetType.TXN, txnId,
+            audit.success(actor, AuditAction.TXN_UNVOID, AuditLog.TargetType.TXN, txnId,
                     Map.of("status", TxnStatus.VOID.dbValue(), "voidReason",
                             existing.voidReason() == null ? "" : existing.voidReason()),
                     Map.of("status", TxnStatus.NORMAL.dbValue()));
@@ -341,7 +342,7 @@ public final class TransactionService {
      * <p>差额在<b>事务内</b>计算：连续两次提交同一个"实际余额"时，第二次的差额为 0，
      * 会被拒绝为"无需调整"——因此余额调整天然不会被重复执行。
      */
-    public SaveOutcome adjustBalance(long accountId, Money actualBalance, String remark) {
+    public SaveOutcome adjustBalance(AccessContext actor, long accountId, Money actualBalance, String remark) {
         if (actualBalance == null) {
             throw new BusinessException("请输入账户的实际余额。");
         }
@@ -369,7 +370,7 @@ public final class TransactionService {
             long id = txns.insert(txn);
             Txn saved = txns.findById(id).orElseThrow();
             applyEffects(LedgerEffects.effects(saved));
-            audit.success(AuditAction.BALANCE_ADJUST, AuditLog.TargetType.ACCOUNT, accountId,
+            audit.success(actor, AuditAction.BALANCE_ADJUST, AuditLog.TargetType.ACCOUNT, accountId,
                     Map.of("systemBalanceMinor", current.balanceMinor().toMinor()),
                     Map.of("actualBalanceMinor", actualBalance.toMinor(),
                             "deltaMinor", delta.toMinor(), "txnId", id));
@@ -396,8 +397,8 @@ public final class TransactionService {
      *
      * @return 实际作废的笔数（可能小于传入数量：期间已被作废的会被跳过并计入 skipped）
      */
-    public BatchVoidResult voidBatch(List<Long> txnIds, String reason) {
-        return voidBatch(txnIds, reason, null);
+    public BatchVoidResult voidBatch(AccessContext actor, List<Long> txnIds, String reason) {
+        return voidBatch(actor, txnIds, reason, null);
     }
 
     /**
@@ -408,7 +409,7 @@ public final class TransactionService {
      *
      * @param existingSnapshot 调用方已生成的快照；为 null 时本方法自己生成一份
      */
-    public BatchVoidResult voidBatch(List<Long> txnIds, String reason, java.nio.file.Path existingSnapshot) {
+    public BatchVoidResult voidBatch(AccessContext actor, List<Long> txnIds, String reason, java.nio.file.Path existingSnapshot) {
         ValidationResult validation = new ValidationResult();
         if (txnIds == null || txnIds.isEmpty()) {
             validation.reject("selection", "请先选择要作废的账单");
@@ -442,7 +443,7 @@ public final class TransactionService {
                         return false;
                     }
                     applyEffects(LedgerEffects.reversed(existing));
-                    audit.success(AuditAction.TXN_BATCH_VOID, AuditLog.TargetType.TXN, txnId,
+                    audit.success(actor, AuditAction.TXN_BATCH_VOID, AuditLog.TargetType.TXN, txnId,
                             Map.of("status", existing.status().dbValue(),
                                     "amount", existing.amountMinor().format()),
                             Map.of("status", TxnStatus.VOID.dbValue(), "voidReason", reason.strip(),

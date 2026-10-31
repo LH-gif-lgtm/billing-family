@@ -151,7 +151,7 @@ public final class CategoryService {
         Category finalCategory = toInsert;
         return write(identity, () -> {
             long id = categories.insert(finalCategory);
-            audit.success(AuditAction.CATEGORY_CREATE, AuditLog.TargetType.CATEGORY, id,
+            audit.success(identity.context(), AuditAction.CATEGORY_CREATE, AuditLog.TargetType.CATEGORY, id,
                     Map.of("name", name, "type", command.type().dbValue(),
                             "parentId", parentId == null ? "" : parentId.toString()));
             return id;
@@ -182,7 +182,7 @@ public final class CategoryService {
                 existing.isHidden(), sortOrder, icon, existing.createdAt(), existing.updatedAt());
         write(identity, () -> {
             categories.update(updated);
-            audit.success(AuditAction.CATEGORY_UPDATE, AuditLog.TargetType.CATEGORY, categoryId,
+            audit.success(identity.context(), AuditAction.CATEGORY_UPDATE, AuditLog.TargetType.CATEGORY, categoryId,
                     Map.of("name", existing.name(), "sortOrder", existing.sortOrder()),
                     Map.of("name", updated.name(), "sortOrder", updated.sortOrder()));
             return null;
@@ -210,7 +210,7 @@ public final class CategoryService {
         write(identity, () -> {
             for (Category category : toDeactivate) {
                 categories.update(category.withStatus(ActiveStatus.INACTIVE));
-                audit.success(AuditAction.CATEGORY_DEACTIVATE, AuditLog.TargetType.CATEGORY,
+                audit.success(identity.context(), AuditAction.CATEGORY_DEACTIVATE, AuditLog.TargetType.CATEGORY,
                         category.id(),
                         Map.of("name", category.name(), "status", ActiveStatus.ACTIVE.dbValue()),
                         Map.of("name", category.name(), "status", ActiveStatus.INACTIVE.dbValue(),
@@ -245,7 +245,7 @@ public final class CategoryService {
         write(identity, () -> {
             for (Category category : toActivate) {
                 categories.update(category.withStatus(ActiveStatus.ACTIVE));
-                audit.success(AuditAction.CATEGORY_ACTIVATE, AuditLog.TargetType.CATEGORY,
+                audit.success(identity.context(), AuditAction.CATEGORY_ACTIVATE, AuditLog.TargetType.CATEGORY,
                         category.id(), Map.of("name", category.name(), "status", "INACTIVE"),
                         Map.of("name", category.name(), "status", "ACTIVE"));
             }

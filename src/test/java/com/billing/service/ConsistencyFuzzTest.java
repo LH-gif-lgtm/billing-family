@@ -148,7 +148,7 @@ class ConsistencyFuzzTest extends ServiceTestBase {
         TransactionCommand command = random.nextInt(5) == 0
                 ? TransactionCommand.income(amount, accountId, salaryCategoryId, when)
                 : TransactionCommand.expense(amount, accountId, categoryId, when);
-        SaveOutcome outcome = transactionService.create(command.confirmedByUser());
+        SaveOutcome outcome = transactionService.create(adminActor(), command.confirmedByUser());
         journal.add("记账 " + command.describe());
         return outcome.txnId();
     }
@@ -165,19 +165,19 @@ class ConsistencyFuzzTest extends ServiceTestBase {
                         existing.accountId(), salaryCategoryId, existing.txnTime())
                 : TransactionCommand.expense(existing.amountMinor().add(Money.ofMinor(100)),
                         existing.accountId(), categoryId, existing.txnTime());
-        transactionService.update(txnId, command.confirmedByUser());
+        transactionService.update(adminActor(), txnId, command.confirmedByUser());
         journal.add("修改账单 " + txnId);
     }
 
     private void voidRandomTxn(Random random, List<Long> txnIds) {
         long txnId = txnIds.get(random.nextInt(txnIds.size()));
-        transactionService.voidTxn(txnId, "模糊测试作废");
+        transactionService.voidTxn(adminActor(), txnId, "模糊测试作废");
         journal.add("作废账单 " + txnId);
     }
 
     private void unvoidRandomTxn(Random random, List<Long> txnIds) {
         long txnId = txnIds.get(random.nextInt(txnIds.size()));
-        transactionService.unvoid(txnId);
+        transactionService.unvoid(adminActor(), txnId);
         journal.add("撤销作废 " + txnId);
     }
 
@@ -185,14 +185,14 @@ class ConsistencyFuzzTest extends ServiceTestBase {
         long accountId = random.nextBoolean() ? cashAccountId : bankAccountId;
         long current = accounts.findById(accountId).orElseThrow().balanceMinor().toMinor();
         Money target = Money.ofMinor(current + random.nextInt(20_000) - 10_000);
-        transactionService.adjustBalance(accountId, target, "模糊测试对账");
+        transactionService.adjustBalance(adminActor(), accountId, target, "模糊测试对账");
         journal.add("余额调整 " + accountId);
     }
 
     private void transferRandom(Random random) {
         boolean forward = random.nextBoolean();
         Money amount = Money.ofMinor(100 + random.nextInt(20_000));
-        SaveOutcome outcome = transactionService.create(TransactionCommand
+        SaveOutcome outcome = transactionService.create(adminActor(), TransactionCommand
                 .transfer(amount, forward ? bankAccountId : cashAccountId,
                         forward ? cashAccountId : bankAccountId, LocalDateTime.now(TEST_CLOCK))
                 .confirmedByUser());
@@ -277,7 +277,7 @@ class ConsistencyFuzzTest extends ServiceTestBase {
             }
         }
         accounts.insert(Account.create("备用卡", AccountType.BANK_CARD, Money.parse("50000")));
-        transactionService.adjustBalance(cashAccountId, Money.parse("100000"), "模糊测试垫付");
+        transactionService.adjustBalance(adminActor(), cashAccountId, Money.parse("100000"), "模糊测试垫付");
         return ids;
     }
 }

@@ -171,7 +171,7 @@ public final class BillingCli {
     private static int createBackup(AppPaths paths) {
         try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
             AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
-            BackupRecord record = services.backupService().backup(BackupType.MANUAL, "CLI", "命令行备份");
+            BackupRecord record = services.backupService().backup(null, BackupType.MANUAL, "CLI", "命令行备份");
             System.out.println("备份已生成：" + record.filePath());
             System.out.println("文件大小：  " + (safeSize(Path.of(record.filePath())) / 1024) + " KB");
             System.out.println("账单笔数：  " + record.txnCount());
@@ -231,7 +231,7 @@ public final class BillingCli {
                 System.out.println("确认词不正确，已取消。数据没有被修改。");
                 return EXIT_ERROR;
             }
-            RestoreService.RestoreResult result = services.restoreService().restore(record.id(), typed);
+            RestoreService.RestoreResult result = services.restoreService().restore(null, record.id(), typed);
             for (String step : result.steps()) {
                 System.out.println("  · " + step);
             }

@@ -61,6 +61,12 @@ class BudgetAndRecurringUiTest {
         paths = TempDb.paths(temp);
         database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
         services = AppServices.create(database, paths, AppVersion.VERSION);
+        // 家庭模式写入链路需要有效会话（AUDIT-OPERATOR-P1）：夹具建立管理员会话
+        long adminIdentity = services.authenticationService().identities().get(0).id();
+        services.authenticationService().initializeCredential(adminIdentity, "PIN",
+                "121212".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(adminIdentity, "121212".toCharArray()));
         cashId = services.accounts().findByName("现金").orElseThrow().id();
         bankId = services.accounts().insert(Account.create("银行卡", AccountType.BANK_CARD,
                 Money.parse("8000")));
@@ -178,7 +184,7 @@ class BudgetAndRecurringUiTest {
         viewModel.create("房租", TxnType.EXPENSE, Money.parse("3000"), cashId, rentId,
                 null, RecurrenceFrequency.MONTHLY, 1, LocalDate.of(2026, 1, 31), null, null);
         long ruleId = ruleIdOf("房租");
-        services.recurringService().generateDue(LocalDate.of(2026, 3, 31));
+        services.recurringService().generateDue(services.securitySession().requireCurrent(), LocalDate.of(2026, 3, 31));
         List<LocalDate> generated = services.recurringService().occurrencesOf(ruleId).stream()
                 .map(occurrence -> occurrence.dueDate()).sorted().toList();
         assertEquals(preview, generated, "预览与生成的到期日必须完全一致");
@@ -314,7 +320,7 @@ class BudgetAndRecurringUiTest {
     @DisplayName("待确认页：逾期会显示天数，清理过期只影响超期未处理的草稿")
     void pendingOverdueAndExpire() {
         PendingViewModel viewModel = pendingViewModel();
-        services.recurringService().createRule("每日通勤", TxnType.EXPENSE, Money.parse("10"),
+        services.recurringService().createRule(services.securitySession().requireCurrent(), "每日通勤", TxnType.EXPENSE, Money.parse("10"),
                 cashId, rentId, null, RecurrenceFrequency.DAILY, 1, LocalDate.now().minusDays(10),
                 null, null);
         viewModel.reload();
@@ -347,12 +353,12 @@ class BudgetAndRecurringUiTest {
     }
 
     private void createMonthlyRule(LocalDate start, Money amount) {
-        services.recurringService().createRule("房租", TxnType.EXPENSE, amount, cashId, rentId,
+        services.recurringService().createRule(services.securitySession().requireCurrent(), "房租", TxnType.EXPENSE, amount, cashId, rentId,
                 null, RecurrenceFrequency.MONTHLY, 1, start, null, null);
     }
 
     private void spendToday(String amount, long categoryId) {
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                 .expense(Money.parse(amount), cashId, categoryId, LocalDateTime.now())
                 .confirmedByUser());
     }

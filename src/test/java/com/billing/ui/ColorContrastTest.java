@@ -536,15 +536,15 @@ class ColorContrastTest {
                 .orElseThrow().id();
         LocalDate today = LocalDate.now();
         for (int i = 0; i < 5; i++) {
-            services.transactionService().create(TransactionCommand
+            services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                     .expense(Money.parse("68.00"), cash, food, today.minusDays(i).atTime(12, 0))
                     .confirmedByUser());
         }
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                 .income(Money.parse("18500.00"), bank, salary, today.atTime(9, 0))
                 .confirmedByUser());
         // 预算页也要有行可查（否则那一页的配色等于没测）
-        services.budgetService().save(com.billing.domain.BudgetPeriod.MONTH,
+        services.budgetService().save(services.securitySession().requireCurrent(), com.billing.domain.BudgetPeriod.MONTH,
                 com.billing.domain.BudgetPeriod.MONTH.keyOf(today), null,
                 Money.parse("12000.00"), 80, 100, 120, "本月总预算");
     }

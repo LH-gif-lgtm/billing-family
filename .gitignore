@@ -13,6 +13,12 @@ data/
 !src/main/java/com/billing/intelligence/data/
 !src/main/java/com/billing/intelligence/data/*.java
 backup/
+
+# The backup/restore source package contains Java source, not runtime ledger backups.
+!src/main/java/com/billing/backup/
+!src/main/java/com/billing/backup/*.java
+!src/test/java/com/billing/backup/
+!src/test/java/com/billing/backup/*.java
 export/
 logs/
 config/app.properties

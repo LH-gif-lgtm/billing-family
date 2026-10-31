@@ -121,7 +121,7 @@ class ImportExportServiceTest extends ServiceTestBase {
         assertEquals(2, preview.validCount());
         assertEquals(1, preview.errorRowCount());
 
-        assertThrows(BusinessException.class, () -> importService.execute(preview, null));
+        assertThrows(BusinessException.class, () -> importService.execute(adminActor(), preview, null));
 
         assertEquals(0, txnCount(), "被拒绝的导入不得写入任何数据");
         assertEquals(0, importService.listBatches().size(), "被拒绝的导入连批次都不该产生");
@@ -152,7 +152,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 """);
 
         ImportPreview preview = importService.preview(file, expenseMapping());
-        ImportService.ImportResult result = importService.execute(preview, null);
+        ImportService.ImportResult result = importService.execute(adminActor(), preview, null);
 
         assertEquals(2, result.importedRows());
         assertTrue(result.snapshot().getFileName().toString().contains("IMPORT"),
@@ -194,7 +194,7 @@ class ImportExportServiceTest extends ServiceTestBase {
         assertTrue(preview.warnings().get(0).message().contains("找不到可用分类"),
                 preview.warnings().get(0).message());
 
-        ImportService.ImportResult result = importService.execute(preview, null);
+        ImportService.ImportResult result = importService.execute(adminActor(), preview, null);
         assertEquals(1, result.warningRows());
         TxnView imported = txns.search(TxnQuery.builder().pageSize(10).build()).items().get(0);
         assertEquals(foodCategoryId, imported.txn().categoryId(), "回退到映射里指定的默认分类");
@@ -251,7 +251,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 row.type(), row.amount(), 999_999L, row.categoryId(), row.memberId(), row.txnTime(),
                 row.remark()));
 
-        assertThrows(RuntimeException.class, () -> importService.execute(tampered, null));
+        assertThrows(RuntimeException.class, () -> importService.execute(adminActor(), tampered, null));
 
         assertEquals(0, txnCount(), "失败的导入必须零写入（BR-903 / G-30）");
         List<ImportBatch> batches = importService.listBatches();
@@ -276,7 +276,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 row.type(), Money.ofMinor(Money.MAX_BALANCE_MINOR), row.accountId(),
                 row.categoryId(), row.memberId(), row.txnTime(), row.remark()));
 
-        assertThrows(RuntimeException.class, () -> importService.execute(tampered, null));
+        assertThrows(RuntimeException.class, () -> importService.execute(adminActor(), tampered, null));
 
         assertEquals(0, txnCount(), "即使前面 299 行都合法，也必须整体回滚");
         assertEquals(0, balanceOf(cashAccountId), "余额也不能留下任何痕迹");
@@ -293,10 +293,10 @@ class ImportExportServiceTest extends ServiceTestBase {
                 2026-09-15,68.00,买菜
                 2026-09-16,12.00,早餐
                 """);
-        ImportService.ImportResult imported = importService.execute(
+        ImportService.ImportResult imported = importService.execute(adminActor(),
                 importService.preview(file, expenseMapping()), null);
 
-        ImportService.RevertResult reverted = importService.undoBatch(imported.batchId(), "导错了文件");
+        ImportService.RevertResult reverted = importService.undoBatch(adminActor(), imported.batchId(), "导错了文件");
 
         assertEquals(2, reverted.voided());
         assertEquals(cashBefore, balanceOf(cashAccountId), "余额必须回到导入前");
@@ -317,13 +317,13 @@ class ImportExportServiceTest extends ServiceTestBase {
     @DisplayName("T-Imp-08（BR-912）：重复撤销被拒绝，余额不会被多退一遍")
     void revertIsIdempotent() throws Exception {
         Path file = csv("日期,金额,备注\n2026-09-15,68.00,买菜\n");
-        ImportService.ImportResult imported = importService.execute(
+        ImportService.ImportResult imported = importService.execute(adminActor(),
                 importService.preview(file, expenseMapping()), null);
-        importService.undoBatch(imported.batchId(), "第一次撤销");
+        importService.undoBatch(adminActor(), imported.batchId(), "第一次撤销");
         long afterFirstRevert = balanceOf(cashAccountId);
 
         BusinessException twice = assertThrows(BusinessException.class,
-                () -> importService.undoBatch(imported.batchId(), "再撤销一次"));
+                () -> importService.undoBatch(adminActor(), imported.batchId(), "再撤销一次"));
 
         assertTrue(twice.getMessage().contains("已经撤销过"), twice.getMessage());
         assertEquals(afterFirstRevert, balanceOf(cashAccountId), "余额不得被重复回退");
@@ -350,7 +350,7 @@ class ImportExportServiceTest extends ServiceTestBase {
 
         // 用档案里的映射直接导入，并记录档案号
         Path file = csv("日期,金额,备注\n2026-09-15,68.00,买菜\n");
-        ImportService.ImportResult result = importService.execute(
+        ImportService.ImportResult result = importService.execute(adminActor(),
                 importService.preview(file, restored), profileId);
         assertEquals(profileId, importService.requireBatch(result.batchId()).profileId());
 
@@ -511,13 +511,13 @@ class ImportExportServiceTest extends ServiceTestBase {
     }
 
     private void spend(String amount, LocalDate day, String remark) {
-        transactionService.create(TransactionCommand
+        transactionService.create(adminActor(), TransactionCommand
                 .expense(Money.parse(amount), cashAccountId, foodCategoryId, day.atTime(12, 0))
                 .withRemark(remark).confirmedByUser());
     }
 
     private void income(String amount, LocalDate day) {
-        transactionService.create(TransactionCommand
+        transactionService.create(adminActor(), TransactionCommand
                 .income(Money.parse(amount), bankAccountId, salaryCategoryId, day.atTime(12, 0))
                 .confirmedByUser());
     }
@@ -538,7 +538,7 @@ class ImportExportServiceTest extends ServiceTestBase {
         long bankId = accounts.insert(com.billing.domain.Account.create("待停用卡",
                 com.billing.domain.AccountType.BANK_CARD, Money.parse("500")));
         long cardBalanceBefore = balanceOf(bankId);
-        accountService.deactivate(bankId);
+        accountService.deactivate(adminActor(), bankId);
         String deactivatedName = accountService.require(bankId).name();
 
         // 这一行的账户名就是那个已停用的账户
@@ -559,7 +559,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 "应当明确告诉用户这个名字不可用（不存在或已停用）："
                         + preview.warnings().stream().map(issue -> issue.message()).toList());
 
-        ImportService.ImportResult result = importService.execute(preview, null);
+        ImportService.ImportResult result = importService.execute(adminActor(), preview, null);
         assertEquals(0, txns.count(TxnQuery.builder().accountId(bankId).includeVoided(true).build()),
                 "停用的账户里一笔账单都不该有");
         assertTrue(result.importedRows() >= 1, "账单应当落到默认账户（现金）上");
@@ -581,7 +581,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 cardId, foodCategoryId, null);
 
         // 映射建好之后这个账户被停用
-        accountService.deactivate(cardId);
+        accountService.deactivate(adminActor(), cardId);
 
         ImportPreview preview = importService.preview(file, mapping);
 

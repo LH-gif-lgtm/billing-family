@@ -219,7 +219,7 @@ public final class BudgetViewModel {
                        int alertPercent, int severePercent, String remark) {
         Budget budget;
         if (familyFinance == null) {
-            budget = budgetService.save(periodType, periodKey, categoryId, amount,
+            budget = budgetService.save(null, periodType, periodKey, categoryId, amount,
                     warnPercent, alertPercent, severePercent, remark).budget();
         } else {
             budget = familyFinance.saveBudget(session.requireCurrent(), periodType, periodKey,
@@ -232,14 +232,14 @@ public final class BudgetViewModel {
 
     public String delete(long budgetId) {
         Budget budget = requireBudget(budgetId);
-        if (familyFinance == null) budgetService.delete(budgetId);
+        if (familyFinance == null) budgetService.delete(null, budgetId);
         else familyFinance.deleteBudget(session.requireCurrent(), budgetId);
         reload();
         return "已删除预算（" + accountNameOf(budget) + "）";
     }
 
     public String setActive(long budgetId, boolean active) {
-        if (familyFinance == null) budgetService.setStatus(budgetId, active
+        if (familyFinance == null) budgetService.setStatus(null, budgetId, active
                 ? com.billing.domain.ActiveStatus.ACTIVE
                 : com.billing.domain.ActiveStatus.INACTIVE);
         else familyFinance.setBudgetActive(session.requireCurrent(), budgetId, active);
@@ -249,7 +249,7 @@ public final class BudgetViewModel {
 
     /** 复制上一个周期的预算（BR-708：只在用户点击时发生）。 */
     public String copyFromPreviousPeriod() {
-        int copied = familyFinance == null ? budgetService.copyFromPreviousPeriod(periodType, periodKey)
+        int copied = familyFinance == null ? budgetService.copyFromPreviousPeriod(null, periodType, periodKey)
                 : familyFinance.copyPreviousBudgets(session.requireCurrent(), periodType, periodKey);
         reload();
         return copied == 0

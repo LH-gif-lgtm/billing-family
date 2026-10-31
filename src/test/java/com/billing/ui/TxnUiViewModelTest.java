@@ -108,11 +108,11 @@ class TxnUiViewModelTest {
                 .orElseThrow().id();
         java.time.LocalDateTime now = java.time.LocalDateTime.now();
         for (int i = 0; i < 5; i++) {
-            services.transactionService().create(TransactionCommand
+            services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                     .expense(Money.parse("50"), cashId, foodId, now.minusDays(i))
                     .confirmedByUser());
         }
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                 .expense(Money.parse("3000"), bankId, rentId, now.minusDays(6))
                 .confirmedByUser());
 
@@ -290,7 +290,7 @@ class TxnUiViewModelTest {
     @Test
     @DisplayName("修改账单：载入原值、按钮文案变为「保存修改」、保存后余额按差值调整")
     void editExistingTxn() {
-        long txnId = services.transactionService().create(TransactionCommand
+        long txnId = services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                 .expense(Money.parse("68"), bankId, foodId, LocalDateTime.now()).confirmedByUser()).txnId();
         TxnEditViewModel viewModel = editViewModel();
 
@@ -566,12 +566,12 @@ class TxnUiViewModelTest {
     }
 
     private long insertExpense(Money amount, long accountId, long categoryId, String remark) {
-        return services.transactionService().create(new TransactionCommand(TxnType.EXPENSE, amount,
+        return services.transactionService().create(services.securitySession().requireCurrent(), new TransactionCommand(TxnType.EXPENSE, amount,
                 accountId, null, categoryId, null, LocalDateTime.now(), remark, null, true)).txnId();
     }
 
     private long insertIncome(Money amount, long accountId, long categoryId) {
-        return services.transactionService().create(new TransactionCommand(TxnType.INCOME, amount,
+        return services.transactionService().create(services.securitySession().requireCurrent(), new TransactionCommand(TxnType.INCOME, amount,
                 accountId, null, categoryId, null, LocalDateTime.now(), null, null, true)).txnId();
     }
 

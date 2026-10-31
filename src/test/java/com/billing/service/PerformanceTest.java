@@ -111,7 +111,7 @@ class PerformanceTest extends ServiceTestBase {
     @DisplayName("T-Perf-06：预算已用额（分类含子分类）在 10 万笔下仍然可用")
     void budgetUsageIsFast() {
         seedIfNeeded();
-        budgetService.save(BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(LocalDate.now()),
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(LocalDate.now()),
                 foodParentId, Money.parse("3000"), 80, 100, 120, null);
 
         long millis = timeOf(() -> budgetService.list(BudgetPeriod.MONTH,

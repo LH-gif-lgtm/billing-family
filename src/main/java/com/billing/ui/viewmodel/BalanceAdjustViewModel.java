@@ -138,7 +138,7 @@ public final class BalanceAdjustViewModel {
                         new com.billing.infra.ValidationException.FieldError("actualBalance",
                                 errorText.get().isEmpty() ? "请输入实际余额" : errorText.get()))));
         SaveOutcome outcome = familyFinance == null
-                ? transactionService.adjustBalance(accountId, actual, remarkInput.get())
+                ? transactionService.adjustBalance(null, accountId, actual, remarkInput.get())
                 : familyFinance.adjustBalance(session.requireCurrent(), accountId, actual, remarkInput.get());
         return String.format("已生成余额调整账单 %s，账户余额现已为 %s",
                 transactionService.require(outcome.txnId()).amountMinor().format(),

@@ -115,10 +115,10 @@ class DashboardAndReportUiTest {
     @DisplayName("总览页：待确认账单与预算提醒会成为「需要注意」的卡片，并可点击进入")
     void dashboardHighlightsThingsToDo() {
         seedSeptember();
-        services.recurringService().createRule("房租", TxnType.EXPENSE, Money.parse("3000"), cashId,
+        services.recurringService().createRule(services.securitySession().requireCurrent(), "房租", TxnType.EXPENSE, Money.parse("3000"), cashId,
                 rentId, null, RecurrenceFrequency.MONTHLY, 1, TODAY, null, null);
-        services.recurringService().generateDue(TODAY);
-        services.budgetService().save(BudgetPeriod.MONTH, "2026-09", null, Money.parse("100"),
+        services.recurringService().generateDue(services.securitySession().requireCurrent(), TODAY);
+        services.budgetService().save(services.securitySession().requireCurrent(), BudgetPeriod.MONTH, "2026-09", null, Money.parse("100"),
                 80, 100, 120, null);
 
         DashboardViewModel dashboard = new DashboardViewModel(services.dashboardService());
@@ -253,7 +253,7 @@ class DashboardAndReportUiTest {
         create(TransactionCommand.expense(Money.parse("800"), cashId, foodId, noon.plusHours(1)));
         create(TransactionCommand.expense(Money.parse("1000"), cashId, rentId, noon.plusHours(2)));
         create(TransactionCommand.transfer(Money.parse("5000"), bankId, cashId, noon.plusHours(3)));
-        services.transactionService().adjustBalance(cashId,
+        services.transactionService().adjustBalance(services.securitySession().requireCurrent(), cashId,
                 services.accounts().findById(cashId).orElseThrow().balanceMinor()
                         .add(Money.parse("200")), "对账");
     }
@@ -291,16 +291,16 @@ class DashboardAndReportUiTest {
                     .resolveByName(name, CategoryType.EXPENSE).orElseThrow().id());
         }
         for (int i = 0; i < 4; i++) {
-            services.transactionService().create(TransactionCommand
+            services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                     .expense(Money.parse("10.00"), cashId, smallCategoryIds.get(i),
                             LocalDateTime.now(TEST_CLOCK).minusDays(i + 1))
                     .confirmedByUser());
         }
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                 .expense(Money.parse("5000.00"), cashId, rentId,
                         LocalDateTime.now(TEST_CLOCK).minusDays(10))
                 .confirmedByUser());
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                 .expense(Money.parse("1500.00"), cashId, foodId,
                         LocalDateTime.now(TEST_CLOCK).minusDays(11))
                 .confirmedByUser());

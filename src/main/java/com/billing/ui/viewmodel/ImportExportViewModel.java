@@ -324,7 +324,7 @@ public final class ImportExportViewModel {
         if (preview == null) {
             throw new BusinessException("请先预览并确认要导入的内容。", "回到上一步重新预览。");
         }
-        lastResult = privilegedOperations == null ? importService.execute(preview, profileId)
+        lastResult = privilegedOperations == null ? importService.execute(null, preview, profileId)
                 : privilegedOperations.executeImport(session.requireCurrent(), preview, profileId);
         reload();
         return lastResult;
@@ -333,7 +333,7 @@ public final class ImportExportViewModel {
     /** 撤销某个批次。 */
     public String undo(long batchId, String reason) {
         ImportService.RevertResult result = privilegedOperations == null
-                ? importService.undoBatch(batchId, reason)
+                ? importService.undoBatch(null, batchId, reason)
                 : privilegedOperations.undoImport(session.requireCurrent(), batchId, reason);
         reload();
         return result.describe();

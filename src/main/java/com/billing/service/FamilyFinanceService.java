@@ -186,7 +186,7 @@ public final class FamilyFinanceService {
 
     public void generateDueRecurring(AccessContext actor, LocalDate today) {
         requireWriter(actor);
-        recurring.generateDue(today);
+        recurring.generateDue(actor, today);
     }
 
     public long createRecurringRule(AccessContext actor, String name, com.billing.domain.TxnType txnType,
@@ -196,7 +196,7 @@ public final class FamilyFinanceService {
         requireWriter(actor);
         requireAccountUse(actor, accountId);
         return txManager.inTransaction(() -> {
-            long id = recurring.createRule(name, txnType, amount, accountId, categoryId,
+            long id = recurring.createRule(actor, name, txnType, amount, accountId, categoryId,
                     actor.memberId(), frequency, intervalCount, startDate, endDate, remark);
             accessControl.assign(actor, SecuredResourceType.RECURRING_RULE, id,
                     actor.memberId(), visibility);
@@ -210,20 +210,20 @@ public final class FamilyFinanceService {
             LocalDate endDate, String remark) {
         accessControl.requireModify(actor, SecuredResourceType.RECURRING_RULE, ruleId);
         requireAccountUse(actor, accountId);
-        recurring.updateRule(ruleId, name, txnType, amount, accountId, categoryId,
+        recurring.updateRule(actor, ruleId, name, txnType, amount, accountId, categoryId,
                 actor.memberId(), frequency, intervalCount, startDate, endDate, remark);
     }
 
     public void setRecurringStatus(AccessContext actor, long ruleId, RecurringStatus status) {
         accessControl.requireModify(actor, SecuredResourceType.RECURRING_RULE, ruleId);
-        if (status == RecurringStatus.PAUSED) recurring.pause(ruleId);
-        else if (status == RecurringStatus.ACTIVE) recurring.resume(ruleId);
-        else recurring.end(ruleId);
+        if (status == RecurringStatus.PAUSED) recurring.pause(actor, ruleId);
+        else if (status == RecurringStatus.ACTIVE) recurring.resume(actor, ruleId);
+        else recurring.end(actor, ruleId);
     }
 
     public void deleteRecurringRule(AccessContext actor, long ruleId) {
         accessControl.requireModify(actor, SecuredResourceType.RECURRING_RULE, ruleId);
-        recurring.deleteRule(ruleId);
+        recurring.deleteRule(actor, ruleId);
     }
 
     public long confirmRecurring(AccessContext actor, long occurrenceId, TransactionCommand command) {
@@ -234,7 +234,7 @@ public final class FamilyFinanceService {
         FamilySecurityRepository.ResourceAccess ruleAccess = securityRepository
                 .access(SecuredResourceType.RECURRING_RULE, rule.id()).orElseThrow(AccessDeniedException::new);
         return txManager.inTransaction(() -> {
-            long txnId = recurring.confirm(occurrenceId, command.withMember(ruleAccess.ownerMemberId()));
+            long txnId = recurring.confirm(actor, occurrenceId, command.withMember(ruleAccess.ownerMemberId()));
             accessControl.assign(actor, SecuredResourceType.TXN, txnId,
                     ruleAccess.ownerMemberId(), ruleAccess.visibility());
             return txnId;
@@ -245,7 +245,7 @@ public final class FamilyFinanceService {
         RecurringRule rule = repository.recurringRuleForOccurrence(actor, occurrenceId, now())
                 .orElseThrow(AccessDeniedException::new);
         accessControl.requireModify(actor, SecuredResourceType.RECURRING_RULE, rule.id());
-        recurring.skip(occurrenceId, reason);
+        recurring.skip(actor, occurrenceId, reason);
     }
 
     public int expireRecurring(AccessContext actor, int days) {
@@ -264,7 +264,7 @@ public final class FamilyFinanceService {
             DataVisibility visibility) {
         requireWriter(actor);
         return txManager.inTransaction(() -> {
-            long id = accounts.create(command);
+            long id = accounts.create(actor, command);
             accessControl.assign(actor, SecuredResourceType.ACCOUNT, id, actor.memberId(), visibility);
             return id;
         });
@@ -281,7 +281,7 @@ public final class FamilyFinanceService {
                 existingAccess = securityRepository.access(SecuredResourceType.BUDGET, existingId.get())
                         .orElseThrow(AccessDeniedException::new);
             }
-            com.billing.domain.BudgetUsage usage = budgets.save(period, key, categoryId, amount,
+            com.billing.domain.BudgetUsage usage = budgets.save(actor, period, key, categoryId, amount,
                     warn, alert, severe, remark);
             long owner = existingAccess == null ? actor.memberId() : existingAccess.ownerMemberId();
             DataVisibility effective = existingAccess == null ? visibility : existingAccess.visibility();
@@ -292,12 +292,12 @@ public final class FamilyFinanceService {
 
     public void deleteBudget(AccessContext actor, long budgetId) {
         accessControl.requireModify(actor, SecuredResourceType.BUDGET, budgetId);
-        budgets.delete(budgetId);
+        budgets.delete(actor, budgetId);
     }
 
     public void setBudgetActive(AccessContext actor, long budgetId, boolean active) {
         accessControl.requireModify(actor, SecuredResourceType.BUDGET, budgetId);
-        budgets.setStatus(budgetId, active ? ActiveStatus.ACTIVE : ActiveStatus.INACTIVE);
+        budgets.setStatus(actor, budgetId, active ? ActiveStatus.ACTIVE : ActiveStatus.INACTIVE);
     }
 
     public int copyPreviousBudgets(AccessContext actor, BudgetPeriod period, String key) {
@@ -321,7 +321,7 @@ public final class FamilyFinanceService {
                     target, saved, targetDate, visibility, SavingsGoalStatus.ACTIVE, null, null);
             long id = repository.insertGoal(goal, now());
             accessControl.assign(actor, SecuredResourceType.SAVINGS_GOAL, id, actor.memberId(), visibility);
-            audit.success(com.billing.domain.AuditAction.SAVINGS_GOAL_CREATE, "SAVINGS_GOAL", id,
+            audit.success(actor, com.billing.domain.AuditAction.SAVINGS_GOAL_CREATE, "SAVINGS_GOAL", id,
                     java.util.Map.of("name", name, "visibility", visibility.name()));
             return id;
         });
@@ -329,17 +329,17 @@ public final class FamilyFinanceService {
 
     public void updateAccount(AccessContext actor, AccountService.UpdateCommand command) {
         accessControl.requireModify(actor, SecuredResourceType.ACCOUNT, command.id());
-        accounts.update(command);
+        accounts.update(actor, command);
     }
 
     public void setAccountActive(AccessContext actor, long accountId, boolean active) {
         accessControl.requireModify(actor, SecuredResourceType.ACCOUNT, accountId);
-        if (active) accounts.activate(accountId); else accounts.deactivate(accountId);
+        if (active) accounts.activate(actor, accountId); else accounts.deactivate(actor, accountId);
     }
 
     public void deleteEmptyAccount(AccessContext actor, long accountId) {
         accessControl.requireModify(actor, SecuredResourceType.ACCOUNT, accountId);
-        accounts.deleteIfEmpty(accountId);
+        accounts.deleteIfEmpty(actor, accountId);
     }
 
     public SaveOutcome adjustBalance(AccessContext actor, long accountId, Money actual, String remark) {
@@ -347,7 +347,7 @@ public final class FamilyFinanceService {
         FamilySecurityRepository.ResourceAccess accountAccess = securityRepository
                 .access(SecuredResourceType.ACCOUNT, accountId).orElseThrow(AccessDeniedException::new);
         return txManager.inTransaction(() -> {
-            SaveOutcome outcome = transactions.adjustBalance(accountId, actual, remark);
+            SaveOutcome outcome = transactions.adjustBalance(actor, accountId, actual, remark);
             accessControl.assign(actor, SecuredResourceType.TXN, outcome.txnId(),
                     accountAccess.ownerMemberId(), accountAccess.visibility());
             return outcome;
@@ -363,7 +363,7 @@ public final class FamilyFinanceService {
         DataVisibility effective = transactionVisibility(source, target, requestedVisibility);
         TransactionCommand owned = command.withMember(actor.memberId());
         return txManager.inTransaction(() -> {
-            SaveOutcome result = transactions.create(owned);
+            SaveOutcome result = transactions.create(actor, owned);
             if (result.isNeedsConfirmation()) {
                 List<SaveOutcome.Warning> visibleWarnings = new ArrayList<>();
                 boolean removedPrivateDuplicate = false;
@@ -381,7 +381,7 @@ public final class FamilyFinanceService {
                     }
                 }
                 if (removedPrivateDuplicate && visibleWarnings.isEmpty()) {
-                    result = transactions.create(owned.confirmedByUser());
+                    result = transactions.create(actor, owned.confirmedByUser());
                 } else if (visibleWarnings.size() != result.warnings().size()) {
                     return SaveOutcome.needsConfirmation(visibleWarnings);
                 }
@@ -405,7 +405,7 @@ public final class FamilyFinanceService {
         DataVisibility effective = transactionVisibility(source, target, existing.visibility());
         TransactionCommand owned = command.withMember(existing.ownerMemberId());
         return txManager.inTransaction(() -> {
-            SaveOutcome result = transactions.update(txnId, owned);
+            SaveOutcome result = transactions.update(actor, txnId, owned);
             if (result.isSaved()) {
                 accessControl.assign(actor, SecuredResourceType.TXN, txnId,
                         existing.ownerMemberId(), effective);
@@ -416,12 +416,12 @@ public final class FamilyFinanceService {
 
     public void voidTransaction(AccessContext actor, long txnId, String reason) {
         accessControl.requireModify(actor, SecuredResourceType.TXN, txnId);
-        transactions.voidTxn(txnId, reason);
+        transactions.voidTxn(actor, txnId, reason);
     }
 
     public void unvoidTransaction(AccessContext actor, long txnId) {
         accessControl.requireModify(actor, SecuredResourceType.TXN, txnId);
-        transactions.unvoid(txnId);
+        transactions.unvoid(actor, txnId);
     }
 
     public TransactionService.BatchVoidResult voidTransactions(AccessContext actor,
@@ -430,7 +430,7 @@ public final class FamilyFinanceService {
         for (Long txnId : txnIds) {
             accessControl.requireModify(actor, SecuredResourceType.TXN, txnId);
         }
-        return transactions.voidBatch(txnIds, reason);
+        return transactions.voidBatch(actor, txnIds, reason);
     }
 
     public void changeVisibility(AccessContext actor, SecuredResourceType type, long resourceId,
@@ -441,7 +441,7 @@ public final class FamilyFinanceService {
                 .orElseThrow(AccessDeniedException::new);
         txManager.inTransaction(() -> {
             accessControl.assign(actor, type, resourceId, existing.ownerMemberId(), visibility);
-            audit.success(com.billing.domain.AuditAction.VISIBILITY_CHANGE, type.name(), resourceId,
+            audit.success(actor, com.billing.domain.AuditAction.VISIBILITY_CHANGE, type.name(), resourceId,
                     java.util.Map.of("visibility", existing.visibility().name()),
                     java.util.Map.of("visibility", visibility.name()));
         });

@@ -39,7 +39,7 @@ class AccountServiceTest extends ServiceTestBase {
     void createAccount() {
         long before = audit.count();
 
-        long id = accountService.create(new AccountService.CreateCommand(
+        long id = accountService.create(adminActor(), new AccountService.CreateCommand(
                 "微信零钱", AccountType.WECHAT, Money.parse("123.45"), "日常小额"));
 
         Account created = accountService.require(id);
@@ -54,7 +54,7 @@ class AccountServiceTest extends ServiceTestBase {
     @DisplayName("新建账户：字段级校验一次报全（名称为空 + 备注超长 + 类型缺失）")
     void createAccountValidation() {
         ValidationException failure = assertThrows(ValidationException.class,
-                () -> accountService.create(new AccountService.CreateCommand(
+                () -> accountService.create(adminActor(), new AccountService.CreateCommand(
                         "  ", null, null, "备".repeat(201))));
 
         assertEquals(4, failure.fieldErrors().size(), "名称、类型、初始余额、备注各一处");
@@ -68,7 +68,7 @@ class AccountServiceTest extends ServiceTestBase {
     @DisplayName("同名启用账户被拒绝，且提示给出出路")
     void duplicateNameIsRejectedWithSuggestion() {
         BusinessException failure = assertThrows(BusinessException.class,
-                () -> accountService.create(new AccountService.CreateCommand(
+                () -> accountService.create(adminActor(), new AccountService.CreateCommand(
                         "银行卡", AccountType.BANK_CARD, Money.ZERO, null)));
 
         assertTrue(failure.userMessage().contains("银行卡"), failure.userMessage());
@@ -78,10 +78,10 @@ class AccountServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("最后一个启用账户不能停用（G-27）")
     void cannotDeactivateLastActiveAccount() {
-        accountService.deactivate(bankAccountId);
+        accountService.deactivate(adminActor(), bankAccountId);
 
         BusinessException failure = assertThrows(BusinessException.class,
-                () -> accountService.deactivate(cashAccountId));
+                () -> accountService.deactivate(adminActor(), cashAccountId));
 
         assertTrue(failure.userMessage().contains("至少要保留一个启用中的账户"), failure.userMessage());
         assertTrue(accountService.require(cashAccountId).isActive());
@@ -90,33 +90,33 @@ class AccountServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("停用后可以重新启用；同名冲突时给出明确提示")
     void activateAccountWithNameClash() {
-        accountService.deactivate(bankAccountId);
-        accountService.activate(bankAccountId);
+        accountService.deactivate(adminActor(), bankAccountId);
+        accountService.activate(adminActor(), bankAccountId);
         assertTrue(accountService.require(bankAccountId).isActive());
 
-        accountService.deactivate(bankAccountId);
+        accountService.deactivate(adminActor(), bankAccountId);
         accounts.insert(Account.create("银行卡", AccountType.OTHER, Money.ZERO));
 
         BusinessException failure = assertThrows(BusinessException.class,
-                () -> accountService.activate(bankAccountId));
+                () -> accountService.activate(adminActor(), bankAccountId));
         assertTrue(failure.userMessage().contains("同名"), failure.userMessage());
     }
 
     @Test
     @DisplayName("空账户可以删除；有账单引用的账户只能停用（G-23）")
     void deleteOnlyWhenUnused() {
-        long unused = accountService.create(new AccountService.CreateCommand(
+        long unused = accountService.create(adminActor(), new AccountService.CreateCommand(
                 "备用现金", AccountType.CASH, Money.ZERO, null));
         insertExpense(Money.parse("68"), cashAccountId, foodCategoryId);
 
         assertEquals(1, txns.count(TxnQuery.builder().accountId(cashAccountId).build()));
 
         BusinessException failure = assertThrows(BusinessException.class,
-                () -> accountService.deleteIfEmpty(cashAccountId));
+                () -> accountService.deleteIfEmpty(adminActor(), cashAccountId));
         assertTrue(failure.userMessage().contains("已被 1 笔账单使用"), failure.userMessage());
         assertFalse(failure.suggestions().isEmpty(), "必须提示「改为停用」这条路");
 
-        accountService.deleteIfEmpty(unused);
+        accountService.deleteIfEmpty(adminActor(), unused);
         assertTrue(accountService.list().stream().noneMatch(a -> a.name().equals("备用现金")));
     }
 
@@ -124,7 +124,7 @@ class AccountServiceTest extends ServiceTestBase {
     @DisplayName("余额不为 0 的账户不能删除（删除会丢失金额信息）")
     void deleteRejectedWhenBalanceNotZero() {
         BusinessException failure = assertThrows(BusinessException.class,
-                () -> accountService.deleteIfEmpty(bankAccountId));
+                () -> accountService.deleteIfEmpty(adminActor(), bankAccountId));
 
         assertTrue(failure.userMessage().contains("余额不为 0"), failure.userMessage());
     }
@@ -210,7 +210,7 @@ class AccountServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("修改账户：正常改名留痕；改成已存在的名称被拒")
     void updateAccount() {
-        accountService.update(new AccountService.UpdateCommand(bankAccountId, "招行卡",
+        accountService.update(adminActor(), new AccountService.UpdateCommand(bankAccountId, "招行卡",
                 AccountType.BANK_CARD, 3, "工资卡"));
 
         Account updated = accountService.require(bankAccountId);
@@ -218,7 +218,7 @@ class AccountServiceTest extends ServiceTestBase {
         assertEquals(3, updated.sortOrder());
 
         BusinessException failure = assertThrows(BusinessException.class,
-                () -> accountService.update(new AccountService.UpdateCommand(bankAccountId, "现金",
+                () -> accountService.update(adminActor(), new AccountService.UpdateCommand(bankAccountId, "现金",
                         AccountType.BANK_CARD, 3, null)));
         assertTrue(failure.userMessage().contains("现金"), failure.userMessage());
     }

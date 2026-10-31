@@ -38,9 +38,9 @@ class BudgetServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("T-Bud-01（BR-702）：同月同分类重复设置是「更新」而不是报唯一索引错误")
     void repeatedSaveUpdatesInsteadOfFailing() {
-        budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, foodParentId, Money.parse("1000"),
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, foodParentId, Money.parse("1000"),
                 80, 100, 120, null);
-        BudgetUsage usage = budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, foodParentId,
+        BudgetUsage usage = budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, foodParentId,
                 Money.parse("1200"), 85, 105, 125, "调整后的餐饮预算");
 
         assertEquals(1, budgets.count(), "同一周期同一分类只能有一条预算");
@@ -49,8 +49,8 @@ class BudgetServiceTest extends ServiceTestBase {
         assertEquals("调整后的餐饮预算", usage.budget().remark());
 
         // 总预算同理：两条总预算必须被拦在数据库这一层（NULL 互不相等的经典陷阱）
-        budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("5000"), 80, 100, 120, null);
-        budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("6000"), 80, 100, 120, null);
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("5000"), 80, 100, 120, null);
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("6000"), 80, 100, 120, null);
         assertEquals(2, budgets.count(), "一条分类预算 + 一条总预算");
 
         // 数据库的唯一索引仍然是最后一道防线（绕过服务层直接写就会撞上）
@@ -65,7 +65,7 @@ class BudgetServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("T-Bud-02（BR-703/509）：一级分类预算包含其全部子分类支出")
     void parentBudgetIncludesChildren() {
-        budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, foodParentId, Money.parse("1000"),
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, foodParentId, Money.parse("1000"),
                 80, 100, 120, null);
 
         spend("100", foodCategoryId, "买菜");
@@ -81,24 +81,24 @@ class BudgetServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("T-Bud-03（BR-704/INV-5）：转账、余额调整、已作废账单都不影响预算已用额")
     void transferAdjustmentAndVoidedDoNotCount() {
-        budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("1000"), 80, 100, 120, null);
-        SaveOutcome expense = transactionService.create(TransactionCommand
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("1000"), 80, 100, 120, null);
+        SaveOutcome expense = transactionService.create(adminActor(), TransactionCommand
                 .expense(Money.parse("300"), cashAccountId, foodCategoryId, at("2026-09-10"))
                 .withRemark("买菜").confirmedByUser());
         assertEquals(Money.parse("300"), single().used());
 
         // 转账：不是收支，不能进预算
-        transactionService.create(TransactionCommand
+        transactionService.create(adminActor(), TransactionCommand
                 .transfer(Money.parse("500"), bankAccountId, cashAccountId, at("2026-09-11"))
                 .confirmedByUser());
         assertEquals(Money.parse("300"), single().used(), "转账不影响预算");
 
         // 余额调整：走系统分类「余额调整」，带 exclude_from_stats=1
-        transactionService.adjustBalance(cashAccountId, Money.parse("-2000"), "对账");
+        transactionService.adjustBalance(adminActor(), cashAccountId, Money.parse("-2000"), "对账");
         assertEquals(Money.parse("300"), single().used(), "余额调整不影响预算");
 
         // 作废：原本那笔 300 元不再计入
-        transactionService.voidTxn(expense.txnId(), "记错了");
+        transactionService.voidTxn(adminActor(), expense.txnId(), "记错了");
         assertEquals(Money.ZERO, single().used(), "作废的账单不计入预算");
     }
 
@@ -107,7 +107,7 @@ class BudgetServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("T-Bud-04（BR-705）：79.99% 正常、80% 提醒、100% 超支、120% 严重超支")
     void thresholdsAtExactBoundaries() {
-        budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("1000"), 80, 100, 120, null);
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("1000"), 80, 100, 120, null);
 
         spend("799.99", foodCategoryId, "接近但没到");
         assertEquals(BudgetLevel.NORMAL, single().level(), "79.99% 不应提醒");
@@ -131,8 +131,8 @@ class BudgetServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("T-Bud-05（BR-709）：补记上个月的账单影响上个月预算，不影响本月")
     void usageFollowsTxnTimeNotEntryTime() {
-        budgetService.save(BudgetPeriod.MONTH, "2026-08", null, Money.parse("1000"), 80, 100, 120, null);
-        budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("1000"), 80, 100, 120, null);
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, "2026-08", null, Money.parse("1000"), 80, 100, 120, null);
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("1000"), 80, 100, 120, null);
 
         // 今天才补记一笔 8 月 15 日的账
         spend("400", foodCategoryId, "补记上个月", at("2026-08-15"));
@@ -149,20 +149,20 @@ class BudgetServiceTest extends ServiceTestBase {
         assertEquals(SEPTEMBER + " 未设置预算", budgetService.summary(BudgetPeriod.MONTH, SEPTEMBER));
         assertTrue(budgetService.list(BudgetPeriod.MONTH, SEPTEMBER).isEmpty());
 
-        budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("1000"), 80, 100, 120, null);
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("1000"), 80, 100, 120, null);
         assertTrue(budgetService.summary(BudgetPeriod.MONTH, SEPTEMBER).contains("1 项预算"));
     }
 
     @Test
     @DisplayName("BR-708：复制上期预算是用户主动操作，已存在的分类不会被覆盖")
     void copyFromPreviousPeriod() {
-        budgetService.save(BudgetPeriod.MONTH, "2026-08", null, Money.parse("3000"), 80, 100, 120, null);
-        budgetService.save(BudgetPeriod.MONTH, "2026-08", foodParentId, Money.parse("1000"),
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, "2026-08", null, Money.parse("3000"), 80, 100, 120, null);
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, "2026-08", foodParentId, Money.parse("1000"),
                 80, 100, 120, "餐饮");
-        budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, foodParentId, Money.parse("1500"),
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, foodParentId, Money.parse("1500"),
                 80, 100, 120, "本月已单独调整过");
 
-        int copied = budgetService.copyFromPreviousPeriod(BudgetPeriod.MONTH, SEPTEMBER);
+        int copied = budgetService.copyFromPreviousPeriod(adminActor(), BudgetPeriod.MONTH, SEPTEMBER);
 
         assertEquals(1, copied, "只复制本月没有的那一条（总预算）");
         List<BudgetUsage> usages = budgetService.list(BudgetPeriod.MONTH, SEPTEMBER);
@@ -171,7 +171,7 @@ class BudgetServiceTest extends ServiceTestBase {
                 "本月已设过的分类预算不能被上月数值覆盖");
         assertEquals(Money.parse("3000"), usageOf(usages, null).budget().amount());
 
-        assertEquals(0, budgetService.copyFromPreviousPeriod(BudgetPeriod.MONTH, SEPTEMBER),
+        assertEquals(0, budgetService.copyFromPreviousPeriod(adminActor(), BudgetPeriod.MONTH, SEPTEMBER),
                 "再复制一次不会重复创建");
     }
 
@@ -180,22 +180,22 @@ class BudgetServiceTest extends ServiceTestBase {
     void validationRules() {
         // 收入分类不能设预算（统计口径只算支出，设了永远是 0%）
         ValidationException wrongType = assertThrows(ValidationException.class,
-                () -> budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, salaryCategoryId,
+                () -> budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, salaryCategoryId,
                         Money.parse("1000"), 80, 100, 120, null));
         assertTrue(wrongType.getMessage().contains("收入分类"), wrongType.getMessage());
 
         // 阈值必须递增
         ValidationException badThresholds = assertThrows(ValidationException.class,
-                () -> budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("1000"),
+                () -> budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, null, Money.parse("1000"),
                         100, 80, 120, null));
         assertTrue(badThresholds.getMessage().contains("依次增大"), badThresholds.getMessage());
 
         // 金额必须为正
-        assertThrows(ValidationException.class, () -> budgetService.save(BudgetPeriod.MONTH,
+        assertThrows(ValidationException.class, () -> budgetService.save(adminActor(), BudgetPeriod.MONTH,
                 SEPTEMBER, null, Money.ZERO, 80, 100, 120, null));
 
         // 周期键格式
-        assertThrows(ValidationException.class, () -> budgetService.save(BudgetPeriod.MONTH,
+        assertThrows(ValidationException.class, () -> budgetService.save(adminActor(), BudgetPeriod.MONTH,
                 "2026-13", null, Money.parse("1000"), 80, 100, 120, null));
 
         assertEquals(0, budgets.count(), "以上都不应当写入数据");
@@ -204,14 +204,14 @@ class BudgetServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("停用与删除：停用的预算不再显示进度条，删除后彻底消失")
     void deactivateAndDelete() {
-        BudgetUsage usage = budgetService.save(BudgetPeriod.MONTH, SEPTEMBER, null,
+        BudgetUsage usage = budgetService.save(adminActor(), BudgetPeriod.MONTH, SEPTEMBER, null,
                 Money.parse("1000"), 80, 100, 120, null);
 
-        budgetService.setStatus(usage.budget().id(), ActiveStatus.INACTIVE);
+        budgetService.setStatus(adminActor(), usage.budget().id(), ActiveStatus.INACTIVE);
         assertEquals(0, budgetService.listActive(BudgetPeriod.MONTH, SEPTEMBER).size());
         assertEquals(1, budgetService.list(BudgetPeriod.MONTH, SEPTEMBER).size(), "停用不等于删除");
 
-        budgetService.delete(usage.budget().id());
+        budgetService.delete(adminActor(), usage.budget().id());
         assertEquals(0, budgets.count());
         BusinessException gone = assertThrows(BusinessException.class,
                 () -> budgetService.require(usage.budget().id()));
@@ -221,7 +221,7 @@ class BudgetServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("年度预算按月归属：一次设一年，年内的月份都算在它里面")
     void yearlyBudgetUsesWholeYear() {
-        budgetService.save(BudgetPeriod.YEAR, "2026", null, Money.parse("12000"), 80, 100, 120, null);
+        budgetService.save(adminActor(), BudgetPeriod.YEAR, "2026", null, Money.parse("12000"), 80, 100, 120, null);
 
         spend("1000", foodCategoryId, "一月", at("2026-01-31"));
         spend("2000", foodCategoryId, "十二月", at("2026-12-31"));
@@ -238,7 +238,7 @@ class BudgetServiceTest extends ServiceTestBase {
     }
 
     private void spend(String amount, long categoryId, String remark, LocalDateTime when) {
-        transactionService.create(TransactionCommand.expense(Money.parse(amount), cashAccountId,
+        transactionService.create(adminActor(), TransactionCommand.expense(Money.parse(amount), cashAccountId,
                 categoryId, when).withRemark(remark).confirmedByUser());
     }
 

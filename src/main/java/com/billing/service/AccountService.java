@@ -13,6 +13,7 @@ import com.billing.domain.Money;
 import com.billing.infra.BusinessException;
 import com.billing.repository.AccountRepository;
 import com.billing.repository.TxnRepository;
+import com.billing.security.AccessContext;
 import com.billing.service.validation.ValidationResult;
 import com.billing.service.validation.Validators;
 import java.nio.file.Path;
@@ -67,7 +68,7 @@ public final class AccountService {
     // =====================================================================
 
     /** 新建账户，返回其 id。 */
-    public long create(CreateCommand command) {
+    public long create(AccessContext actor, CreateCommand command) {
         ValidationResult validation = new ValidationResult();
         Validators.name(validation, command.name(), "账户名称");
         Validators.remark(validation, command.remark());
@@ -91,7 +92,7 @@ public final class AccountService {
         Money initial = command.initialBalance();
         return transactions.inTransaction(() -> {
             long id = accounts.insert(Account.create(name, command.type(), initial));
-            audit.success(AuditAction.ACCOUNT_CREATE, AuditLog.TargetType.ACCOUNT, id,
+            audit.success(actor, AuditAction.ACCOUNT_CREATE, AuditLog.TargetType.ACCOUNT, id,
                     Map.of("name", name, "type", command.type().dbValue(),
                             "initialBalanceMinor", initial.toMinor()));
             return id;
@@ -99,7 +100,7 @@ public final class AccountService {
     }
 
     /** 修改账户基本信息。 */
-    public void update(UpdateCommand command) {
+    public void update(AccessContext actor, UpdateCommand command) {
         Account existing = require(command.id());
         ValidationResult validation = new ValidationResult();
         Validators.name(validation, command.name(), "账户名称");
@@ -119,7 +120,7 @@ public final class AccountService {
                 command.sortOrder(), command.remark(), existing.createdAt(), existing.updatedAt());
         transactions.inTransaction(() -> {
             accounts.update(updated);
-            audit.success(AuditAction.ACCOUNT_UPDATE, AuditLog.TargetType.ACCOUNT, existing.id(),
+            audit.success(actor, AuditAction.ACCOUNT_UPDATE, AuditLog.TargetType.ACCOUNT, existing.id(),
                     Map.of("name", existing.name(), "type", existing.type().dbValue(),
                             "sortOrder", existing.sortOrder()),
                     Map.of("name", updated.name(), "type", updated.type().dbValue(),
@@ -133,7 +134,7 @@ public final class AccountService {
      *
      * <p>停用不影响历史：账单、统计与账户详情都保留，只是不能再用于新记账。
      */
-    public void deactivate(long accountId) {
+    public void deactivate(AccessContext actor, long accountId) {
         Account existing = require(accountId);
         if (!existing.isActive()) {
             throw new BusinessException("该账户已经是停用状态。");
@@ -144,7 +145,7 @@ public final class AccountService {
         }
         transactions.inTransaction(() -> {
             accounts.update(existing.withStatus(ActiveStatus.INACTIVE));
-            audit.success(AuditAction.ACCOUNT_DEACTIVATE, AuditLog.TargetType.ACCOUNT, accountId,
+            audit.success(actor, AuditAction.ACCOUNT_DEACTIVATE, AuditLog.TargetType.ACCOUNT, accountId,
                     Map.of("name", existing.name(), "status", ActiveStatus.ACTIVE.dbValue()),
                     Map.of("name", existing.name(), "status", ActiveStatus.INACTIVE.dbValue()));
             return null;
@@ -152,7 +153,7 @@ public final class AccountService {
     }
 
     /** 重新启用账户（名称冲突时给出明确提示）。 */
-    public void activate(long accountId) {
+    public void activate(AccessContext actor, long accountId) {
         Account existing = require(accountId);
         if (existing.isActive()) {
             throw new BusinessException("该账户已经是启用状态。");
@@ -163,7 +164,7 @@ public final class AccountService {
         }
         transactions.inTransaction(() -> {
             accounts.update(existing.withStatus(ActiveStatus.ACTIVE));
-            audit.success(AuditAction.ACCOUNT_ACTIVATE, AuditLog.TargetType.ACCOUNT, accountId,
+            audit.success(actor, AuditAction.ACCOUNT_ACTIVATE, AuditLog.TargetType.ACCOUNT, accountId,
                     Map.of("name", existing.name(), "status", ActiveStatus.INACTIVE.dbValue()),
                     Map.of("name", existing.name(), "status", ActiveStatus.ACTIVE.dbValue()));
             return null;
@@ -176,7 +177,7 @@ public final class AccountService {
      * <p>三个条件必须同时满足：没有任何账单引用、初始余额为 0、当前余额为 0。
      * 只要有一项不满足，就只能停用——因为删除会让某个历史数字失去解释。
      */
-    public void deleteIfEmpty(long accountId) {
+    public void deleteIfEmpty(AccessContext actor, long accountId) {
         Account existing = require(accountId);
         long references = txns.countByAccount(accountId);
         if (references > 0) {
@@ -189,7 +190,7 @@ public final class AccountService {
         }
         transactions.inTransaction(() -> {
             accounts.deleteById(accountId);
-            audit.success(AuditAction.ACCOUNT_DELETE, AuditLog.TargetType.ACCOUNT, accountId,
+            audit.success(actor, AuditAction.ACCOUNT_DELETE, AuditLog.TargetType.ACCOUNT, accountId,
                     Map.of("name", existing.name(), "type", existing.type().dbValue()));
             return null;
         });

@@ -407,7 +407,7 @@ class UiSnapshotTool {
             Database rich = TempDb.freshDatabase(richDir);
             AppContext.install(temporaryContext(TempDb.paths(richDir), rich));
             seedRichData(AppContext.current().services());
-            AppContext.current().services().backupService().backup(
+            AppContext.current().services().backupService().backup(AppContext.current().services().securitySession().requireCurrent(),
                     com.billing.domain.BackupType.MANUAL, "MANUAL", "验收用临时备份");
 
             for (NavItem item : List.of(NavItem.REPORT, NavItem.IMPORT,

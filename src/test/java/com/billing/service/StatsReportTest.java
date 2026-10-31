@@ -75,7 +75,7 @@ class StatsReportTest extends ServiceTestBase {
     @DisplayName("T-Stats-02：总览、报表、预算三处对「本月支出」给出同一个数字")
     void threePlacesAgreeOnTheSameNumber() {
         seedMixedMonth();
-        budgetService.save(BudgetPeriod.MONTH, "2026-09", null, Money.parse("5000"),
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, "2026-09", null, Money.parse("5000"),
                 80, 100, 120, null);
 
         Money fromReport = reportService.monthTotals(SEPTEMBER_DAY).expense();
@@ -285,11 +285,11 @@ class StatsReportTest extends ServiceTestBase {
     void dashboardAlertsAggregateBothSources() {
         seedMixedMonth();
         LocalDate today = LocalDate.now(TEST_CLOCK);
-        recurringService.createRule("房租", TxnType.EXPENSE, Money.parse("3000"), cashAccountId,
+        recurringService.createRule(adminActor(), "房租", TxnType.EXPENSE, Money.parse("3000"), cashAccountId,
                 rentCategoryId, null, com.billing.domain.RecurrenceFrequency.MONTHLY, 1,
                 today.minusMonths(1), null, null);
-        recurringService.generateDue(today);
-        budgetService.save(BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today), null,
+        recurringService.generateDue(adminActor(), today);
+        budgetService.save(adminActor(), BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today), null,
                 Money.parse("100"), 80, 100, 120, null);
 
         DashboardService.Snapshot snapshot = dashboardService.snapshot(today);
@@ -319,28 +319,28 @@ class StatsReportTest extends ServiceTestBase {
         income("500", noon.plusHours(1), secondMemberId);
         spend("800", foodCategoryId, noon.plusHours(2), meId);
         spend("1000", rentCategoryId, noon.plusHours(3), null);
-        transactionService.create(TransactionCommand
+        transactionService.create(adminActor(), TransactionCommand
                 .transfer(Money.parse("5000"), bankAccountId, cashAccountId, noon.plusHours(4))
                 .confirmedByUser());
-        transactionService.adjustBalance(cashAccountId,
+        transactionService.adjustBalance(adminActor(), cashAccountId,
                 accounts.findById(cashAccountId).orElseThrow().balanceMinor().add(Money.parse("200")),
                 "对账");
-        SaveOutcome voided = transactionService.create(TransactionCommand
+        SaveOutcome voided = transactionService.create(adminActor(), TransactionCommand
                 .expense(Money.parse("300"), cashAccountId, foodCategoryId, noon.plusHours(5))
                 .confirmedByUser());
-        transactionService.voidTxn(voided.txnId(), "记错了");
+        transactionService.voidTxn(adminActor(), voided.txnId(), "记错了");
     }
 
     private void spend(String amount, long categoryId, LocalDateTime when, Long memberId) {
         TransactionCommand command = TransactionCommand
                 .expense(Money.parse(amount), cashAccountId, categoryId, when).confirmedByUser();
-        transactionService.create(memberId == null ? command : command.withMember(memberId));
+        transactionService.create(adminActor(), memberId == null ? command : command.withMember(memberId));
     }
 
     private void income(String amount, LocalDateTime when, Long memberId) {
         TransactionCommand command = TransactionCommand.income(Money.parse(amount), bankAccountId,
                 salaryCategoryId, when).confirmedByUser();
-        transactionService.create(memberId == null ? command : command.withMember(memberId));
+        transactionService.create(adminActor(), memberId == null ? command : command.withMember(memberId));
     }
 
     private static AccountStat byName(List<AccountStat> stats, String name) {

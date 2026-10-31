@@ -16,6 +16,7 @@ import com.billing.repository.RecurringOccurrenceRepository;
 import com.billing.repository.RecurringRuleRepository;
 import com.billing.repository.StatsQueries;
 import com.billing.repository.TxnRepository;
+import com.billing.security.AccessContext;
 import com.billing.support.TempDb;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -43,6 +44,12 @@ abstract class ServiceTestBase {
     protected Database database;
     protected TxManager transactions;
     protected AuditService audit;
+    protected AccessContext adminContext;
+
+    /** 当前已登录的管理员上下文：供贯穿 actor 的写方法取操作身份。 */
+    protected AccessContext adminActor() {
+        return adminContext;
+    }
     protected SettingService settings;
     protected ErrorCodes errorCodes;
     protected AccountService accountService;
@@ -94,6 +101,7 @@ abstract class ServiceTestBase {
         services.authenticationService().initializeCredential(identity, "PIN", "482913".toCharArray());
         services.securitySession().switchTo(
                 services.authenticationService().authenticate(identity, "482913".toCharArray()));
+        adminContext = services.securitySession().requireCurrent();
         accounts = services.accounts();
         categories = services.categories();
         members = services.members();

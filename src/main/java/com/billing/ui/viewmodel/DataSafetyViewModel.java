@@ -152,7 +152,7 @@ public final class DataSafetyViewModel {
     public String backupNow(String note) {
         String cleanNote = note == null || note.isBlank() ? "手动备份" : note.strip();
         BackupRecord record = privilegedOperations == null
-                ? backupService.backup(BackupType.MANUAL, "MANUAL", cleanNote)
+                ? backupService.backup(null, BackupType.MANUAL, "MANUAL", cleanNote)
                 : privilegedOperations.createBackup(session.requireCurrent(), cleanNote);
         reload();
         return String.format("已生成备份 %s（%s，%d 笔账单）", record.fileName(),
@@ -161,7 +161,7 @@ public final class DataSafetyViewModel {
 
     /** 全部体检一遍。 */
     public String verifyAll() {
-        int valid = privilegedOperations == null ? backupService.verifyAll()
+        int valid = privilegedOperations == null ? backupService.verifyAll(null)
                 : privilegedOperations.verifyBackups(session.requireCurrent());
         reload();
         return String.format("体检完成：%d 份备份可用", valid);
@@ -169,7 +169,7 @@ public final class DataSafetyViewModel {
 
     /** 按保留策略清理。 */
     public String cleanup() {
-        BackupService.CleanupResult result = privilegedOperations == null ? backupService.cleanup()
+        BackupService.CleanupResult result = privilegedOperations == null ? backupService.cleanup(null)
                 : privilegedOperations.cleanupBackups(session.requireCurrent());
         reload();
         return result.describe();
@@ -180,7 +180,7 @@ public final class DataSafetyViewModel {
         BackupRecord record = backupService.requireRecord(recordId)
                 .orElseThrow(() -> new com.billing.infra.BusinessException(
                         "找不到这条备份记录。", "请刷新列表后重试。"));
-        if (privilegedOperations == null) backupService.deleteManually(recordId, reason);
+        if (privilegedOperations == null) backupService.deleteManually(null, recordId, reason);
         else privilegedOperations.deleteBackup(session.requireCurrent(), recordId, reason);
         reload();
         return String.format("已删除备份 %s", record.fileName());
@@ -228,7 +228,7 @@ public final class DataSafetyViewModel {
      */
     public RestoreService.RestoreResult restore(long recordId, String confirmation) {
         RestoreService.RestoreResult result = privilegedOperations == null
-                ? restoreService.restore(recordId, confirmation)
+                ? restoreService.restore(null, recordId, confirmation)
                 : privilegedOperations.restore(session.requireCurrent(), recordId, confirmation);
         reload();
         return result;
@@ -238,7 +238,7 @@ public final class DataSafetyViewModel {
     public RestoreService.RestoreResult rollbackToReplaced(String replacedFileName,
                                                           String confirmation) {
         return privilegedOperations == null
-                ? restoreService.rollbackToReplaced(replacedFileName, confirmation)
+                ? restoreService.rollbackToReplaced(null, replacedFileName, confirmation)
                 : privilegedOperations.rollbackRestore(session.requireCurrent(), replacedFileName,
                         confirmation);
     }

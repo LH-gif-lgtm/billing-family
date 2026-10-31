@@ -237,7 +237,8 @@ class ImportExportUiTest {
     @Test
     @DisplayName("导出：文件落在导出目录，导出列表能看到")
     void exportAppearsInRecentList() throws Exception {
-        services.transactionService().create(com.billing.service.TransactionCommand
+        // 非家庭模式夹具：无身份体系的遗留路径，审计落 local（见 P1 设计文档口径）
+        services.transactionService().create(null, com.billing.service.TransactionCommand
                 .expense(Money.parse("68"), cashId, foodId,
                         LocalDate.of(2026, 9, 15).atTime(12, 0))
                 .withRemark("买菜").confirmedByUser());

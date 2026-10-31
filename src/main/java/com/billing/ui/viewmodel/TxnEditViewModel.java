@@ -439,8 +439,8 @@ public final class TxnEditViewModel {
 
     private SaveOutcome save(TransactionCommand command) {
         if (familyFinance == null) {
-            return editing.get() ? transactionService.update(editingTxnId, command)
-                    : transactionService.create(command);
+            return editing.get() ? transactionService.update(null, editingTxnId, command)
+                    : transactionService.create(null, command);
         }
         return editing.get()
                 ? familyFinance.updateTransaction(session.requireCurrent(), editingTxnId, command)

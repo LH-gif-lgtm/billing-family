@@ -50,6 +50,12 @@ public final class CrashHarness {
             AppPaths paths = TempDb.paths(dataDir);
             Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
             AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
+            // 家庭模式写入需要有效会话（AUDIT-OPERATOR-P1）：夹具建立管理员会话
+            long harnessIdentity = services.authenticationService().identities().get(0).id();
+            services.authenticationService().initializeCredential(harnessIdentity, "PIN",
+                    "343434".toCharArray());
+            services.securitySession().switchTo(services.authenticationService()
+                    .authenticate(harnessIdentity, "343434".toCharArray()));
             long cashId = services.accounts().findByName("现金").orElseThrow().id();
             long categoryId = services.categoryService()
                     .resolveByName("买菜", com.billing.domain.CategoryType.EXPENSE)
@@ -85,7 +91,7 @@ public final class CrashHarness {
         long categoryId = services.categoryService()
                 .resolveByName("买菜", com.billing.domain.CategoryType.EXPENSE)
                 .orElseThrow().id();
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(services.securitySession().requireCurrent(), TransactionCommand
                 .expense(Money.parse(AMOUNT), cashId, categoryId,
                         java.time.LocalDateTime.now())
                 .withRemark("崩溃测试")

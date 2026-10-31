@@ -12,6 +12,7 @@ import com.billing.domain.CategoryType;
 import com.billing.domain.Money;
 import com.billing.infra.BusinessException;
 import com.billing.repository.BudgetRepository;
+import com.billing.security.AccessContext;
 import com.billing.repository.CategoryRepository;
 import com.billing.repository.TxnRepository;
 import com.billing.service.validation.ValidationResult;
@@ -96,7 +97,7 @@ public final class BudgetService {
      *
      * <p>覆盖时会把状态置回启用：用户既然在设置它，就说明打算用它（停用的预算不显示进度条）。
      */
-    public BudgetUsage save(BudgetPeriod periodType, String periodKey, Long categoryId, Money amount,
+    public BudgetUsage save(AccessContext actor, BudgetPeriod periodType, String periodKey, Long categoryId, Money amount,
                             int warnPercent, int alertPercent, int severePercent, String remark) {
         validate(periodType, periodKey, categoryId, amount, warnPercent, alertPercent, severePercent,
                 remark);
@@ -110,7 +111,7 @@ public final class BudgetService {
                         .withThresholds(warnPercent, alertPercent, severePercent)
                         .withStatus(ActiveStatus.ACTIVE);
                 budgets.update(updated);
-                audit.success(AuditAction.BUDGET_UPDATE, AuditLog.TargetType.BUDGET, updated.id(),
+                audit.success(actor, AuditAction.BUDGET_UPDATE, AuditLog.TargetType.BUDGET, updated.id(),
                         Map.of("amountMinor", existing.get().amount().toMinor()),
                         Map.of("amountMinor", amount.toMinor(),
                                 "period", periodType.dbValue() + " " + key,
@@ -122,7 +123,7 @@ public final class BudgetService {
             Budget created = Budget.create(periodType, key, categoryId, amount, warnPercent,
                     alertPercent, severePercent, blankToNull(remark));
             long id = budgets.insert(created);
-            audit.success(AuditAction.BUDGET_CREATE, AuditLog.TargetType.BUDGET, id, null,
+            audit.success(actor, AuditAction.BUDGET_CREATE, AuditLog.TargetType.BUDGET, id, null,
                     Map.of("period", periodType.dbValue() + " " + key,
                             "categoryId", categoryId == null ? -1L : categoryId,
                             "amountMinor", amount.toMinor(),
@@ -134,11 +135,11 @@ public final class BudgetService {
     }
 
     /** 删除预算（预算不是财务记录，删除不会让历史账目失去解释）。 */
-    public void delete(long budgetId) {
+    public void delete(AccessContext actor, long budgetId) {
         Budget existing = require(budgetId);
         transactions.inTransaction(() -> {
             budgets.deleteById(budgetId);
-            audit.success(AuditAction.BUDGET_DELETE, AuditLog.TargetType.BUDGET, budgetId,
+            audit.success(actor, AuditAction.BUDGET_DELETE, AuditLog.TargetType.BUDGET, budgetId,
                     Map.of("period", existing.periodType().dbValue() + " " + existing.periodKey(),
                             "amountMinor", existing.amount().toMinor()),
                     Map.of("deleted", true));
@@ -149,14 +150,14 @@ public final class BudgetService {
     }
 
     /** 启用 / 停用预算（停用后不在总览显示进度条，数据仍保留）。 */
-    public void setStatus(long budgetId, ActiveStatus status) {
+    public void setStatus(AccessContext actor, long budgetId, ActiveStatus status) {
         Budget existing = require(budgetId);
         if (existing.status() == status) {
             throw new BusinessException(String.format("该预算已经是%s状态。", status.label()));
         }
         transactions.inTransaction(() -> {
             budgets.updateStatus(budgetId, status);
-            audit.success(AuditAction.BUDGET_STATUS_CHANGE, AuditLog.TargetType.BUDGET, budgetId,
+            audit.success(actor, AuditAction.BUDGET_STATUS_CHANGE, AuditLog.TargetType.BUDGET, budgetId,
                     Map.of("status", existing.status().dbValue()),
                     Map.of("status", status.dbValue()));
             return null;
@@ -171,7 +172,7 @@ public final class BudgetService {
      *
      * @return 实际复制的条数（已存在的分类会被跳过，不会覆盖用户已经设好的数值）
      */
-    public int copyFromPreviousPeriod(BudgetPeriod periodType, String periodKey) {
+    public int copyFromPreviousPeriod(AccessContext actor, BudgetPeriod periodType, String periodKey) {
         String previousKey = periodType.previousKey(periodKey);
         List<Budget> source = budgets.findByPeriod(periodType, previousKey);
         if (source.isEmpty()) {
@@ -186,14 +187,14 @@ public final class BudgetService {
                 long id = budgets.insert(Budget.create(periodType, periodKey, budget.categoryId(),
                         budget.amount(), budget.warnPercent(), budget.alertPercent(),
                         budget.severePercent(), budget.remark()));
-                audit.success(AuditAction.BUDGET_CREATE, AuditLog.TargetType.BUDGET, id, null,
+                audit.success(actor, AuditAction.BUDGET_CREATE, AuditLog.TargetType.BUDGET, id, null,
                         Map.of("copiedFrom", previousKey,
                                 "categoryId", budget.categoryId() == null ? -1L : budget.categoryId(),
                                 "amountMinor", budget.amount().toMinor()));
                 count++;
             }
             if (count > 0) {
-                audit.success(AuditAction.BUDGET_COPY, AuditLog.TargetType.BUDGET, null,
+                audit.success(actor, AuditAction.BUDGET_COPY, AuditLog.TargetType.BUDGET, null,
                         Map.of("period", periodType.dbValue() + " " + periodKey,
                                 "source", previousKey),
                         Map.of("copied", count));

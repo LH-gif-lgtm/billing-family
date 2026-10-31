@@ -33,34 +33,34 @@ public final class PrivilegedOperationsService {
 
     public BackupRecord createBackup(AccessContext actor, String note) {
         authorize(actor);
-        return backups.backup(BackupType.MANUAL, "FAMILY_ADMIN", note);
+        return backups.backup(actor, BackupType.MANUAL, "FAMILY_ADMIN", note);
     }
 
     public RestoreService.RestoreResult restore(AccessContext actor, long recordId,
             String confirmation) {
         authorize(actor);
-        return restore.restore(recordId, confirmation);
+        return restore.restore(actor, recordId, confirmation);
     }
 
     public RestoreService.RestoreResult rollbackRestore(AccessContext actor,
             String replacedFileName, String confirmation) {
         authorize(actor);
-        return restore.rollbackToReplaced(replacedFileName, confirmation);
+        return restore.rollbackToReplaced(actor, replacedFileName, confirmation);
     }
 
     public int verifyBackups(AccessContext actor) {
         authorize(actor);
-        return backups.verifyAll();
+        return backups.verifyAll(actor);
     }
 
     public BackupService.CleanupResult cleanupBackups(AccessContext actor) {
         authorize(actor);
-        return backups.cleanup();
+        return backups.cleanup(actor);
     }
 
     public void deleteBackup(AccessContext actor, long recordId, String reason) {
         authorize(actor);
-        backups.deleteManually(recordId, reason);
+        backups.deleteManually(actor, recordId, reason);
     }
 
     public BackupRecord adoptBackup(AccessContext actor, Path file, BackupType type) {
@@ -71,12 +71,12 @@ public final class PrivilegedOperationsService {
     public ImportService.ImportResult executeImport(AccessContext actor, ImportPreview preview,
             Long profileId) {
         authorize(actor);
-        return imports.execute(preview, profileId);
+        return imports.execute(actor, preview, profileId);
     }
 
     public ImportService.RevertResult undoImport(AccessContext actor, long batchId, String reason) {
         authorize(actor);
-        return imports.undoBatch(batchId, reason);
+        return imports.undoBatch(actor, batchId, reason);
     }
 
     public void setDailyBackupEnabled(AccessContext actor, boolean enabled) {

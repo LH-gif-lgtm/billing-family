@@ -49,7 +49,7 @@ public final class FamilyCollaborationService {
         return transactions.inTransaction(() -> {
             long memberId = members.create(name, null);
             long identityId = authentication.registerIdentity(actor, memberId, role);
-            audit.success(AuditAction.IDENTITY_CREATE, AuditLog.TargetType.MEMBER, memberId,
+            audit.success(actor, AuditAction.IDENTITY_CREATE, AuditLog.TargetType.MEMBER, memberId,
                     Map.of("identityId", identityId, "role", role.name()));
             return identityId;
         });
@@ -58,7 +58,7 @@ public final class FamilyCollaborationService {
     public void deactivate(AccessContext actor, long identityId) {
         transactions.inTransaction(() -> {
             authentication.deactivate(actor, identityId);
-            audit.success(AuditAction.IDENTITY_DEACTIVATE, "IDENTITY", identityId,
+            audit.success(actor, AuditAction.IDENTITY_DEACTIVATE, "IDENTITY", identityId,
                     Map.of("actorIdentityId", actor.identityId()));
             return null;
         });
@@ -67,7 +67,7 @@ public final class FamilyCollaborationService {
     public void changeRole(AccessContext actor, long identityId, FamilyRole role) {
         transactions.inTransaction(() -> {
             authentication.changeRole(actor, identityId, role);
-            audit.success(AuditAction.IDENTITY_ROLE_CHANGE, "IDENTITY", identityId,
+            audit.success(actor, AuditAction.IDENTITY_ROLE_CHANGE, "IDENTITY", identityId,
                     Map.of("role", role.name()));
             return null;
         });
@@ -78,7 +78,7 @@ public final class FamilyCollaborationService {
         return transactions.inTransaction(() -> {
             AccessContext replacement = authentication.changeCredential(actor, currentSecret,
                     newKind, newSecret);
-            audit.success(AuditAction.CREDENTIAL_CHANGE, "IDENTITY", actor.identityId(),
+            audit.success(actor, AuditAction.CREDENTIAL_CHANGE, "IDENTITY", actor.identityId(),
                     Map.of("kind", newKind, "otherSessionsRevoked", true));
             return replacement;
         });
@@ -87,7 +87,7 @@ public final class FamilyCollaborationService {
     public void resetCredential(AccessContext actor, long identityId) {
         transactions.inTransaction(() -> {
             authentication.resetCredential(actor, identityId);
-            audit.success(AuditAction.CREDENTIAL_RESET, "IDENTITY", identityId,
+            audit.success(actor, AuditAction.CREDENTIAL_RESET, "IDENTITY", identityId,
                     Map.of("actorIdentityId", actor.identityId(), "requiresSetup", true,
                             "sessionsRevoked", true));
             return null;
@@ -103,7 +103,7 @@ public final class FamilyCollaborationService {
             long resourceId) {
         return transactions.inTransaction(() -> {
             long id = access.grantPrivateAccess(actor, granteeIdentityId, type, resourceId);
-            audit.success(AuditAction.PRIVACY_GRANT, "PRIVACY_GRANT", id,
+            audit.success(actor, AuditAction.PRIVACY_GRANT, "PRIVACY_GRANT", id,
                     Map.of("granteeIdentityId", granteeIdentityId, "resourceType", type.name(),
                             "resourceId", resourceId));
             return id;
@@ -113,7 +113,7 @@ public final class FamilyCollaborationService {
     public void revoke(AccessContext actor, long grantId) {
         transactions.inTransaction(() -> {
             access.revokeGrant(actor, grantId);
-            audit.success(AuditAction.PRIVACY_REVOKE, "PRIVACY_GRANT", grantId,
+            audit.success(actor, AuditAction.PRIVACY_REVOKE, "PRIVACY_GRANT", grantId,
                     Map.of("ownerMemberId", actor.memberId()));
             return null;
         });

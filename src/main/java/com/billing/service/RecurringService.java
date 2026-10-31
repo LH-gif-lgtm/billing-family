@@ -21,6 +21,7 @@ import com.billing.repository.CategoryRepository;
 import com.billing.repository.MemberRepository;
 import com.billing.repository.RecurringOccurrenceRepository;
 import com.billing.repository.RecurringRuleRepository;
+import com.billing.security.AccessContext;
 import com.billing.repository.TxnRepository;
 import com.billing.service.validation.ValidationResult;
 import com.billing.service.validation.Validators;
@@ -100,7 +101,7 @@ public final class RecurringService {
     // =====================================================================
 
     /** 新建规则；下次到期日＝开始日期。返回其 id。 */
-    public long createRule(String name, TxnType txnType, Money amount, long accountId,
+    public long createRule(AccessContext actor, String name, TxnType txnType, Money amount, long accountId,
                            Long categoryId, Long memberId, RecurrenceFrequency frequency,
                            int intervalCount, LocalDate startDate, LocalDate endDate, String remark) {
         validateRule(name, txnType, amount, accountId, categoryId, memberId, frequency,
@@ -110,7 +111,7 @@ public final class RecurringService {
                 blankToNull(remark));
         long id = transactions.inTransaction(() -> {
             long newId = rules.insert(rule);
-            audit.success(AuditAction.RECURRING_CREATE, AuditLog.TargetType.RECURRING_RULE, newId, null,
+            audit.success(actor, AuditAction.RECURRING_CREATE, AuditLog.TargetType.RECURRING_RULE, newId, null,
                     Map.of("name", rule.name(), "amountMinor", amount.toMinor(),
                             "frequency", frequency.dbValue(), "interval", intervalCount,
                             "startDate", startDate.toString()));
@@ -126,7 +127,7 @@ public final class RecurringService {
      * <p>已生成的草稿是<b>快照</b>，不受影响（BR-812）：待确认列表里那些金额不会因为改了规则而变。
      * 尚未生成的期次用新金额——这才是用户改规则的意图。
      */
-    public void updateRule(long ruleId, String name, TxnType txnType, Money amount, long accountId,
+    public void updateRule(AccessContext actor, long ruleId, String name, TxnType txnType, Money amount, long accountId,
                            Long categoryId, Long memberId, RecurrenceFrequency frequency,
                            int intervalCount, LocalDate startDate, LocalDate endDate, String remark) {
         RecurringRule existing = requireRule(ruleId);
@@ -148,7 +149,7 @@ public final class RecurringService {
                 .withSchedule(frequency, intervalCount, startDate, endDate, nextDue);
         transactions.inTransaction(() -> {
             rules.update(updated);
-            audit.success(AuditAction.RECURRING_UPDATE, AuditLog.TargetType.RECURRING_RULE, ruleId,
+            audit.success(actor, AuditAction.RECURRING_UPDATE, AuditLog.TargetType.RECURRING_RULE, ruleId,
                     Map.of("name", existing.name(), "amountMinor", existing.amount().toMinor(),
                             "nextDueDate", existing.nextDueDate().toString()),
                     Map.of("name", updated.name(), "amountMinor", updated.amount().toMinor(),
@@ -159,7 +160,7 @@ public final class RecurringService {
     }
 
     /** 暂停：不再生成草稿，已生成的待确认草稿仍然保留（用户仍可处理）。 */
-    public void pause(long ruleId) {
+    public void pause(AccessContext actor, long ruleId) {
         RecurringRule existing = requireRule(ruleId);
         if (existing.isPaused()) {
             throw new BusinessException(String.format("「%s」已经是暂停状态。", existing.name()));
@@ -168,7 +169,7 @@ public final class RecurringService {
             throw new BusinessException(String.format("「%s」已经结束，不能暂停。", existing.name()),
                     "如果需要继续，请新建一条规则。");
         }
-        changeStatus(existing, RecurringStatus.PAUSED);
+        changeStatus(actor, existing, RecurringStatus.PAUSED);
     }
 
     /**
@@ -176,7 +177,7 @@ public final class RecurringService {
      *
      * <p>否则暂停半年再恢复，会一次性冒出 6 笔早已付过的房租草稿。
      */
-    public void resume(long ruleId) {
+    public void resume(AccessContext actor, long ruleId) {
         RecurringRule existing = requireRule(ruleId);
         if (!existing.isPaused()) {
             throw new BusinessException(String.format("「%s」不是暂停状态，无需恢复。", existing.name()));
@@ -187,7 +188,7 @@ public final class RecurringService {
             // 暂停期间已经越过结束日期：直接结束，而不是恢复出一条永远不生成的规则
             transactions.inTransaction(() -> {
                 rules.updateStatus(ruleId, RecurringStatus.ENDED);
-                audit.success(AuditAction.RECURRING_STATUS_CHANGE,
+                audit.success(actor, AuditAction.RECURRING_STATUS_CHANGE,
                         AuditLog.TargetType.RECURRING_RULE, ruleId,
                         Map.of("status", RecurringStatus.PAUSED.dbValue()),
                         Map.of("status", RecurringStatus.ENDED.dbValue(),
@@ -199,7 +200,7 @@ public final class RecurringService {
         }
         transactions.inTransaction(() -> {
             rules.update(existing.withNextDueDate(nextDue).withStatus(RecurringStatus.ACTIVE));
-            audit.success(AuditAction.RECURRING_STATUS_CHANGE, AuditLog.TargetType.RECURRING_RULE,
+            audit.success(actor, AuditAction.RECURRING_STATUS_CHANGE, AuditLog.TargetType.RECURRING_RULE,
                     ruleId, Map.of("status", RecurringStatus.PAUSED.dbValue()),
                     Map.of("status", RecurringStatus.ACTIVE.dbValue(),
                             "nextDueDate", nextDue.toString(),
@@ -210,12 +211,12 @@ public final class RecurringService {
     }
 
     /** 手动结束（后续不再生成草稿；已生成的草稿与账单全部保留）。 */
-    public void end(long ruleId) {
+    public void end(AccessContext actor, long ruleId) {
         RecurringRule existing = requireRule(ruleId);
         if (existing.isEnded()) {
             throw new BusinessException(String.format("「%s」已经结束了。", existing.name()));
         }
-        changeStatus(existing, RecurringStatus.ENDED);
+        changeStatus(actor, existing, RecurringStatus.ENDED);
     }
 
     /**
@@ -225,7 +226,7 @@ public final class RecurringService {
      * 这是刻意的：草稿与账单都是"发生过的事"的痕迹，不该跟着规则一起消失。
      * 因此这里的做法是<b>明确拒绝并给出去路</b>（改为结束），而不是先删子记录再删父记录。
      */
-    public void deleteRule(long ruleId) {
+    public void deleteRule(AccessContext actor, long ruleId) {
         RecurringRule existing = requireRule(ruleId);
         long drafts = occurrences.countByRule(ruleId);
         if (drafts > 0) {
@@ -235,7 +236,7 @@ public final class RecurringService {
         }
         transactions.inTransaction(() -> {
             rules.deleteById(ruleId);
-            audit.success(AuditAction.RECURRING_DELETE, AuditLog.TargetType.RECURRING_RULE, ruleId,
+            audit.success(actor, AuditAction.RECURRING_DELETE, AuditLog.TargetType.RECURRING_RULE, ruleId,
                     Map.of("name", existing.name(), "amountMinor", existing.amount().toMinor()),
                     Map.of("deleted", true));
             return null;
@@ -243,10 +244,10 @@ public final class RecurringService {
         log.info("已删除固定账单规则 {}", ruleId);
     }
 
-    private void changeStatus(RecurringRule rule, RecurringStatus status) {
+    private void changeStatus(AccessContext actor, RecurringRule rule, RecurringStatus status) {
         transactions.inTransaction(() -> {
             rules.updateStatus(rule.id(), status);
-            audit.success(AuditAction.RECURRING_STATUS_CHANGE, AuditLog.TargetType.RECURRING_RULE,
+            audit.success(actor, AuditAction.RECURRING_STATUS_CHANGE, AuditLog.TargetType.RECURRING_RULE,
                     rule.id(), Map.of("status", rule.status().dbValue()),
                     Map.of("status", status.dbValue()));
             return null;
@@ -294,7 +295,7 @@ public final class RecurringService {
      * <p>每条规则<b>各自一个事务</b>：某条规则的周期配置有异常时，其余规则的生成结果不受影响，
      * 用户也不会因为一条坏规则而拿不到任何草稿。
      */
-    public GenerationResult generateDue(LocalDate today) {
+    public GenerationResult generateDue(AccessContext actor, LocalDate today) {
         int maxPerRun = Math.max(1, settings.getInt(KEY_GENERATE_MAX, DEFAULT_GENERATE_MAX));
         List<RecurringRule> candidates = rules.findGeneratable(today);
         int created = 0;
@@ -307,7 +308,7 @@ public final class RecurringService {
             if (dates.isEmpty()) {
                 // 到期日已越过结束日期：规则自然结束（BR-813）
                 if (rule.hasNoFurtherDueDates()) {
-                    changeStatus(rule, RecurringStatus.ENDED);
+                    changeStatus(actor, rule, RecurringStatus.ENDED);
                 }
                 continue;
             }
@@ -330,7 +331,7 @@ public final class RecurringService {
                     rules.updateStatus(rule.id(), RecurringStatus.ENDED);
                 }
                 rules.updateNextDueDate(rule.id(), nextDue);
-                audit.success(AuditAction.RECURRING_GENERATE, AuditLog.TargetType.RECURRING_RULE,
+                audit.success(actor, AuditAction.RECURRING_GENERATE, AuditLog.TargetType.RECURRING_RULE,
                         rule.id(),
                         Map.of("nextDueDate", rule.nextDueDate().toString()),
                         Map.of("generated", inserted, "skipped", skipped,
@@ -415,7 +416,7 @@ public final class RecurringService {
      * @param command 确认时的实际内容（金额与时间可改，草稿只是预填值）
      * @return 生成的账单 id
      */
-    public long confirm(long occurrenceId, TransactionCommand command) {
+    public long confirm(AccessContext actor, long occurrenceId, TransactionCommand command) {
         RecurringOccurrence occurrence = requireOccurrence(occurrenceId);
         if (!occurrence.isPending()) {
             throw new BusinessException(
@@ -424,13 +425,13 @@ public final class RecurringService {
         }
         LocalDateTime handledAt = now();
         long txnId = transactions.inTransaction(() -> {
-            long id = transactionService.createFromRecurring(command,
+            long id = transactionService.createFromRecurring(actor, command,
                     TransactionService.recurringToken(occurrenceId));
             if (!occurrences.markConfirmed(occurrenceId, id, handledAt)) {
                 throw new BusinessException("这条待确认账单已被处理，本次没有重复入账。",
                         "请刷新列表查看最新状态。");
             }
-            audit.success(AuditAction.RECURRING_CONFIRM,
+            audit.success(actor, AuditAction.RECURRING_CONFIRM,
                     AuditLog.TargetType.RECURRING_OCCURRENCE, occurrenceId,
                     Map.of("status", OccurrenceStatus.PENDING.dbValue(),
                             "dueDate", occurrence.dueDate().toString(),
@@ -444,7 +445,7 @@ public final class RecurringService {
     }
 
     /** 跳过本次（BR-806）：必须填原因，草稿保留为痕迹，不产生账单。 */
-    public void skip(long occurrenceId, String reason) {
+    public void skip(AccessContext actor, long occurrenceId, String reason) {
         ValidationResult validation = new ValidationResult();
         if (reason == null || reason.isBlank()) {
             validation.reject("skipReason", "请填写跳过原因（例如：本月免租、已用其他方式记账）");
@@ -465,7 +466,7 @@ public final class RecurringService {
                 throw new BusinessException("这条待确认账单已被处理，本次没有重复处理。",
                         "请刷新列表查看最新状态。");
             }
-            audit.success(AuditAction.RECURRING_SKIP, AuditLog.TargetType.RECURRING_OCCURRENCE,
+            audit.success(actor, AuditAction.RECURRING_SKIP, AuditLog.TargetType.RECURRING_OCCURRENCE,
                     occurrenceId, Map.of("status", OccurrenceStatus.PENDING.dbValue()),
                     Map.of("status", OccurrenceStatus.SKIPPED.dbValue(), "reason", reason.strip()));
             return null;
@@ -479,13 +480,13 @@ public final class RecurringService {
      * <p>只由用户显式点击触发，<b>绝不自动执行</b>：自动过期等于悄悄丢掉一条提醒。
      * 已过期的草稿不再出现在待确认列表里，但仍然留在数据库中（可在规则详情里看到）。
      */
-    public int expireOldDrafts(int days) {
+    public int expireOldDrafts(AccessContext actor, int days) {
         int keepDays = Math.max(1, days);
         LocalDate before = LocalDate.now(clock).minusDays(keepDays);
         int expired = transactions.inTransaction(() -> {
             int count = occurrences.expirePendingBefore(before, now());
             if (count > 0) {
-                audit.success(AuditAction.RECURRING_EXPIRE, AuditLog.TargetType.RECURRING_OCCURRENCE,
+                audit.success(actor, AuditAction.RECURRING_EXPIRE, AuditLog.TargetType.RECURRING_OCCURRENCE,
                         null, Map.of("pendingBefore", before.toString()),
                         Map.of("expired", count));
             }

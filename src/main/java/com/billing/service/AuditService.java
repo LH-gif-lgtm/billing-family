@@ -6,6 +6,7 @@ import com.billing.domain.AuditLog;
 import com.billing.domain.PageResult;
 import com.billing.infra.Json;
 import com.billing.repository.AuditLogRepository;
+import com.billing.security.AccessContext;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,12 +42,50 @@ public final class AuditService {
     /** 记录一次成功的业务变更（含变更前后快照）。必须在业务事务内调用。 */
     public void success(AuditAction action, String targetType, Long targetId,
                         Object before, Object after) {
-        write(action, targetType, targetId, before, after, AuditLog.AuditResult.SUCCESS, null, null);
+        success(null, action, targetType, targetId, before, after);
+    }
+
+    /**
+     * 记录一次成功的业务变更，并归属到通过授权检查的操作身份（AUDIT-OPERATOR-P1）。
+     *
+     * <p>{@code actor} 必须来自本次操作实际通过守卫校验的同一上下文（入口捕获、显式传递），
+     * 不允许在审计时刻回读会话。{@code actor == null} 仅用于真正无成员身份的系统上下文
+     * （如启动自动备份），落库为 {@code local}。
+     */
+    public void success(AccessContext actor, AuditAction action, String targetType, Long targetId,
+                        Object before, Object after) {
+        write(actor, action, targetType, targetId, before, after, AuditLog.AuditResult.SUCCESS,
+                null, null);
+    }
+
+    /** 记录一次成功的业务变更（只有变更后状态），归属到操作身份。 */
+    public void success(AccessContext actor, AuditAction action, String targetType, Long targetId,
+                        Object after) {
+        success(actor, action, targetType, targetId, null, after);
     }
 
     /** 记录一次成功的业务变更（只有变更后状态）。 */
     public void success(AuditAction action, String targetType, Long targetId, Object after) {
         success(action, targetType, targetId, null, after);
+    }
+
+    /**
+     * 记录一次失败（独立事务），并归属到触发操作的身份。
+     *
+     * @param errorCode 已分配的错误编号，便于与 {@code logs/error.log} 互相检索
+     */
+    public void failure(AccessContext actor, AuditAction action, String targetType, Long targetId,
+                        String errorCode, String message) {
+        try {
+            transactions.inTransaction(() -> {
+                write(actor, action, targetType, targetId, null, null,
+                        AuditLog.AuditResult.FAILURE, errorCode, message);
+                return null;
+            });
+        } catch (RuntimeException e) {
+            // 写失败日志再失败：只记录，绝不掩盖原始错误
+            log.warn("写入失败审计记录时出错（已忽略，不影响原始错误上报）：{}", e.getMessage());
+        }
     }
 
     /**
@@ -56,16 +95,7 @@ public final class AuditService {
      */
     public void failure(AuditAction action, String targetType, Long targetId,
                         String errorCode, String message) {
-        try {
-            transactions.inTransaction(() -> {
-                write(action, targetType, targetId, null, null, AuditLog.AuditResult.FAILURE,
-                        errorCode, message);
-                return null;
-            });
-        } catch (RuntimeException e) {
-            // 写失败日志再失败：只记录，绝不掩盖原始错误
-            log.warn("写入失败审计记录时出错（已忽略，不影响原始错误上报）：{}", e.getMessage());
-        }
+        failure(null, action, targetType, targetId, errorCode, message);
     }
 
     /** 查询操作日志（时间范围、动作、目标对象可选）。 */
@@ -87,12 +117,23 @@ public final class AuditService {
         return repository.count();
     }
 
-    private void write(AuditAction action, String targetType, Long targetId, Object before,
-                       Object after, AuditLog.AuditResult result, String errorCode, String message) {
+    private void write(AccessContext actor, AuditAction action, String targetType, Long targetId,
+                       Object before, Object after, AuditLog.AuditResult result, String errorCode,
+                       String message) {
         AuditLog entry = new AuditLog(null, now(), action, targetType, targetId,
                 Json.toAuditJson(before), Json.toAuditJson(after), result, errorCode, message,
-                AuditLog.OPERATOR_LOCAL, appVersion, now());
+                operatorOf(actor), appVersion, now());
         repository.insert(entry);
+    }
+
+    /**
+     * AUDIT-OPERATOR-P1：operator 只允许两种取值——
+     * {@code identity:<identityId>}（成员操作，id 来自通过守卫校验的 AccessContext，
+     * 由调用链显式传入，不从线程/当前会话推断）与 {@code local}（真正无成员身份的系统
+     * 上下文，如启动自动备份）。不写姓名、PIN、凭据散列、会话令牌。
+     */
+    private static String operatorOf(AccessContext actor) {
+        return actor == null ? AuditLog.OPERATOR_LOCAL : "identity:" + actor.identityId();
     }
 
     private static LocalDateTime now() {

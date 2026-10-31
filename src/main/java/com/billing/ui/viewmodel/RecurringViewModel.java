@@ -150,14 +150,14 @@ public final class RecurringViewModel {
             reload();
             return "已检查到期固定账单，仅显示当前成员有权查看的待确认项";
         }
-        RecurringService.GenerationResult result = recurringService.generateDue(LocalDate.now());
+        RecurringService.GenerationResult result = recurringService.generateDue(null, LocalDate.now());
         reload();
         return result.describe();
     }
 
     public String pause(long ruleId) {
         RecurringRule rule = requireRule(ruleId);
-        if (familyFinance == null) recurringService.pause(ruleId);
+        if (familyFinance == null) recurringService.pause(null, ruleId);
         else familyFinance.setRecurringStatus(session.requireCurrent(), ruleId, RecurringStatus.PAUSED);
         reload();
         return String.format("已暂停「%s」，暂停期间不再生成待确认账单", rule.name());
@@ -165,7 +165,7 @@ public final class RecurringViewModel {
 
     public String resume(long ruleId) {
         RecurringRule rule = requireRule(ruleId);
-        if (familyFinance == null) recurringService.resume(ruleId);
+        if (familyFinance == null) recurringService.resume(null, ruleId);
         else familyFinance.setRecurringStatus(session.requireCurrent(), ruleId, RecurringStatus.ACTIVE);
         reload();
         return String.format("已恢复「%s」，下次到期日 %s",
@@ -174,7 +174,7 @@ public final class RecurringViewModel {
 
     public String end(long ruleId) {
         RecurringRule rule = requireRule(ruleId);
-        if (familyFinance == null) recurringService.end(ruleId);
+        if (familyFinance == null) recurringService.end(null, ruleId);
         else familyFinance.setRecurringStatus(session.requireCurrent(), ruleId, RecurringStatus.ENDED);
         reload();
         return String.format("已结束「%s」，不再生成新的待确认账单", rule.name());
@@ -182,7 +182,7 @@ public final class RecurringViewModel {
 
     public String delete(long ruleId) {
         RecurringRule rule = requireRule(ruleId);
-        if (familyFinance == null) recurringService.deleteRule(ruleId);
+        if (familyFinance == null) recurringService.deleteRule(null, ruleId);
         else familyFinance.deleteRecurringRule(session.requireCurrent(), ruleId);
         reload();
         return String.format("已删除固定账单「%s」", rule.name());
@@ -193,7 +193,7 @@ public final class RecurringViewModel {
                          Long memberId, RecurrenceFrequency frequency, int intervalCount,
                          LocalDate startDate, LocalDate endDate, String remark) {
         long ruleId = familyFinance == null
-                ? recurringService.createRule(name, txnType, amount, accountId, categoryId,
+                ? recurringService.createRule(null, name, txnType, amount, accountId, categoryId,
                         memberId, frequency, intervalCount, startDate, endDate, remark)
                 : familyFinance.createRecurringRule(session.requireCurrent(), name, txnType, amount,
                         accountId, categoryId, frequency, intervalCount, startDate, endDate, remark,
@@ -208,7 +208,7 @@ public final class RecurringViewModel {
                          Long categoryId, Long memberId, RecurrenceFrequency frequency,
                          int intervalCount, LocalDate startDate, LocalDate endDate, String remark) {
         if (familyFinance == null) {
-            recurringService.updateRule(ruleId, name, txnType, amount, accountId, categoryId, memberId,
+            recurringService.updateRule(null, ruleId, name, txnType, amount, accountId, categoryId, memberId,
                     frequency, intervalCount, startDate, endDate, remark);
         } else {
             familyFinance.updateRecurringRule(session.requireCurrent(), ruleId, name, txnType, amount,

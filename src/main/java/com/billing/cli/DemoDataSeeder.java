@@ -73,7 +73,7 @@ final class DemoDataSeeder {
         int txns = createTransactions(services, accounts, today);
         int budgets = createBudgets(services, today);
         int rules = createRecurring(services, accounts, today);
-        int drafts = services.recurringService().generateDue(today).created();
+        int drafts = services.recurringService().generateDue(null, today).created();
 
         return String.format(
                 "演示数据已写入：账户 %d 个、成员 2 位、账单 %d 笔（含 1 笔转账、1 笔余额调整、1 笔已作废）、"
@@ -105,13 +105,13 @@ final class DemoDataSeeder {
                 .filter(account -> "现金".equals(account.name()))
                 .map(Account::id)
                 .findFirst()
-                .orElseGet(() -> accounts.create(new AccountService.CreateCommand(
+                .orElseGet(() -> accounts.create(null, new AccountService.CreateCommand(
                         "现金", AccountType.CASH, Money.parse("800.00"), "日常零钱")));
-        long card = accounts.create(new AccountService.CreateCommand(
+        long card = accounts.create(null, new AccountService.CreateCommand(
                 "工资卡", AccountType.BANK_CARD, Money.parse("26000.00"), "工资与固定支出"));
-        long wechat = accounts.create(new AccountService.CreateCommand(
+        long wechat = accounts.create(null, new AccountService.CreateCommand(
                 "微信零钱", AccountType.WECHAT, Money.parse("1200.00"), "买菜与外卖"));
-        long alipay = accounts.create(new AccountService.CreateCommand(
+        long alipay = accounts.create(null, new AccountService.CreateCommand(
                 "支付宝", AccountType.ALIPAY, Money.parse("3500.00"), "网购与水电费"));
         return new Accounts(cash, card, wechat, alipay);
     }
@@ -133,7 +133,7 @@ final class DemoDataSeeder {
     /** 记一笔支出/收入。 */
     private static void expense(AppServices services, long accountId, long categoryId,
                                 String amount, LocalDateTime time, String remark) {
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(null, TransactionCommand
                 .expense(Money.parse(amount), accountId, categoryId, time)
                 .withRemark(remark)
                 .confirmedByUser());
@@ -141,7 +141,7 @@ final class DemoDataSeeder {
 
     private static void income(AppServices services, long accountId, long categoryId,
                                String amount, LocalDateTime time, String remark) {
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(null, TransactionCommand
                 .income(Money.parse(amount), accountId, categoryId, time)
                 .withRemark(remark)
                 .confirmedByUser());
@@ -222,12 +222,12 @@ final class DemoDataSeeder {
             // 每月把生活费从工资卡转到微信与支付宝。
             // 没有这两笔，"零钱"类账户只出不进，几个月后会被记成负数——
             // 现实里它们不会透支，负余额会让演示数据看起来像算错了。
-            services.transactionService().create(TransactionCommand
+            services.transactionService().create(null, TransactionCommand
                     .transfer(Money.parse("3000.00"), accounts.salaryCard(), accounts.wechat(),
                             month.withDayOfMonth(11).atTime(9, 30))
                     .withRemark("转生活费到微信")
                     .confirmedByUser());
-            services.transactionService().create(TransactionCommand
+            services.transactionService().create(null, TransactionCommand
                     .transfer(Money.parse("2500.00"), accounts.salaryCard(), accounts.alipay(),
                             month.withDayOfMonth(11).atTime(9, 32))
                     .withRemark("转生活费到支付宝")
@@ -300,7 +300,7 @@ final class DemoDataSeeder {
         count += 9;
 
         // ---------- ④ 转账：除每月的固定转账外，再补一笔大额（买家电时从卡里转到支付宝） ----------
-        services.transactionService().create(TransactionCommand
+        services.transactionService().create(null, TransactionCommand
                 .transfer(Money.parse("3000.00"), accounts.alipay(), accounts.wechat(),
                         today.minusDays(20).atTime(21, 0))
                 .withRemark("支付宝转微信（发红包）")
@@ -308,17 +308,17 @@ final class DemoDataSeeder {
         count++;
 
         // ---------- ⑤ 余额调整：现金对账（不计入收支统计，专门用来验证这一点） ----------
-        services.transactionService().adjustBalance(accounts.cash(), Money.parse("635.00"),
+        services.transactionService().adjustBalance(null, accounts.cash(), Money.parse("635.00"),
                 "月底对账：钱包里实际有 635 元");
         count++;
 
         // ---------- ⑥ 一笔已作废的账单：用来验证"作废行整体灰化" ----------
-        var duplicated = services.transactionService().create(TransactionCommand
+        var duplicated = services.transactionService().create(null, TransactionCommand
                 .expense(Money.parse("2899.00"), accounts.alipay(), c.appliance(),
                         today.minusDays(41).atTime(14, 25))
                 .withRemark("（重复录入）洗衣机")
                 .confirmedByUser());
-        services.transactionService().voidTxn(duplicated.txnId(), "重复录入，作废这一笔");
+        services.transactionService().voidTxn(null, duplicated.txnId(), "重复录入，作废这一笔");
         count++;
 
         return count;
@@ -330,13 +330,13 @@ final class DemoDataSeeder {
 
     private static int createBudgets(AppServices services, LocalDate today) {
         Categories c = loadCategories(services);
-        services.budgetService().save(BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today), null,
+        services.budgetService().save(null, BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today), null,
                 Money.parse("12000.00"), 80, 100, 120, "本月总预算");
-        services.budgetService().save(BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today),
+        services.budgetService().save(null, BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today),
                 c.grocery(), Money.parse("1500.00"), 80, 100, 120, "买菜");
-        services.budgetService().save(BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today),
+        services.budgetService().save(null, BudgetPeriod.MONTH, BudgetPeriod.MONTH.keyOf(today),
                 c.takeout(), Money.parse("600.00"), 80, 100, 120, "外卖");
-        services.budgetService().save(BudgetPeriod.YEAR, BudgetPeriod.YEAR.keyOf(today), null,
+        services.budgetService().save(null, BudgetPeriod.YEAR, BudgetPeriod.YEAR.keyOf(today), null,
                 Money.parse("150000.00"), 80, 100, 120, "年度总预算");
         return 4;
     }
@@ -350,15 +350,15 @@ final class DemoDataSeeder {
     private static int createRecurring(AppServices services, Accounts accounts, LocalDate today) {
         Categories c = loadCategories(services);
         List<String> created = new ArrayList<>();
-        services.recurringService().createRule("房租", TxnType.EXPENSE, Money.parse("5200.00"),
+        services.recurringService().createRule(null, "房租", TxnType.EXPENSE, Money.parse("5200.00"),
                 accounts.salaryCard(), c.rent(), null, RecurrenceFrequency.MONTHLY, 5,
                 today.minusMonths(MONTHS).withDayOfMonth(5), null, "每月 5 号自动到期");
         created.add("房租");
-        services.recurringService().createRule("水费", TxnType.EXPENSE, Money.parse("68.40"),
+        services.recurringService().createRule(null, "水费", TxnType.EXPENSE, Money.parse("68.40"),
                 accounts.alipay(), c.water(), null, RecurrenceFrequency.MONTHLY,
                 today.minusDays(28).getDayOfMonth(), today.minusMonths(1), null, "金额每月不同，到期后请改金额再确认");
         created.add("水费");
-        services.recurringService().createRule("宽带", TxnType.EXPENSE, Money.parse("129.00"),
+        services.recurringService().createRule(null, "宽带", TxnType.EXPENSE, Money.parse("129.00"),
                 accounts.alipay(), c.internet(), null, RecurrenceFrequency.MONTHLY, 15,
                 today.minusMonths(3), null, "包年更便宜，先按月");
         created.add("宽带");
