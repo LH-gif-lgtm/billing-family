@@ -1,2 +1,6 @@
 # Windows entry points must retain cmd.exe-compatible line endings.
 /*.bat text eol=crlf
+
+# Migration scripts are fingerprinted over raw bytes (Migrator SCRIPTS SHA-256);
+# pin LF so fresh clones on autocrlf hosts hash identically to the committed blob.
+/src/main/resources/db/migration/*.sql text eol=lf
