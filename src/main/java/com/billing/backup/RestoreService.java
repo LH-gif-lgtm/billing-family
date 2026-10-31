@@ -124,14 +124,29 @@ public final class RestoreService {
      * @param confirmation 用户输入的确认词，必须是「恢复」
      */
     public RestoreResult restore(AccessContext actor, long recordId, String confirmation) {
-        // ①② 校验与强确认
+        // ① 强确认与来源校验（R-P2-5：requireValidRecord 含备份目录真实路径校验）
+        requireConfirmed(confirmation);
+        BackupRecord record = backups.requireValidRecord(recordId);
+        return restoreFromFile(actor, Path.of(record.filePath()), record, record.appVersion());
+    }
+
+    /** 强确认词（G-33）：恢复与回滚共用。 */
+    private void requireConfirmed(String confirmation) {
         if (confirmation == null || !CONFIRM_WORD.equals(confirmation.strip())) {
             throw new BusinessException(
                     String.format("恢复会替换当前账本，请输入「%s」两个字以确认。", CONFIRM_WORD),
                     "如果只是想看看现在有哪些备份，不需要确认。");
         }
-        BackupRecord record = backups.requireValidRecord(recordId);
-        Path backupFile = Path.of(record.filePath());
+    }
+
+    /**
+     * 恢复流程本体（R-P2-3 内聚化）：源文件由调用方完成各自的服务层路径验证后传入——
+     * 普通恢复来自备份目录内的登记记录（requireValidRecord 校验），回滚来自数据目录的
+     * {@code .replaced_} 残留（rollbackToReplaced 校验）。十步流程、PRE_RESTORE 快照、
+     * 余额核对与失败自动回滚的语义保持不变。
+     */
+    private RestoreResult restoreFromFile(AccessContext actor, Path backupFile, BackupRecord record,
+                                          String sourceAppVersion) {
         Path databaseFile = target.databaseFile();
         List<String> steps = new ArrayList<>();
 
@@ -183,7 +198,8 @@ public final class RestoreService {
             steps.add("余额一致性核对通过（" + balance.accountCount() + " 个账户）");
 
             // ⑩ 记录成功（写进恢复后的库，证明它可写）
-            writeRestoreAudit(actor, databaseFile, record, replacedName, verification.txnCount());
+            writeRestoreAudit(actor, databaseFile, record, sourceAppVersion, replacedName,
+                    verification.txnCount());
             steps.add("已写入恢复记录");
 
             // 交回控制权：实现方可以选择重开连接或让用户重启
@@ -265,6 +281,18 @@ public final class RestoreService {
         }
     }
 
+    /** 规范化路径：解析符号链接与 {@code ..}，让"是不是同一个目录"的判断可靠。 */
+    private static Path canonical(Path path) {
+        if (path == null) {
+            return Path.of("");
+        }
+        try {
+            return path.toRealPath();
+        } catch (IOException e) {
+            return path.toAbsolutePath().normalize();
+        }
+    }
+
     private static Path walOf(Path databaseFile) {
         return databaseFile.resolveSibling(databaseFile.getFileName() + "-wal");
     }
@@ -313,15 +341,16 @@ public final class RestoreService {
      *
      * <p>审计使用入口授权的同一个 {@code actor}（R-P1-2）：即使恢复后的库里该身份记录
      * 处于别的时间点状态，operator 也只保留实际执行操作的 identityId，不从恢复后的库
-     * 重新推断，也不读当前 SecuritySession。
+     * 重新推断，也不读当前 SecuritySession。app_version 按来源取值：登记备份用备份时的
+     * 版本，回滚来源用当前应用版本——与内聚化之前的行为逐字段一致。
      */
     private void writeRestoreAudit(AccessContext actor, Path databaseFile, BackupRecord record,
-                                   String replacedName, long txnCount) {
+                                   String sourceAppVersion, String replacedName, long txnCount) {
         try (ConnectionManager temp = ConnectionManager.open(databaseFile)) {
             com.billing.service.AuditService tempAudit = new com.billing.service.AuditService(
                     new com.billing.repository.AuditLogRepository(temp),
                     new com.billing.db.TxManager(temp),
-                    record.appVersion() == null ? "unknown" : record.appVersion());
+                    sourceAppVersion == null ? "unknown" : sourceAppVersion);
             tempAudit.success(actor, AuditAction.RESTORE, AuditLog.TargetType.DB, null,
                     Map.of("source", record.fileName(), "replaced", replacedName),
                     Map.of("txnCount", txnCount, "restoredAt", Formatters.toDb(Formatters.now())));
@@ -376,8 +405,11 @@ public final class RestoreService {
     /**
      * 回滚到"恢复之前"：把最近一份 {@code .replaced_} 文件换回数据库位置。
      *
-     * <p>它本身也是一次替换操作，因此同样先快照、同样失败自动回滚——
-     * 回滚流程用的就是恢复流程，没有第二套实现。
+     * <p>它本身也是一次替换操作，因此同样先快照、同样失败自动回滚——回滚流程用的就是
+     * 恢复流程，没有第二套实现。R-P2-3 内聚化后：来源不再借道 {@code adoptOrphan} 登记
+     * 临时备份记录，而是在此独立验证（数据目录 + 前缀匹配 + 内容预校验）后直接进入恢复
+     * 流程；原 finally 的临时登记清理随借道机制一并移除（不再产生临时记录行，也不再有
+     * 配套的"临时登记"BACKUP_DELETE 审计行；回滚本体的审计 = PRE_RESTORE 行 + RESTORE 行）。
      */
     public RestoreResult rollbackToReplaced(AccessContext actor, String replacedFileName, String confirmation) {
         List<Path> residue = findReplacedResidue();
@@ -387,24 +419,30 @@ public final class RestoreService {
                 .orElseThrow(() -> new BusinessException(
                         String.format("找不到「%s」这份保留的数据库。", replacedFileName),
                         "请刷新列表后重试。"));
-        // 复用恢复流程：把这份 .replaced_ 文件当作"备份"来恢复
-        BackupRecord adopted = backups.adoptOrphan(source,
-                com.billing.domain.BackupType.PRE_RESTORE);
-        try {
-            return restore(actor, adopted.id(), confirmation);
-        } catch (RestoreFailedException failure) {
-            throw failure;
-        } finally {
-            // 无论成败都清掉这条临时登记（这份文件不是常规备份，不该长期留在备份列表里）。
-            // 整段必须完全容错：恢复流程结束时会关闭数据库，此时任何读写都会失败——
-            // 那是预期状态，不能因此把回滚本身的结果变成一个异常。
-            try {
-                backups.requireRecord(adopted.id())
-                        .ifPresent(item -> backups.deleteManually(actor, item.id(), "回滚到操作前的临时登记"));
-            } catch (RuntimeException cleanupFailure) {
-                log.debug("清理回滚的临时登记失败（恢复后连接已关闭，属预期）：{}",
-                        cleanupFailure.toString());
-            }
+        // R-P2-3 复核补充：残留来源的真实路径必须位于授权数据目录内——前缀与精确名匹配
+        // 不能代替真实路径校验（数据目录内的符号链接/junction 在有特权的机器上可指向目录外；
+        // 拒绝分支在本测试环境不可构造，转人工实机验收）。
+        Path canonicalSource = canonical(source);
+        if (!canonicalSource.getParent().equals(canonical(target.databaseFile().getParent()))) {
+            throw new BusinessException(
+                    String.format("「%s」的真实路径不在数据目录内，拒绝回滚。", source.getFileName()),
+                    "请检查数据目录中是否存在指向外部的链接文件。");
         }
+        // 来源独立验证：内容预校验，保持"坏残留先拒绝"的现行行为（先于强确认检查）
+        DbSnapshot.Verification sourceVerification = DbSnapshot.verify(source);
+        if (!sourceVerification.integrityOk()) {
+            throw new BusinessException(
+                    String.format("「%s」不是一个可用的账本数据库，无法用于回滚。", source.getFileName()),
+                    "原因：" + sourceVerification.message() + "。");
+        }
+        requireConfirmed(confirmation);
+        // 来源元数据仅在内存中构造（不登记），供流程的审计与结果文案使用；app_version 取
+        // 当前应用版本——与内聚化之前 adoptOrphan 构造的临时记录逐字段一致。
+        BackupRecord sourceRecord = BackupRecord.valid(source.getFileName().toString(),
+                source.toAbsolutePath().toString(), sourceVerification.sizeBytes(), null,
+                com.billing.domain.BackupType.PRE_RESTORE, "ROLLBACK",
+                sourceVerification.schemaVersion(), backups.appVersion(),
+                sourceVerification.txnCount(), 0, Formatters.now(), "回滚到操作前的来源（不登记）");
+        return restoreFromFile(actor, source, sourceRecord, backups.appVersion());
     }
 }

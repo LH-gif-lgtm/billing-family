@@ -85,6 +85,11 @@ public final class BackupService {
         return backupDir;
     }
 
+    /** 当前应用版本（写入备份登记与恢复审计行）。回滚恢复构造来源元数据时使用。 */
+    public String appVersion() {
+        return appVersion;
+    }
+
     /** 当前数据库文件（清理时要确保不删它）。 */
     public Path databaseFile() {
         return connections.databaseFile();
@@ -297,6 +302,14 @@ public final class BackupService {
                             ? "备份文件可能被移动或删除了；如果它还在，把它放回备份目录后点「重新体检」。"
                             : "损坏的备份救不了数据，请另选一份，或现在手工备份一次。");
         }
+        // R-P2-5：来源必须在授权的备份目录内（真实路径比较）——记录可被篡改，
+        // 数据库内容完整性与余额一致性不能代替来源路径合法性（与 deleteManually 同款防线）。
+        Path canonicalSource = canonical(Path.of(record.filePath()));
+        if (!canonicalSource.startsWith(canonical(backupDir))) {
+            throw new com.billing.infra.BusinessException(
+                    String.format("这条记录的路径不在备份目录内（%s），拒绝恢复。", record.filePath()),
+                    "请刷新备份列表后重试；如反复出现，请重新做一次手工备份。");
+        }
         if (!Files.isRegularFile(Path.of(record.filePath()))) {
             throw new com.billing.infra.BusinessException(
                     String.format("备份文件不存在：%s", record.filePath()),
@@ -485,6 +498,14 @@ public final class BackupService {
      * （启动自动备份因此可能被跳过）。现在校验不过就直接拒绝并说明原因。
      */
     public BackupRecord adoptOrphan(Path file, BackupType type) {
+        // R-P2-3：只认领真实路径位于备份目录内的孤儿文件——绝对路径、".." 穿越、
+        // junction/symlink 逃逸在内容校验之前即被拒绝（与 deleteManually 同款真实路径比较）。
+        Path canonicalFile = canonical(file);
+        if (!canonicalFile.startsWith(canonical(backupDir))) {
+            throw new com.billing.infra.BusinessException(
+                    String.format("「%s」不在备份目录内，不能纳入管理。", file.getFileName()),
+                    "请把文件放回备份目录后再试；备份目录外的文件不纳入备份台账。");
+        }
         DbSnapshot.Verification verification = DbSnapshot.verify(file);
         if (!verification.integrityOk()) {
             throw new com.billing.infra.BusinessException(
