@@ -195,7 +195,14 @@ public final class AuthenticationService {
                 && repository.activeAdminCount() <= 1) {
             throw new BusinessException("家庭至少需要保留一位启用中的管理员。");
         }
-        repository.updateIdentity(identityId, role, target.status(), target.requiresSetup(), now());
+        transactions.inTransaction(() -> {
+            repository.updateIdentity(identityId, role, target.status(), target.requiresSetup(), now());
+            // 角色变更后必须吊销目标身份的全部会话（R-P1-1）：AccessContext 里的角色是
+            // 登录/再验证时的快照，不吊销会让被降级管理员的旧会话继续通过 requireAdmin，
+            // 在剩余会话时效内执行全部特权操作。角色升级同样吊销，规则保持单一。
+            repository.revokeSessions(identityId, now());
+            return null;
+        });
     }
 
     public void requireAdmin(AccessContext context) {

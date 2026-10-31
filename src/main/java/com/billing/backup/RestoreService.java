@@ -183,7 +183,7 @@ public final class RestoreService {
             steps.add("余额一致性核对通过（" + balance.accountCount() + " 个账户）");
 
             // ⑩ 记录成功（写进恢复后的库，证明它可写）
-            writeRestoreAudit(databaseFile, record, replacedName, verification.txnCount());
+            writeRestoreAudit(actor, databaseFile, record, replacedName, verification.txnCount());
             steps.add("已写入恢复记录");
 
             // 交回控制权：实现方可以选择重开连接或让用户重启
@@ -308,15 +308,21 @@ public final class RestoreService {
         }
     }
 
-    /** 把"这次恢复"写进恢复后的库（同时验证新库可写）。 */
-    private void writeRestoreAudit(Path databaseFile, BackupRecord record, String replacedName,
-                                   long txnCount) {
+    /**
+     * 把"这次恢复"写进恢复后的库（同时验证新库可写）。
+     *
+     * <p>审计使用入口授权的同一个 {@code actor}（R-P1-2）：即使恢复后的库里该身份记录
+     * 处于别的时间点状态，operator 也只保留实际执行操作的 identityId，不从恢复后的库
+     * 重新推断，也不读当前 SecuritySession。
+     */
+    private void writeRestoreAudit(AccessContext actor, Path databaseFile, BackupRecord record,
+                                   String replacedName, long txnCount) {
         try (ConnectionManager temp = ConnectionManager.open(databaseFile)) {
             com.billing.service.AuditService tempAudit = new com.billing.service.AuditService(
                     new com.billing.repository.AuditLogRepository(temp),
                     new com.billing.db.TxManager(temp),
                     record.appVersion() == null ? "unknown" : record.appVersion());
-            tempAudit.success(AuditAction.RESTORE, AuditLog.TargetType.DB, null,
+            tempAudit.success(actor, AuditAction.RESTORE, AuditLog.TargetType.DB, null,
                     Map.of("source", record.fileName(), "replaced", replacedName),
                     Map.of("txnCount", txnCount, "restoredAt", Formatters.toDb(Formatters.now())));
         }
