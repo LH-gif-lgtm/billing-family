@@ -5,6 +5,7 @@ import com.billing.domain.AuditAction;
 import com.billing.domain.AuditLog;
 import com.billing.infra.ErrorCodes;
 import com.billing.repository.SettingRepository;
+import com.billing.security.AccessContext;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -108,12 +109,23 @@ public final class SettingService implements ErrorCodes.SequenceStore {
         return repository.count();
     }
 
-    /** 写入字符串设置（同事务审计，记录变更前后值）。 */
+    /** 写入字符串设置（同事务审计，记录变更前后值；系统内部与兼容调用，审计归 local）。 */
     public void set(String key, String value, String valueType, String remark) {
+        set(null, key, value, valueType, remark);
+    }
+
+    /**
+     * 写入字符串设置并归属到通过授权检查的操作身份（AUDIT-BACKUP-SETTING-P2）。
+     *
+     * <p>{@code actor} 必须来自本次操作实际通过守卫校验的同一上下文；null 仅用于系统
+     * 内部与兼容调用，落库为 {@code local}。upsert 与审计保持同一事务，before/after
+     * 语义不变，无条件写行（无变化写入的现有语义保持）。
+     */
+    public void set(AccessContext actor, String key, String value, String valueType, String remark) {
         String oldValue = repository.find(key).orElse(null);
         transactions.inTransaction(() -> {
             repository.upsert(key, value, valueType, remark);
-            audit.success(AuditAction.SETTING_UPDATE, AuditLog.TargetType.SETTING, null,
+            audit.success(actor, AuditAction.SETTING_UPDATE, AuditLog.TargetType.SETTING, null,
                     Map.of("key", key, "value", oldValue == null ? "" : oldValue),
                     Map.of("key", key, "value", value == null ? "" : value));
             return null;
@@ -125,9 +137,14 @@ public final class SettingService implements ErrorCodes.SequenceStore {
         set(key, String.valueOf(value), "INT", null);
     }
 
-    /** 写入布尔设置。 */
+    /** 写入布尔设置（系统内部与兼容调用，审计归 local）。 */
     public void setBoolean(String key, boolean value) {
         set(key, value ? "true" : "false", "BOOL", null);
+    }
+
+    /** 写入布尔设置并归属操作身份（特权开关写入用）。 */
+    public void setBoolean(AccessContext actor, String key, boolean value) {
+        set(actor, key, value ? "true" : "false", "BOOL", null);
     }
 
     // =====================================================================

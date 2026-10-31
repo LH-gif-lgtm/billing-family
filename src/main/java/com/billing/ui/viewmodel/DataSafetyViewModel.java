@@ -258,7 +258,14 @@ public final class DataSafetyViewModel {
     }
 
     public void setDailyBackupEnabled(boolean enabled) {
-        settings.setBoolean("backup.daily.enabled", enabled);
+        // AUDIT-BACKUP-SETTING-P2（发现 B）：家庭模式必须走特权入口（admin + 二次验证 +
+        // 审计归属），不得直接写 SettingService 绕过 authorize；遗留无服务分支仅测试可达
+        // （生产控制器一律注入 privilegedOperations），审计归 local。
+        if (privilegedOperations == null) {
+            settings.setBoolean(null, "backup.daily.enabled", enabled);
+        } else {
+            privilegedOperations.setDailyBackupEnabled(session.requireCurrent(), enabled);
+        }
     }
 
     private static BackupRow toRow(BackupRecord record) {

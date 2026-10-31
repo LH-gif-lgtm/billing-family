@@ -100,6 +100,17 @@ public class DataSafetyController implements PageController {
     }
     private final BooleanProperty managementAllowed = new SimpleBooleanProperty(true);
     private DataSafetyViewModel viewModel;
+    /** 程序化恢复复选框选中态时防监听器重入（与 SettingsController 同款模式）。 */
+    private boolean syncing;
+
+    private void restoreDailyBackupSelection(boolean selected) {
+        syncing = true;
+        try {
+            dailyBackupCheck.setSelected(selected);
+        } finally {
+            syncing = false;
+        }
+    }
 
     @FXML
     private void initialize() {
@@ -135,10 +146,25 @@ public class DataSafetyController implements PageController {
         btnAdoptOrphan.setOnAction(event -> adoptSelected());
         btnRefresh.setOnAction(event -> onShow());
         dailyBackupCheck.selectedProperty().addListener((observable, was, now) -> {
+            if (syncing) {
+                return;
+            }
             try {
+                var services = AppContext.current().services();
+                var current = services.securitySession().requireCurrent();
+                // 与设置页统一：超过五分钟未验证时先弹 PIN 再验证；取消或失败不改设置
+                if (services.authenticationService().needsRecentVerification(current)) {
+                    var verified = MemberLoginDialog.reverify(window(), current);
+                    if (verified.isEmpty()) {
+                        restoreDailyBackupSelection(was);
+                        return;
+                    }
+                    services.securitySession().adoptReverified(verified.get());
+                }
                 viewModel.setDailyBackupEnabled(now);
                 ToastCenter.show(now ? "已开启每日自动备份" : "已关闭每日自动备份（仍可手动备份）");
             } catch (RuntimeException e) {
+                restoreDailyBackupSelection(was);
                 UiErrors.show(window(), e);
             }
         });

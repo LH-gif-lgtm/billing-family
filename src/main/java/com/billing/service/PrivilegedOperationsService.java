@@ -81,7 +81,9 @@ public final class PrivilegedOperationsService {
 
     public void setDailyBackupEnabled(AccessContext actor, boolean enabled) {
         authorize(actor);
-        settings.setBoolean("backup.daily.enabled", enabled);
+        // R-P2-4：把已通过 authorize() 的同一个 actor 传入 SettingService——
+        // SETTING_UPDATE 行归属实际管理员，不从当前会话重新推断。
+        settings.setBoolean(actor, "backup.daily.enabled", enabled);
     }
 
     public PageResult<AuditLog> auditLogs(AccessContext actor, int page, int pageSize) {
