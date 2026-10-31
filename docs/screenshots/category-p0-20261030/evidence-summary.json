@@ -1,0 +1,936 @@
+{
+  "recordedAt": "2026-10-30T21:00:29.3459673+08:00",
+  "baselineHead": "acc65e324fd3ff4cd3c91dcdae8b89c5f27ac064",
+  "state": "uncommitted product fix",
+  "fullCommand": "mvn -B clean verify",
+  "fullLogSha256": "057B93EC1944BC3367BD35C82C27120F3AB66D450C501C8C4206106098CB1504",
+  "fullBuildTail": [
+    "[INFO] ",
+    "[INFO] Tests run: 822, Failures: 0, Errors: 0, Skipped: 0",
+    "[INFO] ",
+    "[INFO] ",
+    "[INFO] --- jar:3.4.2:jar (default-jar) @ billing ---",
+    "[INFO] Building jar: C:\\Users\\L.L\\Desktop\\billing\\target\\billing.jar",
+    "[INFO] ------------------------------------------------------------------------",
+    "[INFO] BUILD SUCCESS",
+    "[INFO] ------------------------------------------------------------------------",
+    "[INFO] Total time:  02:23 min",
+    "[INFO] Finished at: 2026-10-30T17:33:02+08:00",
+    "[INFO] ------------------------------------------------------------------------"
+  ],
+  "suites": [
+    {
+      "name": "com.billing.app.AppConfigTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5957B2C68FAF1C61289F6B63C9106BAAA0AD1949C110F12E67BC976DA63A7069"
+    },
+    {
+      "name": "com.billing.app.AppPathsTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "316D692E16A00FF03E344C91DBC4AA4F003BE8D5604D038B7CA7AC73673FAD00"
+    },
+    {
+      "name": "com.billing.app.AppVersionTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "266DAB6C179113D235496347CCBC69D442F65D79BDF23642A207C3BBE0BD164A"
+    },
+    {
+      "name": "com.billing.app.LatestLauncherTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D66907C07AEC5766CDA253A7CB3811B48C63EECD8227C0DAAB063AC768381C56"
+    },
+    {
+      "name": "com.billing.app.SingleInstanceLockTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7617CBCAE3448F0CF3034DCDDBE5B7BA9EB942F290EE6AC4A97201D56FCA5030"
+    },
+    {
+      "name": "com.billing.arch.ArchitectureTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "51321D6967BDBC6F015D76A66D2E91F19D37B0016AC3A5D7A0A6CE569604B93A"
+    },
+    {
+      "name": "com.billing.backup.BackupRestoreTest",
+      "tests": 19,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4DE4FA3A32DE38782FFA573C41FFA3BDE6A9BB5030CBD64E64BAD5B70375E078"
+    },
+    {
+      "name": "com.billing.backup.DbSnapshotTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "CD51973D593F84010C52C4578DDC4DB7344EE34D859D53280473EB1D6F3309A9"
+    },
+    {
+      "name": "com.billing.db.ConnectionManagerTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "47779C5727F2119A0FDC84FF90F5A946F90740D38957373DC83B657EF6453E6D"
+    },
+    {
+      "name": "com.billing.db.DbConstraintsTest",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "348C637233775B7D17A377A9AA0DE31E90C1FC409C31B3EF89FA8F4FAE11A4C8"
+    },
+    {
+      "name": "com.billing.db.IntegrityCheckerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4E32CED71D0E5C4EE3F11D484DE512B2F05FC6684AFE90D929ACE839444953B8"
+    },
+    {
+      "name": "com.billing.db.MigratorTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "AC893EE1E4449AF069188577B93293B871F04D805E9516D23E908213539056F1"
+    },
+    {
+      "name": "com.billing.db.SeedDataTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "223E08121E2F86DBC2A2FE228644B537A2CCE7E86D63262802B73627D8A2F551"
+    },
+    {
+      "name": "com.billing.db.SqlScriptSplitterTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2060AF0F63FD7A77C45A3DEB9FF00C7064B7CE18436A8CB9E0DE4559B8019EC7"
+    },
+    {
+      "name": "com.billing.db.TxManagerTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8A8B0CD4D86C42BD0B07764B156F4AF18CBEBA8216EE2B9C746E404361F6BF80"
+    },
+    {
+      "name": "com.billing.domain.DateRangeBoundaryTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0874CF1C37E605F99D4EC947D282C7E0DB8C41F07041ACB163379769824A857E"
+    },
+    {
+      "name": "com.billing.domain.LedgerEffectsTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D6DE49778B7521810B04F6CA5E2FAB4800CF7742F78CBD599E361C687D1B7745"
+    },
+    {
+      "name": "com.billing.domain.LedgerViewEquivalenceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "34673F86FB26936843E0D309D214180932B38EE352B12BA69AAF462E4DA08D6F"
+    },
+    {
+      "name": "com.billing.domain.MoneyTest",
+      "tests": 31,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "185F3F97CF020973D32CCB2A555F6FB5D864B06845A116D90481F06202E14AEF"
+    },
+    {
+      "name": "com.billing.domain.RecurringScheduleTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "6CEB1272DA9FF465CF2871DAD11451A0F125C61738A3403C44F3B2D9298075F2"
+    },
+    {
+      "name": "com.billing.importer.ExcelSecurityRegressionTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "6FDB047A16F0FD582DBB2FF2FE6EDF9BCF9673B494E1B97C616247B7F66AEA13"
+    },
+    {
+      "name": "com.billing.importer.ImporterParserTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "C684C9CC58D69EA1D4A0391F281DF0564317B16A188CB04FE51D16BFF3C47740"
+    },
+    {
+      "name": "com.billing.intelligence.AnomalyDetectionEngineTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B57ACEE80F26F7D80A9147BB326AEC86866176BF19DCA5BD95888C2EDF235C46"
+    },
+    {
+      "name": "com.billing.intelligence.BudgetExecutionCalculatorTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "74E4441C6A8C4BEA33B07968126C2F7BBCF59951B541481307B1C7AF3365E9A6"
+    },
+    {
+      "name": "com.billing.intelligence.BudgetSuggestionEngineTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "AAD0AC116B67C9C31F55AAB04F0B0FE8A4A25D7C0102E97EDFAA811D5D30FDD1"
+    },
+    {
+      "name": "com.billing.intelligence.CategoryRecommendationEngineTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7F1CAAEFB7CE852AA0D3D545681CF55CB021FC5FC4BA3B36F611560AE43A6603"
+    },
+    {
+      "name": "com.billing.intelligence.DuplicateDetectionEngineTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "6F786BC945F2D4E5F2FF20ED3ED691DB7333166B54DD86929308AA271B44DE5B"
+    },
+    {
+      "name": "com.billing.intelligence.FinancialForecastEngineTest",
+      "tests": 17,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "91C5C28C2BB5FC4FED361257768A30DF98CD13A565F0B04574CE637E940EFAE8"
+    },
+    {
+      "name": "com.billing.intelligence.IntelligenceAuthorizationTest",
+      "tests": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "29F0D9874C29D38BA7F26C2C05CD9AAE032A2C09DB324E9CD22C03891F5B61D6"
+    },
+    {
+      "name": "com.billing.intelligence.Phase4CAuthorizationTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "DD1BE35AF64178B961C51F0ECDD9230255DD2E30A70A0AACBC86086B85893EC5"
+    },
+    {
+      "name": "com.billing.intelligence.Phase4DPerformanceTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "EE28F27302B98B4CA82BCD66FF52427824334FEE92ADBED10C4C297FA14FDE06"
+    },
+    {
+      "name": "com.billing.intelligence.Phase4DSummaryHealthTest",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A28DD83F81B91519C45D91564D2AD854A1BCD9F22ECE1B1E1E9E55D7D094AE62"
+    },
+    {
+      "name": "com.billing.intelligence.Phase4FAnalysisRevisionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "75D778216870D2D7F8BEC5F30F32C67CF83E21D474DF0243695626A8A17D8510"
+    },
+    {
+      "name": "com.billing.intelligence.RecurringExpenseDetectionEngineTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4FD896C60C6ACB6A27CA9712EF5C57DE95E90D2ABCE241D7618A04DD3ABAF523"
+    },
+    {
+      "name": "com.billing.recurring.GuestRecurringAccessTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7BC6BE420CD43CC8432C099D78D08AB1A209B3277B14339885FA968F81930115"
+    },
+    {
+      "name": "com.billing.repository.AccountRepositoryTest",
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "066163F53EF073ED262184E93E97B321E6600F790EF3050FE2A01E8C4054046E"
+    },
+    {
+      "name": "com.billing.repository.CategoryRepositoryTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4C3A9439778849BED61838E0EE800DEE77FF85EEFB30584D09DBC688A0920BEF"
+    },
+    {
+      "name": "com.billing.repository.MemberRepositoryTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D6651C374776FB702F81253DD156C7BEBBD62AD8069EDA15A4A1EB6053537604"
+    },
+    {
+      "name": "com.billing.repository.TxnRepositoryTest",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "03C62E6960C7EDD37DE32985AFDCB219812B9F6D7A55526252FFAF473BBAE508"
+    },
+    {
+      "name": "com.billing.security.CategoryAuthorizationTest",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4D4F29EF3F757264B30D076FB6E419173F08DAC76F23AF746DAD84E29F2E86C6"
+    },
+    {
+      "name": "com.billing.security.FamilyFinanceAuthorizationTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "572747280D92B0CA81E3A1B1DB74D319A08CA7D6B4A3A8E2C9CEADDEA2ECE342"
+    },
+    {
+      "name": "com.billing.security.FamilySecurityTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5EB21010B2B1CBD50C433F4F8DD6940C26D96B6722BA4AC642F5B55991F28BC9"
+    },
+    {
+      "name": "com.billing.service.AccountServiceTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "1CF321B796A535A9E4101BA242A5F0715832E742F5E70CFF00F833B9471E2BE1"
+    },
+    {
+      "name": "com.billing.service.AuditServiceTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "DF472D0FF1AF345FB5196E2C59BB357A6371EB070AAC0E871101E61755E83BCF"
+    },
+    {
+      "name": "com.billing.service.BudgetServiceTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D62759F337FA372D7B8A667AA44274E3266C5225C58EAF1149573B4BA6A08C4F"
+    },
+    {
+      "name": "com.billing.service.CategoryAndMemberServiceTest",
+      "tests": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "BBA6BD257FCD942A82B9EC5F926CE5B3581DBB2D45B130E388D41E7203913343"
+    },
+    {
+      "name": "com.billing.service.ConsistencyFuzzTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0B25F51C18F9D902C3993B142390BF9D47B8668A800A2C77177DF2F9A18FA88C"
+    },
+    {
+      "name": "com.billing.service.ErrorCodesAndSettingsTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3D5054790FD5AEFC5440B9A54A0BD1EC6DED6F9DEC1FC222A480B2089B896452"
+    },
+    {
+      "name": "com.billing.service.ImportExportServiceTest",
+      "tests": 23,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "68097BC4085F13F80723936A8E1E17B8B7FD510EC549CCED7A8CED031FFD88CB"
+    },
+    {
+      "name": "com.billing.service.RecurringServiceTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "D54F8BFE1EC2814FEB0749CEC234467FA8C475EB3E9E86ED11619D99BC2222FD"
+    },
+    {
+      "name": "com.billing.service.StatsReportTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "0DC135B21D7B0B8B5A373BE893CCB039FA08442A4D8962A72692DF3456E20CD7"
+    },
+    {
+      "name": "com.billing.service.TransactionServiceTest",
+      "tests": 30,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "5C2AC71EEBA2A0B92821775FEFA54442416C37B8865ECFBBD3B1AF016EAE4993"
+    },
+    {
+      "name": "com.billing.support.AppLaunchTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "874B636C7E63047489D1D6F15E069302C2120436E750D3E890FA0124D8057E10"
+    },
+    {
+      "name": "com.billing.support.CrashTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A9658FAE21745EAFA488374133A24077043DBA71297C8B97F5D526CCCB8D9558"
+    },
+    {
+      "name": "com.billing.ui.account.BalanceAdjustDialogTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "42B6D72433D7DAFD0869176280B69FFCB89022BDF18C10009AC32DFFC75FD52C"
+    },
+    {
+      "name": "com.billing.ui.AccountsPageTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8518AF156B5BEACF354E37F7B5B0DA9582ED358FB47A587ED771F6A01079EABB"
+    },
+    {
+      "name": "com.billing.ui.AllButtonsSmokeTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A132905AB76D48A0069E1101B399274E5DD9D42040A2810EB21C0104B6C3D6A9"
+    },
+    {
+      "name": "com.billing.ui.BackgroundOperationTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "2E287087E6871A12850FDAA6D245F2A8AE41A8C516CDC4D33C77B2D590D071AD"
+    },
+    {
+      "name": "com.billing.ui.BudgetAndRecurringUiTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E1B46FB477116D1D4D1B3F386EF7AF4E615B7274F166C0C7427E1E7EB4675CF4"
+    },
+    {
+      "name": "com.billing.ui.CategoryPageRoleGatingTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "8D31E81868C558F71B1D124F1F5D783D08A6C2A67FF85011F958066B777EF5C8"
+    },
+    {
+      "name": "com.billing.ui.ColorContrastTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B624807CD71D6979B5B4D835B3D6E2A0C10DCEF367CB4AEDB365C34C1BB5A247"
+    },
+    {
+      "name": "com.billing.ui.CommandPaletteTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "63ED42D63F16821691A763F700E80CE24610B31C26A70208A32E2CE058F6DB5B"
+    },
+    {
+      "name": "com.billing.ui.control.DateInputTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "89C3F2A137A2C3475231BF369EC3255A84F912212300D7136816B52BB514934B"
+    },
+    {
+      "name": "com.billing.ui.control.MoneyFieldTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3F134CACDDDED7A7765D76CCBA4F93410DA96808970F957E327C0F44BF6F07E0"
+    },
+    {
+      "name": "com.billing.ui.DashboardAndReportUiTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "FF901CB4821C4C5C0DA82E594B8ED68005983315DF590D503BBF67F30923F0F1"
+    },
+    {
+      "name": "com.billing.ui.DesignSystemTest",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "7251E740FEEB0648695F4BA848BA4F0B0F6C2518347E3D8DBF8A3478E7FD82C5"
+    },
+    {
+      "name": "com.billing.ui.FamilyCollaborationUiTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "53C8AB6921C02C8D7ABE38D5AFD7CCAC17F95839654DA9D814EF2B9714D52727"
+    },
+    {
+      "name": "com.billing.ui.FxmlLoadTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "49B5CBC5A515EAC6A12331F8BEB71D42FB3BF15E2FC0548106B252E1576CAAE0"
+    },
+    {
+      "name": "com.billing.ui.importer.ImportWizardE2eTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E7B1C4E731904A0644755A9F570E01553105E43459E17A85EC12461EC45831C3"
+    },
+    {
+      "name": "com.billing.ui.ImportExportUiTest",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "69608182396D2F31C9C8313BCD0E95253140187A90B0A55617B65E794B060C28"
+    },
+    {
+      "name": "com.billing.ui.LayoutGeometryTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "67D16088C79E1EEEF6659EA9E6D8B1CFCDF1AC6DDF62026A6FC5BA31906EA480"
+    },
+    {
+      "name": "com.billing.ui.MoneyInputTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "CF9E52B71C9B332768BDDD7548F6B700336483A44FD8813DA974CE04B1F92066"
+    },
+    {
+      "name": "com.billing.ui.Phase4EIntelligenceUiTest",
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "32DAA9B3E6E11D41C0561DB8000E20C2F202A84DCCFB906022CCFE36FC26C28D"
+    },
+    {
+      "name": "com.billing.ui.PlanningPagesUiTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "DD504C3E0DE0736F5892DDA34A5DF93769CAB75D8A74AAD9EEBA8B0CEAD3A3A8"
+    },
+    {
+      "name": "com.billing.ui.SafetyRulesUiTest",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "E5E8AA9EE974363414E0230B25327AB50F5691DF4B311D5EC50E309E619E2314"
+    },
+    {
+      "name": "com.billing.ui.SettingsAndThemeTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "F8C10B0263A74CE64DA23051F31FF90121A45F780644D4D8205F504FBCA38104"
+    },
+    {
+      "name": "com.billing.ui.ShellUiTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "4C2FF076C864F2543B08019013A75E1FAF257A874F65780B367DDC18F74D58C4"
+    },
+    {
+      "name": "com.billing.ui.StyleApplicationTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "DA5936843EC21272CA19730F5CF043B350936E270E26D17C3D77DB118B7A6898"
+    },
+    {
+      "name": "com.billing.ui.StylesheetParseTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "3550A7FEDF6F2BBF2D87F7C6D328B4E801AC05F8795FD031B62FEA82E44E798F"
+    },
+    {
+      "name": "com.billing.ui.TxnEditInteractionTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B95109F4CB80B8B52F98E1DADB77DA23B032E9873D5E443B51F9BE0202F1D774"
+    },
+    {
+      "name": "com.billing.ui.TxnListInteractionTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "C18CB74AD60BDB04BAD7275660A69578A81AF56CFA6A7A200AB38CE75B8B715D"
+    },
+    {
+      "name": "com.billing.ui.TxnUiViewModelTest",
+      "tests": 22,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "B651EE94E5C961CB22F4C0D14B6B011F661B1B1E7F01963B75573302D8D35795"
+    },
+    {
+      "name": "com.billing.ui.UiErrorsTest",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "01F8AD4A1B1160A54181E60C91C008515842C18EA3B502DF47932285C5F913A9"
+    },
+    {
+      "name": "com.billing.ui.ViewModelTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "sha256": "A7C0093A19971A17251136D7577177661821253CC48D8606E9096867716A66D8"
+    }
+  ],
+  "databaseCheckpoints": [
+    {
+      "checkpoint": "before-desktop",
+      "categoryCount": 68,
+      "auditCount": 7,
+      "txnCount": 0,
+      "accountCount": 1,
+      "categoryRows": [
+        {
+          "id": 204,
+          "name": "隔离复验父类",
+          "txn_type": "EXPENSE",
+          "parent_id": null,
+          "level": 1,
+          "status": "ACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 17:39:12",
+          "updated_at": "2026-10-30 17:39:12"
+        },
+        {
+          "id": 205,
+          "name": "隔离复验子类",
+          "txn_type": "EXPENSE",
+          "parent_id": 204,
+          "level": 2,
+          "status": "ACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 17:39:12",
+          "updated_at": "2026-10-30 17:39:12"
+        }
+      ],
+      "snapshotSha256": "C16F56237AC32C8CBD8241B50DF2381B9B318CC8B35891A1065E780F69656360"
+    },
+    {
+      "checkpoint": "admin-created",
+      "categoryCount": 69,
+      "auditCount": 9,
+      "txnCount": 0,
+      "accountCount": 1,
+      "categoryRows": [
+        {
+          "id": 204,
+          "name": "隔离复验父类",
+          "txn_type": "EXPENSE",
+          "parent_id": null,
+          "level": 1,
+          "status": "ACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 17:39:12",
+          "updated_at": "2026-10-30 17:39:12"
+        },
+        {
+          "id": 205,
+          "name": "隔离复验子类",
+          "txn_type": "EXPENSE",
+          "parent_id": 204,
+          "level": 2,
+          "status": "ACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 17:39:12",
+          "updated_at": "2026-10-30 17:39:12"
+        },
+        {
+          "id": 206,
+          "name": "P-A-Root",
+          "txn_type": "EXPENSE",
+          "parent_id": null,
+          "level": 1,
+          "status": "ACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 20:33:26",
+          "updated_at": "2026-10-30 20:33:26"
+        }
+      ],
+      "snapshotSha256": "0DB2F59C5A8582E0C2D210346DAC7191727AA0D3BB53546EEF4151CD4014F2B6"
+    },
+    {
+      "checkpoint": "admin-deactivated",
+      "categoryCount": 69,
+      "auditCount": 11,
+      "txnCount": 0,
+      "accountCount": 1,
+      "categoryRows": [
+        {
+          "id": 204,
+          "name": "隔离复验父类",
+          "txn_type": "EXPENSE",
+          "parent_id": null,
+          "level": 1,
+          "status": "ACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 17:39:12",
+          "updated_at": "2026-10-30 17:39:12"
+        },
+        {
+          "id": 205,
+          "name": "隔离复验子类",
+          "txn_type": "EXPENSE",
+          "parent_id": 204,
+          "level": 2,
+          "status": "ACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 17:39:12",
+          "updated_at": "2026-10-30 17:39:12"
+        },
+        {
+          "id": 206,
+          "name": "A-Renamed",
+          "txn_type": "EXPENSE",
+          "parent_id": null,
+          "level": 1,
+          "status": "INACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 20:33:26",
+          "updated_at": "2026-10-30 20:47:35"
+        }
+      ],
+      "snapshotSha256": "0FE338C97763A52994090891C11DBBFF31C4399A79A389F5B7F080B032A17FB3"
+    },
+    {
+      "checkpoint": "admin-reactivated",
+      "categoryCount": 69,
+      "auditCount": 12,
+      "txnCount": 0,
+      "accountCount": 1,
+      "categoryRows": [
+        {
+          "id": 204,
+          "name": "隔离复验父类",
+          "txn_type": "EXPENSE",
+          "parent_id": null,
+          "level": 1,
+          "status": "ACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 17:39:12",
+          "updated_at": "2026-10-30 17:39:12"
+        },
+        {
+          "id": 205,
+          "name": "隔离复验子类",
+          "txn_type": "EXPENSE",
+          "parent_id": 204,
+          "level": 2,
+          "status": "ACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 17:39:12",
+          "updated_at": "2026-10-30 17:39:12"
+        },
+        {
+          "id": 206,
+          "name": "A-Renamed",
+          "txn_type": "EXPENSE",
+          "parent_id": null,
+          "level": 1,
+          "status": "ACTIVE",
+          "exclude_from_stats": 0,
+          "is_system": 0,
+          "is_hidden": 0,
+          "sort_order": 0,
+          "icon": null,
+          "created_at": "2026-10-30 20:33:26",
+          "updated_at": "2026-10-30 20:47:36"
+        }
+      ],
+      "snapshotSha256": "CD1540658147997DE0EBB39428EEF14B5CCB7FA24EC0961A361ACEB1B942842D"
+    }
+  ],
+  "scope": "Fresh isolated synthetic ledger only; auth tables and credentials deliberately excluded",
+  "screenshots": [
+    {
+      "file": "05-admin-category.png",
+      "sha256": "AA09DDEA518A932374DEFB22CD29B15443EB754658AA260DF037A838ED4FFB75"
+    },
+    {
+      "file": "06-admin-create-dialog.png",
+      "sha256": "83A391572BCEFC29ACB9A36249F8FA4854C35DB6A3968A245EAF864DE980EBCA"
+    },
+    {
+      "file": "07-admin-created.png",
+      "sha256": "690A8D0AE6F6197882C632D31ACE74707BA425266AE281470C2E3D0161D30D8C"
+    },
+    {
+      "file": "09-admin-root-selected.png",
+      "sha256": "37A7112103080C669A36CB85E54180EF7C631A27AD641BCEAF103D8C28710E40"
+    },
+    {
+      "file": "10-admin-disable-dialog.png",
+      "sha256": "6084621626F504CF8E7AEF702A520395505A9C6A7ED5BC75B46D86E2E8D69D86"
+    },
+    {
+      "file": "11-admin-reactivated.png",
+      "sha256": "EFDED6C7AD3922BC57EE4AE884C6322E37979192D76AAE95BB152B4F4290DC57"
+    }
+  ],
+  "jarSha256": "C9760E52C28679490B5982BDFDE69B8C2294FD63AD7ABFB1BF855A373B66802B",
+  "isolatedJarSha256": "C9760E52C28679490B5982BDFDE69B8C2294FD63AD7ABFB1BF855A373B66802B",
+  "frozenDistJarSha256": "2045DF44A0B842F43CE512061E0133A94F306A7488A69B0BF8CB2688A6B6CFB5",
+  "windowsDpi": 144,
+  "physicalScreen": "2560x1600",
+  "clientPhysical": "2228x1364",
+  "manualStatus": "Admin create/rename/deactivate/reactivate completed; member and guest pending, window minimized externally; no UI sorting control exists"
+}
