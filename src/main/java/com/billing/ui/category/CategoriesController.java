@@ -2,6 +2,7 @@ package com.billing.ui.category;
 
 import com.billing.app.AppContext;
 import com.billing.domain.CategoryType;
+import com.billing.security.AccessDeniedException;
 import com.billing.ui.PageController;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.control.EmptyState;
@@ -9,6 +10,12 @@ import com.billing.ui.UiErrors;
 import com.billing.ui.confirm.ConfirmDialogs;
 import com.billing.ui.viewmodel.CategoryViewModel;
 import java.util.Optional;
+import java.lang.ref.WeakReference;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
+import javafx.event.ActionEvent;
+import javafx.util.Duration;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -44,11 +51,31 @@ public class CategoriesController implements PageController {
     @FXML private Button btnActivate;
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
+    private final BooleanProperty canWrite = new SimpleBooleanProperty(false);
     private CategoryViewModel viewModel;
+    private long shownGeneration;
+    private final Timeline permissionRefresh = new Timeline(new KeyFrame(Duration.seconds(1), event -> {
+        if (window() == null || !window().isShowing()) {
+            permissionRefreshStop();
+        } else {
+            refreshWritePermission();
+        }
+    }));
 
     @FXML
     private void initialize() {
         viewModel = new CategoryViewModel(AppContext.current().services().categoryService());
+        permissionRefresh.setCycleCount(Timeline.INDEFINITE);
+        // 页面缓存被清理后不让会话监听器强引用旧 Controller。
+        var weakWritable = new WeakReference<>(canWrite);
+        AppContext.current().services().securitySession().onClearSensitiveState(() -> {
+            Runnable clear = () -> {
+                var writable = weakWritable.get();
+                if (writable != null) writable.set(false);
+            };
+            if (Platform.isFxApplicationThread()) clear.run();
+            else Platform.runLater(clear);
+        });
 
         categoryTable.setItems(viewModel.rows());
         colCategoryName.setCellValueFactory(data -> new ReadOnlyStringWrapper(
@@ -88,16 +115,25 @@ public class CategoriesController implements PageController {
         btnRename.setOnAction(event -> renameSelected());
         btnDeactivate.setOnAction(event -> deactivateSelected());
         btnActivate.setOnAction(event -> activateSelected());
+        for (Button button : java.util.List.of(btnAddRoot, btnAddChild, btnRename,
+                btnDeactivate, btnActivate)) {
+            button.addEventFilter(ActionEvent.ACTION, event -> {
+                refreshWritePermission();
+                if (!canWrite.get()) event.consume();
+            });
+        }
 
         var noSelection = categoryTable.getSelectionModel().selectedItemProperty().isNull();
-        btnRename.disableProperty().bind(noSelection);
-        btnAddChild.disableProperty().bind(noSelection);
+        // 访客等只读身份：写按钮随会话角色禁用（后端 CategoryService 亦有同等边界，PERM-P0-CATEGORY-01）
+        btnAddRoot.disableProperty().bind(canWrite.not());
+        btnRename.disableProperty().bind(noSelection.or(canWrite.not()));
+        btnAddChild.disableProperty().bind(noSelection.or(canWrite.not()));
         btnDeactivate.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> selected() == null || !selected().active(),
-                categoryTable.getSelectionModel().selectedItemProperty()));
+                () -> selected() == null || !selected().active() || !canWrite.get(),
+                categoryTable.getSelectionModel().selectedItemProperty(), canWrite));
         btnActivate.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> selected() == null || selected().active(),
-                categoryTable.getSelectionModel().selectedItemProperty()));
+                () -> selected() == null || selected().active() || !canWrite.get(),
+                categoryTable.getSelectionModel().selectedItemProperty(), canWrite));
 
         categoryTable.getSelectionModel().selectedItemProperty().addListener((observable, old, row) -> {
             if (row != null) {
@@ -109,7 +145,10 @@ public class CategoriesController implements PageController {
     @Override
     public void onShow() {
         loading.set(true);
+        canWrite.set(false);
+        shownGeneration = AppContext.current().services().securitySession().generation();
         try {
+            refreshWritePermission();
             viewModel.reload();
             if (!viewModel.rows().isEmpty()) {
                 categoryTable.getSelectionModel().selectFirst();
@@ -118,6 +157,25 @@ public class CategoriesController implements PageController {
             UiErrors.show(window(), e);
         } finally {
             loading.set(false);
+        }
+        if (window() != null && window().isShowing()) permissionRefresh.play();
+    }
+
+    private void permissionRefreshStop() {
+        permissionRefresh.stop();
+    }
+
+    private void refreshWritePermission() {
+        canWrite.set(false);
+        var services = AppContext.current().services();
+        if (shownGeneration != services.securitySession().generation()) return;
+        try {
+            var current = services.securitySession().requireCurrent();
+            canWrite.set(current.role().canWrite() && services.authenticationService().identities()
+                    .stream().anyMatch(identity -> identity.id() == current.identityId()
+                            && identity.role().canWrite()));
+        } catch (AccessDeniedException denied) {
+            // 失效页面只读，服务层仍独立检查每一次写入。
         }
     }
 
@@ -188,9 +246,12 @@ public class CategoriesController implements PageController {
 
     private void runAction(java.util.function.Supplier<String> action) {
         try {
+            refreshWritePermission();
+            if (!canWrite.get()) throw new AccessDeniedException();
             ToastCenter.show(action.get());
             onShow();
         } catch (RuntimeException e) {
+            canWrite.set(false);
             UiErrors.show(window(), e);
         }
     }

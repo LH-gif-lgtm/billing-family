@@ -62,6 +62,10 @@ class TxnUiViewModelTest {
         paths = TempDb.paths(temp);
         database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
         services = AppServices.create(database, paths, AppVersion.VERSION);
+        long identity = services.authenticationService().identities().getFirst().id();
+        services.authenticationService().initializeCredential(identity, "PIN", "482913".toCharArray());
+        services.securitySession().switchTo(
+                services.authenticationService().authenticate(identity, "482913".toCharArray()));
         cashId = services.accounts().findByName("现金").orElseThrow().id();
         bankId = services.accounts().insert(Account.create("银行卡", AccountType.BANK_CARD,
                 Money.parse("5000")));

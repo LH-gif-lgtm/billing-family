@@ -561,6 +561,7 @@ class Phase4DSummaryHealthTest {
     @Test
     void familyMonthlySummaryNeverExposesMembersPrivateDataEvenWhenGranted() {
         try (Fixture fixture = fixture(CLOCK)) {
+            fixture.services.securitySession().switchTo(fixture.admin);
             List<Long> privateIds = seedCurrentMonth(fixture, fixture.member,
                     DataVisibility.PRIVATE, List.of(expense("10", 8)));
             List<Long> grantIds = privateIds.stream()
@@ -615,6 +616,7 @@ class Phase4DSummaryHealthTest {
     @Test
     void revocationDuringComputationStalesTheSummary() {
         try (Fixture fixture = fixture(CLOCK)) {
+            fixture.services.securitySession().switchTo(fixture.admin);
             List<Long> privateIds = seedCurrentMonth(fixture, fixture.member,
                     DataVisibility.PRIVATE, List.of(expense("10", 8)));
             privateIds.forEach(id -> fixture.services.accessControlService().grantPrivateAccess(
@@ -783,11 +785,13 @@ class Phase4DSummaryHealthTest {
         long adminId = services.authenticationService().identities().getFirst().id();
         services.authenticationService().initializeCredential(adminId, "PIN", "482913".toCharArray());
         AccessContext admin = services.authenticationService().authenticate(adminId, "482913".toCharArray());
+        services.securitySession().switchTo(admin);
         long memberId = services.memberService().create("总结测试成员", null);
         long identity = services.authenticationService().registerIdentity(admin, memberId,
                 FamilyRole.MEMBER);
         services.authenticationService().initializeCredential(identity, "PIN", "135790".toCharArray());
         AccessContext member = services.authenticationService().authenticate(identity, "135790".toCharArray());
+        services.securitySession().switchTo(member);
         long root = services.categoryService().create(new CategoryService.CreateCommand(
                 "总结测试分类", CategoryType.EXPENSE, null, null));
         long category = services.categoryService().create(new CategoryService.CreateCommand(

@@ -227,7 +227,7 @@ public final class AppServices {
         AccountService accountService = new AccountService(accounts, txns, database.transactions(),
                 audit, database.integrity(), snapshots);
         CategoryService categoryService = new CategoryService(categories, txns,
-                database.transactions(), audit);
+                database.transactions(), audit, securitySession, authenticationService);
         MemberService memberService = new MemberService(members, txns, database.transactions(), audit);
         TransactionService transactionService = new TransactionService(txns, accounts, categories,
                 members, database.transactions(), audit, settings, snapshots, clock);

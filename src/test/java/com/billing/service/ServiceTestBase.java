@@ -90,6 +90,10 @@ abstract class ServiceTestBase {
         // 刻意复用生产装配（AppServices），而不是在测试里重新 new 一遍：
         // 这样"装配顺序错了"这类问题会在测试阶段暴露，而不是等打包运行才发现。
         AppServices services = AppServices.create(database, paths, AppVersion.VERSION, TEST_CLOCK);
+        long identity = services.authenticationService().identities().getFirst().id();
+        services.authenticationService().initializeCredential(identity, "PIN", "482913".toCharArray());
+        services.securitySession().switchTo(
+                services.authenticationService().authenticate(identity, "482913".toCharArray()));
         accounts = services.accounts();
         categories = services.categories();
         members = services.members();

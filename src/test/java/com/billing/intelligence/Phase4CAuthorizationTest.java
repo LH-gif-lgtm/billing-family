@@ -53,6 +53,7 @@ class Phase4CAuthorizationTest {
             seed(fixture, fixture.member, DataVisibility.PRIVATE, "10");
             assertAllReady(results(fixture.services.intelligenceService(), fixture.member,
                     PlanningTarget.PERSONAL));
+            fixture.services.securitySession().switchTo(fixture.admin);
             assertNoEvidence(results(fixture.services.intelligenceService(), fixture.admin,
                     PlanningTarget.PERSONAL));
             assertNoEvidence(results(fixture.services.intelligenceService(), fixture.admin,
@@ -65,6 +66,7 @@ class Phase4CAuthorizationTest {
         try (Fixture fixture = fixture()) {
             List<Long> privateIds = seed(fixture, fixture.member, DataVisibility.PRIVATE, "10");
             grant(fixture, privateIds);
+            fixture.services.securitySession().switchTo(fixture.admin);
             assertNoEvidence(results(fixture.services.intelligenceService(), fixture.admin,
                     PlanningTarget.PERSONAL));
             assertNoEvidence(results(fixture.services.intelligenceService(), fixture.admin,
@@ -101,6 +103,7 @@ class Phase4CAuthorizationTest {
             seed(fixture, fixture.member, DataVisibility.PERSONAL_SHARED, "10");
             List<Long> familyIds = seed(fixture, fixture.member, DataVisibility.FAMILY, "10");
             AccessContext guest = register(fixture.services, fixture.admin, "预测访客", FamilyRole.GUEST);
+            fixture.services.securitySession().switchTo(guest);
             var family = results(fixture.services.intelligenceService(), guest, PlanningTarget.FAMILY);
             assertAllReady(family);
             family.forEach(result -> assertIdsWithin(result, familyIds));
@@ -141,6 +144,7 @@ class Phase4CAuthorizationTest {
         try (Fixture fixture = fixture()) {
             List<Long> privateIds = seed(fixture, fixture.member, DataVisibility.PRIVATE, "10");
             List<Long> grantIds = grant(fixture, privateIds);
+            fixture.services.securitySession().switchTo(fixture.admin);
             assertNoEvidence(results(fixture.services.intelligenceService(), fixture.admin,
                     PlanningTarget.PERSONAL));
             grantIds.forEach(id -> fixture.services.accessControlService().revokeGrant(fixture.member, id));
@@ -155,6 +159,7 @@ class Phase4CAuthorizationTest {
             try (Fixture fixture = fixture()) {
                 List<Long> privateIds = seed(fixture, fixture.member, DataVisibility.PRIVATE, "10");
                 List<Long> grantIds = grant(fixture, privateIds);
+                fixture.services.securitySession().switchTo(fixture.admin);
                 assertNoEvidence(results(fixture.services.intelligenceService(), fixture.admin,
                         PlanningTarget.PERSONAL));
                 IntelligenceService service = withCompletion(fixture, () -> grantIds.forEach(id ->
@@ -341,7 +346,9 @@ class Phase4CAuthorizationTest {
         long adminId = services.authenticationService().identities().getFirst().id();
         services.authenticationService().initializeCredential(adminId, "PIN", "482913".toCharArray());
         AccessContext admin = services.authenticationService().authenticate(adminId, "482913".toCharArray());
+        services.securitySession().switchTo(admin);
         AccessContext member = register(services, admin, "分类预测测试成员", FamilyRole.MEMBER);
+        services.securitySession().switchTo(member);
         long root = services.categoryService().create(new CategoryService.CreateCommand(
                 "预测隔离测试分类", CategoryType.EXPENSE, null, null));
         long category = services.categoryService().create(new CategoryService.CreateCommand(

@@ -60,11 +60,13 @@ class Phase4DPerformanceTest {
             long adminId = services.authenticationService().identities().getFirst().id();
             services.authenticationService().initializeCredential(adminId, "PIN", "482913".toCharArray());
             AccessContext admin = services.authenticationService().authenticate(adminId, "482913".toCharArray());
+            services.securitySession().switchTo(admin);
             long memberId = services.memberService().create("性能测试成员", null);
             long identity = services.authenticationService().registerIdentity(admin, memberId,
                     FamilyRole.MEMBER);
             services.authenticationService().initializeCredential(identity, "PIN", "135790".toCharArray());
             AccessContext member = services.authenticationService().authenticate(identity, "135790".toCharArray());
+            services.securitySession().switchTo(member);
             long root = services.categoryService().create(new CategoryService.CreateCommand(
                     "性能测试分类", CategoryType.EXPENSE, null, null));
             long incomeCategory = services.categoryService().create(new CategoryService.CreateCommand(

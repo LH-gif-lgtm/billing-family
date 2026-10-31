@@ -138,6 +138,7 @@ class Phase4FAnalysisRevisionTest {
         long identity = services.authenticationService().identities().getFirst().id();
         services.authenticationService().initializeCredential(identity, "PIN", "482913".toCharArray());
         AccessContext admin = services.authenticationService().authenticate(identity, "482913".toCharArray());
+        services.securitySession().switchTo(admin);
         return new Fixture(database, services, admin);
     }
 
