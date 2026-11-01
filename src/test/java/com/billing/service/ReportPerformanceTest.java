@@ -68,6 +68,9 @@ class ReportPerformanceTest extends ServiceTestBase {
         var memberCategories = measure("memberCategories", () -> reportQueryService.memberCategories(
                 adminActor(), new ReportRequest(ReportType.MEMBER, ReportPeriod.THIS_YEAR, null,
                         ComparisonMode.NONE, null, 20)));
+        var structural = measure("structural", () -> reportQueryService.structural(adminActor(),
+                new ReportRequest(ReportType.STRUCTURE, ReportPeriod.THIS_YEAR, null,
+                        ComparisonMode.NONE, null, 20)));
         var accounts = measure("accounts", () -> reportQueryService.accountFlows(adminActor(),
                 new ReportRequest(ReportType.ACCOUNT_FLOW, ReportPeriod.THIS_YEAR, null,
                         ComparisonMode.NONE, null, 20)));
@@ -88,7 +91,7 @@ class ReportPerformanceTest extends ServiceTestBase {
         assertTrue(anonymous(memberCategories.data()));
 
         ReportPackage pack = new ReportPackage(summary, category, category, members,
-                memberCategories, accounts, budget, annual);
+                memberCategories, structural, accounts, budget, annual);
         long exportStart = System.nanoTime();
         ReportExportService.ExportResult exported = new ReportExportService()
                 .exportXlsx(pack, temp.resolve("perf-export"));

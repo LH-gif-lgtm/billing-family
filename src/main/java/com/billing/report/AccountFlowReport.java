@@ -25,6 +25,7 @@ public record AccountFlowReport(List<Row> rows) {
             long txnCount,
             Money currentBalance,
             boolean periodComplete,
+            boolean truncated,
             String note) {
     }
 }

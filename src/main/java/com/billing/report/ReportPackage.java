@@ -7,6 +7,7 @@ public record ReportPackage(
         ReportResult<CategoryReport> incomeCategories,
         ReportResult<MemberReport> members,
         ReportResult<MemberCategoryReport> memberCategories,
+        ReportResult<StructuralReport> structural,
         ReportResult<AccountFlowReport> accounts,
         ReportResult<BudgetVarianceReport> budget,
         ReportResult<AnnualReport> annual) {

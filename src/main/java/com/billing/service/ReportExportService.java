@@ -3,8 +3,10 @@ package com.billing.service;
 import com.billing.domain.Money;
 import com.billing.report.AccountFlowReport;
 import com.billing.report.AnnualReport;
+import com.billing.report.BudgetAttributionReport;
 import com.billing.report.BudgetVarianceReport;
 import com.billing.report.CategoryReport;
+import com.billing.report.ExpenseStructureReport;
 import com.billing.report.MemberCategoryReport;
 import com.billing.report.MemberReport;
 import com.billing.report.ReportComparison;
@@ -12,6 +14,9 @@ import com.billing.report.ReportPackage;
 import com.billing.report.ReportResult;
 import com.billing.report.ReportStatus;
 import com.billing.report.ReportSummary;
+import com.billing.report.SavingsReport;
+import com.billing.report.StructuralReport;
+import com.billing.report.TimeDistributionReport;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStream;
@@ -69,6 +74,7 @@ public final class ReportExportService {
             rows += writeOverview(workbook, report, header, money);
             rows += writeCategories(workbook, report, header, money);
             rows += writeMembers(workbook, report, header, money);
+            rows += writeStructure(workbook, report, header, money);
             rows += writeAccounts(workbook, report, header, money);
             rows += writeBudget(workbook, report, header, money);
             rows += writeAnnual(workbook, report, header, money);
@@ -105,6 +111,9 @@ public final class ReportExportService {
             add(rows, "收支笔数", Long.toString(data.totals().totalCount()));
             add(rows, "平均收入", data.averageIncome().toPlainString());
             add(rows, "平均支出", data.averageExpense().toPlainString());
+            add(rows, "储蓄率(万分比)",
+                    Long.toString(data.savings().savingsRateBasisPoints()));
+            add(rows, "储蓄率可用", Boolean.toString(data.savings().available()));
             addComparison(rows, data.comparison());
         }
         add(rows, "");
@@ -130,6 +139,50 @@ public final class ReportExportService {
                         row.amount().toPlainString(), Long.toString(row.count()),
                         Long.toString(row.shareBasisPoints()));
             }
+        }
+        add(rows, "");
+        add(rows, "结构分析");
+        if (report.structural().data() != null) {
+            StructuralReport structural = report.structural().data();
+            ExpenseStructureReport structure = structural.expenseStructure();
+            add(rows, "总支出", structure.totalExpense().toPlainString());
+            add(rows, "固定支出", structure.fixedExpense().toPlainString());
+            add(rows, "弹性支出", structure.variableExpense().toPlainString());
+            add(rows, "固定支出占比(万分比)",
+                    Long.toString(structure.fixedShareBasisPoints()));
+            add(rows, "固定支出口径", structure.note());
+            add(rows, "固定账单", "固定账单", "分类", "金额", "笔数");
+            for (ExpenseStructureReport.FixedItem item : structure.fixedItems()) {
+                add(rows, "固定支出", safeText(item.ruleName()), safeText(item.categoryPath()),
+                        item.amount().toPlainString(), Long.toString(item.count()));
+            }
+            SavingsReport savings = structural.savings();
+            add(rows, "储蓄率", savings.available()
+                    ? Long.toString(savings.savingsRateBasisPoints()) : "不可用");
+            add(rows, "储蓄率口径", savings.note());
+            TimeDistributionReport time = structural.timeDistribution();
+            add(rows, "时间维度", "分组", "金额", "笔数", "占比(万分比)");
+            addTime(rows, "星期", time.byWeekday());
+            addTime(rows, "小时", time.byHour());
+            addTime(rows, "月内日", time.byMonthDay());
+            add(rows, "时间口径", time.note());
+            BudgetAttributionReport attribution = structural.budgetAttribution();
+            add(rows, "预算超支", "预算", "维度", "名称", "支出", "占已用(万分比)");
+            if (attribution.available()) {
+                for (BudgetAttributionReport.Overrun overrun : attribution.rows()) {
+                    for (BudgetAttributionReport.Contribution item : overrun.categories()) {
+                        add(rows, "超支构成", safeText(overrun.name()), "分类",
+                                safeText(item.name()), item.spent().toPlainString(),
+                                Long.toString(item.shareBasisPoints()));
+                    }
+                    for (BudgetAttributionReport.Contribution item : overrun.members()) {
+                        add(rows, "超支构成", safeText(overrun.name()), "成员",
+                                safeText(item.name()), item.spent().toPlainString(),
+                                Long.toString(item.shareBasisPoints()));
+                    }
+                }
+            }
+            add(rows, "预算超支口径", attribution.note());
         }
         add(rows, "");
         add(rows, "账户资金流", "账户", "类型", "收入", "支出", "转入", "转出", "调整", "笔数",
@@ -190,6 +243,14 @@ public final class ReportExportService {
         }
     }
 
+    private static void addTime(List<List<String>> rows, String dimension,
+            List<TimeDistributionReport.Bucket> buckets) {
+        for (TimeDistributionReport.Bucket bucket : buckets) {
+            add(rows, "时间分布", dimension, bucket.label(), bucket.amount().toPlainString(),
+                    Long.toString(bucket.count()), Long.toString(bucket.shareBasisPoints()));
+        }
+    }
+
     private int writeOverview(SXSSFWorkbook workbook, ReportPackage report, CellStyle header,
             CellStyle money) {
         Sheet sheet = sheet(workbook, "财务总览");
@@ -209,6 +270,9 @@ public final class ReportExportService {
         rowIndex = keyValue(sheet, rowIndex, "收支笔数", Long.toString(data.totals().totalCount()));
         rowIndex = moneyRow(sheet, rowIndex, money, "平均收入", data.averageIncome());
         rowIndex = moneyRow(sheet, rowIndex, money, "平均支出", data.averageExpense());
+        rowIndex = keyValue(sheet, rowIndex, "储蓄率(万分比)",
+                data.savings().available()
+                        ? Long.toString(data.savings().savingsRateBasisPoints()) : "不可用");
         return rowIndex;
     }
 
@@ -276,6 +340,87 @@ public final class ReportExportService {
                 excel.createCell(7).setCellValue(row.categoryPath());
             }
         }
+        return rowIndex;
+    }
+
+    private int writeStructure(SXSSFWorkbook workbook, ReportPackage report, CellStyle header,
+            CellStyle money) {
+        Sheet sheet = sheet(workbook, "结构分析");
+        int rowIndex = title(sheet, 0, "固定/弹性支出与储蓄率");
+        if (report.structural().data() == null) {
+            return rowIndex;
+        }
+        StructuralReport structural = report.structural().data();
+        ExpenseStructureReport structure = structural.expenseStructure();
+        rowIndex = moneyRow(sheet, rowIndex, money, "总支出", structure.totalExpense());
+        rowIndex = moneyRow(sheet, rowIndex, money, "固定支出", structure.fixedExpense());
+        rowIndex = moneyRow(sheet, rowIndex, money, "弹性支出", structure.variableExpense());
+        rowIndex = keyValue(sheet, rowIndex, "固定支出占比(万分比)",
+                Long.toString(structure.fixedShareBasisPoints()));
+        rowIndex = keyValue(sheet, rowIndex, "固定支出口径", structure.note());
+        rowIndex = tableHeader(sheet, rowIndex, header, "固定账单", "分类", "金额", "笔数");
+        for (ExpenseStructureReport.FixedItem item : structure.fixedItems()) {
+            Row excel = sheet.createRow(rowIndex++);
+            excel.createCell(0).setCellValue(item.ruleName());
+            excel.createCell(1).setCellValue(item.categoryPath());
+            excel.createCell(2).setCellValue(item.amount().toYuan().doubleValue());
+            excel.getCell(2).setCellStyle(money);
+            excel.createCell(3).setCellValue(item.count());
+        }
+        SavingsReport savings = structural.savings();
+        rowIndex = keyValue(sheet, rowIndex, "储蓄率(万分比)",
+                savings.available() ? Long.toString(savings.savingsRateBasisPoints()) : "不可用");
+        rowIndex = keyValue(sheet, rowIndex, "储蓄率口径", savings.note());
+
+        TimeDistributionReport time = structural.timeDistribution();
+        rowIndex = tableHeader(sheet, rowIndex, header, "时间维度", "分组", "金额", "笔数",
+                "占比(万分比)");
+        rowIndex = timeRows(sheet, rowIndex, money, "星期", time.byWeekday());
+        rowIndex = timeRows(sheet, rowIndex, money, "小时", time.byHour());
+        rowIndex = timeRows(sheet, rowIndex, money, "月内日", time.byMonthDay());
+        rowIndex = keyValue(sheet, rowIndex, "时间口径", time.note());
+
+        BudgetAttributionReport attribution = structural.budgetAttribution();
+        rowIndex = tableHeader(sheet, rowIndex, header, "预算", "维度", "名称", "支出",
+                "占已用(万分比)");
+        if (attribution.available()) {
+            for (BudgetAttributionReport.Overrun overrun : attribution.rows()) {
+                for (BudgetAttributionReport.Contribution item : overrun.categories()) {
+                    rowIndex = contributionRow(sheet, rowIndex, money, overrun.name(),
+                            "分类", item);
+                }
+                for (BudgetAttributionReport.Contribution item : overrun.members()) {
+                    rowIndex = contributionRow(sheet, rowIndex, money, overrun.name(),
+                            "成员", item);
+                }
+            }
+        }
+        return rowIndex;
+    }
+
+    private static int timeRows(Sheet sheet, int rowIndex, CellStyle money, String dimension,
+            List<TimeDistributionReport.Bucket> buckets) {
+        for (TimeDistributionReport.Bucket bucket : buckets) {
+            Row excel = sheet.createRow(rowIndex++);
+            excel.createCell(0).setCellValue(dimension);
+            excel.createCell(1).setCellValue(bucket.label());
+            excel.createCell(2).setCellValue(bucket.amount().toYuan().doubleValue());
+            excel.getCell(2).setCellStyle(money);
+            excel.createCell(3).setCellValue(bucket.count());
+            excel.createCell(4).setCellValue(bucket.shareBasisPoints());
+        }
+        return rowIndex;
+    }
+
+    private static int contributionRow(Sheet sheet, int rowIndex, CellStyle money, String budget,
+            String dimension, BudgetAttributionReport.Contribution item) {
+        Row excel = sheet.createRow(rowIndex++);
+        excel.createCell(0).setCellValue(budget);
+        excel.createCell(1).setCellValue(dimension);
+        excel.createCell(2).setCellValue(item.name());
+        excel.createCell(3).setCellValue(item.spent().toYuan().doubleValue());
+        excel.getCell(3).setCellStyle(money);
+        excel.createCell(4).setCellValue(item.shareBasisPoints());
         return rowIndex;
     }
 

@@ -290,7 +290,7 @@ public final class AppServices {
                 new AuthorizedAnalysisDataSource(authorizedFinanceQueries, familyFinanceService,
                         categoryService), settings, clock, securitySession);
         ReportQueryService reportQueryService = new ReportQueryService(familyFinanceService,
-                authorizedFinanceQueries, categoryService, clock);
+                authorizedFinanceQueries, txns, categoryService, clock);
         ReportExportService reportExportService = new ReportExportService();
         HistoricalImportRepairService historicalImportRepairService =
                 new HistoricalImportRepairService(importBatches, txns, familySecurity, members,

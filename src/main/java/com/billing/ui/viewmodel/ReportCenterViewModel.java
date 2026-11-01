@@ -43,6 +43,8 @@ public final class ReportCenterViewModel {
                 comparison, null, topN);
         ReportRequest memberCategory = new ReportRequest(ReportType.MEMBER, period, customRange,
                 comparison, null, topN);
+        ReportRequest structural = new ReportRequest(ReportType.STRUCTURE, period, customRange,
+                ComparisonMode.NONE, null, topN);
         ReportRequest account = new ReportRequest(ReportType.ACCOUNT_FLOW, period, customRange,
                 ComparisonMode.NONE, null, topN);
         ReportRequest budget = new ReportRequest(ReportType.BUDGET_VARIANCE, period, customRange,
@@ -59,13 +61,15 @@ public final class ReportCenterViewModel {
         ensureActive();
         var memberCategoryResult = reports.memberCategories(actor, memberCategory);
         ensureActive();
+        var structuralResult = reports.structural(actor, structural);
+        ensureActive();
         var accountResult = reports.accountFlows(actor, account);
         ensureActive();
         var budgetResult = reports.budgetVariance(actor, budget);
         ensureActive();
         var annualResult = reports.annual(actor, annual);
         return new ReportPackage(summaryResult, expenseResult, incomeResult, memberResult,
-                memberCategoryResult, accountResult, budgetResult, annualResult);
+                memberCategoryResult, structuralResult, accountResult, budgetResult, annualResult);
     }
 
     private static void ensureActive() {

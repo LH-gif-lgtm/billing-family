@@ -13,6 +13,7 @@
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TableColumn?>
@@ -124,6 +125,57 @@
                         </TableView>
                     </VBox>
                 </VBox>
+            </Tab>
+
+            <Tab fx:id="tabStructure" text="结构分析">
+                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                    <content>
+                        <VBox spacing="12" styleClass="batch4-tab-content">
+                            <VBox styleClass="card" spacing="6">
+                                <Label fx:id="structureSummary" styleClass="card-title" wrapText="true"/>
+                                <Label fx:id="savingsLabel" styleClass="hint-label" wrapText="true"/>
+                                <Label fx:id="structureNote" styleClass="hint-label" wrapText="true"/>
+                            </VBox>
+                            <VBox styleClass="card, table-card" spacing="8">
+                                <Label text="固定支出明细（仅已确认的固定账单期次）" styleClass="card-title"/>
+                                <TableView fx:id="fixedTable" prefHeight="180">
+                                    <columns>
+                                        <TableColumn fx:id="colFixedName" text="固定账单" prefWidth="180"/>
+                                        <TableColumn fx:id="colFixedCategory" text="分类" prefWidth="180"/>
+                                        <TableColumn fx:id="colFixedAmount" text="金额" prefWidth="120"/>
+                                        <TableColumn fx:id="colFixedCount" text="笔数" prefWidth="70"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                            <VBox styleClass="card, table-card" spacing="8">
+                                <Label text="消费时间分布" styleClass="card-title"/>
+                                <Label fx:id="timeNote" styleClass="hint-label" wrapText="true"/>
+                                <TableView fx:id="timeTable" prefHeight="280">
+                                    <columns>
+                                        <TableColumn fx:id="colTimeDimension" text="维度" prefWidth="90"/>
+                                        <TableColumn fx:id="colTimeBucket" text="分组" prefWidth="120"/>
+                                        <TableColumn fx:id="colTimeAmount" text="金额" prefWidth="120"/>
+                                        <TableColumn fx:id="colTimeCount" text="笔数" prefWidth="70"/>
+                                        <TableColumn fx:id="colTimeShare" text="占比" prefWidth="80"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                            <VBox styleClass="card, table-card" spacing="8">
+                                <Label text="预算超支构成" styleClass="card-title"/>
+                                <Label fx:id="attributionNote" styleClass="hint-label" wrapText="true"/>
+                                <TableView fx:id="attributionTable" prefHeight="260">
+                                    <columns>
+                                        <TableColumn fx:id="colAttributionBudget" text="预算" prefWidth="150"/>
+                                        <TableColumn fx:id="colAttributionDimension" text="维度" prefWidth="80"/>
+                                        <TableColumn fx:id="colAttributionName" text="名称" prefWidth="150"/>
+                                        <TableColumn fx:id="colAttributionAmount" text="支出" prefWidth="110"/>
+                                        <TableColumn fx:id="colAttributionShare" text="占已用" prefWidth="80"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                        </VBox>
+                    </content>
+                </ScrollPane>
             </Tab>
 
             <Tab fx:id="tabAccount" text="账户分析">

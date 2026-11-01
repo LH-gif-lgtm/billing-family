@@ -8,15 +8,20 @@ import com.billing.domain.PeriodTotals;
 import com.billing.domain.TxnType;
 import com.billing.report.AccountFlowReport;
 import com.billing.report.AnnualReport;
+import com.billing.report.BudgetAttributionReport;
 import com.billing.report.BudgetVarianceReport;
 import com.billing.report.CategoryReport;
 import com.billing.report.ComparisonMode;
+import com.billing.report.ExpenseStructureReport;
 import com.billing.report.MemberReport;
 import com.billing.report.ReportComparison;
 import com.billing.report.ReportPeriod;
 import com.billing.report.ReportResult;
 import com.billing.report.ReportStatus;
 import com.billing.report.ReportSummary;
+import com.billing.report.SavingsReport;
+import com.billing.report.StructuralReport;
+import com.billing.report.TimeDistributionReport;
 import com.billing.security.AccessContext;
 import com.billing.ui.FxBackgroundTasks;
 import com.billing.ui.PageController;
@@ -25,6 +30,7 @@ import com.billing.ui.shell.PageNavigator;
 import com.billing.ui.viewmodel.ReportCenterViewModel;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
 import java.util.concurrent.CancellationException;
@@ -99,6 +105,28 @@ public class ReportCenterController implements PageController {
     @FXML private TableColumn<MemberCategoryRow, String> colMemberCategoryAmount;
     @FXML private TableColumn<MemberCategoryRow, String> colMemberCategoryCount;
     @FXML private TableColumn<MemberCategoryRow, String> colMemberCategoryShare;
+    @FXML private Label structureSummary;
+    @FXML private Label savingsLabel;
+    @FXML private Label structureNote;
+    @FXML private TableView<FixedRow> fixedTable;
+    @FXML private TableColumn<FixedRow, String> colFixedName;
+    @FXML private TableColumn<FixedRow, String> colFixedCategory;
+    @FXML private TableColumn<FixedRow, String> colFixedAmount;
+    @FXML private TableColumn<FixedRow, String> colFixedCount;
+    @FXML private Label timeNote;
+    @FXML private TableView<TimeRow> timeTable;
+    @FXML private TableColumn<TimeRow, String> colTimeDimension;
+    @FXML private TableColumn<TimeRow, String> colTimeBucket;
+    @FXML private TableColumn<TimeRow, String> colTimeAmount;
+    @FXML private TableColumn<TimeRow, String> colTimeCount;
+    @FXML private TableColumn<TimeRow, String> colTimeShare;
+    @FXML private Label attributionNote;
+    @FXML private TableView<AttributionRow> attributionTable;
+    @FXML private TableColumn<AttributionRow, String> colAttributionBudget;
+    @FXML private TableColumn<AttributionRow, String> colAttributionDimension;
+    @FXML private TableColumn<AttributionRow, String> colAttributionName;
+    @FXML private TableColumn<AttributionRow, String> colAttributionAmount;
+    @FXML private TableColumn<AttributionRow, String> colAttributionShare;
     @FXML private Label accountNotice;
     @FXML private TableView<AccountRow> accountTable;
     @FXML private TableColumn<AccountRow, String> colAccountName;
@@ -239,6 +267,9 @@ public class ReportCenterController implements PageController {
         incomeTable.setItems(FXCollections.observableArrayList());
         memberTable.setItems(FXCollections.observableArrayList());
         memberCategoryTable.setItems(FXCollections.observableArrayList());
+        fixedTable.setItems(FXCollections.observableArrayList());
+        timeTable.setItems(FXCollections.observableArrayList());
+        attributionTable.setItems(FXCollections.observableArrayList());
         accountTable.setItems(FXCollections.observableArrayList());
         budgetTable.setItems(FXCollections.observableArrayList());
         monthTable.setItems(FXCollections.observableArrayList());
@@ -268,6 +299,20 @@ public class ReportCenterController implements PageController {
         colMemberCategoryAmount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().amount()));
         colMemberCategoryCount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().count()));
         colMemberCategoryShare.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().share()));
+        colFixedName.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().name()));
+        colFixedCategory.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().category()));
+        colFixedAmount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().amount()));
+        colFixedCount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().count()));
+        colTimeDimension.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().dimension()));
+        colTimeBucket.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().bucket()));
+        colTimeAmount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().amount()));
+        colTimeCount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().count()));
+        colTimeShare.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().share()));
+        colAttributionBudget.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().budget()));
+        colAttributionDimension.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().dimension()));
+        colAttributionName.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().name()));
+        colAttributionAmount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().amount()));
+        colAttributionShare.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().share()));
         colAccountName.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().name()));
         colAccountType.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().type()));
         colAccountIncome.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().income()));
@@ -309,6 +354,12 @@ public class ReportCenterController implements PageController {
         memberTable.setPlaceholder(EmptyState.forTable("member", "没有成员数据", "当前范围没有可见的收支记录。"));
         memberCategoryTable.setPlaceholder(EmptyState.forTable("member", "没有成员分类数据",
                 "当前范围没有可见支出，或没有分类信息。"));
+        fixedTable.setPlaceholder(EmptyState.forTable("report", "没有固定支出",
+                "当前范围没有已确认的固定账单期次。"));
+        timeTable.setPlaceholder(EmptyState.forTable("report", "没有消费时间数据",
+                "当前范围没有可见支出。"));
+        attributionTable.setPlaceholder(EmptyState.forTable("budget", "没有预算超支",
+                "当前范围没有超支预算，或预算周期不是完整自然月/年。"));
         accountTable.setPlaceholder(EmptyState.forTable("account", "没有可见账户", "当前身份没有可见账户。"));
         budgetTable.setPlaceholder(EmptyState.forTable("budget", "没有预算", "当前范围没有可见预算。"));
         monthTable.setPlaceholder(EmptyState.forTable("report", "没有年度数据", "当前年度没有可见收支。"));
@@ -444,6 +495,7 @@ public class ReportCenterController implements PageController {
         applyCategories(bundle.incomeCategories(), incomeTable, false);
         applyMembers(bundle.members());
         applyMemberCategories(bundle.memberCategories());
+        applyStructural(bundle.structural());
         applyAccounts(bundle.accounts());
         applyBudget(bundle.budget());
         applyAnnual(bundle.annual());
@@ -506,6 +558,10 @@ public class ReportCenterController implements PageController {
                 card("收入", totals.income().format(), totals.incomeCount() + " 笔", "kpi-income"),
                 card("支出", totals.expense().format(), totals.expenseCount() + " 笔", "kpi-expense"),
                 card("结余", totals.net().format(), totals.netText(), "kpi-net"),
+                card("储蓄率", summary.savings().available()
+                                ? percent(summary.savings().savingsRateBasisPoints()) : "—",
+                        summary.savings().available() ? "结余 / 收入" : "本期没有收入",
+                        "kpi-normal"),
                 card("收支笔数", String.valueOf(totals.totalCount()), "可见范围内", "kpi-normal"),
                 card("平均支出", summary.averageExpense().format(), "按可见支出笔数", "kpi-normal"));
         overviewTotals.setText(String.format("收入 %s · 支出 %s · 结余 %s",
@@ -593,6 +649,68 @@ public class ReportCenterController implements PageController {
                         percent(row.shareBasisPoints()))).toList()));
     }
 
+    private void applyStructural(ReportResult<StructuralReport> result) {
+        if (result.data() == null) {
+            fixedTable.getItems().clear();
+            timeTable.getItems().clear();
+            attributionTable.getItems().clear();
+            structureSummary.setText(result.message());
+            savingsLabel.setText("");
+            structureNote.setText("");
+            timeNote.setText("");
+            attributionNote.setText("");
+            return;
+        }
+        StructuralReport report = result.data();
+        ExpenseStructureReport structure = report.expenseStructure();
+        structureSummary.setText(String.format(
+                "总支出 %s · 固定支出 %s（%d 笔，%s）· 弹性支出 %s（%d 笔，%s）",
+                structure.totalExpense().format(), structure.fixedExpense().format(),
+                structure.fixedCount(), percent(structure.fixedShareBasisPoints()),
+                structure.variableExpense().format(), structure.variableCount(),
+                percent(Money.shareBasisPoints(structure.variableExpense(),
+                        structure.totalExpense()))));
+        structureNote.setText(structure.note());
+        fixedTable.setItems(FXCollections.observableArrayList(structure.fixedItems().stream()
+                .map(row -> new FixedRow(row.ruleName(), row.categoryPath(),
+                        row.amount().format(), row.count() + " 笔")).toList()));
+
+        SavingsReport savings = report.savings();
+        savingsLabel.setText(savings.available()
+                ? String.format("储蓄率 %s · 结余 %s · 收入 %s",
+                        percent(savings.savingsRateBasisPoints()), savings.savings().format(),
+                        savings.income().format())
+                : savings.note());
+
+        TimeDistributionReport time = report.timeDistribution();
+        List<TimeRow> timeRows = new ArrayList<>();
+        time.byWeekday().forEach(bucket -> timeRows.add(new TimeRow("星期", bucket.label(),
+                bucket.amount().format(), bucket.count() + " 笔", percent(bucket.shareBasisPoints()))));
+        time.byHour().forEach(bucket -> timeRows.add(new TimeRow("小时", bucket.label(),
+                bucket.amount().format(), bucket.count() + " 笔", percent(bucket.shareBasisPoints()))));
+        time.byMonthDay().forEach(bucket -> timeRows.add(new TimeRow("月内日", bucket.label(),
+                bucket.amount().format(), bucket.count() + " 笔", percent(bucket.shareBasisPoints()))));
+        timeTable.setItems(FXCollections.observableArrayList(timeRows));
+        timeNote.setText(String.format("样本 %d 笔 · 工作日 %s · 周末 %s。%s",
+                time.sampleCount(), time.weekdayExpense().format(), time.weekendExpense().format(),
+                time.note()));
+
+        BudgetAttributionReport attribution = report.budgetAttribution();
+        List<AttributionRow> attributionRows = new ArrayList<>();
+        for (BudgetAttributionReport.Overrun overrun : attribution.rows()) {
+            overrun.categories().forEach(contribution -> attributionRows.add(new AttributionRow(
+                    overrun.name(), "分类", contribution.name(), contribution.spent().format(),
+                    percent(contribution.shareBasisPoints()))));
+            overrun.members().forEach(contribution -> attributionRows.add(new AttributionRow(
+                    overrun.name(), "成员", contribution.name(), contribution.spent().format(),
+                    percent(contribution.shareBasisPoints()))));
+        }
+        attributionTable.setItems(FXCollections.observableArrayList(attributionRows));
+        attributionNote.setText(attribution.available()
+                ? attribution.note() + " 超支合计 " + attribution.totalOverrun().format() + "。"
+                : attribution.note());
+    }
+
     private void applyAccounts(ReportResult<AccountFlowReport> result) {
         if (result.data() == null) {
             accountTable.getItems().clear();
@@ -639,10 +757,12 @@ public class ReportCenterController implements PageController {
             return;
         }
         AnnualReport report = result.data();
-        annualSummary.setText(String.format("%d 年 · 收入 %s · 支出 %s · 结余 %s",
+        annualSummary.setText(String.format("%d 年 · 收入 %s · 支出 %s · 结余 %s · 储蓄率 %s",
                 report.year(), report.summary().totals().income().format(),
                 report.summary().totals().expense().format(),
-                report.summary().totals().net().format()));
+                report.summary().totals().net().format(),
+                report.summary().savings().available()
+                        ? percent(report.summary().savings().savingsRateBasisPoints()) : "—"));
         monthTable.setItems(FXCollections.observableArrayList(report.months().stream()
                 .map(row -> new MonthRow(row.label(), row.totals().income().format(),
                         row.totals().expense().format(), row.totals().net().format())).toList()));
@@ -774,6 +894,9 @@ public class ReportCenterController implements PageController {
         incomeTable.getItems().clear();
         memberTable.getItems().clear();
         memberCategoryTable.getItems().clear();
+        fixedTable.getItems().clear();
+        timeTable.getItems().clear();
+        attributionTable.getItems().clear();
         accountTable.getItems().clear();
         budgetTable.getItems().clear();
         monthTable.getItems().clear();
@@ -791,6 +914,11 @@ public class ReportCenterController implements PageController {
         generatedLabel.setText("");
         accountNotice.setText("");
         budgetSummary.setText("");
+        structureSummary.setText("");
+        savingsLabel.setText("");
+        structureNote.setText("");
+        timeNote.setText("");
+        attributionNote.setText("");
         annualSummary.setText("");
         annualBudgetSummary.setText("");
     }
@@ -813,6 +941,11 @@ public class ReportCenterController implements PageController {
                             String share, String change) { }
     public record MemberCategoryRow(String member, String category, String amount,
                                     String count, String share) { }
+    public record FixedRow(String name, String category, String amount, String count) { }
+    public record TimeRow(String dimension, String bucket, String amount, String count,
+                          String share) { }
+    public record AttributionRow(String budget, String dimension, String name, String amount,
+                                 String share) { }
     public record AccountRow(long accountId, String name, String type, String income, String expense,
                              String transferIn, String transferOut, String adjustment,
                              String count, String current, String complete) { }

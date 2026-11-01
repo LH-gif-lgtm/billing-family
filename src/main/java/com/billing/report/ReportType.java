@@ -5,6 +5,7 @@ public enum ReportType {
     SUMMARY("财务总览"),
     CATEGORY("分类分析"),
     MEMBER("成员分析"),
+    STRUCTURE("结构分析"),
     ACCOUNT_FLOW("账户资金流"),
     BUDGET_VARIANCE("预算偏差"),
     ANNUAL("年度报告");

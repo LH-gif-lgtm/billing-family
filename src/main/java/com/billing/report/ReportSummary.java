@@ -8,5 +8,6 @@ public record ReportSummary(
         PeriodTotals totals,
         Money averageIncome,
         Money averageExpense,
-        ReportComparison comparison) {
+        ReportComparison comparison,
+        SavingsReport savings) {
 }

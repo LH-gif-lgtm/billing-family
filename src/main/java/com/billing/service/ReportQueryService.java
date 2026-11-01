@@ -1,22 +1,28 @@
 package com.billing.service;
 
 import com.billing.domain.Account;
+import com.billing.domain.AuthorizedRecurringRuleView;
 import com.billing.domain.Budget;
 import com.billing.domain.BudgetPeriod;
 import com.billing.domain.BudgetUsage;
+import com.billing.domain.Category;
 import com.billing.domain.CategoryType;
 import com.billing.domain.DateRange;
 import com.billing.domain.Money;
 import com.billing.domain.PeriodTotals;
+import com.billing.domain.RecurringOccurrence;
+import com.billing.domain.RecurringRule;
 import com.billing.domain.Txn;
 import com.billing.domain.TxnQuery;
 import com.billing.domain.TxnType;
 import com.billing.domain.TxnView;
 import com.billing.report.AccountFlowReport;
 import com.billing.report.AnnualReport;
+import com.billing.report.BudgetAttributionReport;
 import com.billing.report.BudgetVarianceReport;
 import com.billing.report.CategoryReport;
 import com.billing.report.ComparisonMode;
+import com.billing.report.ExpenseStructureReport;
 import com.billing.report.MemberCategoryReport;
 import com.billing.report.MemberReport;
 import com.billing.report.ReportComparison;
@@ -27,6 +33,10 @@ import com.billing.report.ReportResult;
 import com.billing.report.ReportStatus;
 import com.billing.report.ReportSummary;
 import com.billing.report.ReportType;
+import com.billing.report.SavingsReport;
+import com.billing.report.StructuralReport;
+import com.billing.report.TimeDistributionReport;
+import com.billing.repository.TxnRepository;
 import com.billing.security.AccessContext;
 import com.billing.security.AccessDeniedException;
 import java.time.Clock;
@@ -35,11 +45,13 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -60,14 +72,16 @@ public final class ReportQueryService {
 
     private final FamilyFinanceService familyFinance;
     private final AuthorizedFinanceQueryService transactionQueries;
+    private final TxnRepository allTransactions;
     private final CategoryService categories;
     private final Clock clock;
 
     public ReportQueryService(FamilyFinanceService familyFinance,
-            AuthorizedFinanceQueryService transactionQueries, CategoryService categories,
-            Clock clock) {
+            AuthorizedFinanceQueryService transactionQueries, TxnRepository allTransactions,
+            CategoryService categories, Clock clock) {
         this.familyFinance = familyFinance;
         this.transactionQueries = transactionQueries;
+        this.allTransactions = allTransactions;
         this.categories = categories;
         this.clock = clock;
     }
@@ -80,7 +94,7 @@ public final class ReportQueryService {
             PeriodTotals totals = familyFinance.totals(actor, range);
             ReportComparison comparison = comparison(actor, request.comparison(), totals, previous);
             ReportSummary data = new ReportSummary(totals, average(totals.income(), totals.incomeCount()),
-                    average(totals.expense(), totals.expenseCount()), comparison);
+                    average(totals.expense(), totals.expenseCount()), comparison, savings(totals));
             return totals.isEmpty()
                     ? ReportResult.empty(metadata, data)
                     : ReportResult.ready(metadata, data);
@@ -182,6 +196,267 @@ public final class ReportQueryService {
 
     private record MemberCategoryKey(Long memberId, String categoryPath) { }
 
+    /**
+     * 结构分析：固定/弹性支出、储蓄率、消费时间分布、预算超支构成。
+     *
+     * <p>只读取一次当前期间的可见支出明细；固定支出只认已确认的固定账单期次，
+     * 不按分类名或备注猜测。
+     */
+    public ReportResult<StructuralReport> structural(AccessContext actor, ReportRequest request) {
+        DateRange range = resolveRange(actor, request);
+        ReportMetadata metadata = metadata(actor, request, range, null);
+        return guarded(metadata, () -> {
+            ExpenseData data = expenseData(actor, range);
+            PeriodTotals totals = familyFinance.totals(actor, range);
+            StructuralReport report = new StructuralReport(
+                    expenseStructure(actor, range, data, totals),
+                    savings(totals),
+                    timeDistribution(data, totals.expense()),
+                    budgetAttribution(actor, range, data));
+            boolean empty = totals.isEmpty() && data.views().isEmpty();
+            return empty ? ReportResult.empty(metadata, report)
+                    : ReportResult.ready(metadata, report);
+        });
+    }
+
+    private ExpenseData expenseData(AccessContext actor, DateRange range) {
+        TxnQuery query = TxnQuery.builder().dateRange(range.from(), range.to())
+                .types(Set.of(TxnType.EXPENSE)).includeVoided(false)
+                .pageSize(TxnQuery.MAX_PAGE_SIZE).build();
+        long visibleCount = transactionQueries.countTransactions(actor, query);
+        List<TxnView> views = transactionQueries.exportTransactions(actor, query, ACCOUNT_TXN_LIMIT);
+        return new ExpenseData(views, visibleCount, visibleCount > views.size());
+    }
+
+    private ExpenseStructureReport expenseStructure(AccessContext actor, DateRange range,
+            ExpenseData data, PeriodTotals totals) {
+        Map<Long, RecurringRule> rules = new LinkedHashMap<>();
+        for (AuthorizedRecurringRuleView view : familyFinance.analysisRecurringRules(actor)) {
+            rules.put(view.rule().id(), view.rule());
+        }
+        Set<Long> fixedTxnIds = new HashSet<>();
+        Map<Long, Long> ruleByTxn = new LinkedHashMap<>();
+        for (RecurringOccurrence occurrence : familyFinance.analysisOccurrences(actor, range)) {
+            if (!occurrence.isConfirmed() || occurrence.confirmedTxnId() == null) {
+                continue;
+            }
+            RecurringRule rule = rules.get(occurrence.ruleId());
+            if (rule == null || rule.txnType() != TxnType.EXPENSE) {
+                continue;
+            }
+            fixedTxnIds.add(occurrence.confirmedTxnId());
+            ruleByTxn.put(occurrence.confirmedTxnId(), occurrence.ruleId());
+        }
+
+        Map<Long, long[]> fixedByRule = new LinkedHashMap<>();
+        Map<Long, String> categoryByRule = new LinkedHashMap<>();
+        long fixedCount = 0;
+        long variableCount = 0;
+        for (TxnView view : data.views()) {
+            if (!view.countsInStats()) {
+                continue;
+            }
+            long txnId = view.txn().id();
+            if (!fixedTxnIds.contains(txnId)) {
+                variableCount++;
+                continue;
+            }
+            long ruleId = ruleByTxn.getOrDefault(txnId, 0L);
+            fixedByRule.computeIfAbsent(ruleId, ignored -> new long[2]);
+            fixedByRule.get(ruleId)[0] += view.txn().amountMinor().toMinor();
+            fixedByRule.get(ruleId)[1]++;
+            categoryByRule.putIfAbsent(ruleId, view.categoryPath());
+            fixedCount++;
+        }
+        Money fixed = Money.ofMinor(fixedByRule.values().stream()
+                .mapToLong(values -> values[0]).sum());
+        Money total = totals.expense();
+        Money variable = total.subtract(fixed);
+        List<ExpenseStructureReport.FixedItem> items = fixedByRule.entrySet().stream()
+                .map(entry -> {
+                    RecurringRule rule = rules.get(entry.getKey());
+                    return new ExpenseStructureReport.FixedItem(entry.getKey(),
+                            rule == null ? "固定账单 #" + entry.getKey() : rule.name(),
+                            categoryByRule.getOrDefault(entry.getKey(), ""),
+                            Money.ofMinor(entry.getValue()[0]), entry.getValue()[1]);
+                })
+                .sorted(Comparator.comparing(ExpenseStructureReport.FixedItem::amount).reversed()
+                        .thenComparing(ExpenseStructureReport.FixedItem::ruleName))
+                .toList();
+        String note = "固定支出只认已确认的固定账单期次关联的支出；其余计入统计的支出为弹性支出。"
+                + "未关联固定账单规则的手工支出也归入弹性支出。"
+                + (data.truncated() ? " 可见支出达到读取上限，金额可能不完整。" : "");
+        return new ExpenseStructureReport(total, fixed, variable, fixedCount, variableCount,
+                Money.shareBasisPoints(fixed, total), items, data.truncated(), note);
+    }
+
+    private TimeDistributionReport timeDistribution(ExpenseData data, Money totalExpense) {
+        long[][] hours = new long[24][2];
+        long[][] weekdays = new long[7][2];
+        long[][] monthDays = new long[31][2];
+        boolean timeOfDayReliable = false;
+        long sampleCount = 0;
+        long weekdayAmount = 0;
+        long weekendAmount = 0;
+        for (TxnView view : data.views()) {
+            if (!view.countsInStats()) {
+                continue;
+            }
+            LocalDateTime time = view.txn().txnTime();
+            long amount = view.txn().amountMinor().toMinor();
+            hours[time.getHour()][0] += amount;
+            hours[time.getHour()][1]++;
+            int weekday = time.getDayOfWeek().getValue() - 1;
+            weekdays[weekday][0] += amount;
+            weekdays[weekday][1]++;
+            monthDays[time.getDayOfMonth() - 1][0] += amount;
+            monthDays[time.getDayOfMonth() - 1][1]++;
+            if (time.getHour() != 0 || time.getMinute() != 0 || time.getSecond() != 0) {
+                timeOfDayReliable = true;
+            }
+            if (weekday >= 5) {
+                weekendAmount += amount;
+            } else {
+                weekdayAmount += amount;
+            }
+            sampleCount++;
+        }
+
+        List<TimeDistributionReport.Bucket> byHour = new ArrayList<>();
+        for (int hour = 0; hour < 24; hour++) {
+            byHour.add(bucket(String.format("%02d:00", hour), hours[hour], totalExpense));
+        }
+        String[] weekdayLabels = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
+        List<TimeDistributionReport.Bucket> byWeekday = new ArrayList<>();
+        for (int day = 0; day < 7; day++) {
+            byWeekday.add(bucket(weekdayLabels[day], weekdays[day], totalExpense));
+        }
+        List<TimeDistributionReport.Bucket> byMonthDay = new ArrayList<>();
+        for (int day = 0; day < 31; day++) {
+            byMonthDay.add(bucket((day + 1) + " 日", monthDays[day], totalExpense));
+        }
+        StringBuilder note = new StringBuilder("消费时间分布只统计当前身份可见、计入统计的支出。");
+        if (!timeOfDayReliable) {
+            note.append(" 样本时间全部为 00:00:00，小时分布可能只是导入文件缺少时间列，不能据此判断真实消费时段。");
+        }
+        if (data.truncated()) {
+            note.append(" 可见支出达到读取上限，统计不完整。");
+        }
+        return new TimeDistributionReport(byHour, byWeekday, byMonthDay,
+                Money.ofMinor(weekdayAmount), Money.ofMinor(weekendAmount), sampleCount,
+                timeOfDayReliable, data.truncated(), note.toString());
+    }
+
+    private static TimeDistributionReport.Bucket bucket(String label, long[] values, Money total) {
+        Money amount = Money.ofMinor(values[0]);
+        return new TimeDistributionReport.Bucket(label, amount, values[1],
+                Money.shareBasisPoints(amount, total));
+    }
+
+    private BudgetAttributionReport budgetAttribution(AccessContext actor, DateRange range,
+            ExpenseData data) {
+        Optional<BudgetPeriod> period = budgetPeriod(range);
+        if (period.isEmpty()) {
+            return new BudgetAttributionReport(false, null, null, Money.ZERO, List.of(),
+                    data.truncated(), "预算超支归因只支持完整自然月或完整自然年。");
+        }
+        String key = budgetKey(range, period.get());
+        Map<Long, Category> categoryById = new LinkedHashMap<>();
+        for (Category category : categories.listAll()) {
+            categoryById.put(category.id(), category);
+        }
+        List<BudgetUsage> usages = familyFinance.budgetUsages(actor, period.get(), key);
+        List<BudgetAttributionReport.Overrun> rows = new ArrayList<>();
+        Money totalOverrun = Money.ZERO;
+        for (BudgetUsage usage : usages) {
+            Money used = usage.used();
+            if (used.toMinor() <= usage.budget().amount().toMinor()) {
+                continue;
+            }
+            Money overrun = used.subtract(usage.budget().amount());
+            totalOverrun = totalOverrun.add(overrun);
+            Map<String, long[]> categoryAmounts = new LinkedHashMap<>();
+            Map<Long, long[]> memberAmounts = new LinkedHashMap<>();
+            Map<Long, String> memberNames = new LinkedHashMap<>();
+            for (TxnView view : data.views()) {
+                if (!view.countsInStats() || !withinBudgetScope(view, usage.budget(), categoryById)) {
+                    continue;
+                }
+                String category = view.categoryParentName() != null
+                        ? view.categoryParentName()
+                        : view.categoryName() == null ? "未分类" : view.categoryName();
+                categoryAmounts.computeIfAbsent(category, ignored -> new long[1]);
+                categoryAmounts.get(category)[0] += view.txn().amountMinor().toMinor();
+                long keyMember = view.txn().memberId() == null ? -1L : view.txn().memberId();
+                memberAmounts.computeIfAbsent(keyMember, ignored -> new long[1]);
+                memberAmounts.get(keyMember)[0] += view.txn().amountMinor().toMinor();
+                memberNames.putIfAbsent(keyMember, view.memberNameOrUnspecified());
+            }
+            rows.add(new BudgetAttributionReport.Overrun(usage.budget().id(),
+                    usage.budget().isTotal() ? "总预算" : usage.categoryPath(),
+                    usage.budget().amount(), used, overrun,
+                    contributions(categoryAmounts, used),
+                    memberContributions(memberAmounts, memberNames, used)));
+        }
+        rows.sort(Comparator.comparing(BudgetAttributionReport.Overrun::overrun).reversed()
+                .thenComparing(BudgetAttributionReport.Overrun::name));
+        String note = "按超支预算范围内实际可见支出的构成展示，占比按已用金额计算；"
+                + "这是解释性视图，不表示因果归因。"
+                + (data.truncated() ? " 可见支出达到读取上限，归因不完整。" : "");
+        return new BudgetAttributionReport(true, period.get(), key, totalOverrun, rows,
+                data.truncated(), note);
+    }
+
+    private static boolean withinBudgetScope(TxnView view, Budget budget,
+            Map<Long, Category> categoryById) {
+        if (budget.categoryId() == null) {
+            return true;
+        }
+        if (view.txn().categoryId() == null) {
+            return false;
+        }
+        Category txnCategory = categoryById.get(view.txn().categoryId());
+        return txnCategory != null && txnCategory.belongsTo(budget.categoryId());
+    }
+
+    private static List<BudgetAttributionReport.Contribution> contributions(
+            Map<String, long[]> amounts, Money used) {
+        return amounts.entrySet().stream()
+                .map(entry -> new BudgetAttributionReport.Contribution(entry.getKey(),
+                        Money.ofMinor(entry.getValue()[0]),
+                        Money.shareBasisPoints(Money.ofMinor(entry.getValue()[0]), used)))
+                .sorted(Comparator.comparing(BudgetAttributionReport.Contribution::spent).reversed()
+                        .thenComparing(BudgetAttributionReport.Contribution::name))
+                .toList();
+    }
+
+    private static List<BudgetAttributionReport.Contribution> memberContributions(
+            Map<Long, long[]> amounts, Map<Long, String> names, Money used) {
+        return amounts.entrySet().stream()
+                .map(entry -> new BudgetAttributionReport.Contribution(
+                        names.getOrDefault(entry.getKey(), "未指定"),
+                        Money.ofMinor(entry.getValue()[0]),
+                        Money.shareBasisPoints(Money.ofMinor(entry.getValue()[0]), used)))
+                .sorted(Comparator.comparing(BudgetAttributionReport.Contribution::spent).reversed()
+                        .thenComparing(BudgetAttributionReport.Contribution::name))
+                .toList();
+    }
+
+    private static SavingsReport savings(PeriodTotals totals) {
+        Money income = totals.income();
+        Money expense = totals.expense();
+        Money savings = income.subtract(expense);
+        if (income.isPositive()) {
+            return new SavingsReport(income, expense, savings,
+                    Money.shareBasisPoints(savings, income), true,
+                    "储蓄率 = 结余 / 收入；按当前身份可见数据计算。");
+        }
+        return new SavingsReport(income, expense, savings, 0, false,
+                "本期没有收入，不计算储蓄率；不把 0 收入写成 0% 或 100%。");
+    }
+
+    private record ExpenseData(List<TxnView> views, long visibleCount, boolean truncated) { }
+
     public ReportResult<AccountFlowReport> accountFlows(AccessContext actor, ReportRequest request) {
         DateRange range = resolveRange(actor, request);
         ReportMetadata metadata = metadata(actor, request, range, null);
@@ -222,7 +497,7 @@ public final class ReportQueryService {
             ReportSummary summary = new ReportSummary(totals,
                     average(totals.income(), totals.incomeCount()),
                     average(totals.expense(), totals.expenseCount()),
-                    comparison(actor, request.comparison(), totals, previous));
+                    comparison(actor, request.comparison(), totals, previous), savings(totals));
             List<AnnualReport.MonthRow> months = new ArrayList<>();
             for (int month = 1; month <= 12; month++) {
                 DateRange monthRange = DateRange.ofMonth(LocalDate.of(year, month, 1));
@@ -329,6 +604,10 @@ public final class ReportQueryService {
                     .dateRange(range.from(), range.to()).includeVoided(false)
                     .pageSize(TxnQuery.MAX_PAGE_SIZE).build();
             List<TxnView> txns = transactionQueries.exportTransactions(actor, query, ACCOUNT_TXN_LIMIT);
+            long visibleCount = transactionQueries.countTransactions(actor, query);
+            long allCount = allTransactions.count(query);
+            boolean truncated = visibleCount > txns.size();
+            boolean periodComplete = allCount == visibleCount && !truncated;
             Money income = Money.ZERO;
             Money expense = Money.ZERO;
             Money transferIn = Money.ZERO;
@@ -355,10 +634,17 @@ public final class ReportQueryService {
                     }
                 }
             }
+            String note;
+            if (truncated) {
+                note = "可见流水达到读取上限，金额不完整；不能用于完整账户对账。";
+            } else if (!periodComplete) {
+                note = "本期间存在当前身份不可见的交易；报表只统计可见流水，不能用于完整账户对账。";
+            } else {
+                note = "当前身份可见流水覆盖本账户本期间全部正常交易；当前余额仍不是本期期末余额。";
+            }
             rows.add(new AccountFlowReport.Row(account.id(), account.name(),
                     account.type().label(), income, expense, transferIn, transferOut, adjustment,
-                    txns.size(), account.balanceMinor(), false,
-                    "本报表只统计当前身份可见交易，可能不包含账户全部流水，不能用于完整账户对账。"));
+                    visibleCount, account.balanceMinor(), periodComplete, truncated, note));
         }
         return rows;
     }
