@@ -7,7 +7,7 @@
 
     <groupId>com.billing</groupId>
     <artifactId>billing</artifactId>
-    <version>2.0.0-phase4-rc1</version>
+    <version>2.1.0</version>
     <packaging>jar</packaging>
     <name>Billing</name>
     <description>家庭离线财务管理桌面软件（完全离线 / JavaFX / SQLite）</description>

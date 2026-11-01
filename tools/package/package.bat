@@ -51,8 +51,11 @@ echo       JAVA_HOME=%JAVA_HOME%
 
 echo [2/6] Building jar and copying dependencies...
 call mvn -B -q clean package -DskipTests || (echo [ERROR] Maven build failed & exit /b 1)
-call mvn -B -q dependency:copy-dependencies -DoutputDirectory=target\app || (echo [ERROR] dependency copy failed & exit /b 1)
+call mvn -B -q dependency:copy-dependencies -DincludeScope=runtime -DoutputDirectory=target\app || (echo [ERROR] dependency copy failed & exit /b 1)
 copy /y target\billing.jar target\app\ >nul || (echo [ERROR] copying billing.jar failed & exit /b 1)
+dir /b target\app\junit*.jar >nul 2>nul && (echo [ERROR] test dependency junit leaked into runtime app & exit /b 1)
+dir /b target\app\opentest4j*.jar >nul 2>nul && (echo [ERROR] test dependency opentest4j leaked into runtime app & exit /b 1)
+dir /b target\app\apiguardian*.jar >nul 2>nul && (echo [ERROR] test dependency apiguardian leaked into runtime app & exit /b 1)
 rem Read the same Maven-filtered version resource used by AppVersion and the jar manifest.
 set "BILLING_BUILD_VERSION="
 for /f "usebackq tokens=1,* delims==" %%A in ("target\classes\billing-version.properties") do (

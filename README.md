@@ -69,10 +69,10 @@
 | 技术栈 | Java 21 + JavaFX 21 + Maven + SQLite（JDBC）；无 Spring、无 Web、无浏览器 |
 | 分层 | JavaFX UI → Controller → Service → Repository → SQLite（架构测试强制分层） |
 | 金额 | 数据库存整数**分**，Java 用 `BigDecimal`/`Money`；源码级禁止浮点金额 |
-| 数据库 | 13 表 / 29 索引 / 8 触发器 / 2 视图，schema v1（**全程未改动**，指纹锁定） |
-| 测试 | **483 项**（`mvn -B clean verify`）+ 7 项性能测试（`-Dperf.groups=perf -Dperf.excluded.groups=`） |
-| 代码规模 | main 约 28,000 行 / 测试约 11,600 行 / 文档 14 份 |
-| 打包 | `tools\package\package.bat`（jpackage `app-image`，免 WiX），产物约 91 MB |
+| 数据库 | Schema V2：20 表 / 34 索引 / 8 触发器 / 2 视图（V1 冻结脚本未改，V2 增量迁移） |
+| 测试 | **937 项**（`mvn -B clean verify`）；10 万笔报表性能专项需显式 `-Dperf.groups=perf -Dperf.excluded.groups=` |
+| 代码规模 | main 约 41,700 行 / test 约 30,800 行；文档以 `docs/` 当前索引为准 |
+| 打包 | `tools\package\package.bat`（jpackage `app-image`，免 WiX）；运行时依赖复制已限定 `includeScope=runtime` |
 
 ### 目录结构
 

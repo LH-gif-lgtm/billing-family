@@ -140,6 +140,14 @@ class ReportQueryServiceTest extends ServiceTestBase {
                 annual.data().months().stream().map(AnnualReport.MonthRow::totals)
                         .reduce(com.billing.domain.PeriodTotals.EMPTY,
                                 com.billing.domain.PeriodTotals::plus));
+
+        // 即使页头选的是“本月”，年度页签也必须是完整自然年，不能把本月合计当成年合计。
+        ReportResult<AnnualReport> annualFromMonth = reportQueryService.annual(adminActor(),
+                new ReportRequest(ReportType.ANNUAL, ReportPeriod.THIS_MONTH, null,
+                        ComparisonMode.NONE, null, 5));
+        assertEquals(Money.parse("1500"), annualFromMonth.data().summary().totals().income());
+        assertEquals(Money.parse("600"), annualFromMonth.data().summary().totals().expense());
+        assertEquals(12, annualFromMonth.data().months().size());
     }
 
     private void createIncome(java.time.LocalDateTime when, String amount) {

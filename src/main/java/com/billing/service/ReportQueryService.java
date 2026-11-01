@@ -210,11 +210,14 @@ public final class ReportQueryService {
     }
 
     public ReportResult<AnnualReport> annual(AccessContext actor, ReportRequest request) {
-        DateRange range = resolveRange(actor, request);
-        DateRange previous = request.comparisonRange(range);
+        DateRange selected = resolveRange(actor, request);
+        int year = selected.from().getYear();
+        // 年度页签必须始终是完整自然年；不能把“本月”的 totals 与全年 12 月混在一起。
+        DateRange range = DateRange.ofYear(year);
+        DateRange previous = request.comparison() == ComparisonMode.NONE ? null
+                : DateRange.ofYear(year - 1);
         ReportMetadata metadata = metadata(actor, request, range, previous);
         return guarded(metadata, () -> {
-            int year = range.from().getYear();
             PeriodTotals totals = familyFinance.totals(actor, range);
             ReportSummary summary = new ReportSummary(totals,
                     average(totals.income(), totals.incomeCount()),

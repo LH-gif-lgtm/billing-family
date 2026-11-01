@@ -314,6 +314,35 @@
 
 ---
 
+## 2026-11-01 — P5-6 2.1.0 候选发行
+
+### 已完成
+
+- POM/JAR/资源/EXE 版本统一为 `2.1.0`；JAR Manifest 与 `billing-version.properties` 实测 2.1.0。
+- `tools/package/package.bat` 依赖复制改为 `-DincludeScope=runtime`，并拒绝 junit/opentest4j/apiguardian。
+- 全量回归：**937 / 0 / 0 / 2**，BUILD SUCCESS。
+- 在 `%TEMP%\Billing-2.1.0-Release-Candidate-20261101\dist\Billing` 构建 app-image 候选；
+  未替换正式 dist、未创建/移动 tag、未 push。
+- 候选：190 文件、189 项 SHA256SUMS、31 个运行 JAR、94 MB，无测试依赖。
+- EXE `0bb30c47…`、JAR `d7be8a8c…`、CFG `b8e92744…`。
+- 隔离启动：Billing 2.1.0 / schema v2；建库、体检 20/34/8/2、自动备份、正常关闭；error.log 0 字节。
+- 文档：README/PACKAGING/PROJECT_STATUS/CHANGELOG/ROADMAP/使用说明/Release Notes/Acceptance 更新。
+
+### 未解决 / 残余
+
+1. 正式 dist 未替换，正式 tag 未创建，未 push（等待用户批准）。
+2. EXE 未签名；无安装器/自动更新。
+3. P5-3/P5-4/P5-5 未满足的最终验收条件仍在：[验收报告](PHASE5_ACCEPTANCE_REPORT.md)。
+4. 历史孤立导入、T12、Mimosa partial、视觉基线/人工验收仍在。
+5. 候选包启动只验证到窗口打开/关闭；未做 2.1.0 完整人工登录/记账/恢复流程（源码/测试覆盖已有，但未以候选包实走）。
+
+### 下一步
+
+- 等待用户批准：接受残余并发布候选，或继续补齐 P5-3/P5-4/P5-5 后再发行。
+- 未获批准前不覆盖 dist、不创建正式 tag、不 push。
+
+---
+
 ## 模板（后续阶段追加）
 
 ```markdown

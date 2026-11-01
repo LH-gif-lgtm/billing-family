@@ -11,6 +11,8 @@ cd <项目目录>
 tools\package\package.bat
 ```
 
+> 当前第五阶段已把依赖复制限定为 `-DincludeScope=runtime`，并在脚本中拒绝 junit/opentest4j/apiguardian 泄漏。以下为阶段 17 的历史说明，版本表已同步到 2.1.0 基线。
+
 脚本会依次做六件事（每一步失败都会明确报错并停止，绝不产出残缺的包）：
 
 | 步骤 | 动作 | 失败时的表现 |
@@ -42,7 +44,7 @@ dist\Billing\
 └── config\              app.properties（数据位置等可覆盖配置）
 ```
 
-体积约 **91 MB**，其中大部分是运行时。
+体积约 **94 MB**（2.1.0 候选包实测），其中大部分是运行时。
 
 ---
 
@@ -78,7 +80,7 @@ dist\Billing\
 | --- | --- | --- |
 | 控制台出现 `警告: Unsupported JavaFX configuration: classes were loaded from 'unnamed module'` | JavaFX 以 classpath（非 module-path）方式加载时的提示。功能完全正常；**双击启动的用户看不到**（GUI 程序没有控制台窗口） | 若将来要消除它，需要把 JavaFX 也做成 jlink 模块并改用 `--module-path`；目前不值得为此改动打包链路 |
 | 首次启动比之后慢一点 | 首次要建库、写入 66 条分类种子、生成第一份备份 | 正常，约 1~2 秒 |
-| 打包目录 91 MB | 运行时占大头 | 可接受；便携优先于体积 |
+| 打包目录 94 MB（2.1.0 候选） | 运行时占大头 | 可接受；便携优先于体积 |
 
 ---
 
@@ -97,9 +99,9 @@ dist\Billing\
 | Java | 21（LTS） |
 | JavaFX | 21.0.12 |
 | SQLite JDBC | 3.53.4.0 |
-| Apache POI | 5.2.5 |
-| Jackson | 2.17.2 |
-| Logback | 1.5.8 |
-| 数据库结构 | v1（13 表 / 29 索引 / 8 触发器 / 2 视图） |
+| Apache POI | 5.4.1 |
+| Jackson | 2.18.11 |
+| Logback | 1.5.34 |
+| 数据库结构 | v2（20 表 / 34 索引 / 8 触发器 / 2 视图；V1 冻结脚本未改） |
 
 依赖版本在 `pom.xml` 里固定（阶段 2 起），打包产物因此是可复现的：同样的源码与同样的 JDK 会产出同样的目录结构。
