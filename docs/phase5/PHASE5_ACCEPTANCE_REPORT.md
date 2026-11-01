@@ -1,46 +1,48 @@
-# PHASE 5 验收报告（候选阶段）
+# PHASE 5 验收报告（H8 最终）
 
 > 日期：2026-11-01
 > 分支：`phase5-professional-reports`
-> 结论：**P5-0–P5-4 主要功能已交付，P5-5 初测完成但未达全部目标，P5-6 候选包待批准；不宣布第五阶段最终完成。**
+> 结论：**B — 专业报表功能已可用、候选包可交付评审；存在明确残余，不宣布 A。**
+> 正式 dist 未替换；正式 tag 未创建；未 push。
 
-## 1. 阶段状态
+## 1. 工作包
 
-| 阶段 | 状态 | 说明 |
+| 工作包 | 状态 | 证据 |
 | --- | --- | --- |
-| P5-0 安全/工程准备 | 完成 | 导入 actor 过滤/归属、旧报表隔离、parity、基础一致性 |
-| P5-1 授权报表底层 | 完成 | 模型/服务/权限/期间/比较/账户流/预算/年度 |
-| P5-2 报表工作台 | 完成基础 | 范围/比较/TOP N/异步/取消/六页签/状态/下钻 |
-| P5-3 A–G | 部分 | 年度结构、成员×分类、预算偏差；固定/弹性/储蓄率/时间分布/归因未完成 |
-| P5-4 导出/打印 | 部分 | CSV/XLSX/一页打印；多页/PDF 库/明细 Sheet 未完成 |
-| P5-5 性能/安全 | 初测 | 100k 数据已测；未达 500ms 首屏/完整 7.2s；权限矩阵基础通过 |
-| P5-6 发行候选 | 进行中 | 2.1.0/打包卫生/候选包；正式 dist/tag/push 未授权 |
+| H0 基线/缺口 | 完成 | `PHASE5_REMAINING_GAP_REGISTER.md` |
+| H1 历史导入修复 | PASS | 4 项测试；`PHASE5_HISTORICAL_IMPORT_REPAIR.md` |
+| H2 报表结构 | PASS | 固定/弹性、储蓄率、时间分布、预算归因、periodComplete；3 项测试 |
+| H3 导出/打印 | PARTIAL | 明细 Sheet、多页 A4、页码/页眉页脚/续页表头、预览已测；PDF 驱动级未自动验证 |
+| H4 性能 | PASS（有残余） | 1K/10K/100K 矩阵；100K 冷 summary 139ms；懒加载/缓存 |
+| H5 视觉 | PASS（失败态 PARTIAL） | 89 张真实 Stage 截图；`PHASE5_VISUAL_ACCEPTANCE.md` |
+| H6 候选业务 | PARTIAL | 候选 JAR 33/33；真实窗口登录页/关闭；完整 GUI 33 步未自动化 |
+| H7 安全/回归 | PASS（T12/Mimosa 残余） | 950/0/0/2；克隆 950/0/0/2；109 安全用例 |
+| H8 最终候选 | 完成 | 见最终报告与候选目录 |
 
 ## 2. 测试
 
-- 全量 `mvn -B clean verify`：**937 / 0 / 0 / 2**，BUILD SUCCESS。
-- 2 skipped：F-4 T12-A/T12-B 符号链接，NOT TESTED。
-- 性能专项：`ReportPerformanceTest`，100,000 笔；结果见 [性能报告](PHASE5_PERFORMANCE_REPORT.md)。
-- 安全：导入 4、报表授权 1、筛选 1、导出 1；详见 [安全报告](PHASE5_SECURITY_REPORT.md)。
+- 当前工作区：`mvn -B clean verify` → **950 / 0 / 0 / 2**，BUILD SUCCESS。
+- Surefire XML：105 个；跳过 2 项均为 T12 符号链接，NOT TESTED。
+- 独立克隆 `5e4fb8d`：950 / 0 / 0 / 2，BUILD SUCCESS。
+- 安全包：11 类 109 用例全通过。
+- 性能：100K 冷启动 summary 139ms；summary 中位数 134ms；structural 767ms；accounts 671ms；annual 1,195ms。
 
-## 3. 未满足的最终验收条件
+## 3. 候选包
 
-- A–G 中固定/弹性、储蓄率、时间分布、预算超支归因未实现。
-- 打印非多页/页码/页眉页脚；无 PDF 库/图片导出。
-- 报表导出无明细 Sheet。
-- 10 万笔首屏未达 500ms；完整六报表约 7.2s。
-- 视觉基线截图/人工桌面验收未完成。
-- 历史孤立导入记录未回填；T12 NOT TESTED；Mimosa partial。
-- 正式发行包/标签未创建。
+- 路径：`%TEMP%\Billing-2.1.0-Final-Candidate\`
+- 版本：2.1.0；Schema V2；运行期 32 JAR；无测试依赖；EXE NotSigned。
+- 具体文件数/哈希/构建 HEAD 见 `BILLING_V2_PHASE5_FINAL_COMPLETION_REPORT.md` 与候选目录 `BUILD_INFO.txt` / `SHA256SUMS.txt`。
 
-## 4. 候选包
+## 4. 残余（阻断 A，不阻断 B 候选评审）
 
-- `%TEMP%\Billing-2.1.0-Release-Candidate-20261101\dist\Billing`
-- EXE `0bb30c47…`；JAR `d7be8a8c…`；CFG `b8e92744…`；190 文件、189 项 SHA、94 MB。
-- 启动、建库 schema v2、体检 20/34/8/2、自动备份通过；无测试依赖。
-- 未签名；正式 dist/tag/push 未动。
+1. PDF 仅完成依赖/安全评估与人工步骤，未做驱动级 PDF 自动断言。
+2. H6 完整 33 步 GUI 点击流未自动化；候选窗口只验证启动/登录页/关闭。
+3. H5 失败/NO_PERMISSION 视觉态未截图；Visitors 仅覆盖 guest/未登录。
+4. T12-A/T12-B NOT TESTED（Windows 符号链接权限）。
+5. Mimosa partial/inconclusive；未声明安全认证通过。
+6. 正式 dist 替换、正式 tag、push 未授权，未执行。
+7. 账户流/结构/年度仍有 >500ms 操作；100K UI 真实交互未逐帧测量。
 
 ## 5. 结论
 
-交付物可作为 **2.1.0 候选包**和用户评审基础；不能写成“第五阶段全部完成/正式发布”。
-下一步需用户决定：接受残余并批准候选包，或继续优化/补齐 P5-3/P5-4/P5-5。
+**B。** 不是 C：核心报表、导出、打印分页、性能、安全回归与候选包均有可复核证据。不是 A：PDF、完整 GUI 验收、T12/Mimosa 与正式发行授权未闭环。

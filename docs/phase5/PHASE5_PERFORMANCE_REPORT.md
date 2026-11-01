@@ -44,3 +44,18 @@
 - 当前账户流/成员×分类上限 100,000 行；超过时没有“截断”字段，需 P5-5 补明确状态。
 - 账户流 `periodComplete=false`，不提供期初/期末；性能优化不得牺牲授权/隐私。
 - 取消是协作式的，JDBC 查询不保证立即中断。
+
+---
+
+## 5. H4/H8 更新（2026-11-01）
+
+后续优化与复测见 [PHASE5_PERFORMANCE_HARDENING.md](PHASE5_PERFORMANCE_HARDENING.md)。
+
+要点：
+
+- 工作台改为首屏只装载 summary，其他页签按需装载；
+- 缓存键包含 actor/role/session/分析版本/期间/比较/TOP N；
+- 100K 冷启动 summary **139 ms**，常规中位数 **134 ms**；
+- 100K 常规 category 139 ms、member 146 ms、structural 767 ms、accounts 671 ms、annual 1,195 ms；
+- 1K/10K/100K 均有中位数/P95/CPU/GC/堆记录；
+- 旧报告的 592ms/7.2s 是单次全量装载基线，不能与新懒加载数字直接比较。

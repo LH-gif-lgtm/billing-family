@@ -197,3 +197,21 @@
 8. H8 最终候选重建与 A/B/C 结论。
 
 **门禁：** 不替换 `dist/Billing`、不创建 `billing-phase5-final`、不 push、不修改 Phase 4 标签/产物；任何真实账本只读；所有修复实验使用临时数据库副本。
+
+---
+
+## 12. H8 最终复核状态（2026-11-01）
+
+| 范围 | 状态 | 证据 |
+| --- | --- | --- |
+| H1 历史导入修复 | **PASS** | 4 项测试；`PHASE5_HISTORICAL_IMPORT_REPAIR.md`；未对真实账本 apply |
+| H2 报表结构 | **PASS** | 固定/弹性、储蓄率、时间分布、预算归因、periodComplete；`ReportStructuralTest` 3 项 |
+| H3 导出/打印 | **PARTIAL** | 明细 Sheet、多页 A4、页码/页眉页脚、续页表头、预览已测；驱动级 PDF 未自动验证 |
+| H4 性能/懒加载 | **PASS（有残余）** | 1K/10K/100K 矩阵；100K 冷 summary 139ms；懒加载/缓存测试；SQL 计数/FX 帧时间未测 |
+| H5 视觉矩阵 | **PASS（失败态 PARTIAL）** | 89 张真实 Stage 截图；失败/NO_PERMISSION 视觉态未强制 |
+| H6 候选包验收 | **PARTIAL** | 候选 JAR 33/33 业务链；真实窗口登录页启动/关闭；完整 GUI 33 步未自动化 |
+| H7 安全/回归 | **PASS（T12/Mimosa 残余）** | 950/0/0/2；独立克隆 950/0/0/2；109 安全用例；T12 SKIPPED |
+| H8 最终候选 | **待构建** | 从最终 HEAD 重建后更新 |
+| 正式 dist/tag/push | **BLOCKED BY AUTHORIZATION** | 未获用户批准 |
+
+**最终结论：** 以最终报告为准；不能把 PARTIAL/NOT TESTED 写成 PASS。
