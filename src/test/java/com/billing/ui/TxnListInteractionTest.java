@@ -52,6 +52,14 @@ class TxnListInteractionTest {
 
     private static boolean toolkitAvailable;
 
+    /**
+     * 固定测试基准日（REG-DATE-BOUNDARY-01）：夹具账单与报表钻取统一使用它。
+     * 原夹具以 {@code LocalDate.now()} 生成"今天/昨天/前天"三笔账单并按当前月钻取——
+     * 每月 1–3 日跨月后当月只剩一笔，断言必然失败。改为固定基准日后，数据、钻取月份
+     * 与日期选择器断言三者一致，测试不再依赖运行日期。
+     */
+    private static final LocalDate FIXTURE_DAY = LocalDate.of(2026, 10, 31);
+
     @TempDir
     Path temp;
 
@@ -137,9 +145,9 @@ class TxnListInteractionTest {
         long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
                 .orElseThrow().id();
         onFx(() -> page.controller().applyDrilldown(new PageNavigator.TxnDrilldown(
-                YearMonth.from(LocalDate.now()), TxnType.EXPENSE, food, null)));
+                YearMonth.from(FIXTURE_DAY), TxnType.EXPENSE, food, null)));
         assertEquals(3, page.table().getItems().size());
-        assertEquals(LocalDate.now().withDayOfMonth(1),
+        assertEquals(FIXTURE_DAY.withDayOfMonth(1),
                 ((DateField) page.root().lookup("#dateFromPicker")).getValue());
         assertEquals(TxnType.EXPENSE,
                 ((ComboBox<?>) page.root().lookup("#typeBox")).getValue());
@@ -233,7 +241,7 @@ class TxnListInteractionTest {
                 .orElseThrow().id();
         long salary = services.categoryService().resolveByName("工资", CategoryType.INCOME)
                 .orElseThrow().id();
-        LocalDate today = LocalDate.now();
+        LocalDate today = FIXTURE_DAY;
         var actor = services.securitySession().requireCurrent();
         services.familyFinanceService().createTransaction(actor, TransactionCommand
                 .expense(com.billing.domain.Money.parse("68.00"), cash, food, today.atTime(12, 0))
