@@ -36,6 +36,9 @@ import org.slf4j.LoggerFactory;
  *
  * <p>本类<b>不包含任何 SQL</b>（架构测试 T-Arch-03/10 都盯着这一点）：
  * 报表口径一旦散落，用户就会看到"总览说 3000、报表说 3800"，而他没有任何办法判断谁对。
+ *
+ * <p><b>历史/测试专用：</b>本类不接收 {@code AccessContext}，不能用于生产报表。
+ * 第五阶段新代码必须走 {@code FamilyFinanceService} / {@code AuthorizedFamilyFinanceRepository}。
  */
 public final class ReportService {
 

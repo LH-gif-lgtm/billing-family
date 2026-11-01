@@ -53,8 +53,15 @@ class ImportExportUiTest {
         paths = TempDb.paths(temp);
         database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
         services = AppServices.create(database, paths, AppVersion.VERSION);
+        long identityId = services.authenticationService().identities().get(0).id();
+        services.authenticationService().initializeCredential(identityId, "PIN",
+                "482913".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(identityId, "482913".toCharArray()));
         viewModel = new ImportExportViewModel(services.importService(), services.exportService(),
-                services.accountService(), services.categoryService());
+                services.accountService(), services.categoryService(),
+                services.authorizedExportService(), services.privilegedOperations(),
+                services.familyFinanceService(), services.securitySession());
         cashId = services.accounts().findByName("现金").orElseThrow().id();
         foodId = services.categoryService().resolveByName("买菜",
                 com.billing.domain.CategoryType.EXPENSE).orElseThrow().id();
@@ -172,7 +179,8 @@ class ImportExportUiTest {
                 """), -1);
         viewModel.refreshPreview(viewModel.suggestMapping(cashId));
 
-        ImportService.ImportResult result = viewModel.execute(null, null);
+        ImportService.ImportResult result = viewModel.execute(
+                services.securitySession().requireCurrent(), null);
 
         assertEquals(2, result.importedRows());
         assertTrue(result.describe().contains("已导入 2 笔"), result.describe());
@@ -182,7 +190,8 @@ class ImportExportUiTest {
         assertTrue(viewModel.headerTextProperty().get().contains("1 次可以撤销"),
                 viewModel.headerTextProperty().get());
 
-        String undoMessage = viewModel.undo(null, row.id(), "导错了");
+        String undoMessage = viewModel.undo(services.securitySession().requireCurrent(),
+                row.id(), "导错了");
 
         assertTrue(undoMessage.contains("已撤销"), undoMessage);
         assertFalse(viewModel.batches().get(0).canRevert(), "撤销之后不能再撤销");
@@ -198,7 +207,8 @@ class ImportExportUiTest {
     void importedTxnsAreMarked() throws Exception {
         viewModel.selectFile(csv("日期,金额,备注\n2026-09-15,68.00,买菜\n"), -1);
         viewModel.refreshPreview(viewModel.suggestMapping(cashId));
-        ImportService.ImportResult result = viewModel.execute(null, null);
+        ImportService.ImportResult result = viewModel.execute(
+                services.securitySession().requireCurrent(), null);
 
         var saved = services.txns().search(com.billing.domain.TxnQuery.builder().build())
                 .items().get(0);
@@ -237,13 +247,17 @@ class ImportExportUiTest {
     @Test
     @DisplayName("导出：文件落在导出目录，导出列表能看到")
     void exportAppearsInRecentList() throws Exception {
-        // 非家庭模式夹具：无身份体系的遗留路径，审计落 local（见 P1 设计文档口径）
-        services.transactionService().create(null, com.billing.service.TransactionCommand
-                .expense(Money.parse("68"), cashId, foodId,
-                        LocalDate.of(2026, 9, 15).atTime(12, 0))
-                .withRemark("买菜").confirmedByUser());
+        // 导出必须走授权查询；夹具也通过统一门面建立 TXN 资源归属。
+        services.familyFinanceService().createTransaction(
+                services.securitySession().requireCurrent(),
+                com.billing.service.TransactionCommand
+                        .expense(Money.parse("68"), cashId, foodId,
+                                LocalDate.of(2026, 9, 15).atTime(12, 0))
+                        .withRemark("买菜").confirmedByUser(),
+                com.billing.domain.DataVisibility.PRIVATE);
 
-        String message = viewModel.exportCsv(null, ImportExportViewModel.allQuery(), paths.exportDir());
+        String message = viewModel.exportCsv(services.securitySession().requireCurrent(),
+                ImportExportViewModel.allQuery(), paths.exportDir());
 
         assertTrue(message.contains("已导出 1 行"), message);
         List<String> recent = viewModel.recentExports(paths.exportDir());

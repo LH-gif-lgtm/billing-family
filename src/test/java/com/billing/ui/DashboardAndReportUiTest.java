@@ -134,6 +134,36 @@ class DashboardAndReportUiTest {
     }
 
     @Test
+    @DisplayName("生产授权总览：预算提醒显示需要关注数，日趋势补齐没有账单的日期")
+    void authorizedDashboardKeepsBudgetAttentionAndZeroFilledTrend() {
+        seedSeptember();
+        services.familyFinanceService().saveBudget(actor, BudgetPeriod.MONTH, "2026-09", null,
+                Money.parse("100"), 80, 100, 120, null,
+                com.billing.domain.DataVisibility.PRIVATE);
+
+        DashboardViewModel dashboard = new DashboardViewModel(services.familyFinanceService(),
+                services.categoryService(), services.securitySession());
+        dashboard.reload(TODAY);
+
+        DashboardViewModel.KpiCard budget = card(dashboard, "预算提醒");
+        assertEquals("1", budget.value(), "首页应显示需要关注的预算数，而不是可见预算总数");
+        assertTrue(budget.needsAttention(), "超预算时预算提醒卡必须高亮");
+        assertTrue(dashboard.alertTextProperty().get().contains("预算"),
+                "首页提示应包含预算关注项：" + dashboard.alertTextProperty().get());
+        assertEquals(30, dashboard.dailyTrend().size(), "日趋势必须包含完整 9 月");
+        assertTrue(dashboard.dailyTrend().stream()
+                        .anyMatch(point -> point.income().isZero() && point.expense().isZero()),
+                "没有账单的日期必须显式补 0");
+
+        ReportViewModel report = authorizedReport();
+        report.selectMonth("2026-09");
+        assertEquals(30, report.monthTrend().size(), "报表趋势也必须包含完整 9 月");
+        assertTrue(report.monthTrend().stream()
+                        .anyMatch(point -> point.income().isZero() && point.expense().isZero()),
+                "报表趋势不能跳过没有账单的日期");
+    }
+
+    @Test
     @DisplayName("总览页：最近账单标注「非收支」，图表数据与指标卡对得上")
     void dashboardRecentAndCharts() {
         seedSeptember();

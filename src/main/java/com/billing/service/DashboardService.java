@@ -1,6 +1,7 @@
 package com.billing.service;
 
 import com.billing.domain.Account;
+import com.billing.domain.BalanceShare;
 import com.billing.domain.BudgetPeriod;
 import com.billing.domain.BudgetUsage;
 import com.billing.domain.CategoryStat;
@@ -34,6 +35,9 @@ import org.slf4j.LoggerFactory;
  * 近 12 个月收支趋势、近 30 天每日支出、本月支出分类占比、账户余额分布。
  * 图表数据也用整数分的 {@link TrendPoint}：只有 JavaFX 的图表 API 需要 double 时，
  * 才在界面层转一次，因此"图上各点之和"与指标卡的数字能精确对上。
+ *
+ * <p><b>历史/测试专用：</b>本类不接收 {@code AccessContext}，不能用于生产总览/报表。
+ * 生产 UI 使用 {@code DashboardViewModel} 的授权构造器。
  */
 public final class DashboardService {
 
@@ -193,20 +197,6 @@ public final class DashboardService {
         /** 最近账单里金额的展示（避免界面重复写格式化）。 */
         public static String amountOf(TxnView view) {
             return view.txn().amountMinor().format();
-        }
-    }
-
-    /** 账户余额分布的一项（饼图）。 */
-    public record BalanceShare(String accountName, Money balance, long shareBasisPoints) {
-
-        /** 占比百分数（四舍五入）。 */
-        public int sharePercent() {
-            return Money.basisPointsToPercent(shareBasisPoints);
-        }
-
-        /** 饼图标签。 */
-        public String label() {
-            return String.format("%s %s（%d%%）", accountName, balance.format(), sharePercent());
         }
     }
 

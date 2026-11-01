@@ -249,19 +249,23 @@ public final class AppServices {
         RestoreService restoreService = new RestoreService(backupService,
                 new AppRestoreTarget(database));
 
-        // 导入导出：导入依赖记账服务（同一套效应与校验），导出是只读的
-        ImportService importService = new ImportService(
-                new ImportBatchRepository(database.connections()),
-                new ImportProfileRepository(database.connections()), txns, accounts, categories,
-                members, transactionService, database.transactions(), audit, snapshots, clock);
-        ExportService exportService = new ExportService(txns);
-        PrivilegedOperationsService privilegedOperations = new PrivilegedOperationsService(
-                authenticationService, backupService, restoreService, importService, settings, audit);
+        // 家庭财务统一门面必须先于导入装配：导入预览需要按 actor 可见账户解析，
+        // 不能再用无授权的 AccountRepository.findAll()。
         FamilyFinanceService familyFinanceService = new FamilyFinanceService(
                 new AuthorizedFamilyFinanceRepository(database.connections()), authorizedFinanceQueries,
                 familySecurity, authenticationService, accessControlService, accountService,
                 transactionService, budgetService, database.transactions(), clock, audit,
                 recurringService, categoryService, memberService);
+        // 导入导出：导入依赖记账服务（同一套效应与校验），导出是只读的
+        ImportService importService = new ImportService(
+                new ImportBatchRepository(database.connections()),
+                new ImportProfileRepository(database.connections()), txns, categories,
+                members, transactionService, database.transactions(), audit, snapshots,
+                familyFinanceService, accessControlService, familySecurity, authenticationService,
+                clock);
+        ExportService exportService = new ExportService(txns);
+        PrivilegedOperationsService privilegedOperations = new PrivilegedOperationsService(
+                authenticationService, backupService, restoreService, importService, settings, audit);
         AuthorizedExportService authorizedExportService = new AuthorizedExportService(
                 authorizedFinanceQueries, exportService);
         FamilyCollaborationService familyCollaborationService = new FamilyCollaborationService(
@@ -346,12 +350,14 @@ public final class AppServices {
         return recurringService;
     }
 
-    /** 报表业务（月度 / 分类 / 趋势 / 年度 / 账户 / 成员）。 */
+    /** 旧报表业务（无 actor）；仅供历史测试/诊断，生产 UI 禁止调用。 */
+    @Deprecated(forRemoval = true)
     public ReportService reportService() {
         return reportService;
     }
 
-    /** 总览页数据（6 指标卡 + 4 图表）。 */
+    /** 旧总览快照（无 actor）；仅供历史测试/诊断，生产 UI 禁止调用。 */
+    @Deprecated(forRemoval = true)
     public DashboardService dashboardService() {
         return dashboardService;
     }

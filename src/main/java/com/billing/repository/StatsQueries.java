@@ -34,6 +34,9 @@ import java.util.Map;
  * </ol>
  *
  * <p>金额一律以整数分返回（{@link Money}），只有在界面层才会为了画图转成 double。
+ *
+ * <p><b>历史/测试专用：</b>本类不接收 actor，不能用于生产报表。生产聚合使用
+ * {@code AuthorizedFamilyFinanceRepository}；第五阶段新增报表必须复用其可见性谓词。
  */
 public final class StatsQueries {
 

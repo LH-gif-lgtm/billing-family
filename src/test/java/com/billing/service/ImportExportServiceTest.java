@@ -57,7 +57,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 2026-09-17,12.3.4,金额写错了
                 """);
 
-        ImportPreview preview = importService.preview(file, expenseMapping());
+        ImportPreview preview = importService.preview(adminActor(), file, expenseMapping());
 
         assertEquals(3, preview.totalRows());
         assertEquals(2, preview.validCount(), "两行有效");
@@ -81,7 +81,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 2026-09-15,68.00,买菜
                 """);
 
-        ImportPreview preview = importService.preview(file, expenseMapping());
+        ImportPreview preview = importService.preview(adminActor(), file, expenseMapping());
 
         assertTrue(preview.canImport(), "重复只是警告，不阻断（G-10）");
         assertEquals(2, preview.validCount());
@@ -99,7 +99,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 2026-09-15,68.00,买菜
                 """);
 
-        ImportPreview preview = importService.preview(file, expenseMapping());
+        ImportPreview preview = importService.preview(adminActor(), file, expenseMapping());
 
         assertTrue(preview.canImport(), "警告不阻断");
         assertEquals(1, preview.warningRowCount());
@@ -117,7 +117,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 2026-09-17,20.00,水果
                 """);
 
-        ImportPreview preview = importService.preview(file, expenseMapping());
+        ImportPreview preview = importService.preview(adminActor(), file, expenseMapping());
         assertEquals(2, preview.validCount());
         assertEquals(1, preview.errorRowCount());
 
@@ -132,8 +132,8 @@ class ImportExportServiceTest extends ServiceTestBase {
     void previewNeverWrites() throws Exception {
         Path file = csv("日期,金额,备注\n2026-09-15,68.00,买菜\n");
 
-        importService.preview(file, expenseMapping());
-        importService.preview(file, expenseMapping());
+        importService.preview(adminActor(), file, expenseMapping());
+        importService.preview(adminActor(), file, expenseMapping());
 
         assertEquals(0, txnCount());
         assertEquals(0, importBatches.countByStatus(ImportBatchStatus.SUCCESS));
@@ -151,7 +151,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 2026-09-16,12.00,早餐
                 """);
 
-        ImportPreview preview = importService.preview(file, expenseMapping());
+        ImportPreview preview = importService.preview(adminActor(), file, expenseMapping());
         ImportService.ImportResult result = importService.execute(adminActor(), preview, null);
 
         assertEquals(2, result.importedRows());
@@ -185,7 +185,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 ColumnMapping.AmountMode.POSITIVE_MEANS_EXPENSE, null, null, 2, null, 3, null,
                 cashAccountId, foodCategoryId, null);
 
-        ImportPreview preview = importService.preview(file, mapping);
+        ImportPreview preview = importService.preview(adminActor(), file, mapping);
 
         assertTrue(preview.canImport(), "警告不阻断导入");
         assertEquals(1, preview.warningRowCount());
@@ -212,7 +212,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 ColumnMapping.AmountMode.TWO_COLUMNS, null, null, null, null, 3, null,
                 cashAccountId, foodCategoryId, null);
 
-        ImportPreview preview = importService.preview(file, mapping);
+        ImportPreview preview = importService.preview(adminActor(), file, mapping);
 
         assertTrue(preview.canImport(), preview.blockedReason());
         assertEquals(TxnType.EXPENSE, preview.importableRows().get(0).type());
@@ -232,7 +232,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 ColumnMapping.AmountMode.POSITIVE_MEANS_INCOME, 2, null, null, null, 3, null,
                 cashAccountId, foodCategoryId, null);
 
-        ImportPreview preview = importService.preview(file, mapping);
+        ImportPreview preview = importService.preview(adminActor(), file, mapping);
 
         assertEquals(TxnType.EXPENSE, preview.importableRows().get(0).type(), "「支」= 支出");
         assertEquals(TxnType.INCOME, preview.importableRows().get(1).type(), "「收」= 收入");
@@ -243,7 +243,7 @@ class ImportExportServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("T-Imp-05（G-30）：第 300 行失败时零新增，批次记为失败（账户不存在）")
     void failedImportWritesNothing() throws Exception {
-        ImportPreview preview = importService.preview(bigFile(400), expenseMapping());
+        ImportPreview preview = importService.preview(adminActor(), bigFile(400), expenseMapping());
         assertTrue(preview.canImport(), "先确认这份文件本身是好的");
 
         // 把第 300 行的账户改成一个不存在的 id：数据库外键会在事务中途拦下它
@@ -269,7 +269,7 @@ class ImportExportServiceTest extends ServiceTestBase {
     @Test
     @DisplayName("T-Imp-05b（G-30）：第 300 行金额超上限时，前面 299 行也必须回滚")
     void realFailureAtRow300() throws Exception {
-        ImportPreview preview = importService.preview(bigFile(320), expenseMapping());
+        ImportPreview preview = importService.preview(adminActor(), bigFile(320), expenseMapping());
         assertEquals(320, preview.validCount());
 
         ImportPreview tampered = tamper(preview, 299, row -> new ParsedTxn(row.sourceRowNumber(),
@@ -294,7 +294,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 2026-09-16,12.00,早餐
                 """);
         ImportService.ImportResult imported = importService.execute(adminActor(),
-                importService.preview(file, expenseMapping()), null);
+                importService.preview(adminActor(), file, expenseMapping()), null);
 
         ImportService.RevertResult reverted = importService.undoBatch(adminActor(), imported.batchId(), "导错了文件");
 
@@ -318,7 +318,7 @@ class ImportExportServiceTest extends ServiceTestBase {
     void revertIsIdempotent() throws Exception {
         Path file = csv("日期,金额,备注\n2026-09-15,68.00,买菜\n");
         ImportService.ImportResult imported = importService.execute(adminActor(),
-                importService.preview(file, expenseMapping()), null);
+                importService.preview(adminActor(), file, expenseMapping()), null);
         importService.undoBatch(adminActor(), imported.batchId(), "第一次撤销");
         long afterFirstRevert = balanceOf(cashAccountId);
 
@@ -351,7 +351,7 @@ class ImportExportServiceTest extends ServiceTestBase {
         // 用档案里的映射直接导入，并记录档案号
         Path file = csv("日期,金额,备注\n2026-09-15,68.00,买菜\n");
         ImportService.ImportResult result = importService.execute(adminActor(),
-                importService.preview(file, restored), profileId);
+                importService.preview(adminActor(), file, restored), profileId);
         assertEquals(profileId, importService.requireBatch(result.batchId()).profileId());
 
         // 同名保存 = 更新而不是报重名（用户改一个默认账户不该被迫换个名字）
@@ -551,7 +551,7 @@ class ImportExportServiceTest extends ServiceTestBase {
                 ColumnMapping.AmountMode.POSITIVE_MEANS_EXPENSE, null, 3, 2, null, 4, null,
                 cashAccountId, foodCategoryId, null);
 
-        ImportPreview preview = importService.preview(file2, mapping);
+        ImportPreview preview = importService.preview(adminActor(), file2, mapping);
 
         assertTrue(preview.canImport(), "名字解析不到时回退到默认账户，属于警告而不是阻断");
         assertTrue(preview.warnings().stream()
@@ -574,16 +574,18 @@ class ImportExportServiceTest extends ServiceTestBase {
                 日期,金额,分类
                 2026-09-15,68.00,买菜
                 """);
-        long cardId = accounts.insert(com.billing.domain.Account.create("映射默认卡",
-                com.billing.domain.AccountType.BANK_CARD, Money.parse("500")));
+        long cardId = familyFinanceService.createAccount(adminActor(),
+                new AccountService.CreateCommand("映射默认卡",
+                        com.billing.domain.AccountType.BANK_CARD, Money.parse("500"), null),
+                com.billing.domain.DataVisibility.PRIVATE);
         ColumnMapping mapping = new ColumnMapping(0, 0, 1, null, null,
                 ColumnMapping.AmountMode.POSITIVE_MEANS_EXPENSE, null, null, 2, null, null, null,
                 cardId, foodCategoryId, null);
 
         // 映射建好之后这个账户被停用
-        accountService.deactivate(adminActor(), cardId);
+        familyFinanceService.setAccountActive(adminActor(), cardId, false);
 
-        ImportPreview preview = importService.preview(file, mapping);
+        ImportPreview preview = importService.preview(adminActor(), file, mapping);
 
         assertFalse(preview.canImport(), "默认账户已停用 → 这一行不能导入");
         assertTrue(preview.errors().stream().anyMatch(issue -> issue.message().contains("已停用")),

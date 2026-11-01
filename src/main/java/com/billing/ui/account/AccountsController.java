@@ -1,8 +1,6 @@
 package com.billing.ui.account;
 
 import com.billing.app.AppContext;
-import com.billing.domain.AccountStat;
-import com.billing.domain.DateRange;
 import com.billing.ui.PageController;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.UiErrors;
@@ -14,9 +12,6 @@ import com.billing.ui.shell.PageNavigator;
 import com.billing.ui.viewmodel.AccountDetailViewModel;
 import com.billing.ui.viewmodel.AccountListViewModel;
 import com.billing.ui.viewmodel.BalanceAdjustViewModel;
-import java.time.LocalDate;
-import java.util.HashMap;
-import java.util.Map;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ObjectProperty;
@@ -43,8 +38,9 @@ import javafx.scene.layout.VBox;
  * 卡片是动态生成的（账户数量与停用状态都在变），因此"当前选中哪个账户"由本类的
  * {@link #selection} 属性承担——原来这个状态放在 {@code TableView} 的选中模型里。
  *
- * <p>"本月变化"来自 {@code ReportService.accountStats(本月)}，与账户报表<b>同一个口径</b>，
- * 界面不做任何自己的加减法（INV-5 的界面体现）。
+ * <p>账户页只展示当前身份可见的账户余额与可见流水；不在卡片上显示“本月变化”，
+ * 也不在详情中展示余额构成，避免通过前后余额或扣减关系反推他人私人交易。
+ * 完整的可见资金流将在第五阶段专业报表的账户分析中提供，并明确“不可完整对账”。
  */
 public class AccountsController implements PageController {
 
@@ -81,9 +77,6 @@ public class AccountsController implements PageController {
     private final ObjectProperty<AccountListViewModel.AccountRow> selection =
             new SimpleObjectProperty<>(null);
 
-    /** 本月每个账户的资金变化（来自账户报表口径，界面不自己算）。 */
-    private Map<Long, AccountStat> monthStats = new HashMap<>();
-
     private AccountListViewModel listViewModel;
     private AccountDetailViewModel detailViewModel;
     private BalanceAdjustViewModel adjustViewModel;
@@ -111,7 +104,6 @@ public class AccountsController implements PageController {
         loading.set(true);
         try {
             listViewModel.reload();
-            loadMonthStats();
             renderCards();
             java.util.stream.Stream.concat(listViewModel.activeAccounts().stream(),
                             listViewModel.inactiveAccounts().stream())
@@ -125,17 +117,6 @@ public class AccountsController implements PageController {
         } finally {
             loading.set(false);
         }
-    }
-
-    /**
-     * 读取本月每个账户的资金变化。
-     *
-     * <p>失败时退化为"不显示本月变化"而不是让整页报错：这一条是<b>附加信息</b>，
-     * 为了它把"账户余额"这个核心信息一起挡住是本末倒置。
-     */
-    private void loadMonthStats() {
-        monthStats = new HashMap<>();
-        // 账户月度变化包含流水构成；阶段二按交易权限隔离后，不再从旧全量报表旁路读取。
     }
 
     /**
@@ -179,7 +160,6 @@ public class AccountsController implements PageController {
         meta.getStyleClass().add("account-card-meta");
 
         VBox box = new VBox(4, name, balance, meta);
-        monthChangeLabel(row).ifPresent(box.getChildren()::add);
         box.getStyleClass().add("account-card");
         // 150% 大字号下也必须完整显示金额；左侧 FlowPane 在 1280px 窗口仍可容纳两列。
         box.setPrefWidth(224);
@@ -190,22 +170,6 @@ public class AccountsController implements PageController {
         }
         box.setOnMouseClicked(event -> selection.set(row));
         return box;
-    }
-
-    /** 「本月变化 +123.45」这一类说明行；没有活动时不显示（0 的变化没有信息量）。 */
-    private java.util.Optional<Label> monthChangeLabel(AccountListViewModel.AccountRow row) {
-        AccountStat stat = monthStats.get(row.id());
-        if (stat == null || !stat.hasActivity()) {
-            return java.util.Optional.empty();
-        }
-        Label label = new Label(String.format("本月 %s%s", stat.netChange().isNegative() ? "" : "+",
-                stat.netChange().format()));
-        // 注意：不要在这里加 account-card-meta —— 它在样式表里排在 kpi-income/kpi-expense
-        // 之后，会把正负色覆盖成灰色（实测就是这样：四张卡的"本月变化"全是灰的，
-        // 与总览页用红绿表达收支的做法自相矛盾）。字体大小用专用类表达。
-        label.getStyleClass().addAll("account-card-delta",
-                stat.netChange().isNegative() ? "kpi-expense" : "kpi-income");
-        return java.util.Optional.of(label);
     }
 
     /** 把卡片高亮同步到当前选中项（卡片是重建的，因此每次选择都要重新刷一遍样式类）。 */

@@ -233,7 +233,8 @@ public class ShellController {
         List<NavItem> ordered = new ArrayList<>();
         for (NavItem.NavGroup group : NavItem.NavGroup.values()) {
             for (NavItem item : NavItem.values()) {
-                if (item.group() == group && item != NavItem.NEW_TXN) {
+                if (item.group() == group && item != NavItem.NEW_TXN
+                        && item.visibleInNavigation()) {
                     ordered.add(item);
                 }
             }

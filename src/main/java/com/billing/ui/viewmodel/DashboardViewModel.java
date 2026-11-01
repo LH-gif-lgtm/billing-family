@@ -74,9 +74,11 @@ public final class DashboardViewModel {
     private List<TrendPoint> monthlyTrend = List.of();
     private List<TrendPoint> dailyTrend = List.of();
     private List<CategoryStat> expenseByCategory = List.of();
-    private List<DashboardService.BalanceShare> balanceShares = List.of();
+    private List<com.billing.domain.BalanceShare> balanceShares = List.of();
     private PeriodTotals monthTotals = PeriodTotals.EMPTY;
 
+    /** 历史/测试构造器；生产 UI 必须使用授权构造器。 */
+    @Deprecated(forRemoval = true)
     public DashboardViewModel(DashboardService dashboardService) {
         this.dashboardService = dashboardService;
         this.familyFinance = null;
@@ -164,7 +166,7 @@ public final class DashboardViewModel {
         return result;
     }
 
-    public List<DashboardService.BalanceShare> balanceShares() {
+    public List<com.billing.domain.BalanceShare> balanceShares() {
         return balanceShares;
     }
 
@@ -224,8 +226,11 @@ public final class DashboardViewModel {
         monthLabel.set(month.label());
 
         long pending = familyFinance.pendingRecurringCount(actor);
-        var visibleBudgets = familyFinance.budgets(actor, com.billing.domain.BudgetPeriod.MONTH,
+        var visibleBudgets = familyFinance.budgetUsages(actor,
+                com.billing.domain.BudgetPeriod.MONTH,
                 com.billing.domain.BudgetPeriod.MONTH.keyOf(today));
+        long budgetAttention = visibleBudgets.stream()
+                .filter(com.billing.domain.BudgetUsage::needsAttention).count();
         Money assets = familyFinance.visibleAssets(actor);
         cards.setAll(
                 new KpiCard("本月收入", monthTotals.income().format(), monthTotals.incomeCount() + " 笔", "kpi-income"),
@@ -234,17 +239,26 @@ public final class DashboardViewModel {
                 new KpiCard("账户总资产", assets.format(), "仅统计当前成员可见账户", "kpi-asset"),
                 new KpiCard("待确认账单", String.valueOf(pending), pending == 0 ? "没有待处理" : "点击「固定账单」处理",
                         pending > 0 ? "kpi-alert" : "kpi-normal"),
-                new KpiCard("预算", String.valueOf(visibleBudgets.size()), "当前成员可见预算", "kpi-normal"));
-        alertText.set(pending > 0 ? "有待确认账单需要处理" : "没有需要注意的事项");
+                new KpiCard("预算提醒", String.valueOf(budgetAttention),
+                        visibleBudgets.isEmpty() ? "当前范围尚未设置预算"
+                                : budgetAttention == 0 ? "当前可见预算执行正常"
+                                : "当前可见预算中有需要关注的项",
+                        budgetAttention > 0 ? "kpi-alert" : "kpi-normal"));
+        List<String> alerts = new ArrayList<>();
+        if (pending > 0) {
+            alerts.add("有待确认账单需要处理");
+        }
+        if (budgetAttention > 0) {
+            alerts.add("有 " + budgetAttention + " 项预算需要关注");
+        }
+        alertText.set(alerts.isEmpty() ? "没有需要注意的事项" : String.join("；", alerts));
 
         var recentPage = familyFinance.transactions(actor, com.billing.domain.TxnQuery.builder()
                 .includeVoided(true).pageSize(8).build());
         recent.setAll(recentPage.items().stream().map(DashboardViewModel::toRow).toList());
         recentTitle.set(String.format("最近 %d 笔账单", recent.size()));
 
-        dailyTrend = familyFinance.dailyTotals(actor, month).stream()
-                .map(row -> TrendPoint.of(row.key(), Money.ofMinor(row.firstMinor()),
-                        Money.ofMinor(row.secondOrCount()))).toList();
+        dailyTrend = TrendSeries.daily(month, familyFinance.dailyTotals(actor, month));
         monthlyTrend = java.util.stream.IntStream.rangeClosed(1, 12).mapToObj(number -> {
             var range = com.billing.domain.DateRange.ofMonth(LocalDate.of(today.getYear(), number, 1));
             PeriodTotals value = familyFinance.totals(actor, range);
@@ -261,7 +275,7 @@ public final class DashboardViewModel {
                 .filter(account -> account.balanceMinor().isPositive()).toList();
         Money positiveTotal = positive.stream().map(com.billing.domain.Account::balanceMinor)
                 .reduce(Money.ZERO, Money::add);
-        balanceShares = positive.stream().map(account -> new DashboardService.BalanceShare(
+        balanceShares = positive.stream().map(account -> new com.billing.domain.BalanceShare(
                 account.name(), account.balanceMinor(), Money.shareBasisPoints(account.balanceMinor(), positiveTotal)))
                 .toList();
 

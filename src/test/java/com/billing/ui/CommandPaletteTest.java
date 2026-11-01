@@ -90,13 +90,13 @@ class CommandPaletteTest {
                 .collect(Collectors.toSet());
 
         for (NavItem item : NavItem.values()) {
-            if (item == NavItem.NEW_TXN) {
+            if (item == NavItem.NEW_TXN || !item.visibleInNavigation()) {
                 continue;
             }
             assertTrue(labels.contains(item.label()),
                     "已实现的页面「" + item.label() + "」应当能在命令面板里搜到");
         }
-        assertEquals(NavItem.values().length - 1    // 11 个页面（「记一笔」被提为动作项，不重复出现）
+        assertEquals(NavItem.values().length - 2    // 可见页面（「记一笔」为动作项，MEMBER 为别名）
                         + 1                          // 「记一笔」动作
                         + 1                          // 切换主题
                         + 3,                         // 打开数据 / 备份 / 日志目录
@@ -157,7 +157,7 @@ class CommandPaletteTest {
     @Test
     @DisplayName("未实现的模块不出现在面板里（与侧边栏一致：点不到的东西也不该搜得到）")
     void unimplementedItemsAreAbsent() {
-        // 当前 12 个模块全部已实现，因此这里的断言是"面板里的每一条都对应一个真实存在的地方"
+        // 当前可见模块全部已实现，因此这里的断言是"面板里的每一条都对应一个真实存在的地方"
         for (CommandPalette.Command command : CommandPalette.catalog()) {
             assertNotNull(command.displayText(), "每条命令都要有可显示的文本");
             assertNotNull(command.action(), "每条命令都要有可执行的动作：" + command.label());

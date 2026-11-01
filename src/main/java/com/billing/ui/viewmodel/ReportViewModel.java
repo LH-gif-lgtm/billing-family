@@ -1,6 +1,5 @@
 package com.billing.ui.viewmodel;
 
-import com.billing.domain.AccountStat;
 import com.billing.domain.BudgetPeriod;
 import com.billing.domain.CategoryStat;
 import com.billing.domain.CategoryType;
@@ -30,8 +29,8 @@ import javafx.collections.ObservableList;
  *   <li><b>年度</b>：全年汇总 + 12 个月的月度明细；</li>
  *   <li><b>账户</b>：钱在哪、这个月从哪进哪出（含转账与余额调整）。</li>
  * </ul>
- * 所有金额都来自 {@link ReportService}（统计口径在其中统一），本类只负责把结果整理成
- * 表格行。切换月份只改一个周期键，其余全部重新取数——不做增量缓存，
+ * 所有金额都来自 {@link FamilyFinanceService}（actor 显式传入，统计口径在授权仓储中统一），
+ * 本类只负责把结果整理成表格行。切换月份只改一个周期键，其余全部重新取数——不做增量缓存，
  * 因为"报表数据过期"比"报表慢几十毫秒"糟糕得多。
  */
 public final class ReportViewModel {
@@ -183,10 +182,7 @@ public final class ReportViewModel {
                         stat.sharePercent(incomeTotal) + "%", stat.count()))
                 .toList());
 
-        monthTrend = reports.dailyTotals(actor, month).stream()
-                .map(row -> TrendPoint.of(row.key(), Money.ofMinor(row.firstMinor()),
-                        Money.ofMinor(row.secondOrCount())))
-                .toList();
+        monthTrend = TrendSeries.daily(month, reports.dailyTotals(actor, month));
         accountRows.setAll(reports.accounts(actor, false).stream()
                 .map(account -> new AccountRow(account.id(), account.name(), account.type().label(), "—", "—", "—",
                         "—", "—", account.balanceMinor().format(), account.balanceMinor().isNegative()))
@@ -244,14 +240,6 @@ public final class ReportViewModel {
 
     private static Money total(List<CategoryStat> stats) {
         return stats.stream().map(CategoryStat::amount).reduce(Money.ZERO, Money::add);
-    }
-
-    private static AccountRow toAccountRow(AccountStat stat) {
-        return new AccountRow(stat.accountId(), stat.name(), stat.type().label(), stat.openingBalance().format(),
-                stat.income().format(), stat.expense().format(),
-                String.format("%s / %s", stat.transferIn().format(), stat.transferOut().format()),
-                stat.adjustment().format(), stat.balance().format(),
-                stat.balance().isNegative());
     }
 
     private static String netText(TrendPoint point) {

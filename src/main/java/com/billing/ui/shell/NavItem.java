@@ -16,6 +16,7 @@ public enum NavItem {
     TXN("账单", "按关键词、日期、分类、账户、成员、金额区间查询与批量操作", 9, "/fxml/txn_list.fxml", "txn", NavGroup.DAILY),
     ACCOUNT("账户", "现金 / 银行卡 / 微信 / 支付宝等账户，余额构成与余额调整", 8, "/fxml/accounts.fxml", "account", NavGroup.DAILY),
     CATEGORY("分类", "两级收支分类的维护，停用不影响历史统计", 8, "/fxml/categories.fxml", "category", NavGroup.DAILY),
+    /** 兼容旧调用方的别名；页面与“家庭中心”相同，不再作为独立侧边栏入口。 */
     MEMBER("家庭成员", "成员身份、角色与隐私授权管理", 8, "/fxml/family_center.fxml", "member", NavGroup.DAILY),
     FAMILY("家庭中心", "登录身份、隐私授权、账户可见性、家庭收支计划与储蓄目标", 2, "/fxml/family_center.fxml", "security", NavGroup.DAILY),
     REPORT("财务分析", "月度、分类、日/月趋势、年度与账户维度的报表", 11, "/fxml/reports.fxml", "report", NavGroup.ANALYSIS),
@@ -30,7 +31,7 @@ public enum NavItem {
     /**
      * 侧边栏分组（V2）。
      *
-     * <p>12 项菜单平铺对用户是负担：分组后"日常记账"与"系统维护"在视觉上分开，
+     * <p>菜单平铺对用户是负担：分组后"日常记账"与"系统维护"在视觉上分开，
      * 用户找东西时先定位组、再定位项。分组只是显示层的组织，不改变任何页面行为。
      */
     public enum NavGroup {
@@ -104,5 +105,15 @@ public enum NavItem {
      */
     public boolean availableInCurrentStage() {
         return fxmlPath != null;
+    }
+
+    /**
+     * 是否作为独立入口显示在侧边栏和命令面板。
+     *
+     * <p>{@link #MEMBER} 与 {@link #FAMILY} 指向同一页面；保留前者只为兼容已有测试/工具，
+     * 用户界面只保留“家庭中心”，避免两个菜单打开同一页。
+     */
+    public boolean visibleInNavigation() {
+        return this != MEMBER;
     }
 }

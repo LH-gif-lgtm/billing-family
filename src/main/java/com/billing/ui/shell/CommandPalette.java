@@ -60,7 +60,7 @@ public final class CommandPalette {
      * 而英文用户或习惯用键盘的人也会先打 `yusuan`。没有拼音关键词时，打「yu」会一条都搜不到——
      * 一个"搜不到东西的搜索框"比没有搜索框更让人失望。
      *
-     * <p>只覆盖 12 个模块名，不引入拼音库（那会是一个新依赖，而这里需要的就是十几个词）。
+     * <p>只覆盖当前可见模块名，不引入拼音库（那会是一个新依赖，而这里需要的就是十几个词）。
      */
     private static final Map<NavItem, String> PINYIN = new EnumMap<>(NavItem.class);
 
@@ -96,7 +96,8 @@ public final class CommandPalette {
                 // 再单独调一次 open(NEW_TXN) 是重复导航（会多走一遍切页逻辑），没有必要。
                 PageNavigator::openNewTxn));
         for (NavItem item : NavItem.values()) {
-            if (item == NavItem.NEW_TXN || !item.availableInCurrentStage()) {
+            if (item == NavItem.NEW_TXN || !item.visibleInNavigation()
+                    || !item.availableInCurrentStage()) {
                 continue;
             }
             String keywords = (item.description() == null ? "" : item.description())

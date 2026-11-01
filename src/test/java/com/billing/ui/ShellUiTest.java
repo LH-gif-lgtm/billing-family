@@ -113,14 +113,16 @@ class ShellUiTest {
     }
 
     @Test
-    @DisplayName("侧边栏：12 个模块分成 3 组显示，「记一笔」被提为顶部主按钮而不再重复出现在菜单里")
+    @DisplayName("侧边栏：可见模块分成 3 组显示，「记一笔」被提为顶部主按钮，别名入口不重复出现")
     void sidebarShowsGroupedNavigation() throws Exception {
         Parent shell = loadShell();
 
         List<ToggleButton> navButtons = toggleButtonsIn(shell, ".nav-item");
-        // 12 个模块 − 1 个被提到顶部做主操作（「记一笔」）= 11 个菜单项
-        assertEquals(NavItem.values().length - 1, navButtons.size(),
-                "菜单项数量应与模块数一致（去掉一个被提为顶部主操作的「记一笔」）");
+        long expected = java.util.Arrays.stream(NavItem.values())
+                .filter(item -> item.visibleInNavigation() && item != NavItem.NEW_TXN)
+                .count();
+        assertEquals(expected, navButtons.size(),
+                "菜单项数量应与可见模块数一致（去掉顶部「记一笔」与家庭中心别名）");
 
         List<String> labels = navButtons.stream().map(ToggleButton::getText).toList();
         assertTrue(labels.contains("总览") && labels.contains("账单") && labels.contains("设置"),

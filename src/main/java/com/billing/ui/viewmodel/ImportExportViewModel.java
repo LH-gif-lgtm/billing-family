@@ -280,7 +280,10 @@ public final class ImportExportViewModel {
         if (file == null) {
             throw new BusinessException("请先选择要导入的文件。", "点击「选择文件」开始。");
         }
-        preview = importService.preview(file, mapping, headerRow);
+        if (session == null) {
+            throw new BusinessException("导入预览需要登录管理员身份。", "请先登录管理员账号。");
+        }
+        preview = importService.preview(session.requireCurrent(), file, mapping, headerRow);
         return preview;
     }
 
@@ -324,7 +327,10 @@ public final class ImportExportViewModel {
         if (preview == null) {
             throw new BusinessException("请先预览并确认要导入的内容。", "回到上一步重新预览。");
         }
-        lastResult = privilegedOperations == null ? importService.execute(null, preview, profileId)
+        if (actor == null) {
+            throw new BusinessException("导入需要登录管理员身份。", "请先登录管理员账号。");
+        }
+        lastResult = privilegedOperations == null ? importService.execute(actor, preview, profileId)
                 : privilegedOperations.executeImport(actor, preview, profileId);
         reload();
         return lastResult;
@@ -332,8 +338,11 @@ public final class ImportExportViewModel {
 
     /** 撤销某个批次。actor 由调用方在发起时捕获并显式传入（R-P2-6 F-1）。 */
     public String undo(com.billing.security.AccessContext actor, long batchId, String reason) {
+        if (actor == null) {
+            throw new BusinessException("撤销导入需要登录管理员身份。", "请先登录管理员账号。");
+        }
         ImportService.RevertResult result = privilegedOperations == null
-                ? importService.undoBatch(null, batchId, reason)
+                ? importService.undoBatch(actor, batchId, reason)
                 : privilegedOperations.undoImport(actor, batchId, reason);
         reload();
         return result.describe();

@@ -271,10 +271,10 @@ class StatsReportTest extends ServiceTestBase {
     void balanceSharesOnlyPositiveAccounts() {
         seedMixedMonth();
 
-        List<DashboardService.BalanceShare> shares = dashboardService.balanceShares();
+        List<com.billing.domain.BalanceShare> shares = dashboardService.balanceShares();
 
         assertTrue(shares.stream().allMatch(share -> share.balance().isPositive()));
-        long shareSum = shares.stream().mapToLong(DashboardService.BalanceShare::shareBasisPoints).sum();
+        long shareSum = shares.stream().mapToLong(com.billing.domain.BalanceShare::shareBasisPoints).sum();
         assertTrue(Math.abs(shareSum - 10_000L) <= 2, "占比之和应当是 100%：" + shareSum
                 + "（" + shares + "）");
         assertTrue(dashboardService.assetBreakdown().size() >= 2);

@@ -297,6 +297,30 @@ class ArchitectureTest {
     }
 
     @Test
+    @DisplayName("T-Arch-13：生产 UI 不得调用无 actor 的旧报表服务")
+    void uiDoesNotUseLegacyReportServices() throws IOException {
+        List<String> forbidden = List.of(
+                ".reportService()", ".dashboardService()",
+                "new ReportService", "new DashboardService", "new StatsQueries", "StatsQueries.");
+        List<String> violations = new ArrayList<>();
+        for (Path file : javaFiles()) {
+            String path = file.toString().replace('\\', '/');
+            if (!path.contains("/ui/")) {
+                continue;
+            }
+            String source = stripComments(Files.readString(file, StandardCharsets.UTF_8));
+            for (String token : forbidden) {
+                if (source.contains(token)) {
+                    violations.add(path + " 依赖旧报表路径：" + token);
+                }
+            }
+        }
+        assertTrue(violations.isEmpty(),
+                "第五阶段报表必须走 FamilyFinanceService/Authorized* 边界，不能回到无 actor 的旧服务：\n"
+                        + String.join("\n", violations));
+    }
+
+    @Test
     @DisplayName("src/main/java 存在且可扫描（防止测试因路径变化而假通过）")
     void sourcesAreScannable() throws IOException {
         List<Path> files = javaFiles();

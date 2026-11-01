@@ -107,7 +107,9 @@ class ImportWizardE2eTest {
 
         onFx(() -> {
             viewModel = new ImportExportViewModel(services.importService(), services.exportService(),
-                    services.accountService(), services.categoryService());
+                    services.accountService(), services.categoryService(),
+                    services.authorizedExportService(), services.privilegedOperations(),
+                    services.familyFinanceService(), services.securitySession());
             wizard = new ImportWizardDialog(null, viewModel);
             // Dialog 构造时已自带内部 Scene（DialogPane 就是根），不能再包一层。
             // show() 为非模态显示；测试直接驱动控件，不需要 showAndWait 的阻塞语义。

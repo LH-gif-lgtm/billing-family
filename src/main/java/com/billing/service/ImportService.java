@@ -6,6 +6,7 @@ import com.billing.domain.AuditAction;
 import com.billing.domain.AuditLog;
 import com.billing.domain.Category;
 import com.billing.domain.ColumnMapping;
+import com.billing.domain.DataVisibility;
 import com.billing.domain.ImportBatch;
 import com.billing.domain.ImportBatchStatus;
 import com.billing.domain.ImportIssue;
@@ -13,6 +14,7 @@ import com.billing.domain.ImportPreview;
 import com.billing.domain.ImportProfile;
 import com.billing.domain.Member;
 import com.billing.domain.ParsedTxn;
+import com.billing.domain.SecuredResourceType;
 import com.billing.domain.SourceFormat;
 import com.billing.domain.TxnType;
 import com.billing.importer.RowValues;
@@ -22,13 +24,16 @@ import com.billing.importer.TabularSource;
 import com.billing.infra.BusinessException;
 import com.billing.infra.Formatters;
 import com.billing.infra.Json;
-import com.billing.repository.AccountRepository;
 import com.billing.repository.CategoryRepository;
+import com.billing.repository.FamilySecurityRepository;
 import com.billing.repository.ImportBatchRepository;
 import com.billing.repository.ImportProfileRepository;
 import com.billing.repository.MemberRepository;
 import com.billing.repository.TxnRepository;
 import com.billing.security.AccessContext;
+import com.billing.security.AccessControlService;
+import com.billing.security.AccessDeniedException;
+import com.billing.security.AuthenticationService;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -83,30 +88,38 @@ public final class ImportService {
     private final ImportBatchRepository batches;
     private final ImportProfileRepository profiles;
     private final TxnRepository txns;
-    private final AccountRepository accounts;
     private final CategoryRepository categories;
     private final MemberRepository members;
     private final TransactionService transactionService;
     private final TxManager transactions;
     private final AuditService audit;
     private final SafetySnapshotService snapshots;
+    private final FamilyFinanceService familyFinance;
+    private final AccessControlService accessControl;
+    private final FamilySecurityRepository securityRepository;
+    private final AuthenticationService authentication;
     private final Clock clock;
 
     public ImportService(ImportBatchRepository batches, ImportProfileRepository profiles,
-                         TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
+                         TxnRepository txns, CategoryRepository categories,
                          MemberRepository members, TransactionService transactionService,
                          TxManager transactions, AuditService audit, SafetySnapshotService snapshots,
+                         FamilyFinanceService familyFinance, AccessControlService accessControl,
+                         FamilySecurityRepository securityRepository, AuthenticationService authentication,
                          Clock clock) {
         this.batches = batches;
         this.profiles = profiles;
         this.txns = txns;
-        this.accounts = accounts;
         this.categories = categories;
         this.members = members;
         this.transactionService = transactionService;
         this.transactions = transactions;
         this.audit = audit;
         this.snapshots = snapshots;
+        this.familyFinance = familyFinance;
+        this.accessControl = accessControl;
+        this.securityRepository = securityRepository;
+        this.authentication = authentication;
         this.clock = java.util.Objects.requireNonNull(clock, "clock");
     }
 
@@ -119,17 +132,27 @@ public final class ImportService {
      *
      * <p>本方法<b>绝不写库</b>——预览可以随便重来，用户改一次映射就重算一次。
      */
-    public ImportPreview preview(Path file, ColumnMapping mapping) {
-        return preview(file, mapping, TabularReaders.AUTO_HEADER_ROW);
+    public ImportPreview preview(AccessContext actor, Path file, ColumnMapping mapping) {
+        return preview(actor, file, mapping, TabularReaders.AUTO_HEADER_ROW);
     }
 
-    public ImportPreview preview(Path file, ColumnMapping mapping, int headerRow) {
+    /**
+     * 预览必须以 actor 可见账户为解析范围。
+     *
+     * <p>文件里的“账户”列是用户可控文本，不能成为绕过资源可见性的入口。账户不存在、
+     * 已停用或当前身份无权使用时，沿用既有 BR-906 的“回退默认账户 + 警告”策略；
+     * 默认账户本身仍会经过可用性校验。写入阶段还会再次校验，避免预览结果被篡改。
+     */
+    public ImportPreview preview(AccessContext actor, Path file, ColumnMapping mapping,
+            int headerRow) {
+        java.util.Objects.requireNonNull(actor, "actor");
+        authentication.requireAdmin(actor);
         mapping.requireComplete();
         TabularSource source = TabularReaders.parse(file, headerRow);
         List<ImportIssue> issues = new ArrayList<>();
         List<ParsedTxn> parsed = new ArrayList<>();
 
-        Map<Long, Account> accountById = indexAccounts();
+        Map<Long, Account> accountById = indexAccounts(actor);
         Map<String, Account> accountByName = indexAccountsByName(accountById.values());
         Map<Long, Category> categoryById = indexCategories();
         Map<String, Category> categoryByName = indexCategoriesByName(categoryById.values());
@@ -240,7 +263,7 @@ public final class ImportService {
                     return found;
                 }
                 issues.add(ImportIssue.warning(rowNumber,
-                        String.format("找不到可用账户「%s」（不存在或已停用），已使用默认账户", name)));
+                        String.format("找不到可用账户「%s」（不存在、已停用或当前身份无权使用），已使用默认账户", name)));
                 return requireUsableAccount(accountById.get(mapping.defaultAccountId()), rowNumber,
                         issues);
             }
@@ -419,9 +442,15 @@ public final class ImportService {
      * 再在<b>一个事务</b>里写批次、写账单、更新批次状态。
      */
     public ImportResult execute(AccessContext actor, ImportPreview preview, Long profileId) {
+        java.util.Objects.requireNonNull(actor, "actor");
+        authentication.requireAdmin(actor);
+        authentication.requireRecentVerification(actor);
         if (!preview.canImport()) {
             throw new BusinessException(preview.blockedReason(),
                     "请修正文件后重新导入；如果只是个别行有问题，可以先把那些行处理掉再导入。");
+        }
+        if (!actor.role().canWrite()) {
+            throw new AccessDeniedException();
         }
         Optional<ImportBatch> previous = preview.fileSha256() == null ? Optional.empty()
                 : batches.findLatestBySha256(preview.fileSha256());
@@ -437,7 +466,29 @@ public final class ImportService {
         try {
             long batchId = transactions.inTransaction(() -> {
                 long id = batches.insert(batch);
-                transactionService.importRows(preview.importableRows(), id);
+                // 预览结果可能被构造/篡改；写入前逐行重新确认账户可见性，不能只依赖 UI。
+                // 放在批次插入之后：失败时仍由 recordFailure 留下 FAILED 批次，但事务整体回滚。
+                for (ParsedTxn row : preview.importableRows()) {
+                    accessControl.requireView(actor, SecuredResourceType.ACCOUNT, row.accountId());
+                }
+                List<Long> txnIds = transactionService.importRows(preview.importableRows(), id);
+                if (txnIds.size() != preview.importableRows().size()) {
+                    throw new BusinessException("导入账单数量与预览不一致。",
+                            "本次导入已回滚，账本没有被修改；请重新预览后再试。");
+                }
+                // 每笔导入账单必须有资源归属，否则授权查询（列表/报表/导出/智能）看不到它。
+                // owner 取本次操作的 actor；可见性由账户可见性决定：家庭账户→FAMILY，
+                // 其他账户→PRIVATE（与手工记账在家庭/个人账户上的默认语义一致）。
+                for (int index = 0; index < txnIds.size(); index++) {
+                    long accountId = preview.importableRows().get(index).accountId();
+                    FamilySecurityRepository.ResourceAccess accountAccess = securityRepository
+                            .access(SecuredResourceType.ACCOUNT, accountId)
+                            .orElseThrow(AccessDeniedException::new);
+                    DataVisibility visibility = accountAccess.visibility() == DataVisibility.FAMILY
+                            ? DataVisibility.FAMILY : DataVisibility.PRIVATE;
+                    accessControl.assign(actor, SecuredResourceType.TXN, txnIds.get(index),
+                            actor.memberId(), visibility);
+                }
                 batches.update(batch.succeeded(preview.validCount(), preview.warningRowCount(),
                         snapshot.getFileName().toString(), now())
                         .withId(id));
@@ -643,9 +694,17 @@ public final class ImportService {
     // 内部小工具
     // =====================================================================
 
-    private Map<Long, Account> indexAccounts() {
+    /**
+     * 只解析当前身份可见的账户。
+     *
+     * <p>这里刻意不调用无 actor 的 {@code AccountRepository.findAll()}：导入预览同样属于
+     * 家庭财务读取，必须与报表/列表使用同一资源边界。返回列表包含可见的停用账户，
+     * 以便给出“已停用、回退默认账户”的警告；名称索引再过滤为可记账账户。
+     */
+    private Map<Long, Account> indexAccounts(AccessContext actor) {
         Map<Long, Account> map = new LinkedHashMap<>();
-        accounts.findAll().forEach(account -> map.put(account.id(), account));
+        familyFinance.accounts(actor, false)
+                .forEach(account -> map.put(account.id(), account));
         return map;
     }
 
