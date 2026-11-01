@@ -1,9 +1,9 @@
 # Billing V2.0 — F-4 备份路径迁移兼容性验收
 
-日期：2026-11-01  
-分支：`phase4-local-intelligence`  
-授权基线：`fb9e15d0d803a6e6c5b135352089a0242d1fd1ef`  
-性质：最小范围生产代码修复 + 测试加固 + 定向/全量/克隆验收  
+日期：2026-11-01
+分支：`phase4-local-intelligence`
+授权基线：`fb9e15d0d803a6e6c5b135352089a0242d1fd1ef`
+性质：最小范围生产代码修复 + 测试加固 + 定向/全量/克隆验收
 状态：**F-4 归档记录；T12-A/T12-B 按 PHASE4-F4-ARCHIVE-01 任务书明确采用 NOT TESTED 残余口径**
 
 ---
