@@ -55,7 +55,8 @@ import java.util.function.Supplier;
  * </ul>
  */
 public final class ReportQueryService {
-    private static final int ACCOUNT_TXN_LIMIT = 20_000;
+    /** 报表账户流/成员×分类的单次读取上限；与 10 万笔性能基线对齐。 */
+    private static final int ACCOUNT_TXN_LIMIT = 100_000;
 
     private final FamilyFinanceService familyFinance;
     private final AuthorizedFinanceQueryService transactionQueries;

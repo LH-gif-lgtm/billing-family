@@ -285,6 +285,35 @@
 
 ---
 
+## 2026-11-01 — P5-5 性能与安全初测
+
+### 已完成
+
+- 新增 `ReportPerformanceTest`（`@Tag("perf")`）：100,000 笔隔离数据，覆盖 summary/category/member/
+  memberCategories/accountFlows/budget/annual/XLSX。
+- 实机记录（Windows 10.0.26100，Ryzen 9 8945HX，Java 21）：
+  - seed 100k = 10,807 ms；
+  - summary 592 ms；category 583 ms；member 583 ms；memberCategories 1,199 ms；
+  - accounts 1,012 ms；budget 4 ms；annual 3,327 ms；XLSX 547 ms；
+  - 六报表串行约 7.2 s。
+- 新增 `PHASE5_PERFORMANCE_REPORT.md`、`PHASE5_SECURITY_REPORT.md`。
+- 账户/成员读取上限从 20,000 提升到 100,000，匹配基线；仍保留 `periodComplete=false`。
+
+### 未解决 / 残余
+
+1. 首屏 summary 592ms 未达到 500ms 目标；完整六报表 7.2s 偏长。
+2. 年度报告重复查询多，是最大性能项。
+3. 未测 JVM 堆/CPU/FX 帧时间；未做 10 万笔 UI 实际交互。
+4. 账户流/成员×分类超过 100k 时没有截断标记。
+5. 视觉基线截图/人工视觉验收未完成。
+6. 历史孤立导入、T12、Mimosa partial 仍为残余。
+
+### 下一步
+
+- P5-6：2.1.0 版本统一、打包卫生、候选包、文档；不覆盖 dist/tag/push。
+
+---
+
 ## 模板（后续阶段追加）
 
 ```markdown

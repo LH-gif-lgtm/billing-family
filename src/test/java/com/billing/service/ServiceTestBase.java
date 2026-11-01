@@ -9,6 +9,7 @@ import com.billing.infra.ErrorCodes;
 import com.billing.repository.AccountRepository;
 import com.billing.repository.BudgetRepository;
 import com.billing.repository.CategoryRepository;
+import com.billing.repository.FamilySecurityRepository;
 import com.billing.repository.ImportBatchRepository;
 import com.billing.repository.ImportProfileRepository;
 import com.billing.repository.MemberRepository;
@@ -75,6 +76,7 @@ abstract class ServiceTestBase {
     protected StatsQueries stats;
     protected ImportBatchRepository importBatches;
     protected ImportProfileRepository importProfiles;
+    protected FamilySecurityRepository familySecurity;
 
     protected long cashAccountId;
     protected long bankAccountId;
@@ -129,6 +131,7 @@ abstract class ServiceTestBase {
         stats = new StatsQueries(database.connections());
         importBatches = new ImportBatchRepository(database.connections());
         importProfiles = new ImportProfileRepository(database.connections());
+        familySecurity = services.familySecurity();
 
         cashAccountId = accounts.findByName("现金").orElseThrow().id();
         bankAccountId = accounts.insert(com.billing.domain.Account.create("银行卡",

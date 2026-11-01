@@ -9,6 +9,7 @@
 | P5-0 全量 `mvn -B clean verify` | 929 / 0 / 0 / 2 skipped |
 | P5-2 全量 `mvn -B clean verify` | 935 / 0 / 0 / 2 skipped |
 | P5-3/P5-4 全量 `mvn -B clean verify` | 937 / 0 / 0 / 2 skipped |
+| P5-5 性能专项 | 1 / 0 / 0（显式 perf；100k 数据） |
 | P5-0 导入安全 | 4 / 0 / 0 / 0 |
 | P5-0 导入回归 | 39 / 0 / 0 / 0 |
 | P5-0 parity/架构/Dashboard/账户/Shell/命令面板/旧统计 | 86 / 0 / 0 / 0 |
