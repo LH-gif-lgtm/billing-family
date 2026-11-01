@@ -239,11 +239,52 @@ class FxmlLoadTest {
         for (NavItem item : List.of(NavItem.BUDGET, NavItem.RECURRING, NavItem.REPORT)) {
             Parent page = loadOnFxThread(loader, item);
             onShowOnFxThread(loader, item);
+            if (item == NavItem.REPORT) {
+                awaitReportPageReady(page);
+            }
             int cells = renderAndCountCellsOnFxThread(page);
             // 预算页有 8 列、固定账单页有 9 列，各至少有 1 行数据 → 单元格数量必然远大于 5
             assertTrue(cells >= 5, item.label() + " 页面在有数据时应当渲染出表格单元格，实际 "
                     + cells + " 个");
         }
+    }
+
+    @Test
+    @DisplayName("报表工作台：范围与比较模式切换后重新装载真实报表")
+    void reportCenterSwitchesRangeAndComparison() throws Exception {
+        seedData();
+        PageLoader loader = new PageLoader();
+        Parent page = loadOnFxThread(loader, NavItem.REPORT);
+        onShowOnFxThread(loader, NavItem.REPORT);
+        awaitReportPageReady(page);
+
+        runOnFxAndWait(() -> {
+            @SuppressWarnings("unchecked")
+            javafx.scene.control.ComboBox<com.billing.report.ReportPeriod> period =
+                    (javafx.scene.control.ComboBox<com.billing.report.ReportPeriod>)
+                            page.lookup("#periodBox");
+            period.setValue(com.billing.report.ReportPeriod.LAST_MONTH);
+        });
+        String expected = com.billing.report.ReportPeriod.LAST_MONTH
+                .range(java.time.LocalDate.now(), null).label();
+        awaitFxCondition(() -> {
+            javafx.scene.Node node = page.lookup("#metadataLabel");
+            return node instanceof javafx.scene.control.Label label
+                    && label.getText().contains(expected);
+        }, "切换到上月后报表元数据应更新");
+
+        runOnFxAndWait(() -> {
+            @SuppressWarnings("unchecked")
+            javafx.scene.control.ComboBox<com.billing.report.ComparisonMode> comparison =
+                    (javafx.scene.control.ComboBox<com.billing.report.ComparisonMode>)
+                            page.lookup("#comparisonBox");
+            comparison.setValue(com.billing.report.ComparisonMode.NONE);
+        });
+        awaitFxCondition(() -> {
+            javafx.scene.Node node = page.lookup("#overviewComparison");
+            return node instanceof javafx.scene.control.Label label
+                    && label.getText().contains("未选择比较期");
+        }, "关闭比较后应显示未选择比较期");
     }
 
     @Test
@@ -403,6 +444,62 @@ class FxmlLoadTest {
                 java.time.LocalDate.now().minusMonths(1), null, null,
                 com.billing.domain.DataVisibility.PRIVATE);
         services.familyFinanceService().generateDueRecurring(actor, java.time.LocalDate.now());
+    }
+
+    private void runOnFxAndWait(Runnable action) throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        Platform.runLater(() -> {
+            try {
+                action.run();
+            } catch (Throwable t) {
+                failure.set(t);
+            } finally {
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(10, TimeUnit.SECONDS), "FX 操作超时");
+        if (failure.get() != null) {
+            throw new AssertionError("FX 操作失败", failure.get());
+        }
+    }
+
+    private void awaitFxCondition(java.util.function.BooleanSupplier condition, String message)
+            throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (System.nanoTime() < deadline) {
+            AtomicReference<Boolean> value = new AtomicReference<>(false);
+            runOnFxAndWait(() -> value.set(condition.getAsBoolean()));
+            if (value.get()) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError(message);
+    }
+
+    /** 报表页是异步装载；等待首屏汇总卡真正写入后再数单元格。 */
+    private void awaitReportPageReady(Parent page) throws Exception {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (System.nanoTime() < deadline) {
+            CountDownLatch done = new CountDownLatch(1);
+            AtomicReference<Boolean> ready = new AtomicReference<>(false);
+            Platform.runLater(() -> {
+                try {
+                    javafx.scene.Node summary = page.lookup("#summaryBox");
+                    ready.set(summary instanceof javafx.scene.layout.HBox box
+                            && !box.getChildren().isEmpty());
+                } finally {
+                    done.countDown();
+                }
+            });
+            assertTrue(done.await(5, TimeUnit.SECONDS), "报表异步状态检查超时");
+            if (ready.get()) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("报表页异步装载超时，未出现汇总卡");
     }
 
     /** 在 FX 线程上触发页面刷新，把刷新中的异常原样带回测试线程。 */

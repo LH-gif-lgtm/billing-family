@@ -186,6 +186,64 @@
 
 ---
 
+## 2026-11-01 — P5-2 报表工作台 UI
+
+### 已完成
+
+- `reports.fxml` 升级为专业报表工作台，控制器改为 `ReportCenterController`。
+- 页头：期间预设、上一期/下一期/回到本期、自定义起止、比较模式、TOP N、刷新/取消。
+- 六个页签：财务总览、分类分析、成员分析、账户分析、预算分析、年度报告。
+- 汇总卡：收入/支出/结余/笔数/平均支出；比较期差额/百分比。
+- 分类饼图/支出/收入表；成员表；账户可见资金流表；预算偏差表；年度 12 月表 + 趋势图。
+- 元数据：标题/范围/比较期/可见范围/生成时间。
+- 异步：`FxBackgroundTasks.submitTask`；查询后台执行，加载遮罩，取消按钮；ticket + session generation + actor 复核，旧任务结果丢弃。
+- 下钻：分类/账户行双击 → 授权账单列表（完整自然月）。
+- 空/无权限/失败/取消状态横幅；空数据不显示为 0。
+- 新增 `ReportCenterViewModel` 装载六个报表；查询间检查中断。
+- 新增 UI 回归：报表工作台范围/比较切换（`FxmlLoadTest` 11 项）。
+
+### 修改文件
+
+生产：
+
+- `src/main/resources/fxml/reports.fxml`（重写）
+- `src/main/java/com/billing/ui/report/ReportCenterController.java`（新）
+- `src/main/java/com/billing/ui/viewmodel/ReportCenterViewModel.java`（新）
+- `src/main/java/com/billing/ui/FxBackgroundTasks.java`（可取消 Task）
+
+测试：
+
+- `src/test/java/com/billing/ui/FxmlLoadTest.java`（异步等待 + 范围/比较回归）
+
+文档：
+
+- `PHASE5_UI_UX_SPECIFICATION.md`（新）
+- 需求/测试/残余状态更新
+- 本日志
+
+### 测试结果
+
+- **全量 `mvn -B clean verify`：935 / 0 failures / 0 errors / 2 skipped；BUILD SUCCESS。**
+- `FxmlLoadTest` 11 / 0 / 0 / 0；`AllButtonsSmokeTest` 1；`LayoutGeometryTest` 12；
+  `DashboardAndReportUiTest` 9。
+
+### 未解决 / 残余
+
+1. 年度分类/账户/预算结构、成员×分类、预算归因、固定/弹性、储蓄率、时间分布 UI 未完成（P5-3）。
+2. 报表导出/打印/PDF/图片未完成（P5-4）。
+3. 视觉基线截图与人工视觉验收未完成。
+4. 取消是协作式的，当前 JDBC 查询不保证立即中断；P5-5 优化。
+5. 10 万笔性能未测。
+6. 历史孤立导入记录、T12、版本/签名/安装器仍为残余。
+
+### 下一步
+
+- 提交 P5-2；
+- P5-3：A–G 细节、年度结构、账户完整性、预算归因、更多下钻与 UI 状态；
+- 不做 dist/tag/push。
+
+---
+
 ## 模板（后续阶段追加）
 
 ```markdown
