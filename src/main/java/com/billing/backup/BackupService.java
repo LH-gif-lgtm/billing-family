@@ -13,11 +13,14 @@ import com.billing.service.AuditService;
 import com.billing.service.SettingService;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,6 +54,9 @@ public final class BackupService {
     /** 备份文件名的规范（SAFETY_RULES §4.4 第 3 条）。 */
     private static final Pattern FILE_PATTERN = Pattern.compile(
             "^backup_\\d{4}-\\d{2}-\\d{2}_\\d{6}_([A-Za-z_]+)\\.db$");
+
+    /** 数据库里保存的 SHA-256 指纹格式（存量记录均为小写十六进制）。 */
+    private static final Pattern SHA256_PATTERN = Pattern.compile("^[0-9a-fA-F]{64}$");
 
     /** 自动备份的最小间隔（SAFETY_RULES §4.1：用"距上次备份时长"判断，而不是日期字符串相等）。 */
     private static final Duration AUTO_INTERVAL = Duration.ofHours(24);
@@ -93,6 +99,118 @@ public final class BackupService {
     /** 当前数据库文件（清理时要确保不删它）。 */
     public Path databaseFile() {
         return connections.databaseFile();
+    }
+
+    /**
+     * 启动时的迁移兼容修复：把旧绝对路径重定位到当前备份目录中的同名文件。
+     *
+     * <p>只有“文件名是单一安全段 + 候选文件在当前备份目录内 + SHA-256 与登记值一致”
+     * 同时成立时才更新 {@code file_path}。它不读取/恢复账本，不修改备份文件，不新增记录，
+     * 不改变文件名、指纹、类型或创建时间；旧状态为 MISSING 时额外重新校验以恢复可用状态。
+     * 只在 AppServices 装配阶段执行一次，正常启动零工作；异常按记录吞掉并记日志，
+     * 绝不影响应用启动。
+     */
+    public void reconcileMigratedBackupPaths() {
+        List<BackupRecord> all;
+        try {
+            all = records.findAll();
+        } catch (RuntimeException failure) {
+            log.warn("备份路径迁移检查无法读取记录（不影响启动）：{}", failure.toString());
+            return;
+        }
+        if (all.isEmpty()) {
+            return;
+        }
+        Map<String, Integer> counts = new HashMap<>();
+        for (BackupRecord record : all) {
+            counts.merge(record.fileName(), 1, Integer::sum);
+        }
+        Path canonicalDir = canonical(backupDir);
+        int relocated = 0;
+        for (BackupRecord record : all) {
+            try {
+                if (!needsRelocation(record, canonicalDir)) {
+                    continue;
+                }
+                if (counts.getOrDefault(record.fileName(), 0) != 1) {
+                    log.warn("备份路径迁移检查跳过（文件名不唯一）：{}", record.fileName());
+                    continue;
+                }
+                if (!isSafeFileName(record.fileName())) {
+                    log.warn("备份路径迁移检查跳过（文件名不安全）：{}", record.fileName());
+                    continue;
+                }
+                String storedSha = record.sha256();
+                if (storedSha == null || !SHA256_PATTERN.matcher(storedSha).matches()) {
+                    log.warn("备份路径迁移检查跳过（SHA-256 缺失或格式非法）：{}", record.fileName());
+                    continue;
+                }
+                Path candidate = backupDir.resolve(record.fileName());
+                if (Files.isSymbolicLink(candidate)
+                        || !Files.isRegularFile(candidate, LinkOption.NOFOLLOW_LINKS)) {
+                    log.warn("备份路径迁移检查跳过（候选不是普通文件）：{}", candidate);
+                    continue;
+                }
+                Path canonicalCandidate = canonical(candidate);
+                if (!canonicalCandidate.startsWith(canonicalDir)
+                        || canonicalCandidate.getParent() == null
+                        || !canonicalDir.equals(canonical(canonicalCandidate.getParent()))) {
+                    log.warn("备份路径迁移检查跳过（候选路径越界）：{}", candidate);
+                    continue;
+                }
+                String actualSha = sha256Of(candidate);
+                if (actualSha == null || !actualSha.equalsIgnoreCase(storedSha)) {
+                    log.warn("备份路径迁移检查跳过（SHA-256 不匹配）：{}", candidate);
+                    continue;
+                }
+                String newPath = candidate.toAbsolutePath().normalize().toString();
+                if (records.updateFilePath(record.id(), record.filePath(), newPath)) {
+                    relocated++;
+                    // 旧路径缺失时记录可能已被历史 list() 标为 MISSING；路径修复后重新校验，
+                    // 使其无需再等下一次列表刷新即可恢复为可用状态。
+                    if (record.status() == BackupStatus.MISSING) {
+                        reverify(null, record.withFilePath(newPath));
+                    }
+                    log.info("备份记录已重定位到当前备份目录：{} → {}", record.filePath(), newPath);
+                } else {
+                    log.warn("备份路径迁移检查未更新（记录可能已被并发修改）：{}", record.fileName());
+                }
+            } catch (RuntimeException failure) {
+                log.warn("备份路径迁移检查失败（保留原记录）：{}", failure.toString());
+            }
+        }
+        if (relocated > 0) {
+            log.info("备份路径迁移检查完成：重定位 {} 条记录", relocated);
+        }
+    }
+
+    private boolean needsRelocation(BackupRecord record, Path canonicalDir) {
+        try {
+            Path old = Path.of(record.filePath());
+            return !canonical(old).startsWith(canonicalDir);
+        } catch (RuntimeException failure) {
+            log.warn("备份路径迁移检查跳过（旧路径不可解析）：{}", record.filePath());
+            return false;
+        }
+    }
+
+    private static boolean isSafeFileName(String fileName) {
+        if (fileName == null || fileName.isBlank()
+                || fileName.equals(".") || fileName.equals("..")) {
+            return false;
+        }
+        if (fileName.indexOf('/') >= 0 || fileName.indexOf('\\') >= 0) {
+            return false;
+        }
+        try {
+            Path path = Path.of(fileName);
+            return path.getNameCount() == 1
+                    && !path.isAbsolute()
+                    && path.getRoot() == null
+                    && fileName.equals(path.getFileName().toString());
+        } catch (InvalidPathException failure) {
+            return false;
+        }
     }
 
     // =====================================================================

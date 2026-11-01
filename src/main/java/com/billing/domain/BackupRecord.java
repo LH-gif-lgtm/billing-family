@@ -91,6 +91,13 @@ public record BackupRecord(
                 ok ? BackupStatus.VALID : BackupStatus.CORRUPT, note, createdAt);
     }
 
+    /** 迁移后只替换绝对路径；文件名、指纹与其它元数据保持不变。 */
+    public BackupRecord withFilePath(String newFilePath) {
+        return new BackupRecord(id, fileName, newFilePath, fileSize, sha256, backupType,
+                triggerAction, schemaVersion, appVersion, txnCount, accountCount, integrityOk,
+                verifiedAt, status, note, createdAt);
+    }
+
     public BackupRecord withId(long newId) {
         return new BackupRecord(newId, fileName, filePath, fileSize, sha256, backupType,
                 triggerAction, schemaVersion, appVersion, txnCount, accountCount, integrityOk,

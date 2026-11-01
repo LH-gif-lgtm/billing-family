@@ -75,6 +75,25 @@ public final class BackupRecordRepository {
         }
     }
 
+    /**
+     * 迁移后安全重定位一条记录的绝对路径。
+     *
+     * <p>带旧路径条件，避免并发下覆盖另一个操作已经写入的新路径；只改 file_path。
+     *
+     * @return 是否恰好更新一行
+     */
+    public boolean updateFilePath(long recordId, String expectedOldPath, String newPath) {
+        String updateSql = "UPDATE backup_record SET file_path = ? WHERE id = ? AND file_path = ?";
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(updateSql)) {
+            ps.setString(1, newPath);
+            ps.setLong(2, recordId);
+            ps.setString(3, expectedOldPath);
+            return ps.executeUpdate() == 1;
+        } catch (SQLException e) {
+            throw new DbException(friendly(e, "重定位备份记录路径"), e);
+        }
+    }
+
     public void deleteById(long recordId) {
         String deleteSql = "DELETE FROM backup_record WHERE id = ?";
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(deleteSql)) {

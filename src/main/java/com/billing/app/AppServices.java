@@ -242,6 +242,10 @@ public final class AppServices {
         BackupRecordRepository backupRecords = new BackupRecordRepository(database.connections());
         BackupService backupService = new BackupService(database.connections(), backupRecords, audit,
                 settings, paths.backupDir(), database.schemaVersion(), appVersion);
+        // F-4：启动装配阶段（JavaFX 尚未启动、登录尚未发生）修复迁移后的备份绝对路径。
+        // 只读取备份记录与本地文件、校验 SHA-256 后更新 file_path；不做恢复/删除/读取账本，
+        // 因此不需要用户身份，也不会阻塞 FX 线程。正常启动时旧路径已在备份目录内，零工作。
+        backupService.reconcileMigratedBackupPaths();
         RestoreService restoreService = new RestoreService(backupService,
                 new AppRestoreTarget(database));
 
