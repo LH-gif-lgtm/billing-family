@@ -211,6 +211,7 @@ structure.totalExpense == structure.fixedExpense + structure.variableExpense
 | F1 33 步中数据录入/编辑/备份恢复仍以 Service 为主 | 用户级点击链未完全证明 | 阻断 A；不阻断 B 候选评审 |
 | 单页 PDF 未单独第二次打印 | 单页验证来自多页第 1 页 | 阻断 A；多页/单页版式有证据 |
 | F3 NO_PERMISSION/失败截图缺失 | 异常视觉态不完整 | 阻断 A |
+| 账户页新建账户固定为 PRIVATE | 创建家庭账户需再到家庭中心改可见性，用户路径不够直接 | 阻断 A（UX），不阻断 B |
 | 100K 峰值堆 559MB | 大账本内存压力 | 需继续观察，不阻断 B |
 | SQL 计数/FX 帧时间未测 | 性能证据不完整 | 阻断 A |
 | T12 NOT TESTED | 符号链接环境限制 | 阻断 A |
