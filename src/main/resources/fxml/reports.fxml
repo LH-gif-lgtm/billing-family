@@ -29,23 +29,27 @@
            styleClass="page-root">
 
     <VBox styleClass="page-pane" spacing="12">
-        <HBox alignment="CENTER_LEFT" spacing="8" styleClass="page-header, batch4-toolbar">
-            <Label text="专业报表" styleClass="section-title"/>
-            <ComboBox fx:id="periodBox" prefWidth="116"/>
-            <Button fx:id="btnPrevious" text="上一期" styleClass="secondary-button"/>
-            <Button fx:id="btnNext" text="下一期" styleClass="secondary-button"/>
-            <Button fx:id="btnCurrent" text="回到本期" styleClass="ghost-button"/>
-            <DatePicker fx:id="customStart" promptText="开始日期" prefWidth="132" managed="false" visible="false"/>
-            <DatePicker fx:id="customEnd" promptText="结束日期" prefWidth="132" managed="false" visible="false"/>
-            <ComboBox fx:id="comparisonBox" prefWidth="116"/>
-            <ComboBox fx:id="topNBox" prefWidth="88"/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="btnExportCsv" text="导出 CSV" styleClass="secondary-button"/>
-            <Button fx:id="btnExportXlsx" text="导出 Excel" styleClass="secondary-button"/>
-            <Button fx:id="btnPrint" text="打印" styleClass="secondary-button"/>
-            <Button fx:id="btnRefresh" text="刷新" styleClass="secondary-button"/>
-            <Button fx:id="btnCancel" text="取消" styleClass="ghost-button" managed="false" visible="false"/>
-        </HBox>
+        <VBox spacing="6" styleClass="page-header, batch4-toolbar">
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label text="专业报表" styleClass="section-title"/>
+                <ComboBox fx:id="periodBox" minWidth="160" prefWidth="180"/>
+                <Button fx:id="btnPrevious" text="上一期" styleClass="secondary-button"/>
+                <Button fx:id="btnNext" text="下一期" styleClass="secondary-button"/>
+                <Button fx:id="btnCurrent" text="回到本期" styleClass="ghost-button"/>
+                <ComboBox fx:id="comparisonBox" minWidth="170" prefWidth="190"/>
+                <ComboBox fx:id="topNBox" minWidth="170" prefWidth="190"/>
+            </HBox>
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <DatePicker fx:id="customStart" promptText="开始日期" prefWidth="132" managed="false" visible="false"/>
+                <DatePicker fx:id="customEnd" promptText="结束日期" prefWidth="132" managed="false" visible="false"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnExportCsv" text="导出 CSV" styleClass="secondary-button"/>
+                <Button fx:id="btnExportXlsx" text="导出 Excel" styleClass="secondary-button"/>
+                <Button fx:id="btnPrint" text="打印" styleClass="secondary-button"/>
+                <Button fx:id="btnRefresh" text="刷新" styleClass="secondary-button"/>
+                <Button fx:id="btnCancel" text="取消" styleClass="ghost-button" managed="false" visible="false"/>
+            </HBox>
+        </VBox>
 
         <Label fx:id="metadataLabel" styleClass="hint-label" wrapText="true"/>
 
@@ -53,84 +57,96 @@
 
         <TabPane fx:id="tabPane" VBox.vgrow="ALWAYS" tabClosingPolicy="UNAVAILABLE">
             <Tab fx:id="tabOverview" text="财务总览">
-                <VBox spacing="12" styleClass="batch4-tab-content">
-                    <VBox styleClass="card" spacing="8">
-                        <Label fx:id="overviewTotals" styleClass="card-title" wrapText="true"/>
-                        <Label fx:id="overviewComparison" styleClass="hint-label" wrapText="true"/>
-                        <Label fx:id="overviewMessage" styleClass="hint-label" wrapText="true"/>
-                        <TableView fx:id="overviewTable" prefHeight="190">
-                            <columns>
-                                <TableColumn fx:id="colOverviewMetric" text="指标" prefWidth="220"/>
-                                <TableColumn fx:id="colOverviewValue" text="值" prefWidth="220"/>
-                            </columns>
-                        </TableView>
-                    </VBox>
-                </VBox>
+                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                    <content>
+                        <VBox spacing="12" styleClass="batch4-tab-content">
+                            <VBox fx:id="overviewCard" styleClass="card" spacing="8">
+                                <Label fx:id="overviewTotals" styleClass="card-title" wrapText="true"/>
+                                <Label fx:id="overviewComparison" styleClass="hint-label" wrapText="true"/>
+                                <Label fx:id="overviewMessage" styleClass="hint-label" wrapText="true"/>
+                                <TableView fx:id="overviewTable" prefHeight="280" managed="false" visible="false">
+                                    <columns>
+                                        <TableColumn fx:id="colOverviewMetric" text="指标" prefWidth="220"/>
+                                        <TableColumn fx:id="colOverviewValue" text="值" prefWidth="220"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                        </VBox>
+                    </content>
+                </ScrollPane>
             </Tab>
 
             <Tab fx:id="tabCategory" text="分类分析">
-                <VBox spacing="12" styleClass="batch4-tab-content">
-                    <HBox spacing="12">
-                        <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS">
-                            <Label text="支出分类占比" styleClass="card-title"/>
-                            <PieChart fx:id="categoryPie" prefHeight="260" animated="false"/>
+                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                    <content>
+                        <VBox spacing="12" styleClass="batch4-tab-content">
+                            <HBox spacing="12">
+                                <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS">
+                                    <Label text="支出分类占比" styleClass="card-title"/>
+                                    <PieChart fx:id="categoryPie" prefHeight="260" animated="false"/>
+                                </VBox>
+                            </HBox>
+                            <VBox styleClass="card, table-card" spacing="8">
+                                <Label text="支出分类" styleClass="card-title"/>
+                                <TableView fx:id="expenseTable" prefHeight="230">
+                                    <columns>
+                                        <TableColumn fx:id="colExpenseCategory" text="分类" prefWidth="220"/>
+                                        <TableColumn fx:id="colExpenseAmount" text="金额" prefWidth="160"/>
+                                        <TableColumn fx:id="colExpenseShare" text="占比" prefWidth="90"/>
+                                        <TableColumn fx:id="colExpenseCount" text="笔数" prefWidth="80"/>
+                                        <TableColumn fx:id="colExpenseChange" text="较上期" prefWidth="100"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                            <VBox styleClass="card, table-card" spacing="8">
+                                <Label text="收入分类" styleClass="card-title"/>
+                                <TableView fx:id="incomeTable" prefHeight="180">
+                                    <columns>
+                                        <TableColumn fx:id="colIncomeCategory" text="分类" prefWidth="220"/>
+                                        <TableColumn fx:id="colIncomeAmount" text="金额" prefWidth="160"/>
+                                        <TableColumn fx:id="colIncomeShare" text="占比" prefWidth="90"/>
+                                        <TableColumn fx:id="colIncomeCount" text="笔数" prefWidth="80"/>
+                                        <TableColumn fx:id="colIncomeChange" text="较上期" prefWidth="100"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
                         </VBox>
-                    </HBox>
-                    <VBox styleClass="card, table-card" spacing="8">
-                        <Label text="支出分类" styleClass="card-title"/>
-                        <TableView fx:id="expenseTable" prefHeight="230">
-                            <columns>
-                                <TableColumn fx:id="colExpenseCategory" text="分类" prefWidth="220"/>
-                                <TableColumn fx:id="colExpenseAmount" text="金额" prefWidth="130"/>
-                                <TableColumn fx:id="colExpenseShare" text="占比" prefWidth="90"/>
-                                <TableColumn fx:id="colExpenseCount" text="笔数" prefWidth="80"/>
-                                <TableColumn fx:id="colExpenseChange" text="较上期" prefWidth="100"/>
-                            </columns>
-                        </TableView>
-                    </VBox>
-                    <VBox styleClass="card, table-card" spacing="8">
-                        <Label text="收入分类" styleClass="card-title"/>
-                        <TableView fx:id="incomeTable" prefHeight="180">
-                            <columns>
-                                <TableColumn fx:id="colIncomeCategory" text="分类" prefWidth="220"/>
-                                <TableColumn fx:id="colIncomeAmount" text="金额" prefWidth="130"/>
-                                <TableColumn fx:id="colIncomeShare" text="占比" prefWidth="90"/>
-                                <TableColumn fx:id="colIncomeCount" text="笔数" prefWidth="80"/>
-                                <TableColumn fx:id="colIncomeChange" text="较上期" prefWidth="100"/>
-                            </columns>
-                        </TableView>
-                    </VBox>
-                </VBox>
+                    </content>
+                </ScrollPane>
             </Tab>
 
             <Tab fx:id="tabMember" text="成员分析">
-                <VBox spacing="12" styleClass="batch4-tab-content">
-                    <VBox styleClass="card, table-card" spacing="8">
-                        <Label text="成员收支" styleClass="card-title"/>
-                        <TableView fx:id="memberTable" prefHeight="360">
-                            <columns>
-                                <TableColumn fx:id="colMemberName" text="成员" prefWidth="140"/>
-                                <TableColumn fx:id="colMemberIncome" text="收入" prefWidth="130"/>
-                                <TableColumn fx:id="colMemberExpense" text="支出" prefWidth="130"/>
-                                <TableColumn fx:id="colMemberNet" text="结余" prefWidth="130"/>
-                                <TableColumn fx:id="colMemberShare" text="支出占比" prefWidth="100"/>
-                                <TableColumn fx:id="colMemberChange" text="较上期" prefWidth="100"/>
-                            </columns>
-                        </TableView>
-                    </VBox>
-                    <VBox styleClass="card, table-card" spacing="8">
-                        <Label text="成员 × 分类（可见支出）" styleClass="card-title"/>
-                        <TableView fx:id="memberCategoryTable" prefHeight="220">
-                            <columns>
-                                <TableColumn fx:id="colMemberCategoryMember" text="成员" prefWidth="130"/>
-                                <TableColumn fx:id="colMemberCategoryCategory" text="一级分类" prefWidth="180"/>
-                                <TableColumn fx:id="colMemberCategoryAmount" text="金额" prefWidth="120"/>
-                                <TableColumn fx:id="colMemberCategoryCount" text="笔数" prefWidth="70"/>
-                                <TableColumn fx:id="colMemberCategoryShare" text="支出占比" prefWidth="90"/>
-                            </columns>
-                        </TableView>
-                    </VBox>
-                </VBox>
+                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                    <content>
+                        <VBox spacing="12" styleClass="batch4-tab-content">
+                            <VBox styleClass="card, table-card" spacing="8">
+                                <Label text="成员收支" styleClass="card-title"/>
+                                <TableView fx:id="memberTable" prefHeight="360">
+                                    <columns>
+                                        <TableColumn fx:id="colMemberName" text="成员" prefWidth="140"/>
+                                        <TableColumn fx:id="colMemberIncome" text="收入" prefWidth="150"/>
+                                        <TableColumn fx:id="colMemberExpense" text="支出" prefWidth="150"/>
+                                        <TableColumn fx:id="colMemberNet" text="结余" prefWidth="150"/>
+                                        <TableColumn fx:id="colMemberShare" text="支出占比" prefWidth="100"/>
+                                        <TableColumn fx:id="colMemberChange" text="较上期" prefWidth="100"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                            <VBox styleClass="card, table-card" spacing="8">
+                                <Label text="成员 × 分类（可见支出）" styleClass="card-title"/>
+                                <TableView fx:id="memberCategoryTable" prefHeight="220">
+                                    <columns>
+                                        <TableColumn fx:id="colMemberCategoryMember" text="成员" prefWidth="130"/>
+                                        <TableColumn fx:id="colMemberCategoryCategory" text="一级分类" prefWidth="180"/>
+                                        <TableColumn fx:id="colMemberCategoryAmount" text="金额" prefWidth="120"/>
+                                        <TableColumn fx:id="colMemberCategoryCount" text="笔数" prefWidth="70"/>
+                                        <TableColumn fx:id="colMemberCategoryShare" text="支出占比" prefWidth="90"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                        </VBox>
+                    </content>
+                </ScrollPane>
             </Tab>
 
             <Tab fx:id="tabStructure" text="结构分析">
@@ -148,7 +164,7 @@
                                     <columns>
                                         <TableColumn fx:id="colFixedName" text="固定账单" prefWidth="180"/>
                                         <TableColumn fx:id="colFixedCategory" text="分类" prefWidth="180"/>
-                                        <TableColumn fx:id="colFixedAmount" text="金额" prefWidth="120"/>
+                                        <TableColumn fx:id="colFixedAmount" text="金额" prefWidth="150"/>
                                         <TableColumn fx:id="colFixedCount" text="笔数" prefWidth="70"/>
                                     </columns>
                                 </TableView>
@@ -160,7 +176,7 @@
                                     <columns>
                                         <TableColumn fx:id="colTimeDimension" text="维度" prefWidth="90"/>
                                         <TableColumn fx:id="colTimeBucket" text="分组" prefWidth="120"/>
-                                        <TableColumn fx:id="colTimeAmount" text="金额" prefWidth="120"/>
+                                        <TableColumn fx:id="colTimeAmount" text="金额" prefWidth="150"/>
                                         <TableColumn fx:id="colTimeCount" text="笔数" prefWidth="70"/>
                                         <TableColumn fx:id="colTimeShare" text="占比" prefWidth="80"/>
                                     </columns>
@@ -174,7 +190,7 @@
                                         <TableColumn fx:id="colAttributionBudget" text="预算" prefWidth="150"/>
                                         <TableColumn fx:id="colAttributionDimension" text="维度" prefWidth="80"/>
                                         <TableColumn fx:id="colAttributionName" text="名称" prefWidth="150"/>
-                                        <TableColumn fx:id="colAttributionAmount" text="支出" prefWidth="110"/>
+                                        <TableColumn fx:id="colAttributionAmount" text="支出" prefWidth="150"/>
                                         <TableColumn fx:id="colAttributionShare" text="占已用" prefWidth="80"/>
                                     </columns>
                                 </TableView>
@@ -185,51 +201,61 @@
             </Tab>
 
             <Tab fx:id="tabAccount" text="账户分析">
-                <VBox spacing="12" styleClass="batch4-tab-content">
-                    <VBox styleClass="card, table-card" spacing="8">
-                        <Label text="账户可见资金流" styleClass="card-title"/>
-                        <Label fx:id="accountNotice" styleClass="hint-label" wrapText="true"/>
-                        <TableView fx:id="accountTable" prefHeight="330">
-                            <columns>
-                                <TableColumn fx:id="colAccountName" text="账户" prefWidth="120"/>
-                                <TableColumn fx:id="colAccountType" text="类型" prefWidth="80"/>
-                                <TableColumn fx:id="colAccountIncome" text="收入" prefWidth="105"/>
-                                <TableColumn fx:id="colAccountExpense" text="支出" prefWidth="105"/>
-                                <TableColumn fx:id="colAccountTransferIn" text="转入" prefWidth="100"/>
-                                <TableColumn fx:id="colAccountTransferOut" text="转出" prefWidth="100"/>
-                                <TableColumn fx:id="colAccountAdjust" text="调整" prefWidth="100"/>
-                                <TableColumn fx:id="colAccountCount" text="笔数" prefWidth="60"/>
-                                <TableColumn fx:id="colAccountCurrent" text="当前余额" prefWidth="110"/>
-                                <TableColumn fx:id="colAccountComplete" text="对账范围" prefWidth="130"/>
-                            </columns>
-                        </TableView>
-                    </VBox>
-                </VBox>
+                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                    <content>
+                        <VBox spacing="12" styleClass="batch4-tab-content">
+                            <VBox styleClass="card, table-card" spacing="8">
+                                <Label text="账户可见资金流" styleClass="card-title"/>
+                                <Label fx:id="accountNotice" styleClass="hint-label" wrapText="true"/>
+                                <TableView fx:id="accountTable" prefHeight="330">
+                                    <columns>
+                                        <TableColumn fx:id="colAccountName" text="账户" prefWidth="130"/>
+                                        <TableColumn fx:id="colAccountType" text="类型" prefWidth="90"/>
+                                        <TableColumn fx:id="colAccountIncome" text="收入" prefWidth="140"/>
+                                        <TableColumn fx:id="colAccountExpense" text="支出" prefWidth="140"/>
+                                        <TableColumn fx:id="colAccountTransferIn" text="转入" prefWidth="120"/>
+                                        <TableColumn fx:id="colAccountTransferOut" text="转出" prefWidth="120"/>
+                                        <TableColumn fx:id="colAccountAdjust" text="调整" prefWidth="120"/>
+                                        <TableColumn fx:id="colAccountCount" text="笔数" prefWidth="70"/>
+                                        <TableColumn fx:id="colAccountCurrent" text="当前余额" prefWidth="140"/>
+                                        <TableColumn fx:id="colAccountComplete" text="对账范围" prefWidth="180"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                        </VBox>
+                    </content>
+                </ScrollPane>
             </Tab>
 
             <Tab fx:id="tabBudget" text="预算分析">
-                <VBox spacing="12" styleClass="batch4-tab-content">
-                    <VBox styleClass="card, table-card" spacing="8">
-                        <Label fx:id="budgetSummary" styleClass="card-title" wrapText="true"/>
-                        <TableView fx:id="budgetTable" prefHeight="330">
-                            <columns>
-                                <TableColumn fx:id="colBudgetName" text="预算" prefWidth="180"/>
-                                <TableColumn fx:id="colBudgetAmount" text="预算" prefWidth="110"/>
-                                <TableColumn fx:id="colBudgetUsed" text="已用" prefWidth="110"/>
-                                <TableColumn fx:id="colBudgetRemaining" text="剩余" prefWidth="110"/>
-                                <TableColumn fx:id="colBudgetRatio" text="执行率" prefWidth="90"/>
-                                <TableColumn fx:id="colBudgetLevel" text="状态" prefWidth="90"/>
-                                <TableColumn fx:id="colBudgetVariance" text="偏差" prefWidth="110"/>
-                            </columns>
-                        </TableView>
-                    </VBox>
-                </VBox>
+                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                    <content>
+                        <VBox spacing="12" styleClass="batch4-tab-content">
+                            <VBox styleClass="card, table-card" spacing="8">
+                                <Label fx:id="budgetSummary" styleClass="card-title" wrapText="true"/>
+                                <TableView fx:id="budgetTable" prefHeight="330">
+                                    <columns>
+                                        <TableColumn fx:id="colBudgetName" text="预算" prefWidth="180"/>
+                                        <TableColumn fx:id="colBudgetAmount" text="预算" prefWidth="160"/>
+                                        <TableColumn fx:id="colBudgetUsed" text="已用" prefWidth="160"/>
+                                        <TableColumn fx:id="colBudgetRemaining" text="剩余" prefWidth="160"/>
+                                        <TableColumn fx:id="colBudgetRatio" text="执行率" prefWidth="90"/>
+                                        <TableColumn fx:id="colBudgetLevel" text="状态" prefWidth="100"/>
+                                        <TableColumn fx:id="colBudgetVariance" text="偏差" prefWidth="160"/>
+                                    </columns>
+                                </TableView>
+                            </VBox>
+                        </VBox>
+                    </content>
+                </ScrollPane>
             </Tab>
 
             <Tab fx:id="tabAnnual" text="年度报告">
-                <VBox spacing="12" styleClass="batch4-tab-content">
-                    <VBox styleClass="card" spacing="8">
-                        <Label fx:id="annualSummary" styleClass="card-title" wrapText="true"/>
+                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="page-scroll">
+                    <content>
+                        <VBox spacing="12" styleClass="batch4-tab-content">
+                            <VBox styleClass="card" spacing="8">
+                                <Label fx:id="annualSummary" styleClass="card-title" wrapText="true"/>
                         <LineChart fx:id="annualTrend" prefHeight="240" animated="false">
                             <xAxis><CategoryAxis fx:id="annualXAxis"/></xAxis>
                             <yAxis><NumberAxis fx:id="annualYAxis"/></yAxis>
@@ -237,12 +263,12 @@
                     </VBox>
                     <VBox styleClass="card, table-card" spacing="8">
                         <Label text="月度明细" styleClass="card-title"/>
-                        <TableView fx:id="monthTable" prefHeight="230">
+                        <TableView fx:id="monthTable" prefHeight="520">
                             <columns>
                                 <TableColumn fx:id="colMonthLabel" text="月份" prefWidth="100"/>
-                                <TableColumn fx:id="colMonthIncome" text="收入" prefWidth="140"/>
-                                <TableColumn fx:id="colMonthExpense" text="支出" prefWidth="140"/>
-                                <TableColumn fx:id="colMonthNet" text="结余" prefWidth="140"/>
+                                <TableColumn fx:id="colMonthIncome" text="收入" prefWidth="160"/>
+                                <TableColumn fx:id="colMonthExpense" text="支出" prefWidth="160"/>
+                                <TableColumn fx:id="colMonthNet" text="结余" prefWidth="160"/>
                             </columns>
                         </TableView>
                     </VBox>
@@ -292,7 +318,9 @@
                             </TableView>
                         </VBox>
                     </HBox>
-                </VBox>
+                        </VBox>
+                    </content>
+                </ScrollPane>
             </Tab>
         </TabPane>
 

@@ -81,6 +81,9 @@ class UiSnapshotTool {
     /** 阶段三 E 第三批的精简截图入口，不重复渲染前两批页面。 */
     private static final String BATCH3_OUTPUT_DIR_ENV = "BILLING_BATCH3_SNAPSHOT_DIR";
 
+    /** H5 最终报表视觉矩阵入口。 */
+    private static final String PHASE5_REPORT_OUTPUT_DIR_ENV = "BILLING_PHASE5_REPORT_SNAPSHOT_DIR";
+
     /** 阶段三 E 第四批真实 JavaFX Stage 截图入口。 */
     private static final String BATCH4_OUTPUT_DIR_ENV = "BILLING_BATCH4_SNAPSHOT_DIR";
     private static final String BATCH5_OUTPUT_DIR_ENV = "BILLING_BATCH5_SNAPSHOT_DIR";
@@ -282,6 +285,140 @@ class UiSnapshotTool {
                 bestEffortDelete(temp);
             }
         }
+    }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("H5：7 个报表页签 × 3 尺寸 × 2 主题 × 2 缩放的真实截图矩阵")
+    void renderPhase5ReportMatrix() throws Exception {
+        String raw = System.getenv(PHASE5_REPORT_OUTPUT_DIR_ENV);
+        org.junit.jupiter.api.Assumptions.assumeTrue(raw != null && !raw.isBlank(),
+                "未设置 " + PHASE5_REPORT_OUTPUT_DIR_ENV + "，跳过 H5 报表截图");
+        org.junit.jupiter.api.Assumptions.assumeTrue(toolkitAvailable,
+                "当前环境无法启动 JavaFX 工具包，跳过截图");
+        Platform.setImplicitExit(false);
+        FAILURES.clear();
+        Path outputDir = Path.of("docs", "screenshots", "phase5-final-hardening")
+                .toAbsolutePath().normalize();
+        Files.createDirectories(outputDir);
+        Path temp = Files.createTempDirectory("billing-phase5-report-snapshots-");
+        try {
+            Path richDir = temp.resolve("rich");
+            Database rich = TempDb.freshDatabase(richDir);
+            AppContext.install(temporaryContext(TempDb.paths(richDir), rich));
+            seedRichData(AppContext.current().services());
+            confirmPhase5Recurring(AppContext.current().services());
+            addPhase5FixedData(AppContext.current().services());
+            addPhase5LongNameData(AppContext.current().services());
+
+            int[][] sizes = {{1280, 800}, {1440, 900}, {1600, 1000}};
+            String[] themes = {ThemeManager.THEME_LIGHT, ThemeManager.THEME_DARK};
+            double[] scales = {1.0, FONT_SCALE_150};
+            for (int[] size : sizes) {
+                for (String theme : themes) {
+                    for (double scale : scales) {
+                        for (int tab = 0; tab < 7; tab++) {
+                            String scaleLabel = scale == 1.0 ? "100" : "150";
+                            String name = String.format("phase5-report-%dx%d-%s-%s-tab%d",
+                                    size[0], size[1],
+                                    theme.equals(ThemeManager.THEME_DARK) ? "dark" : "light",
+                                    scaleLabel, tab);
+                            renderReportTabAt(outputDir, name, tab, theme,
+                                    size[0], size[1], scale);
+                        }
+                    }
+                }
+            }
+
+            // 访客与未登录是真实权限状态；不使用伪造的禁用样式。
+            var richServices = AppContext.current().services();
+            var guestIdentity = richServices.authenticationService().identities().stream()
+                    .filter(identity -> identity.role() == com.billing.domain.FamilyRole.GUEST)
+                    .findFirst().orElseThrow();
+            richServices.securitySession().switchTo(richServices.authenticationService()
+                    .authenticate(guestIdentity.id(), "246802".toCharArray()));
+            renderReportTabAt(outputDir, "phase5-report-guest-light-1280x800-tab0", 0,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            renderReportTabAt(outputDir, "phase5-report-guest-light-1280x800-tab2", 2,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            richServices.securitySession().logout();
+            renderReportTabAt(outputDir, "phase5-report-logged-out-light-1280x800-tab0", 0,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+
+            Path emptyDir = temp.resolve("empty");
+            Database empty = TempDb.freshDatabase(emptyDir);
+            AppContext.install(temporaryContext(TempDb.paths(emptyDir), empty));
+            renderReportTabAt(outputDir, "phase5-report-empty-light-1280x800-tab0", 0,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            renderReportTabAt(outputDir, "phase5-report-empty-light-1280x800-tab3", 3,
+                    ThemeManager.THEME_LIGHT, 1280, 800, 1.0);
+            empty.close();
+
+            Files.write(outputDir.resolve("_failures.txt"),
+                    FAILURES.isEmpty() ? List.of("（无渲染异常）") : FAILURES,
+                    StandardCharsets.UTF_8);
+            org.junit.jupiter.api.Assertions.assertTrue(FAILURES.isEmpty(),
+                    "以下 H5 报表截图渲染失败：" + FAILURES);
+            System.out.println("H5 报表截图输出：" + outputDir);
+        } finally {
+            bestEffortDelete(temp);
+        }
+    }
+
+    private static void confirmPhase5Recurring(AppServices services) {
+        var actor = services.securitySession().currentOrNull();
+        var finance = services.familyFinanceService();
+        var pending = finance.pendingRecurringRows(actor).stream()
+                .filter(row -> row.rule().txnType() == TxnType.EXPENSE)
+                .toList();
+        if (pending.isEmpty()) {
+            return;
+        }
+        LocalDate today = LocalDate.now();
+        var row = pending.stream()
+                .filter(item -> item.occurrence().dueDate().getMonth() == today.getMonth()
+                        && item.occurrence().dueDate().getYear() == today.getYear())
+                .findFirst().orElse(pending.getFirst());
+        finance.confirmRecurring(actor, row.occurrence().id(), new TransactionCommand(
+                TxnType.EXPENSE, row.occurrence().amount(), row.rule().accountId(), null,
+                row.rule().categoryId(), row.rule().memberId(),
+                row.occurrence().dueDate().atTime(9, 0), "H5 固定支出确认", null, true));
+    }
+
+    private static void addPhase5FixedData(AppServices services) {
+        var actor = services.securitySession().currentOrNull();
+        var finance = services.familyFinanceService();
+        LocalDate today = LocalDate.now();
+        long bank = services.accounts().findByName("工资卡").orElseThrow().id();
+        long rent = services.categoryService().resolveByName("房租", CategoryType.EXPENSE)
+                .orElseThrow().id();
+        long ruleId = finance.createRecurringRule(actor, "视觉验收固定支出", TxnType.EXPENSE,
+                Money.parse("2000.00"), bank, rent, RecurrenceFrequency.MONTHLY, 1,
+                today.withDayOfMonth(1), null, "H5 固定支出展示",
+                com.billing.domain.DataVisibility.FAMILY);
+        finance.generateDueRecurring(actor, today);
+        var pending = finance.pendingRecurringRows(actor).stream()
+                .filter(row -> row.rule().id() == ruleId)
+                .findFirst().orElseThrow();
+        finance.confirmRecurring(actor, pending.occurrence().id(), new TransactionCommand(
+                TxnType.EXPENSE, pending.occurrence().amount(), bank, null, rent,
+                pending.rule().memberId(), today.withDayOfMonth(1).atTime(8, 30),
+                "H5 固定支出", null, true));
+    }
+
+    private static void addPhase5LongNameData(AppServices services) {
+        var actor = services.securitySession().currentOrNull();
+        var finance = services.familyFinanceService();
+        long account = finance.createAccount(actor, new com.billing.service.AccountService.CreateCommand(
+                "超长名称视觉验收账户一二三四五六七八九十", AccountType.CASH,
+                Money.parse("888888.88"), "用于检查表格省略号与长文本换行"),
+                com.billing.domain.DataVisibility.FAMILY);
+        long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
+                .orElseThrow().id();
+        finance.createTransaction(actor, TransactionCommand.expense(
+                        Money.parse("123456.78"), account, food,
+                        LocalDate.now().withDayOfMonth(1).atTime(18, 45))
+                .withRemark("长文本备注：这是一笔用于视觉验收的大金额支出，检查金额列对齐、超长文本省略与表格行高。")
+                .confirmedByUser(), com.billing.domain.DataVisibility.FAMILY);
     }
 
     @org.junit.jupiter.api.Test
@@ -973,6 +1110,24 @@ class UiSnapshotTool {
         });
     }
 
+    /**
+     * 报表页签截图：页签数据是异步按需装载的，必须比普通页面多等若干脉冲，
+     * 否则会把“loading/空表”当成最终视觉证据。这里只等待脉冲，不伪造数据。
+     */
+    private void renderReportTabAt(Path outputDir, String name, int tabIndex, String themeId,
+                                   int width, int height, double fontScale) throws Exception {
+        renderAt(outputDir.resolve(name + ".png"), themeId, width, height, fontScale, () -> {
+            Parent page = load(NavItem.REPORT.fxmlPath());
+            Object controller = page.getProperties().get("snapshot.controller");
+            if (controller instanceof PageController pc) pc.onShow();
+            if (tabIndex > 0
+                    && page.lookup("#tabPane") instanceof javafx.scene.control.TabPane tabs) {
+                tabs.getSelectionModel().select(tabIndex);
+            }
+            return page;
+        }, 160, stage -> { });
+    }
+
     private static javafx.scene.control.TabPane findTabPane(javafx.scene.Node node) {
         if (node instanceof javafx.scene.control.TabPane tabs
                 && "collaborationTabs".equals(tabs.getId())) return tabs;
@@ -1210,12 +1365,18 @@ class UiSnapshotTool {
      */
     private void renderAt(Path target, String themeId, int width, int height, double fontScale,
                           RootSupplier rootSupplier) throws Exception {
-        renderAt(target, themeId, width, height, fontScale, rootSupplier, stage -> { });
+        renderAt(target, themeId, width, height, fontScale, rootSupplier, 5, stage -> { });
     }
 
     private void renderAt(Path target, String themeId, int width, int height, double fontScale,
                           RootSupplier rootSupplier, java.util.function.Consumer<Stage> stageSetup)
             throws Exception {
+        renderAt(target, themeId, width, height, fontScale, rootSupplier, 5, stageSetup);
+    }
+
+    private void renderAt(Path target, String themeId, int width, int height, double fontScale,
+                          RootSupplier rootSupplier, int pulses,
+                          java.util.function.Consumer<Stage> stageSetup) throws Exception {
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<Throwable> failure = new AtomicReference<>();
         Platform.runLater(() -> {
@@ -1242,7 +1403,7 @@ class UiSnapshotTool {
                 stage.setWidth(width + (stage.getWidth() - scene.getWidth()));
                 stage.setHeight(height + (stage.getHeight() - scene.getHeight()));
                 final javafx.stage.Stage shownStage = stage;
-                afterPulses(scene, 5, () -> {
+                afterPulses(scene, pulses, () -> {
                     try {
                         root.applyCss();
                         root.layout();

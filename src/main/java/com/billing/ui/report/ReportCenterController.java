@@ -89,6 +89,7 @@ public class ReportCenterController implements PageController {
     @FXML private Tab tabBudget;
     @FXML private Tab tabAnnual;
     @FXML private HBox summaryBox;
+    @FXML private VBox overviewCard;
     @FXML private TableView<MetricRow> overviewTable;
     @FXML private TableColumn<MetricRow, String> colOverviewMetric;
     @FXML private TableColumn<MetricRow, String> colOverviewValue;
@@ -491,9 +492,6 @@ public class ReportCenterController implements PageController {
                         return;
                     }
                     loadedTabs.add(tabKey(tabOverview));
-                    if (result.status() == ReportStatus.EMPTY) {
-                        showState("当前范围没有数据", "没有可展示的收支；空数据不会显示成 0。", false);
-                    }
                     loadSelectedTab();
                 },
                 failure -> {
@@ -694,9 +692,6 @@ public class ReportCenterController implements PageController {
         applyBudget(bundle.budget());
         applyAnnual(bundle.annual());
         loadedPackage = bundle;
-        if (bundle.summary().status() == ReportStatus.EMPTY) {
-            showState("当前范围没有数据", "没有可展示的收支；空数据不会显示成 0。", false);
-        }
     }
 
     private void exportReport(boolean xlsx) {
@@ -784,11 +779,27 @@ public class ReportCenterController implements PageController {
         summaryBox.getChildren().clear();
         overviewTable.getItems().clear();
         if (result.data() == null) {
+            overviewCard.setVisible(false);
+            overviewCard.setManaged(false);
+            overviewTable.setVisible(false);
+            overviewTable.setManaged(false);
             overviewTotals.setText("暂无汇总");
             overviewComparison.setText("");
             overviewMessage.setText(result.message());
             return;
         }
+        overviewCard.setVisible(true);
+        overviewCard.setManaged(true);
+        if (result.status() == ReportStatus.EMPTY) {
+            overviewTable.setVisible(false);
+            overviewTable.setManaged(false);
+            overviewTotals.setText("当前范围没有数据");
+            overviewComparison.setText(comparisonText(result.data().comparison()));
+            overviewMessage.setText("没有可展示的收支；空数据不会显示成 0。");
+            return;
+        }
+        overviewTable.setVisible(true);
+        overviewTable.setManaged(true);
         ReportSummary summary = result.data();
         PeriodTotals totals = summary.totals();
         overviewTable.setItems(FXCollections.observableArrayList(List.of(
@@ -1147,7 +1158,11 @@ public class ReportCenterController implements PageController {
         loadedTabs.clear();
         currentRange = null;
         summaryBox.getChildren().clear();
+        overviewCard.setVisible(false);
+        overviewCard.setManaged(false);
         overviewTable.getItems().clear();
+        overviewTable.setVisible(false);
+        overviewTable.setManaged(false);
         expenseTable.getItems().clear();
         incomeTable.getItems().clear();
         memberTable.getItems().clear();

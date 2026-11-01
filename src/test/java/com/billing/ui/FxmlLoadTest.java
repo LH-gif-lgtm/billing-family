@@ -257,6 +257,11 @@ class FxmlLoadTest {
         Parent page = loadOnFxThread(loader, NavItem.REPORT);
         onShowOnFxThread(loader, NavItem.REPORT);
         awaitReportPageReady(page);
+        runOnFxAndWait(() -> {
+            new javafx.scene.Scene(page, 1280, 800);
+            page.applyCss();
+            page.layout();
+        });
 
         runOnFxAndWait(() -> {
             @SuppressWarnings("unchecked")
@@ -295,11 +300,16 @@ class FxmlLoadTest {
         Parent page = loadOnFxThread(loader, NavItem.REPORT);
         onShowOnFxThread(loader, NavItem.REPORT);
         awaitReportPageReady(page);
+        runOnFxAndWait(() -> {
+            new javafx.scene.Scene(page, 1280, 800);
+            page.applyCss();
+            page.layout();
+        });
 
         runOnFxAndWait(() -> {
-            javafx.scene.control.TableView<?> expenseTable =
+            javafx.scene.control.TableView<?> table =
                     (javafx.scene.control.TableView<?>) page.lookup("#expenseTable");
-            assertTrue(expenseTable.getItems().isEmpty(),
+            assertTrue(table != null && table.getItems().isEmpty(),
                     "首屏只加载 summary；分类页签未打开前不应已有分类表数据");
             javafx.scene.control.TabPane tabs =
                     (javafx.scene.control.TabPane) page.lookup("#tabPane");
