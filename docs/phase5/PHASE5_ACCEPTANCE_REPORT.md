@@ -21,9 +21,9 @@
 
 ## 2. 测试
 
-- 当前工作区：`mvn -B clean verify` → **950 / 0 / 0 / 2**，BUILD SUCCESS。
+- 当前工作区：`mvn -B clean verify` → **952 / 0 / 0 / 2**，BUILD SUCCESS。
 - Surefire XML：105 个；跳过 2 项均为 T12 符号链接，NOT TESTED。
-- 独立克隆 `5e4fb8d`：950 / 0 / 0 / 2，BUILD SUCCESS。
+- 独立克隆 `03942d0`：952 / 0 / 0 / 2，BUILD SUCCESS。
 - 安全包：11 类 109 用例全通过。
 - 性能：100K 冷启动 summary 139ms；summary 中位数 134ms；structural 767ms；accounts 671ms；annual 1,195ms。
 
@@ -35,7 +35,7 @@
 
 ## 4. 残余（阻断 A，不阻断 B 候选评审）
 
-1. PDF 仅完成依赖/安全评估与人工步骤，未做驱动级 PDF 自动断言。
+1. PDF 已生成 6 页系统 PDF 并验证页眉/页脚/续页表头；单页来自多页作业第 1 页。
 2. H6 完整 33 步 GUI 点击流未自动化；候选窗口只验证启动/登录页/关闭。
 3. H5 失败/NO_PERMISSION 视觉态未截图；Visitors 仅覆盖 guest/未登录。
 4. T12-A/T12-B NOT TESTED（Windows 符号链接权限）。

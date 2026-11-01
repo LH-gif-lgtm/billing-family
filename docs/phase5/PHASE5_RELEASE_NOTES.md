@@ -17,9 +17,9 @@
 
 ## 验证
 
-- 最终代码 HEAD：`26b67ce8eb9a6482fc0e8f9ba3b2059635f04697`。
-- `mvn -B clean verify`：**950 / 0 / 0 / 2**，BUILD SUCCESS。
-- 独立克隆（`5e4fb8d`）：950 / 0 / 0 / 2，BUILD SUCCESS。
+- 最终代码 HEAD：`03942d08085f79fa930609f5314c7d777d2a6c8e`。
+- `mvn -B clean verify`：**952 / 0 / 0 / 2**，BUILD SUCCESS。
+- 独立克隆（`03942d0`）：952 / 0 / 0 / 2，BUILD SUCCESS。
 - 100,000 笔隔离数据：冷启动 summary 139ms；summary 中位数 134ms；category 139ms；member 146ms；structural 767ms；accounts 671ms；annual 1,195ms。
 - 安全包 109 用例通过。
 - H6 候选 JAR 33/33 业务链通过；真实窗口登录页启动/关闭、error.log 0。
@@ -27,7 +27,7 @@
 
 ## 已知限制
 
-- PDF 未做驱动级自动断言；仅完成依赖/安全评估与人工步骤。
+- PDF 已用 Microsoft Print to PDF 生成 6 页 A4 并验证页眉/页脚/续页表头；单页验证来自同一作业第 1 页，未单独第二次单页打印。
 - H6 完整 33 步 GUI 点击流未自动化；候选窗口只验证启动/登录页/关闭。
 - H5 失败/NO_PERMISSION 视觉态未截图。
 - T12-A/T12-B NOT TESTED（Windows 符号链接权限）。
@@ -40,7 +40,7 @@
 - 位置：`%TEMP%\Billing-2.1.0-Final-Candidate\Billing`
 - 文件：187（186 项 SHA256SUMS，不含自身）；94 MB；32 个运行 JAR；无测试依赖。
 - `Billing.exe` SHA-256：`0bb30c472bf8db9820c1c17515f22c9da354f07d76228af210a322505efeaf91`
-- `app/billing.jar` SHA-256：`c2c0b1ff6adc25339ca8d6cdbcd900360988aa244ccc724f8f7d6dac69705d9e`
+- `app/billing.jar` SHA-256：`96cfd3f3662374bd86856ae36ee384d285666a89e0729edee58ea9bf35836117`
 - `app/Billing.cfg` SHA-256：`b8e92744866521f27801db0c50d1c657c672b9f422bfa94cfb34b12cac973c36`
 - `Billing.exe` 未签名（Status=NotSigned）；便携包启动、schema v2 体检、自动备份、正常关闭通过。
 - 最终候选副本 CLI `check --full`：20/34/8/2、结构指纹一致、数据体检通过、EXIT 0。

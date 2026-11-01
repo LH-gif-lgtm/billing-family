@@ -2,7 +2,7 @@
 
 > 日期：2026-11-01
 > 输出目录：`docs/screenshots/phase5-final-hardening/`
-> 图片数量：89 张 PNG + `_failures.txt`
+> 图片数量：89 张 H5 矩阵 PNG + 2 张 F1 GUI 证据（报表页/打印预览）+ `_failures.txt`
 > 生成工具：`UiSnapshotTool.renderPhase5ReportMatrix`（真实 JavaFX Stage + 临时 SQLite + 真实授权服务）
 > 说明：截图是运行中的 JavaFX Stage 的 `Scene.snapshot`，不是 FXML 设计稿、模拟图或手绘图。
 
@@ -32,6 +32,11 @@
 ```
 
 `_failures.txt`：`（无渲染异常）`。
+
+F1 追加的真实 Windows 窗口截图：
+
+- `f1-report-overview-1440x900.png`：候选程序登录后进入财务分析；
+- `f1-print-preview-1440x900.png`：候选打印预览，显示多页与第 1 / 6 页页脚。
 
 ---
 
@@ -100,4 +105,4 @@ phase5-report-logged-out-light-1280x800-tab0.png
 4. 结构分析/年度报告的长内容在 1280×800 下需要页面滚动；截图记录首屏，未逐张截取滚动到底部。
 5. 打印预览不在本矩阵；由 H3 测试与人工步骤覆盖。
 
-**状态：** 89 张真实渲染截图完成，主要报表视觉矩阵 PASS；失败/NO_PERMISSION 视觉状态 PARTIAL。
+**状态：** 89 张真实渲染截图完成，主要报表视觉矩阵 PASS；F1 另加 2 张真实窗口截图；失败/NO_PERMISSION 视觉状态 PARTIAL。
