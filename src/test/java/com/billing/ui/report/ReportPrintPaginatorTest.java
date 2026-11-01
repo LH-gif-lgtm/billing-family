@@ -57,6 +57,18 @@ class ReportPrintPaginatorTest {
         assertTrue(pages.get(1).chunks().getFirst().title().contains("B（续）"));
     }
 
+    @Test
+    @DisplayName("H3-03：小表过多时按表格块数分页，避免表头把页脚挤出页面")
+    void limitsChunksPerPage() {
+        List<ReportPrintPaginator.Section> sections = new ArrayList<>();
+        for (int index = 0; index < 10; index++) {
+            sections.add(section("表" + index, 1));
+        }
+        List<ReportPrintPaginator.Page> pages = ReportPrintPaginator.paginate(sections, 10, 3);
+        assertEquals(4, pages.size());
+        assertTrue(pages.stream().allMatch(page -> page.chunks().size() <= 3));
+    }
+
     private static ReportPrintPaginator.Section section(String title, int rows) {
         List<ReportPrintPaginator.Row> data = new ArrayList<>();
         for (int index = 0; index < rows; index++) {

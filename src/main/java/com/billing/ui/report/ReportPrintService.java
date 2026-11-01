@@ -68,8 +68,9 @@ public final class ReportPrintService {
     static List<Node> buildPages(ReportPackage report, double width, double height,
             LocalDateTime generatedAt) {
         List<ReportPrintPaginator.Section> sections = sections(report);
-        int rowsPerPage = Math.max(6, (int) ((height - 150) / 18));
-        List<ReportPrintPaginator.Page> pages = ReportPrintPaginator.paginate(sections, rowsPerPage);
+        int rowsPerPage = Math.max(6, Math.min(18, (int) ((height - 150) / 18)));
+        List<ReportPrintPaginator.Page> pages = ReportPrintPaginator.paginate(sections,
+                rowsPerPage, 7);
         List<Node> nodes = new ArrayList<>();
         for (int index = 0; index < pages.size(); index++) {
             nodes.add(renderPage(report, pages.get(index), width, height, index + 1,

@@ -93,6 +93,8 @@ class ReportPerformanceMatrixTest {
 
             long gcCountBefore = gcCount();
             long gcTimeBefore = gcTimeMs();
+            PeakHeap peakHeap = new PeakHeap();
+            peakHeap.start();
             long coldStart = System.nanoTime();
             var coldSummary = reports.summary(admin, summaryRequest);
             System.out.printf("PERF-MATRIX size=%d coldSummaryMs=%d%n", rows,
@@ -104,8 +106,10 @@ class ReportPerformanceMatrixTest {
             print(rows, "structural", measures(3, () -> reports.structural(admin, structureRequest)));
             print(rows, "accounts", measures(3, () -> reports.accountFlows(admin, accountRequest)));
             print(rows, "annual", measures(3, () -> reports.annual(admin, annualRequest)));
-            System.out.printf("PERF-MATRIX size=%d gcCountDelta=%d gcTimeMsDelta=%d%n",
-                    rows, gcCount() - gcCountBefore, gcTimeMs() - gcTimeBefore);
+            peakHeap.stop();
+            System.out.printf("PERF-MATRIX size=%d gcCountDelta=%d gcTimeMsDelta=%d peakHeapUsedMb=%d%n",
+                    rows, gcCount() - gcCountBefore, gcTimeMs() - gcTimeBefore,
+                    peakHeap.peakMb());
 
             assertEquals(ReportStatus.READY, reports.summary(admin, summaryRequest).status());
             assertTrue(reports.summary(admin, summaryRequest).data().totals().expense().isPositive());
@@ -179,6 +183,48 @@ class ReportPerformanceMatrixTest {
     }
 
     private record Sample(long wallMs, long cpuMs) { }
+
+    private static final class PeakHeap {
+        private volatile boolean running;
+        private volatile long peak;
+        private Thread thread;
+
+        void start() {
+            running = true;
+            thread = new Thread(() -> {
+                Runtime runtime = Runtime.getRuntime();
+                while (running) {
+                    long used = runtime.totalMemory() - runtime.freeMemory();
+                    if (used > peak) {
+                        peak = used;
+                    }
+                    try {
+                        Thread.sleep(20);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        return;
+                    }
+                }
+            }, "perf-peak-heap");
+            thread.setDaemon(true);
+            thread.start();
+        }
+
+        void stop() {
+            running = false;
+            if (thread != null) {
+                try {
+                    thread.join(1000);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
+
+        long peakMb() {
+            return peak / (1024 * 1024);
+        }
+    }
 
     private static long heapUsedMb() {
         Runtime runtime = Runtime.getRuntime();

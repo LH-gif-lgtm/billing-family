@@ -138,3 +138,32 @@ mvn -B -Dtest=ReportPerformanceMatrixTest ^
 3. 堆数据是 GC 后已用堆，不是峰值/RSS；100K 种子阶段峰值未单独记录。
 4. 年度 1.2s 仍是最大项；本次未改 SQL，避免未经批准新增/改写数据访问层。
 5. `members` 与 `memberCategories` 共享 `ReportType.MEMBER`，已用 facet 区分；后续新增同类型页签必须继续提供 facet。
+
+---
+
+## 6. F5 运行质量补充（2026-11-01 第二轮）
+
+在同一隔离矩阵上增加峰值堆采样（每 20ms 采样一次，daemon sampler）：
+
+| 数据量 | 峰值堆 | GC 次数 | GC 时间 | 查询后 GC 堆 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 55 MB | 1 | 1 ms | 8 MB |
+| 10,000 | 167 MB | 4 | 11 ms | 8 MB |
+| 100,000 | 559 MB | 21 | 285 ms | 8 MB |
+
+第二轮 100K 墙钟（机器负载较首轮高）：
+
+- cold summary 167ms；summary 中位数 167ms / P95 174ms；
+- category 171 / 173ms；
+- member 179 / 193ms；
+- structural 991 / 1,066ms；
+- accounts 823 / 860ms；
+- annual 1,474 / 1,510ms。
+
+结论：
+
+- 首屏 summary 在 100K 下仍低于 500ms 目标；
+- 峰值堆 559MB 需要关注，但没有观察到持续增长；这是首次全量读取/序列化的峰值，不是常驻内存；
+- annual 仍是最慢项（约 1.5s），未为追求数字继续改 SQL；
+- SQL 运行期计数仍未接入 JDBC 层，无法给出精确查询条数；
+- FX Application Thread 长任务未逐帧测量；懒加载已把查询放后台线程。

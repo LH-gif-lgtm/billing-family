@@ -55,6 +55,9 @@ class ReportStructuralTest extends ServiceTestBase {
                 "结构分析总支出必须与总览使用同一统计口径");
         assertEquals(Money.parse("3100.00"), structure.fixedExpense());
         assertEquals(Money.parse("700.00"), structure.variableExpense());
+        assertEquals(structure.totalExpense(), structure.fixedExpense().add(structure.variableExpense()),
+                "固定支出 + 非固定支出必须与可见支出总额一致；"
+                        + "当前产品没有独立未识别桶，未关联固定规则的手工支出明确归入非固定支出");
         assertEquals(1, structure.fixedCount());
         assertEquals(2, structure.variableCount());
         assertEquals(8157, structure.fixedShareBasisPoints());

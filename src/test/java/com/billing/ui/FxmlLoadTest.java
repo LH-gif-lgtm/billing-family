@@ -325,6 +325,54 @@ class FxmlLoadTest {
     }
 
     @Test
+    @DisplayName("报表工作台：快速切换页签与取消后重试不留下旧任务结果")
+    void reportTabSwitchingAndCancelAreCoherent() throws Exception {
+        seedData();
+        PageLoader loader = new PageLoader();
+        Parent page = loadOnFxThread(loader, NavItem.REPORT);
+        onShowOnFxThread(loader, NavItem.REPORT);
+        awaitReportPageReady(page);
+        runOnFxAndWait(() -> {
+            new javafx.scene.Scene(page, 1280, 800);
+            page.applyCss();
+            page.layout();
+        });
+        runOnFxAndWait(() -> {
+            javafx.scene.control.TabPane tabs =
+                    (javafx.scene.control.TabPane) page.lookup("#tabPane");
+            tabs.getSelectionModel().select(1);
+            tabs.getSelectionModel().select(2);
+            tabs.getSelectionModel().select(3);
+            tabs.getSelectionModel().select(4);
+            tabs.getSelectionModel().select(5);
+            tabs.getSelectionModel().select(6);
+        });
+        awaitFxCondition(() -> {
+            javafx.scene.control.TableView<?> months =
+                    (javafx.scene.control.TableView<?>) page.lookup("#monthTable");
+            return months != null && months.getItems().size() == 12;
+        }, "快速切换后最终年度页签应得到完整 12 个月");
+        awaitFxCondition(() -> {
+            javafx.scene.Node title = page.lookup("#stateTitle");
+            return !(title instanceof javafx.scene.control.Label label)
+                    || !"报表加载失败".equals(label.getText());
+        }, "快速切换不得显示失败状态");
+
+        runOnFxAndWait(() -> ((javafx.scene.control.Button) page.lookup("#btnRefresh")).fire());
+        runOnFxAndWait(() -> ((javafx.scene.control.Button) page.lookup("#btnCancel")).fire());
+        awaitFxCondition(() -> {
+            javafx.scene.Node title = page.lookup("#stateTitle");
+            return title instanceof javafx.scene.control.Label label
+                    && "已取消".equals(label.getText());
+        }, "取消后应显示已取消状态");
+        runOnFxAndWait(() -> ((javafx.scene.control.Button) page.lookup("#btnRefresh")).fire());
+        awaitFxCondition(() -> {
+            javafx.scene.Node summary = page.lookup("#summaryBox");
+            return summary instanceof javafx.scene.layout.HBox box && !box.getChildren().isEmpty();
+        }, "取消后重试应重新加载出首屏汇总");
+    }
+
+    @Test
     @DisplayName("记一笔：初始状态必须有一个被选中的收支类型（否则用户不知道这笔会记成什么）")
     void txnEditFormHasExactlyOneSelectedType() throws Exception {
         PageLoader loader = new PageLoader();

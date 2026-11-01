@@ -321,8 +321,9 @@ public final class ReportQueryService {
                 .sorted(Comparator.comparing(ExpenseStructureReport.FixedItem::amount).reversed()
                         .thenComparing(ExpenseStructureReport.FixedItem::ruleName))
                 .toList();
-        String note = "固定支出只认已确认的固定账单期次关联的支出；其余计入统计的支出为弹性支出。"
-                + "未关联固定账单规则的手工支出也归入弹性支出。"
+        String note = "固定支出只认已确认的固定账单期次关联的支出；其余计入统计的支出归入“弹性/非固定”支出。"
+                + "未关联固定账单规则的手工支出也归入这一类——系统不能据此断定它一定是固定支出，"
+                + "当前报表没有独立的“未识别”金额桶，固定 + 弹性必须等于可见支出总额。"
                 + (data.truncated() ? " 可见支出达到读取上限，金额可能不完整。" : "");
         return new ExpenseStructureReport(total, fixed, variable, fixedCount, variableCount,
                 Money.shareBasisPoints(fixed, total), items, data.truncated(), note);
