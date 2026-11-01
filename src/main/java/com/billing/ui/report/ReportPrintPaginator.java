@@ -12,7 +12,7 @@ public final class ReportPrintPaginator {
     private ReportPrintPaginator() {
     }
 
-    public record Column(String title, double weight, boolean money) {
+    public record Column(String title, double weight, boolean rightAligned) {
     }
 
     public record Row(List<String> cells) {

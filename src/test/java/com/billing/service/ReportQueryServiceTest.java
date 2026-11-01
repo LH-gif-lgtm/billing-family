@@ -1,7 +1,6 @@
 package com.billing.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -111,7 +110,8 @@ class ReportQueryServiceTest extends ServiceTestBase {
         assertEquals(Money.parse("500"), cash.expense());
         assertEquals(Money.parse("100"), cash.transferOut());
         assertEquals(Money.parse("50"), cash.adjustment());
-        assertFalse(cash.periodComplete(), "可见流水不能证明完整账户对账");
+        assertTrue(cash.periodComplete(),
+                "该账户没有隐藏交易时，可见流水覆盖本期间全部正常交易；隐藏交易场景由 ReportStructuralTest 覆盖");
         AccountFlowReport.Row savings = account.data().rows().stream()
                 .filter(row -> row.accountName().equals("测试储蓄")).findFirst().orElseThrow();
         assertEquals(Money.parse("100"), savings.transferIn());

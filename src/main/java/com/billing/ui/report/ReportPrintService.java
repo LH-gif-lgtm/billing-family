@@ -309,7 +309,7 @@ public final class ReportPrintService {
     }
 
     private static Node renderPage(ReportPackage report, ReportPrintPaginator.Page page,
-            double width, double height, int pageNumber, int totalPages,
+            double width, double height, int pageNumber, int pageCount,
             LocalDateTime generatedAt) {
         VBox root = new VBox(4);
         root.setPrefSize(width, height);
@@ -329,7 +329,7 @@ public final class ReportPrintService {
         VBox.setVgrow(flexible, Priority.ALWAYS);
         root.getChildren().add(flexible);
         Label footer = label(String.format("第 %d / %d 页 · 生成 %s · 仅包含当前身份可见数据",
-                pageNumber, totalPages, generatedAt), 8, false);
+                pageNumber, pageCount, generatedAt), 8, false);
         footer.setMaxWidth(Double.MAX_VALUE);
         footer.setAlignment(Pos.CENTER_RIGHT);
         root.getChildren().add(footer);
@@ -350,11 +350,11 @@ public final class ReportPrintService {
         HBox row = new HBox();
         row.setStyle("-fx-background-color: #E8EDF3; -fx-border-color: transparent transparent #B8C2CC transparent;");
         row.setMinHeight(18);
-        double totalWeight = columns.stream().mapToDouble(ReportPrintPaginator.Column::weight).sum();
+        double layoutWeight = layoutWeight(columns);
         for (ReportPrintPaginator.Column column : columns) {
             Label cell = label(column.title(), 8, true);
-            sizeCell(cell, width, column.weight() / totalWeight);
-            cell.setAlignment(column.money() ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+            sizeCell(cell, width, column.weight() / layoutWeight);
+            cell.setAlignment(column.rightAligned() ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
             row.getChildren().add(cell);
         }
         return row;
@@ -364,19 +364,26 @@ public final class ReportPrintService {
             ReportPrintPaginator.Row data, double width) {
         HBox row = new HBox();
         row.setMinHeight(17);
-        double totalWeight = columns.stream().mapToDouble(ReportPrintPaginator.Column::weight).sum();
+        double layoutWeight = layoutWeight(columns);
         for (int index = 0; index < columns.size(); index++) {
             String value = index < data.cells().size() ? data.cells().get(index) : "";
             Label cell = label(value, 8, false);
-            sizeCell(cell, width, columns.get(index).weight() / totalWeight);
-            cell.setAlignment(columns.get(index).money() ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+            sizeCell(cell, width, columns.get(index).weight() / layoutWeight);
+            cell.setAlignment(columns.get(index).rightAligned() ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
             row.getChildren().add(cell);
         }
         return row;
     }
 
-    private static void sizeCell(Label cell, double width, double weight) {
-        double cellWidth = Math.max(20, (width - 8) * weight);
+    private static double layoutWeight(List<ReportPrintPaginator.Column> columns) {
+        double weight = 0;
+        for (ReportPrintPaginator.Column column : columns) {
+            weight += column.weight();
+        }
+        return weight;
+    }
+
+    private static void sizeCell(Label cell, double width, double weight) {        double cellWidth = Math.max(20, (width - 8) * weight);
         cell.setPrefWidth(cellWidth);
         cell.setMinWidth(cellWidth);
         cell.setMaxWidth(cellWidth);
