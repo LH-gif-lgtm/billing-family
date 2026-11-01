@@ -58,6 +58,12 @@
                         <Label fx:id="overviewTotals" styleClass="card-title" wrapText="true"/>
                         <Label fx:id="overviewComparison" styleClass="hint-label" wrapText="true"/>
                         <Label fx:id="overviewMessage" styleClass="hint-label" wrapText="true"/>
+                        <TableView fx:id="overviewTable" prefHeight="190">
+                            <columns>
+                                <TableColumn fx:id="colOverviewMetric" text="指标" prefWidth="220"/>
+                                <TableColumn fx:id="colOverviewValue" text="值" prefWidth="220"/>
+                            </columns>
+                        </TableView>
                     </VBox>
                 </VBox>
             </Tab>

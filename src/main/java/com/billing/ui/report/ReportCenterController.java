@@ -17,11 +17,9 @@ import com.billing.report.MemberReport;
 import com.billing.report.ReportComparison;
 import com.billing.report.ReportDetailReport;
 import com.billing.report.ReportPeriod;
-import com.billing.report.ReportRequest;
 import com.billing.report.ReportResult;
 import com.billing.report.ReportStatus;
 import com.billing.report.ReportSummary;
-import com.billing.report.ReportType;
 import com.billing.report.SavingsReport;
 import com.billing.report.StructuralReport;
 import com.billing.report.TimeDistributionReport;
@@ -34,8 +32,10 @@ import com.billing.ui.viewmodel.ReportCenterViewModel;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
@@ -53,6 +53,8 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
@@ -78,7 +80,18 @@ public class ReportCenterController implements PageController {
     @FXML private Button btnRefresh;
     @FXML private Button btnCancel;
     @FXML private Label metadataLabel;
+    @FXML private TabPane tabPane;
+    @FXML private Tab tabOverview;
+    @FXML private Tab tabCategory;
+    @FXML private Tab tabMember;
+    @FXML private Tab tabStructure;
+    @FXML private Tab tabAccount;
+    @FXML private Tab tabBudget;
+    @FXML private Tab tabAnnual;
     @FXML private HBox summaryBox;
+    @FXML private TableView<MetricRow> overviewTable;
+    @FXML private TableColumn<MetricRow, String> colOverviewMetric;
+    @FXML private TableColumn<MetricRow, String> colOverviewValue;
     @FXML private Label overviewTotals;
     @FXML private Label overviewComparison;
     @FXML private Label overviewMessage;
@@ -190,12 +203,28 @@ public class ReportCenterController implements PageController {
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
     private ReportCenterViewModel viewModel;
-    private Task<com.billing.report.ReportPackage> activeTask;
+    private Task<?> activeTask;
+    private Task<?> sectionTask;
     private long requestTicket;
+    private long sectionTicket;
     private AccessContext requestActor;
     private long requestGeneration;
     private DateRange currentRange;
     private com.billing.report.ReportPackage loadedPackage;
+    private ReportPeriod currentPeriod = ReportPeriod.THIS_MONTH;
+    private DateRange currentCustomRange;
+    private ComparisonMode currentComparison = ComparisonMode.NONE;
+    private int currentTopN;
+    private final Set<String> loadedTabs = new HashSet<>();
+    private ReportResult<ReportSummary> summaryResult;
+    private ReportResult<CategoryReport> expenseResult;
+    private ReportResult<CategoryReport> incomeResult;
+    private ReportResult<MemberReport> memberResult;
+    private ReportResult<com.billing.report.MemberCategoryReport> memberCategoryResult;
+    private ReportResult<StructuralReport> structuralResult;
+    private ReportResult<AccountFlowReport> accountResult;
+    private ReportResult<BudgetVarianceReport> budgetResult;
+    private ReportResult<AnnualReport> annualResult;
 
     @FXML
     private void initialize() {
@@ -222,6 +251,8 @@ public class ReportCenterController implements PageController {
         customStart.valueProperty().addListener((observable, old, value) -> customDateChanged());
         customEnd.valueProperty().addListener((observable, old, value) -> customDateChanged());
         showPeriodFields(false);
+        tabPane.getSelectionModel().selectedItemProperty().addListener(
+                (observable, old, tab) -> loadSelectedTab());
     }
 
     @Override
@@ -266,6 +297,9 @@ public class ReportCenterController implements PageController {
     }
 
     private void configureTables() {
+        overviewTable.setItems(FXCollections.observableArrayList());
+        colOverviewMetric.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().metric()));
+        colOverviewValue.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().value()));
         expenseTable.setItems(FXCollections.observableArrayList());
         incomeTable.setItems(FXCollections.observableArrayList());
         memberTable.setItems(FXCollections.observableArrayList());
@@ -353,6 +387,7 @@ public class ReportCenterController implements PageController {
         colAnnualBudgetLevel.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().level()));
 
         expenseTable.setPlaceholder(EmptyState.forTable("report", "当前范围没有支出", "调整日期或筛选后再看。"));
+        overviewTable.setPlaceholder(EmptyState.forTable("report", "暂无汇总", "调整日期或筛选后再看。"));
         incomeTable.setPlaceholder(EmptyState.forTable("report", "当前范围没有收入", "调整日期或筛选后再看。"));
         memberTable.setPlaceholder(EmptyState.forTable("member", "没有成员数据", "当前范围没有可见的收支记录。"));
         memberCategoryTable.setPlaceholder(EmptyState.forTable("member", "没有成员分类数据",
@@ -422,23 +457,44 @@ public class ReportCenterController implements PageController {
             custom = new DateRange(customStart.getValue(), customEnd.getValue());
         }
         cancelActiveTask();
+        clearData();
         final long ticket = ++requestTicket;
+        sectionTicket++;
         requestActor = actor;
         requestGeneration = services.securitySession().generation();
-        final DateRange range = custom;
-        final ComparisonMode comparison = comparisonBox.getValue() == null
+        currentPeriod = period;
+        currentCustomRange = custom;
+        currentComparison = comparisonBox.getValue() == null
                 ? ComparisonMode.NONE : comparisonBox.getValue();
-        final int topN = topNBox.getValue() == null ? 0 : topNBox.getValue();
+        currentTopN = topNBox.getValue() == null ? 0 : topNBox.getValue();
+        final DateRange range = custom;
         showState("", "", false);
         loading.set(true);
         setBusy(true);
         activeTask = FxBackgroundTasks.submitTask(
-                () -> viewModel.load(actor, period, range, comparison, topN),
-                bundle -> {
+                () -> viewModel.loadSummary(actor, period, range, currentComparison, currentTopN),
+                result -> {
                     if (!isCurrent(ticket, actor)) return;
+                    summaryResult = result;
+                    if (result.metadata() != null) {
+                        applyMetadata(result.metadata());
+                    }
+                    applySummary(result);
                     hideLoading(true);
-                    apply(bundle);
                     setBusy(false);
+                    if (result.status() == ReportStatus.NO_PERMISSION) {
+                        showState("无权限", "当前身份无权读取这份报表。", false);
+                        return;
+                    }
+                    if (result.status() == ReportStatus.FAILED) {
+                        showState("报表读取失败", "账本数据没有被修改，请稍后重试。", true);
+                        return;
+                    }
+                    loadedTabs.add(tabKey(tabOverview));
+                    if (result.status() == ReportStatus.EMPTY) {
+                        showState("当前范围没有数据", "没有可展示的收支；空数据不会显示成 0。", false);
+                    }
+                    loadSelectedTab();
                 },
                 failure -> {
                     if (!isCurrent(ticket, actor)) return;
@@ -449,12 +505,133 @@ public class ReportCenterController implements PageController {
                 });
     }
 
-    private void cancelLoad() {
-        if (activeTask != null) {
-            activeTask.cancel(true);
-            activeTask = null;
+    /** 当前页签首次打开时才装载；已装载的页签直接从这次查询结果复用。 */
+    private void loadSelectedTab() {
+        if (summaryResult == null || tabPane == null) {
+            return;
         }
-        requestTicket++;
+        Tab tab = tabPane.getSelectionModel().getSelectedItem();
+        if (tab == null || tab == tabOverview) {
+            return;
+        }
+        String key = tabKey(tab);
+        if (loadedTabs.contains(key)) {
+            applyCachedTab(tab);
+            return;
+        }
+        if (sectionTask != null) {
+            sectionTask.cancel(true);
+            sectionTask = null;
+            hideLoading(false);
+            setBusy(false);
+        }
+        loadTab(tab, key);
+    }
+
+    private void loadTab(Tab tab, String key) {
+        var services = AppContext.current().services();
+        AccessContext actor = services.securitySession().currentOrNull();
+        if (actor == null) {
+            return;
+        }
+        final long ticket = ++sectionTicket;
+        showState("", "", false);
+        loading.set(true);
+        setBusy(true);
+        sectionTask = FxBackgroundTasks.submitTask(
+                () -> switch (key) {
+                    case "category" -> new CategoryBundle(
+                            viewModel.loadCategories(actor, currentPeriod, currentCustomRange,
+                                    currentComparison, com.billing.domain.CategoryType.EXPENSE,
+                                    currentTopN),
+                            viewModel.loadCategories(actor, currentPeriod, currentCustomRange,
+                                    currentComparison, com.billing.domain.CategoryType.INCOME,
+                                    currentTopN));
+                    case "member" -> new MemberBundle(
+                            viewModel.loadMembers(actor, currentPeriod, currentCustomRange,
+                                    currentComparison, currentTopN),
+                            viewModel.loadMemberCategories(actor, currentPeriod, currentCustomRange,
+                                    currentComparison, currentTopN));
+                    case "structure" -> viewModel.loadStructural(actor, currentPeriod,
+                            currentCustomRange, currentTopN);
+                    case "account" -> viewModel.loadAccounts(actor, currentPeriod,
+                            currentCustomRange, currentTopN);
+                    case "budget" -> viewModel.loadBudget(actor, currentPeriod,
+                            currentCustomRange, currentTopN);
+                    case "annual" -> viewModel.loadAnnual(actor, currentPeriod, currentCustomRange,
+                            currentComparison, currentTopN);
+                    default -> null;
+                },
+                result -> {
+                    if (!isSectionCurrent(ticket, actor)) return;
+                    storeSection(key, result);
+                    loadedTabs.add(key);
+                    applyCachedTab(tab);
+                    hideLoading(true);
+                    setBusy(false);
+                },
+                failure -> {
+                    if (!isSectionCurrent(ticket, actor)) return;
+                    hideLoading(true);
+                    setBusy(false);
+                    showState("报表加载失败", "账本数据没有被修改，请稍后重试。", true);
+                });
+    }
+
+    @SuppressWarnings("unchecked")
+    private void storeSection(String key, Object result) {
+        switch (key) {
+            case "category" -> {
+                CategoryBundle bundle = (CategoryBundle) result;
+                expenseResult = bundle.expense();
+                incomeResult = bundle.income();
+            }
+            case "member" -> {
+                MemberBundle bundle = (MemberBundle) result;
+                memberResult = bundle.members();
+                memberCategoryResult = bundle.memberCategories();
+            }
+            case "structure" -> structuralResult = (ReportResult<StructuralReport>) result;
+            case "account" -> accountResult = (ReportResult<AccountFlowReport>) result;
+            case "budget" -> budgetResult = (ReportResult<BudgetVarianceReport>) result;
+            case "annual" -> annualResult = (ReportResult<AnnualReport>) result;
+            default -> { }
+        }
+    }
+
+    private void applyCachedTab(Tab tab) {
+        if (tab == tabCategory && expenseResult != null && incomeResult != null) {
+            applyCategories(expenseResult, expenseTable, true);
+            applyCategories(incomeResult, incomeTable, false);
+        } else if (tab == tabMember && memberResult != null && memberCategoryResult != null) {
+            applyMembers(memberResult);
+            applyMemberCategories(memberCategoryResult);
+        } else if (tab == tabStructure && structuralResult != null) {
+            applyStructural(structuralResult);
+        } else if (tab == tabAccount && accountResult != null) {
+            applyAccounts(accountResult);
+        } else if (tab == tabBudget && budgetResult != null) {
+            applyBudget(budgetResult);
+        } else if (tab == tabAnnual && annualResult != null) {
+            applyAnnual(annualResult);
+        }
+    }
+
+    private String tabKey(Tab tab) {
+        if (tab == null) return "";
+        if (tab == tabOverview) return "overview";
+        if (tab == tabCategory) return "category";
+        if (tab == tabMember) return "member";
+        if (tab == tabStructure) return "structure";
+        if (tab == tabAccount) return "account";
+        if (tab == tabBudget) return "budget";
+        if (tab == tabAnnual) return "annual";
+        return tab.getId() == null ? "" : tab.getId();
+    }
+
+    private void cancelLoad() {
+        cancelActiveTask();
+        sectionTicket++;
         hideLoading(true);
         setBusy(false);
         showState("已取消", "本次报表查询已取消。", true);
@@ -465,6 +642,12 @@ public class ReportCenterController implements PageController {
             activeTask.cancel(true);
             activeTask = null;
         }
+        if (sectionTask != null) {
+            sectionTask.cancel(true);
+            sectionTask = null;
+        }
+        requestTicket++;
+        sectionTicket++;
     }
 
     private boolean isCurrent(long ticket, AccessContext actor) {
@@ -472,6 +655,18 @@ public class ReportCenterController implements PageController {
         return ticket == requestTicket
                 && services.securitySession().generation() == requestGeneration
                 && java.util.Objects.equals(services.securitySession().currentOrNull(), actor);
+    }
+
+    private boolean isSectionCurrent(long ticket, AccessContext actor) {
+        return ticket == sectionTicket && isCurrent(requestTicket, actor);
+    }
+
+    private void applyMetadata(com.billing.report.ReportMetadata metadata) {
+        currentRange = metadata.range();
+        metadataLabel.setText(String.format("%s · %s%s", metadata.title(), metadata.range().label(),
+                metadata.comparisonRange() == null ? "" : " · 对比 " + metadata.comparisonRange().label()));
+        scopeLabel.setText(metadata.scopeNote());
+        generatedLabel.setText("生成于 " + metadata.generatedAt());
     }
 
     private void apply(com.billing.report.ReportPackage bundle) {
@@ -485,13 +680,9 @@ public class ReportCenterController implements PageController {
             showState("报表读取失败", "账本数据没有被修改，请稍后重试。", true);
             return;
         }
+        summaryResult = bundle.summary();
         if (bundle.summary().metadata() != null) {
-            var metadata = bundle.summary().metadata();
-            currentRange = metadata.range();
-            metadataLabel.setText(String.format("%s · %s%s", metadata.title(), metadata.range().label(),
-                    metadata.comparisonRange() == null ? "" : " · 对比 " + metadata.comparisonRange().label()));
-            scopeLabel.setText(metadata.scopeNote());
-            generatedLabel.setText("生成于 " + metadata.generatedAt());
+            applyMetadata(bundle.summary().metadata());
         }
         applySummary(bundle.summary());
         applyCategories(bundle.expenseCategories(), expenseTable, true);
@@ -509,57 +700,89 @@ public class ReportCenterController implements PageController {
     }
 
     private void exportReport(boolean xlsx) {
-        com.billing.report.ReportPackage report = loadedPackage;
         var services = AppContext.current().services();
         AccessContext actor = services.securitySession().currentOrNull();
-        if (report == null || report.summary().metadata() == null) {
+        ReportResult<ReportSummary> loadedSummary = summaryResult;
+        if (loadedSummary == null || loadedSummary.metadata() == null) {
             showState("暂无可导出的报表", "请先刷新报表，再导出。", true);
             return;
         }
-        if (actor == null || actor.identityId() != report.summary().metadata().actorIdentityId()) {
+        if (actor == null || actor.identityId() != loadedSummary.metadata().actorIdentityId()) {
             showState("身份已变化", "请以当前身份重新加载报表后再导出。", true);
             return;
         }
         java.nio.file.Path directory = AppContext.current().paths().exportDir();
-        ReportRequest detailRequest = new ReportRequest(ReportType.DETAIL, ReportPeriod.CUSTOM,
-                report.summary().metadata().range(), ComparisonMode.NONE, null, 0);
+        final ReportPeriod period = currentPeriod;
+        final DateRange customRange = currentCustomRange;
+        final ComparisonMode comparison = currentComparison;
+        final int topN = currentTopN;
+        final DateRange detailRange = loadedSummary.metadata().range();
+        final long generation = services.securitySession().generation();
         FxBackgroundTasks.submit(
                 () -> {
+                    com.billing.report.ReportPackage full = viewModel.load(actor, period,
+                            customRange, comparison, topN);
                     if (!xlsx) {
-                        return services.reportExportService().exportCsv(report, directory);
+                        return services.reportExportService().exportCsv(full, directory);
                     }
-                    ReportResult<ReportDetailReport> detail =
-                            services.reportQueryService().details(actor, detailRequest);
+                    ReportResult<ReportDetailReport> detail = viewModel.loadDetails(actor,
+                            ReportPeriod.CUSTOM, detailRange, 0);
                     if (detail.data() == null) {
                         throw new com.billing.infra.BusinessException("无法导出授权明细。",
                                 detail.message());
                     }
-                    return services.reportExportService().exportXlsx(report, detail.data(), directory);
+                    return services.reportExportService().exportXlsx(full, detail.data(), directory);
                 },
-                result -> com.billing.ui.ToastCenter.show(result.describe()),
+                result -> {
+                    var current = services.securitySession().currentOrNull();
+                    if (current == null || current.identityId() != actor.identityId()
+                            || services.securitySession().generation() != generation) {
+                        showState("身份已变化", "本次导出结果未交付，请以当前身份重新导出。", true);
+                        return;
+                    }
+                    com.billing.ui.ToastCenter.show(result.describe());
+                },
                 failure -> com.billing.ui.UiErrors.show(window(), failure));
     }
 
     private void printReport() {
-        com.billing.report.ReportPackage report = loadedPackage;
-        if (report == null || report.summary().metadata() == null) {
+        ReportResult<ReportSummary> loadedSummary = summaryResult;
+        if (loadedSummary == null || loadedSummary.metadata() == null) {
             showState("暂无可打印的报表", "请先刷新报表，再打印。", true);
             return;
         }
         AccessContext actor = AppContext.current().services().securitySession().currentOrNull();
-        if (actor == null || actor.identityId() != report.summary().metadata().actorIdentityId()) {
+        if (actor == null || actor.identityId() != loadedSummary.metadata().actorIdentityId()) {
             showState("身份已变化", "请以当前身份重新加载报表后再打印。", true);
             return;
         }
-        try {
-            ReportPrintService.print(window(), report);
-        } catch (RuntimeException failure) {
-            com.billing.ui.UiErrors.show(window(), failure);
-        }
+        final ReportPeriod period = currentPeriod;
+        final DateRange customRange = currentCustomRange;
+        final ComparisonMode comparison = currentComparison;
+        final int topN = currentTopN;
+        final long generation = AppContext.current().services().securitySession().generation();
+        FxBackgroundTasks.submit(
+                () -> viewModel.load(actor, period, customRange, comparison, topN),
+                full -> {
+                    var current = AppContext.current().services().securitySession().currentOrNull();
+                    if (current == null || current.identityId() != actor.identityId()
+                            || AppContext.current().services().securitySession().generation() != generation) {
+                        showState("身份已变化", "本次打印已取消，请以当前身份重新加载报表。", true);
+                        return;
+                    }
+                    try {
+                        ReportPrintService.print(window(), full);
+                    } catch (RuntimeException failure) {
+                        com.billing.ui.UiErrors.show(window(), failure);
+                    }
+                },
+                failure -> com.billing.ui.UiErrors.show(window(), failure));
     }
 
     private void applySummary(ReportResult<ReportSummary> result) {
+        summaryResult = result;
         summaryBox.getChildren().clear();
+        overviewTable.getItems().clear();
         if (result.data() == null) {
             overviewTotals.setText("暂无汇总");
             overviewComparison.setText("");
@@ -568,6 +791,14 @@ public class ReportCenterController implements PageController {
         }
         ReportSummary summary = result.data();
         PeriodTotals totals = summary.totals();
+        overviewTable.setItems(FXCollections.observableArrayList(List.of(
+                new MetricRow("收入", totals.income().format()),
+                new MetricRow("支出", totals.expense().format()),
+                new MetricRow("结余", totals.net().format()),
+                new MetricRow("储蓄率", summary.savings().available()
+                        ? percent(summary.savings().savingsRateBasisPoints()) : "—"),
+                new MetricRow("收支笔数", String.valueOf(totals.totalCount())),
+                new MetricRow("平均支出", summary.averageExpense().format()))));
         summaryBox.getChildren().addAll(
                 card("收入", totals.income().format(), totals.incomeCount() + " 笔", "kpi-income"),
                 card("支出", totals.expense().format(), totals.expenseCount() + " 笔", "kpi-expense"),
@@ -867,10 +1098,11 @@ public class ReportCenterController implements PageController {
     }
 
     private void setBusy(boolean busy) {
+        boolean hasSummary = summaryResult != null;
         btnRefresh.setDisable(busy);
-        btnExportCsv.setDisable(busy || loadedPackage == null);
-        btnExportXlsx.setDisable(busy || loadedPackage == null);
-        btnPrint.setDisable(busy || loadedPackage == null);
+        btnExportCsv.setDisable(busy || !hasSummary);
+        btnExportXlsx.setDisable(busy || !hasSummary);
+        btnPrint.setDisable(busy || !hasSummary);
         btnCancel.setVisible(busy);
         btnCancel.setManaged(busy);
         btnPrevious.setDisable(busy);
@@ -903,7 +1135,19 @@ public class ReportCenterController implements PageController {
 
     private void clearData() {
         loadedPackage = null;
+        summaryResult = null;
+        expenseResult = null;
+        incomeResult = null;
+        memberResult = null;
+        memberCategoryResult = null;
+        structuralResult = null;
+        accountResult = null;
+        budgetResult = null;
+        annualResult = null;
+        loadedTabs.clear();
+        currentRange = null;
         summaryBox.getChildren().clear();
+        overviewTable.getItems().clear();
         expenseTable.getItems().clear();
         incomeTable.getItems().clear();
         memberTable.getItems().clear();
@@ -955,6 +1199,11 @@ public class ReportCenterController implements PageController {
                             String share, String change) { }
     public record MemberCategoryRow(String member, String category, String amount,
                                     String count, String share) { }
+    public record MetricRow(String metric, String value) { }
+    private record CategoryBundle(ReportResult<CategoryReport> expense,
+                                  ReportResult<CategoryReport> income) { }
+    private record MemberBundle(ReportResult<MemberReport> members,
+                                ReportResult<com.billing.report.MemberCategoryReport> memberCategories) { }
     public record FixedRow(String name, String category, String amount, String count) { }
     public record TimeRow(String dimension, String bucket, String amount, String count,
                           String share) { }

@@ -1,6 +1,7 @@
 package com.billing.service;
 
 import com.billing.domain.Account;
+import com.billing.domain.AnalysisRevision;
 import com.billing.domain.AuthorizedRecurringRuleView;
 import com.billing.domain.Budget;
 import com.billing.domain.BudgetPeriod;
@@ -87,8 +88,12 @@ public final class ReportQueryService {
         this.clock = clock;
     }
 
-    public ReportResult<ReportSummary> summary(AccessContext actor, ReportRequest request) {
-        DateRange range = resolveRange(actor, request);
+    /** 当前数据库/连接的本地分析版本；报表缓存用它判断数据是否已变化。 */
+    public AnalysisRevision analysisRevision(AccessContext actor) {
+        return transactionQueries.analysisRevision(actor);
+    }
+
+    public ReportResult<ReportSummary> summary(AccessContext actor, ReportRequest request) {        DateRange range = resolveRange(actor, request);
         DateRange previous = request.comparisonRange(range);
         ReportMetadata metadata = metadata(actor, request, range, previous);
         return guarded(metadata, () -> {

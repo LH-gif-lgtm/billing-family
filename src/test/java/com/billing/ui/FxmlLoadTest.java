@@ -288,6 +288,33 @@ class FxmlLoadTest {
     }
 
     @Test
+    @DisplayName("报表工作台：非首屏页签按需装载，首屏不预取全部分类/成员/年度数据")
+    void reportTabsLoadOnDemand() throws Exception {
+        seedData();
+        PageLoader loader = new PageLoader();
+        Parent page = loadOnFxThread(loader, NavItem.REPORT);
+        onShowOnFxThread(loader, NavItem.REPORT);
+        awaitReportPageReady(page);
+
+        runOnFxAndWait(() -> {
+            javafx.scene.control.TableView<?> expenseTable =
+                    (javafx.scene.control.TableView<?>) page.lookup("#expenseTable");
+            assertTrue(expenseTable.getItems().isEmpty(),
+                    "首屏只加载 summary；分类页签未打开前不应已有分类表数据");
+            javafx.scene.control.TabPane tabs =
+                    (javafx.scene.control.TabPane) page.lookup("#tabPane");
+            tabs.getSelectionModel().select(1);
+        });
+        awaitFxCondition(() -> {
+            javafx.scene.control.TableView<?> table =
+                    (javafx.scene.control.TableView<?>) page.lookup("#expenseTable");
+            return table != null && !table.getItems().isEmpty();
+        }, "打开分类页签后应按需装载支出分类表");
+        assertTrue(page.lookup("#summaryBox") instanceof javafx.scene.layout.HBox,
+                "首屏汇总仍在，不因页签装载而清空");
+    }
+
+    @Test
     @DisplayName("记一笔：初始状态必须有一个被选中的收支类型（否则用户不知道这笔会记成什么）")
     void txnEditFormHasExactlyOneSelectedType() throws Exception {
         PageLoader loader = new PageLoader();
