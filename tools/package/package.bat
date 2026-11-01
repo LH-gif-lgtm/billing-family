@@ -82,7 +82,7 @@ rem that some earlier run did not exit cleanly (killing the app leaves it behind
 rem while Windows releases the actual file lock as soon as the process ends).
 rem Using the lock file as the signal made repackaging fail after any unclean exit,
 rem with a message that blamed a running app that was not running.
-tasklist /FI "IMAGENAME eq Billing.exe" 2>nul | find /I "Billing.exe" >nul && (
+tasklist /FI "IMAGENAME eq Billing.exe" 2>nul | "%SystemRoot%\System32\find.exe" /I "Billing.exe" >nul && (
     echo [ERROR] Billing.exe is running. Close the app, then run this script again.
     exit /b 1
 )
