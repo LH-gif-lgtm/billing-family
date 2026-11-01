@@ -232,8 +232,8 @@ public class ImportExportController implements PageController {
 
     private void export(com.billing.domain.TxnQuery query, boolean xlsx) {
         runAction(actor -> xlsx
-                ? viewModel.exportXlsx(query, exportDir())
-                : viewModel.exportCsv(query, exportDir()));
+                ? viewModel.exportXlsx(actor, query, exportDir())
+                : viewModel.exportCsv(actor, query, exportDir()));
     }
 
     private Path exportDir() {

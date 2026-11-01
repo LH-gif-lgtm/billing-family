@@ -371,20 +371,22 @@ public final class ImportExportViewModel {
     // 导出
     // =====================================================================
 
-    /** 导出当前筛选/范围（CSV）。 */
-    public String exportCsv(com.billing.domain.TxnQuery query, Path exportDir) {
+    /** 导出当前筛选/范围（CSV）。actor 由调用方在发起时捕获并显式传入（F-3）。 */
+    public String exportCsv(com.billing.security.AccessContext actor,
+                            com.billing.domain.TxnQuery query, Path exportDir) {
         ExportService.ExportResult result = authorizedExport == null
                 ? exportService.exportCsv(query, exportDir)
-                : authorizedExport.exportCsv(session.requireCurrent(), query, exportDir);
+                : authorizedExport.exportCsv(actor, query, exportDir);
         reload();
         return result.describe();
     }
 
-    /** 导出为 Excel。 */
-    public String exportXlsx(com.billing.domain.TxnQuery query, Path exportDir) {
+    /** 导出为 Excel。actor 由调用方在发起时捕获并显式传入（F-3）。 */
+    public String exportXlsx(com.billing.security.AccessContext actor,
+                             com.billing.domain.TxnQuery query, Path exportDir) {
         ExportService.ExportResult result = authorizedExport == null
                 ? exportService.exportXlsx(query, exportDir)
-                : authorizedExport.exportXlsx(session.requireCurrent(), query, exportDir);
+                : authorizedExport.exportXlsx(actor, query, exportDir);
         reload();
         return result.describe();
     }

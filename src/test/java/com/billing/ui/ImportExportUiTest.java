@@ -243,7 +243,7 @@ class ImportExportUiTest {
                         LocalDate.of(2026, 9, 15).atTime(12, 0))
                 .withRemark("买菜").confirmedByUser());
 
-        String message = viewModel.exportCsv(ImportExportViewModel.allQuery(), paths.exportDir());
+        String message = viewModel.exportCsv(null, ImportExportViewModel.allQuery(), paths.exportDir());
 
         assertTrue(message.contains("已导出 1 行"), message);
         List<String> recent = viewModel.recentExports(paths.exportDir());
