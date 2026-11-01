@@ -60,6 +60,7 @@ public enum AuditAction {
 
     IMPORT("导入账单"),
     IMPORT_UNDO("撤销导入批次"),
+    IMPORT_REPAIR("补写历史导入授权"),
 
     BACKUP_CREATE("生成备份"),
     BACKUP_VERIFY("校验备份"),

@@ -35,6 +35,7 @@ import com.billing.service.MemberService;
 import com.billing.service.PrivilegedOperationsService;
 import com.billing.service.FamilyFinanceService;
 import com.billing.service.FamilyCollaborationService;
+import com.billing.service.HistoricalImportRepairService;
 import com.billing.service.RecurringService;
 import com.billing.service.ReportExportService;
 import com.billing.service.ReportQueryService;
@@ -132,6 +133,7 @@ public final class AppServices {
     private final IntelligenceService intelligenceService;
     private final ReportQueryService reportQueryService;
     private final ReportExportService reportExportService;
+    private final HistoricalImportRepairService historicalImportRepairService;
     private final Clock clock;
 
     private AppServices(TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
@@ -156,7 +158,8 @@ public final class AppServices {
                         FamilyCollaborationService familyCollaborationService,
                         IntelligenceService intelligenceService,
                         ReportQueryService reportQueryService,
-                        ReportExportService reportExportService, Clock clock) {
+                        ReportExportService reportExportService,
+                        HistoricalImportRepairService historicalImportRepairService, Clock clock) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -193,6 +196,7 @@ public final class AppServices {
         this.intelligenceService = intelligenceService;
         this.reportQueryService = reportQueryService;
         this.reportExportService = reportExportService;
+        this.historicalImportRepairService = historicalImportRepairService;
         this.clock = clock;
     }
 
@@ -267,8 +271,9 @@ public final class AppServices {
                 transactionService, budgetService, database.transactions(), clock, audit,
                 recurringService, categoryService, memberService);
         // 导入导出：导入依赖记账服务（同一套效应与校验），导出是只读的
+        ImportBatchRepository importBatches = new ImportBatchRepository(database.connections());
         ImportService importService = new ImportService(
-                new ImportBatchRepository(database.connections()),
+                importBatches,
                 new ImportProfileRepository(database.connections()), txns, categories,
                 members, transactionService, database.transactions(), audit, snapshots,
                 familyFinanceService, accessControlService, familySecurity, authenticationService,
@@ -287,6 +292,9 @@ public final class AppServices {
         ReportQueryService reportQueryService = new ReportQueryService(familyFinanceService,
                 authorizedFinanceQueries, categoryService, clock);
         ReportExportService reportExportService = new ReportExportService();
+        HistoricalImportRepairService historicalImportRepairService =
+                new HistoricalImportRepairService(importBatches, txns, familySecurity, members,
+                        audit, database.transactions(), snapshots, clock);
 
         // 报表只看数据、不写数据，依赖上面全部聚合查询能力
         StatsQueries stats = new StatsQueries(database.connections());
@@ -301,7 +309,8 @@ public final class AppServices {
                 backupService, restoreService, familySecurity, authenticationService,
                 accessControlService, authorizedFinanceQueries, securitySession, privilegedOperations,
                 familyFinanceService, authorizedExportService, familyCollaborationService,
-                intelligenceService, reportQueryService, reportExportService, clock);
+                intelligenceService, reportQueryService, reportExportService,
+                historicalImportRepairService, clock);
     }
 
     public TxnRepository txns() {
@@ -454,5 +463,10 @@ public final class AppServices {
     /** 专业报表导出（只写已授权结果包）。 */
     public ReportExportService reportExportService() {
         return reportExportService;
+    }
+
+    /** 历史导入授权诊断与受控修复（离线维护，不依赖当前登录会话）。 */
+    public HistoricalImportRepairService historicalImportRepairService() {
+        return historicalImportRepairService;
     }
 }

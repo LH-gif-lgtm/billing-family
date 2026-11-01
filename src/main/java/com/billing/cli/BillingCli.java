@@ -13,6 +13,14 @@ import com.billing.db.Database;
 import com.billing.db.DbStatistics;
 import com.billing.db.IntegrityChecker;
 import com.billing.infra.Logging;
+import com.billing.repository.AuditLogRepository;
+import com.billing.repository.FamilySecurityRepository;
+import com.billing.repository.ImportBatchRepository;
+import com.billing.repository.MemberRepository;
+import com.billing.repository.TxnRepository;
+import com.billing.service.AuditService;
+import com.billing.service.HistoricalImportRepairService;
+import com.billing.service.SafetySnapshotService;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,6 +68,7 @@ public final class BillingCli {
                 case "backups" -> listBackups(paths);
                 case "restore" -> restoreBackup(paths, args.length > 1 ? args[1] : null);
                 case "seed-demo" -> seedDemoData(paths, args.length > 1 && "--force".equals(args[1]));
+                case "import-repair" -> repairImportAccess(paths, args);
                 default -> printHelp();
             };
             System.exit(code);
@@ -82,6 +91,10 @@ public final class BillingCli {
         System.out.println("  restore <文件>  从指定备份恢复数据库（需输入确认词）；恢复前自动快照，失败自动回滚");
         System.out.println("  seed-demo       往【空账本】写入 8 个月的演示数据（账本非空时拒绝执行）");
         System.out.println("  seed-demo --force  即使账本非空也写入（会与已有数据混在一起，慎用）");
+        System.out.println("  import-repair diagnose  只读诊断历史导入账单是否缺少授权");
+        System.out.println("  import-repair dry-run   与诊断相同；不写快照、不写审计、不改数据");
+        System.out.println("  import-repair apply " + HistoricalImportRepairService.CONFIRM_WORD
+                + "  仅修复证据确定的历史导入授权（先自动快照，再单事务写入）");
         return EXIT_OK;
     }
 
@@ -145,8 +158,73 @@ public final class BillingCli {
         }
     }
 
-    private static int printStats(AppPaths paths) {
+    /**
+     * 历史导入授权诊断/修复。
+     *
+     * <p>刻意不经过 {@link AppServices}：诊断必须是只读的，而服务装配会在启动时做备份路径
+     * 迁移修复。这里只构造本命令需要的仓储，避免“只想看看”却产生额外写入。
+     *
+     * <p>修复没有当前登录身份可用，因此审计归属为 {@code local}；这是本地离线维护命令，
+     * 不是界面里的普通用户操作。修复对象仍只按历史审计与账户授权确定，不默认管理员。
+     */
+    private static int repairImportAccess(AppPaths paths, String[] args) {
+        String mode = args.length > 1 ? args[1] : "diagnose";
+        if (!"diagnose".equals(mode) && !"dry-run".equals(mode) && !"apply".equals(mode)) {
+            System.out.println("未知的 import-repair 子命令：" + mode);
+            return printHelp();
+        }
         try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            AuditService audit = new AuditService(
+                    new AuditLogRepository(database.connections()), database.transactions(),
+                    AppVersion.VERSION);
+            HistoricalImportRepairService service = new HistoricalImportRepairService(
+                    new ImportBatchRepository(database.connections()),
+                    new TxnRepository(database.connections()),
+                    new FamilySecurityRepository(database.connections()),
+                    new MemberRepository(database.connections()), audit, database.transactions(),
+                    new SafetySnapshotService(database.connections(), paths.backupDir(),
+                            database.schemaVersion()),
+                    java.time.Clock.systemDefaultZone());
+
+            if ("apply".equals(mode)) {
+                String confirmation = args.length > 2 ? args[2] : "";
+                HistoricalImportRepairService.RepairResult result = service.repair(confirmation);
+                System.out.println(result.message());
+                if (result.snapshot() != null) {
+                    System.out.println("修复前快照：" + result.snapshot());
+                }
+                System.out.println("修复后：" + result.remaining().describe());
+                printRepairRows(result.remaining());
+                return result.ambiguousRemaining() == 0 ? EXIT_OK : EXIT_UNHEALTHY;
+            }
+
+            HistoricalImportRepairService.Diagnosis diagnosis = service.diagnose();
+            System.out.println(("dry-run".equals(mode) ? "只读预演（不会写入）：" : "只读诊断：")
+                    + diagnosis.describe());
+            printRepairRows(diagnosis);
+            return diagnosis.ambiguous() == 0 ? EXIT_OK : EXIT_UNHEALTHY;
+        }
+    }
+
+    private static void printRepairRows(HistoricalImportRepairService.Diagnosis diagnosis) {
+        int shown = 0;
+        for (HistoricalImportRepairService.Row row : diagnosis.rows()) {
+            if (shown++ >= 200) {
+                System.out.println("  … 其余 " + (diagnosis.rows().size() - 200) + " 条未在终端展开");
+                break;
+            }
+            System.out.printf("  #%d 批次 %d《%s》 %s %s  %s%n",
+                    row.txnId(), row.batchId(), row.fileName(),
+                    com.billing.domain.Money.ofMinor(row.amountMinor()).format(),
+                    row.txnStatus(),
+                    row.repairable()
+                            ? "可修复 → 成员 " + row.ownerMemberId() + " / " + row.visibility()
+                                    + "（" + row.reason() + "）"
+                            : "需人工 → " + row.reason());
+        }
+    }
+
+    private static int printStats(AppPaths paths) {        try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
             ConnectionManager connections = database.connections();
             System.out.println("数据库文件：" + paths.databaseFile());
             System.out.println("文件大小：  " + (connections.databaseSizeBytes() / 1024) + " KB");
