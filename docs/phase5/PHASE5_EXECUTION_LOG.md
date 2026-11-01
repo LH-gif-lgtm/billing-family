@@ -117,6 +117,75 @@
 
 ---
 
+## 2026-11-01 — P5-1 授权报表底层
+
+### 已完成
+
+- 新增 `com.billing.report` 契约：`ReportRequest/ReportPeriod/ReportMetadata/ReportResult`、
+  `ReportSummary/ReportComparison/CategoryReport/MemberReport/AccountFlowReport/BudgetVarianceReport/AnnualReport`。
+- 新增 `ReportQueryService`：
+  - 本月/上月/本季/上季/本年/上年/自定义；
+  - 同比/环比、零基数/无数据区分；
+  - 收支汇总/平均单笔；
+  - 分类排行/占比/TOP N/其他合计/前一期；
+  - 成员收入/支出/净额/占比/前一期；
+  - 账户可见资金流（仅可见交易，`periodComplete=false`，不反推期初/隐藏流水）；
+  - 预算执行/偏差/超支；
+  - 年度汇总 + 12 个月 + 分类/成员/账户/预算结构。
+- `AppServices` 装配 `ReportQueryService`，暴露 `reportQueryService()`。
+- 未新增 SQL（复用现有授权服务/查询），未改 Schema V2。
+- 新增测试：`ReportPeriodTest`（3）、`ReportQueryServiceTest`（1 个综合场景）、
+  `ReportAuthorizationTest`（管理员/成员私人数据 + 失效会话）、P5-0 parity 继续覆盖。
+
+### 修改文件
+
+生产：
+
+- `src/main/java/com/billing/service/ReportQueryService.java`（新）
+- `src/main/java/com/billing/report/*.java`（新，11 个契约）
+- `src/main/java/com/billing/app/AppServices.java`（装配）
+- `src/test/java/com/billing/service/ServiceTestBase.java`（报表门面）
+
+测试：
+
+- `src/test/java/com/billing/report/ReportPeriodTest.java`（新）
+- `src/test/java/com/billing/service/ReportQueryServiceTest.java`（新）
+- `src/test/java/com/billing/security/ReportAuthorizationTest.java`（新）
+
+文档：
+
+- `PHASE5_REQUIREMENTS.md`
+- `PHASE5_ARCHITECTURE.md`
+- `PHASE5_REPORTING_SPECIFICATION.md`
+- `PHASE5_STATISTICAL_RULES.md`
+- `PHASE5_PERMISSION_MATRIX.md`
+- `PHASE5_TEST_PLAN.md`
+- `PHASE5_KNOWN_LIMITATIONS.md`
+- 本日志
+
+### 测试结果
+
+- P5-1 定向：`ReportPeriodTest` 3/0/0/0、`ReportQueryServiceTest` 1/0/0/0、
+  `ReportAuthorizationTest` 1/0/0/0、`ReportAggregationParityTest` 1/0/0/0。
+- **全量 `mvn -B clean verify`：934 / 0 failures / 0 errors / 2 skipped；BUILD SUCCESS。**
+  （P5-0 为 929；新增 P5-1 期间 3、查询 1、权限 1 = 5。）
+
+### 未解决 / 残余
+
+1. P5-2 UI/异步/进度/取消未开始。
+2. 账户资金流 `periodComplete=false`，期初/期末与隐藏交易完整性检查待 P5-3。
+3. 历史孤立导入记录未回填。
+4. 10 万笔性能未测。
+5. 版本/签名/安装器/文档全量在 P5-6。
+
+### 下一步
+
+- 全量回归并提交 P5-1；
+- 进入 P5-2：报表工作台、范围/筛选/比较、异步任务、空/无权限/失败态、视觉基线；
+- 不改 Schema V2；不启动 dist/tag/push。
+
+---
+
 ## 模板（后续阶段追加）
 
 ```markdown

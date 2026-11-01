@@ -63,6 +63,7 @@ abstract class ServiceTestBase {
     protected ImportService importService;
     protected ExportService exportService;
     protected FamilyFinanceService familyFinanceService;
+    protected ReportQueryService reportQueryService;
 
     protected AccountRepository accounts;
     protected CategoryRepository categories;
@@ -124,6 +125,7 @@ abstract class ServiceTestBase {
         importService = services.importService();
         exportService = services.exportService();
         familyFinanceService = services.familyFinanceService();
+        reportQueryService = services.reportQueryService();
         stats = new StatsQueries(database.connections());
         importBatches = new ImportBatchRepository(database.connections());
         importProfiles = new ImportProfileRepository(database.connections());

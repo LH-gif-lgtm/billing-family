@@ -36,6 +36,7 @@ import com.billing.service.PrivilegedOperationsService;
 import com.billing.service.FamilyFinanceService;
 import com.billing.service.FamilyCollaborationService;
 import com.billing.service.RecurringService;
+import com.billing.service.ReportQueryService;
 import com.billing.service.ReportService;
 import com.billing.service.SafetySnapshotService;
 import com.billing.service.SettingService;
@@ -128,6 +129,7 @@ public final class AppServices {
     private final AuthorizedExportService authorizedExportService;
     private final FamilyCollaborationService familyCollaborationService;
     private final IntelligenceService intelligenceService;
+    private final ReportQueryService reportQueryService;
     private final Clock clock;
 
     private AppServices(TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
@@ -150,7 +152,8 @@ public final class AppServices {
                         FamilyFinanceService familyFinanceService,
                         AuthorizedExportService authorizedExportService,
                         FamilyCollaborationService familyCollaborationService,
-                        IntelligenceService intelligenceService, Clock clock) {
+                        IntelligenceService intelligenceService,
+                        ReportQueryService reportQueryService, Clock clock) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -185,6 +188,7 @@ public final class AppServices {
         this.authorizedExportService = authorizedExportService;
         this.familyCollaborationService = familyCollaborationService;
         this.intelligenceService = intelligenceService;
+        this.reportQueryService = reportQueryService;
         this.clock = clock;
     }
 
@@ -251,8 +255,10 @@ public final class AppServices {
 
         // 家庭财务统一门面必须先于导入装配：导入预览需要按 actor 可见账户解析，
         // 不能再用无授权的 AccountRepository.findAll()。
+        AuthorizedFamilyFinanceRepository authorizedFamilyFinance =
+                new AuthorizedFamilyFinanceRepository(database.connections());
         FamilyFinanceService familyFinanceService = new FamilyFinanceService(
-                new AuthorizedFamilyFinanceRepository(database.connections()), authorizedFinanceQueries,
+                authorizedFamilyFinance, authorizedFinanceQueries,
                 familySecurity, authenticationService, accessControlService, accountService,
                 transactionService, budgetService, database.transactions(), clock, audit,
                 recurringService, categoryService, memberService);
@@ -274,6 +280,8 @@ public final class AppServices {
         IntelligenceService intelligenceService = new IntelligenceService(
                 new AuthorizedAnalysisDataSource(authorizedFinanceQueries, familyFinanceService,
                         categoryService), settings, clock, securitySession);
+        ReportQueryService reportQueryService = new ReportQueryService(familyFinanceService,
+                authorizedFinanceQueries, categoryService, clock);
 
         // 报表只看数据、不写数据，依赖上面全部聚合查询能力
         StatsQueries stats = new StatsQueries(database.connections());
@@ -288,7 +296,7 @@ public final class AppServices {
                 backupService, restoreService, familySecurity, authenticationService,
                 accessControlService, authorizedFinanceQueries, securitySession, privilegedOperations,
                 familyFinanceService, authorizedExportService, familyCollaborationService,
-                intelligenceService, clock);
+                intelligenceService, reportQueryService, clock);
     }
 
     public TxnRepository txns() {
@@ -431,5 +439,10 @@ public final class AppServices {
     /** Phase 4B local-only anomaly, duplicate and recurring-expense analysis. */
     public IntelligenceService intelligenceService() {
         return intelligenceService;
+    }
+
+    /** 第五阶段授权专业报表查询门面。 */
+    public ReportQueryService reportQueryService() {
+        return reportQueryService;
     }
 }
