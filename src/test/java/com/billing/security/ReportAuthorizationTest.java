@@ -101,8 +101,21 @@ class ReportAuthorizationTest {
             AccountFlowReport.Row adminFamily = adminAccounts.data().rows().stream()
                     .filter(row -> row.accountName().equals("家庭钱包")).findFirst().orElseThrow();
             assertEquals(Money.parse("100"), adminFamily.expense());
-            assertEquals(false, adminFamily.periodComplete(),
-                    "可见流水不能被宣称为完整账户对账");
+            assertTrue(adminFamily.periodComplete(),
+                    "家庭账户没有隐藏交易时，期间可见流水应完整");
+
+            ReportRequest detailRequest = new ReportRequest(ReportType.DETAIL,
+                    ReportPeriod.THIS_MONTH, null, ComparisonMode.NONE, null, 0);
+            var adminDetail = fixture.services.reportQueryService()
+                    .details(fixture.admin, detailRequest);
+            var memberDetail = fixture.services.reportQueryService()
+                    .details(fixture.member, detailRequest);
+            assertEquals(1, adminDetail.data().rows().size(),
+                    "管理员明细不能包含成员私人账户的 50 元");
+            assertEquals(2, memberDetail.data().rows().size(),
+                    "成员明细应能看到家庭 100 元与自己的 50 元");
+            assertTrue(adminDetail.data().rows().stream()
+                    .noneMatch(row -> row.amount().equals(Money.parse("50"))));
 
             fixture.services.authenticationService().logout(fixture.member);
             var revoked = fixture.services.reportQueryService()

@@ -10,6 +10,7 @@ import com.billing.report.ExpenseStructureReport;
 import com.billing.report.MemberCategoryReport;
 import com.billing.report.MemberReport;
 import com.billing.report.ReportComparison;
+import com.billing.report.ReportDetailReport;
 import com.billing.report.ReportPackage;
 import com.billing.report.ReportResult;
 import com.billing.report.ReportStatus;
@@ -66,6 +67,15 @@ public final class ReportExportService {
     }
 
     public ExportResult exportXlsx(ReportPackage report, Path directory) {
+        return exportXlsx(report, null, directory);
+    }
+
+    /**
+     * 导出 XLSX；{@code details} 不为 null 时增加“账单明细”Sheet。
+     * 明细必须由调用方用当前 actor 的授权查询装载，导出服务本身不查库。
+     */
+    public ExportResult exportXlsx(ReportPackage report, ReportDetailReport details,
+            Path directory) {
         Path file = ExportService.uniqueFile(directory, baseName(), ".xlsx");
         int rows = 0;
         try (SXSSFWorkbook workbook = new SXSSFWorkbook(100)) {
@@ -78,6 +88,9 @@ public final class ReportExportService {
             rows += writeAccounts(workbook, report, header, money);
             rows += writeBudget(workbook, report, header, money);
             rows += writeAnnual(workbook, report, header, money);
+            if (details != null) {
+                rows += writeDetails(workbook, details, header, money);
+            }
             try (OutputStream output = Files.newOutputStream(file)) {
                 workbook.write(output);
             }
@@ -473,6 +486,32 @@ public final class ReportExportService {
                 excel.createCell(6).setCellValue(row.variance().toYuan().doubleValue());
                 excel.getCell(6).setCellStyle(money);
             }
+        }
+        return rowIndex;
+    }
+
+    private int writeDetails(SXSSFWorkbook workbook, ReportDetailReport details, CellStyle header,
+            CellStyle money) {
+        Sheet sheet = sheet(workbook, "账单明细");
+        int rowIndex = title(sheet, 0, "授权账单明细");
+        rowIndex = keyValue(sheet, rowIndex, "说明", details.note());
+        rowIndex = tableHeader(sheet, rowIndex, header, "时间", "类型", "金额", "账户", "分类",
+                "成员", "备注", "来源", "计入统计", "导入批次");
+        for (ReportDetailReport.Row row : details.rows()) {
+            Row excel = sheet.createRow(rowIndex++);
+            excel.createCell(0).setCellValue(row.time().format(
+                    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            excel.createCell(1).setCellValue(row.typeLabel());
+            excel.createCell(2).setCellValue(row.amount().toYuan().doubleValue());
+            excel.getCell(2).setCellStyle(money);
+            excel.createCell(3).setCellValue(safeText(row.accountPath()));
+            excel.createCell(4).setCellValue(safeText(row.categoryPath()));
+            excel.createCell(5).setCellValue(safeText(row.memberName()));
+            excel.createCell(6).setCellValue(safeText(row.remark()));
+            excel.createCell(7).setCellValue(row.source());
+            excel.createCell(8).setCellValue(row.countsInStats());
+            excel.createCell(9).setCellValue(row.importBatchId() == null
+                    ? "" : Long.toString(row.importBatchId()));
         }
         return rowIndex;
     }

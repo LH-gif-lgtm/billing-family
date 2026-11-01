@@ -8,7 +8,8 @@ public enum ReportType {
     STRUCTURE("结构分析"),
     ACCOUNT_FLOW("账户资金流"),
     BUDGET_VARIANCE("预算偏差"),
-    ANNUAL("年度报告");
+    ANNUAL("年度报告"),
+    DETAIL("授权明细");
 
     private final String label;
 

@@ -15,10 +15,13 @@ import com.billing.report.ComparisonMode;
 import com.billing.report.ExpenseStructureReport;
 import com.billing.report.MemberReport;
 import com.billing.report.ReportComparison;
+import com.billing.report.ReportDetailReport;
 import com.billing.report.ReportPeriod;
+import com.billing.report.ReportRequest;
 import com.billing.report.ReportResult;
 import com.billing.report.ReportStatus;
 import com.billing.report.ReportSummary;
+import com.billing.report.ReportType;
 import com.billing.report.SavingsReport;
 import com.billing.report.StructuralReport;
 import com.billing.report.TimeDistributionReport;
@@ -518,10 +521,21 @@ public class ReportCenterController implements PageController {
             return;
         }
         java.nio.file.Path directory = AppContext.current().paths().exportDir();
+        ReportRequest detailRequest = new ReportRequest(ReportType.DETAIL, ReportPeriod.CUSTOM,
+                report.summary().metadata().range(), ComparisonMode.NONE, null, 0);
         FxBackgroundTasks.submit(
-                () -> xlsx
-                        ? services.reportExportService().exportXlsx(report, directory)
-                        : services.reportExportService().exportCsv(report, directory),
+                () -> {
+                    if (!xlsx) {
+                        return services.reportExportService().exportCsv(report, directory);
+                    }
+                    ReportResult<ReportDetailReport> detail =
+                            services.reportQueryService().details(actor, detailRequest);
+                    if (detail.data() == null) {
+                        throw new com.billing.infra.BusinessException("无法导出授权明细。",
+                                detail.message());
+                    }
+                    return services.reportExportService().exportXlsx(report, detail.data(), directory);
+                },
                 result -> com.billing.ui.ToastCenter.show(result.describe()),
                 failure -> com.billing.ui.UiErrors.show(window(), failure));
     }

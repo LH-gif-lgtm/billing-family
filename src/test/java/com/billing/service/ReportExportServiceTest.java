@@ -9,6 +9,8 @@ import com.billing.domain.Money;
 import com.billing.report.ComparisonMode;
 import com.billing.report.ReportPackage;
 import com.billing.report.ReportPeriod;
+import com.billing.report.ReportRequest;
+import com.billing.report.ReportType;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -38,7 +40,11 @@ class ReportExportServiceTest extends ServiceTestBase {
 
         ReportExportService exporter = new ReportExportService();
         ReportExportService.ExportResult csv = exporter.exportCsv(report, dir);
-        ReportExportService.ExportResult xlsx = exporter.exportXlsx(report, dir);
+        var detail = reportQueryService.details(adminActor(), new ReportRequest(
+                ReportType.DETAIL, ReportPeriod.CUSTOM, report.summary().metadata().range(),
+                ComparisonMode.NONE, null, 0));
+        assertTrue(detail.isReady());
+        ReportExportService.ExportResult xlsx = exporter.exportXlsx(report, detail.data(), dir);
 
         assertTrue(Files.size(csv.file()) > 0);
         String text = Files.readString(csv.file(), StandardCharsets.UTF_8);
@@ -60,7 +66,11 @@ class ReportExportServiceTest extends ServiceTestBase {
             assertTrue(names.contains("成员统计"));
             assertTrue(names.contains("账户资金流"));
             assertTrue(names.contains("年度趋势"));
+            assertTrue(names.contains("账单明细"));
             assertEquals("收入", workbook.getSheetAt(0).getRow(4).getCell(0).getStringCellValue());
+            var detailSheet = workbook.getSheet("账单明细");
+            assertTrue(detailSheet.getLastRowNum() >= 4, "明细 Sheet 必须包含数据行");
+            assertEquals("时间", detailSheet.getRow(2).getCell(0).getStringCellValue());
         }
 
         ReportExportService.ExportResult second = exporter.exportCsv(report, dir);

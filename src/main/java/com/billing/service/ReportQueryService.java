@@ -26,6 +26,7 @@ import com.billing.report.ExpenseStructureReport;
 import com.billing.report.MemberCategoryReport;
 import com.billing.report.MemberReport;
 import com.billing.report.ReportComparison;
+import com.billing.report.ReportDetailReport;
 import com.billing.report.ReportMetadata;
 import com.billing.report.ReportPeriod;
 import com.billing.report.ReportRequest;
@@ -215,6 +216,38 @@ public final class ReportQueryService {
                     budgetAttribution(actor, range, data));
             boolean empty = totals.isEmpty() && data.views().isEmpty();
             return empty ? ReportResult.empty(metadata, report)
+                    : ReportResult.ready(metadata, report);
+        });
+    }
+
+    /**
+     * 报表导出用的授权账单明细。包含当前期间可见、未作废的收入/支出/转账；
+     * 转账保留在明细里但 {@code countsInStats=false}，不会混入收支统计。
+     */
+    public ReportResult<ReportDetailReport> details(AccessContext actor, ReportRequest request) {
+        DateRange range = resolveRange(actor, request);
+        ReportMetadata metadata = metadata(actor, request, range, null);
+        return guarded(metadata, () -> {
+            TxnQuery query = TxnQuery.builder().dateRange(range.from(), range.to())
+                    .includeVoided(false).pageSize(TxnQuery.MAX_PAGE_SIZE).build();
+            long visibleCount = transactionQueries.countTransactions(actor, query);
+            List<TxnView> views = transactionQueries.exportTransactions(actor, query,
+                    ACCOUNT_TXN_LIMIT);
+            List<ReportDetailReport.Row> rows = views.stream()
+                    .map(view -> new ReportDetailReport.Row(view.txn().id(),
+                            view.txn().txnTime(), view.txn().txnType().label(),
+                            view.txn().amountMinor(), view.accountPath(), view.categoryPath(),
+                            view.memberNameOrUnspecified(),
+                            view.txn().remark() == null ? "" : view.txn().remark(),
+                            view.txn().status().label(), view.txn().source().label(),
+                            view.countsInStats(), view.txn().importBatchId()))
+                    .toList();
+            boolean truncated = visibleCount > views.size();
+            String note = "明细只包含当前身份可见、当前期间内、未作废的账单；"
+                    + "转账保留在明细中但不计入收支统计。"
+                    + (truncated ? " 明细达到 100,000 行读取上限，结果已截断。" : "");
+            ReportDetailReport report = new ReportDetailReport(rows, truncated, note);
+            return rows.isEmpty() ? ReportResult.empty(metadata, report)
                     : ReportResult.ready(metadata, report);
         });
     }

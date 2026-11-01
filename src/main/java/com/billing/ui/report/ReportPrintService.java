@@ -1,139 +1,473 @@
 package com.billing.ui.report;
 
-import com.billing.domain.Money;
-import com.billing.infra.BusinessException;
 import com.billing.report.AccountFlowReport;
+import com.billing.report.AnnualReport;
+import com.billing.report.BudgetAttributionReport;
 import com.billing.report.BudgetVarianceReport;
 import com.billing.report.CategoryReport;
+import com.billing.report.ExpenseStructureReport;
 import com.billing.report.MemberReport;
+import com.billing.report.ReportComparison;
 import com.billing.report.ReportPackage;
-import com.billing.report.ReportStatus;
+import com.billing.report.ReportResult;
+import com.billing.report.SavingsReport;
+import com.billing.report.StructuralReport;
+import com.billing.report.TimeDistributionReport;
+import com.billing.ui.UiErrors;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.print.PageLayout;
 import javafx.print.PrinterJob;
 import javafx.scene.Node;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.control.OverrunStyle;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
+import javafx.stage.Stage;
 import javafx.stage.Window;
 
-/** 一页式正式报表打印布局；PDF 由 Windows 的 Print to PDF 打印机完成，不引入第三方 PDF 库。 */
+/**
+ * 专业报表 A4 多页打印与预览。
+ *
+ * <p>分页是显式的：先按打印区域计算每页行数，再生成带页眉/页脚/页码的多个页面节点；
+ * 一个表格跨页时下一页重复列标题并标注“（续）”。PDF 不引入第三方库，由 Windows
+ * “Microsoft Print to PDF”打印机完成；相关安全评估见 H3 文档。
+ */
 public final class ReportPrintService {
+
+    private static final String FONT_FAMILY = "Microsoft YaHei UI";
+    private static final double NOMINAL_A4_WIDTH = 523;
+    private static final double NOMINAL_A4_HEIGHT = 760;
 
     private ReportPrintService() {
     }
 
+    /** 打开报表打印预览；用户确认后进入系统打印对话框。 */
     public static void print(Window owner, ReportPackage report) {
-        Node node = build(report);
         PrinterJob job = PrinterJob.createPrinterJob();
-        if (job == null) {
-            throw new BusinessException("当前没有可用打印机。",
-                    "请先安装或连接打印机；也可以使用系统「Microsoft Print to PDF」导出 PDF。");
+        PageLayout layout = job == null ? null : job.getJobSettings().getPageLayout();
+        double width = layout == null ? NOMINAL_A4_WIDTH : layout.getPrintableWidth();
+        double height = layout == null ? NOMINAL_A4_HEIGHT : layout.getPrintableHeight();
+        LocalDateTime generatedAt = report.summary().metadata() == null
+                ? LocalDateTime.now() : report.summary().metadata().generatedAt();
+        List<Node> pages = buildPages(report, width, height, generatedAt);
+        showPreview(owner, report, pages, job, generatedAt);
+    }
+
+    /** 供测试或无界面调用的页面节点构造；不创建 PrinterJob。 */
+    static List<Node> buildPages(ReportPackage report, double width, double height,
+            LocalDateTime generatedAt) {
+        List<ReportPrintPaginator.Section> sections = sections(report);
+        int rowsPerPage = Math.max(6, (int) ((height - 150) / 18));
+        List<ReportPrintPaginator.Page> pages = ReportPrintPaginator.paginate(sections, rowsPerPage);
+        List<Node> nodes = new ArrayList<>();
+        for (int index = 0; index < pages.size(); index++) {
+            nodes.add(renderPage(report, pages.get(index), width, height, index + 1,
+                    pages.size(), generatedAt));
         }
-        if (!job.showPrintDialog(owner)) {
+        return nodes;
+    }
+
+    static List<ReportPrintPaginator.Section> sections(ReportPackage report) {
+        List<ReportPrintPaginator.Section> sections = new ArrayList<>();
+        addOverview(sections, report);
+        addStructure(sections, report);
+        addCategories(sections, "支出分类", report.expenseCategories());
+        addCategories(sections, "收入分类", report.incomeCategories());
+        addMembers(sections, report.members());
+        addAccounts(sections, report.accounts());
+        addBudget(sections, report.budget());
+        addTime(sections, report.structural());
+        addAttribution(sections, report.structural());
+        addAnnual(sections, report.annual());
+        return sections;
+    }
+
+    private static void addOverview(List<ReportPrintPaginator.Section> sections,
+            ReportPackage report) {
+        if (report.summary().data() == null) {
             return;
         }
-        PageLayout layout = job.getJobSettings().getPageLayout();
-        node.setStyle("-fx-padding: 24;");
-        if (!job.printPage(layout, node) || !job.endJob()) {
-            throw new BusinessException("打印没有完成。", "请检查打印机状态后重试。");
-        }
+        var data = report.summary().data();
+        List<ReportPrintPaginator.Column> columns = List.of(
+                new ReportPrintPaginator.Column("指标", 0.55, false),
+                new ReportPrintPaginator.Column("值", 0.45, false));
+        List<ReportPrintPaginator.Row> rows = new ArrayList<>();
+        rows.add(row("收入", data.totals().income().format()));
+        rows.add(row("支出", data.totals().expense().format()));
+        rows.add(row("结余", data.totals().net().format()));
+        rows.add(row("收支笔数", Long.toString(data.totals().totalCount())));
+        rows.add(row("平均收入", data.averageIncome().format()));
+        rows.add(row("平均支出", data.averageExpense().format()));
+        SavingsReport savings = data.savings();
+        rows.add(row("储蓄率", savings.available()
+                ? basisPoints(savings.savingsRateBasisPoints()) : "不可用（没有收入）"));
+        addComparison(rows, data.comparison());
+        sections.add(new ReportPrintPaginator.Section("财务总览", columns, rows));
     }
 
-    /** 供打印与测试构造的可验证节点；不显示金额之外的业务逻辑。 */
-    static VBox build(ReportPackage report) {
-        VBox root = new VBox(6);
-        root.setStyle("-fx-padding: 24; -fx-background-color: white;");
-        Label title = label("Billing 专业财务报表", 18, true);
-        root.getChildren().add(title);
-        if (report.summary().metadata() != null) {
-            var meta = report.summary().metadata();
-            root.getChildren().add(label(meta.title() + " · " + meta.range().label(), 11, false));
-            root.getChildren().add(label(meta.scopeNote(), 9, false));
-            root.getChildren().add(label("生成时间：" + meta.generatedAt(), 9, false));
+    private static void addStructure(List<ReportPrintPaginator.Section> sections,
+            ReportPackage report) {
+        if (report.structural().data() == null) {
+            return;
         }
-        if (report.summary().data() != null) {
-            var data = report.summary().data();
-            root.getChildren().add(label(String.format("收入 %s    支出 %s    结余 %s    笔数 %d",
-                    data.totals().income().format(), data.totals().expense().format(),
-                    data.totals().net().format(), data.totals().totalCount()), 12, true));
-        } else {
-            root.getChildren().add(label("状态：" + status(report.summary().status()), 11, false));
+        StructuralReport structural = report.structural().data();
+        ExpenseStructureReport structure = structural.expenseStructure();
+        List<ReportPrintPaginator.Column> columns = List.of(
+                new ReportPrintPaginator.Column("固定账单", 0.35, false),
+                new ReportPrintPaginator.Column("分类", 0.30, false),
+                new ReportPrintPaginator.Column("金额", 0.20, true),
+                new ReportPrintPaginator.Column("笔数", 0.15, false));
+        List<ReportPrintPaginator.Row> rows = new ArrayList<>();
+        rows.add(row("固定支出合计", "", structure.fixedExpense().format(),
+                Long.toString(structure.fixedCount())));
+        rows.add(row("弹性支出合计", "", structure.variableExpense().format(),
+                Long.toString(structure.variableCount())));
+        for (ExpenseStructureReport.FixedItem item : structure.fixedItems()) {
+            rows.add(row(item.ruleName(), item.categoryPath(), item.amount().format(),
+                    Long.toString(item.count())));
         }
-        addCategories(root, "支出分类", report.expenseCategories());
-        addCategories(root, "收入分类", report.incomeCategories());
-        addMembers(root, report.members());
-        addAccounts(root, report.accounts());
-        addBudget(root, report.budget());
-        return root;
+        sections.add(new ReportPrintPaginator.Section("固定 / 弹性支出", columns, rows));
     }
 
-    private static void addCategories(VBox root, String title,
-            com.billing.report.ReportResult<CategoryReport> result) {
+    private static void addCategories(List<ReportPrintPaginator.Section> sections, String title,
+            ReportResult<CategoryReport> result) {
+        if (result.data() == null || result.data().rows().isEmpty()) {
+            return;
+        }
+        List<ReportPrintPaginator.Column> columns = List.of(
+                new ReportPrintPaginator.Column("分类", 0.45, false),
+                new ReportPrintPaginator.Column("金额", 0.22, true),
+                new ReportPrintPaginator.Column("占比", 0.15, false),
+                new ReportPrintPaginator.Column("笔数", 0.18, false));
+        List<ReportPrintPaginator.Row> rows = result.data().rows().stream()
+                .map(row -> row(row.path(), row.amount().format(),
+                        basisPoints(row.shareBasisPoints()), Long.toString(row.count())))
+                .toList();
+        sections.add(new ReportPrintPaginator.Section(title, columns, rows));
+    }
+
+    private static void addMembers(List<ReportPrintPaginator.Section> sections,
+            ReportResult<MemberReport> result) {
+        if (result.data() == null || result.data().rows().isEmpty()) {
+            return;
+        }
+        List<ReportPrintPaginator.Column> columns = List.of(
+                new ReportPrintPaginator.Column("成员", 0.28, false),
+                new ReportPrintPaginator.Column("收入", 0.18, true),
+                new ReportPrintPaginator.Column("支出", 0.18, true),
+                new ReportPrintPaginator.Column("结余", 0.18, true),
+                new ReportPrintPaginator.Column("支出占比", 0.18, false));
+        List<ReportPrintPaginator.Row> rows = result.data().rows().stream()
+                .map(row -> row(row.name(), row.income().format(), row.expense().format(),
+                        row.net().format(), basisPoints(row.shareBasisPoints())))
+                .toList();
+        sections.add(new ReportPrintPaginator.Section("成员分析", columns, rows));
+    }
+
+    private static void addAccounts(List<ReportPrintPaginator.Section> sections,
+            ReportResult<AccountFlowReport> result) {
+        if (result.data() == null || result.data().rows().isEmpty()) {
+            return;
+        }
+        List<ReportPrintPaginator.Column> columns = List.of(
+                new ReportPrintPaginator.Column("账户", 0.22, false),
+                new ReportPrintPaginator.Column("收入", 0.13, true),
+                new ReportPrintPaginator.Column("支出", 0.13, true),
+                new ReportPrintPaginator.Column("转入", 0.12, true),
+                new ReportPrintPaginator.Column("转出", 0.12, true),
+                new ReportPrintPaginator.Column("调整", 0.11, true),
+                new ReportPrintPaginator.Column("可见流水", 0.17, false));
+        List<ReportPrintPaginator.Row> rows = result.data().rows().stream()
+                .map(row -> row(row.accountName(), row.income().format(), row.expense().format(),
+                        row.transferIn().format(), row.transferOut().format(),
+                        row.adjustment().format(),
+                        row.periodComplete() ? "完整" : "仅可见"))
+                .toList();
+        sections.add(new ReportPrintPaginator.Section("账户可见资金流", columns, rows));
+    }
+
+    private static void addBudget(List<ReportPrintPaginator.Section> sections,
+            ReportResult<BudgetVarianceReport> result) {
+        if (result.data() == null || result.data().rows().isEmpty()) {
+            return;
+        }
+        List<ReportPrintPaginator.Column> columns = List.of(
+                new ReportPrintPaginator.Column("预算", 0.30, false),
+                new ReportPrintPaginator.Column("预算额", 0.18, true),
+                new ReportPrintPaginator.Column("已用", 0.18, true),
+                new ReportPrintPaginator.Column("剩余", 0.18, true),
+                new ReportPrintPaginator.Column("状态", 0.16, false));
+        List<ReportPrintPaginator.Row> rows = result.data().rows().stream()
+                .map(row -> row(row.name(), row.budget().format(), row.used().format(),
+                        row.remaining().format(), row.level().label()))
+                .toList();
+        sections.add(new ReportPrintPaginator.Section("预算执行", columns, rows));
+    }
+
+    private static void addTime(List<ReportPrintPaginator.Section> sections,
+            ReportResult<StructuralReport> result) {
         if (result.data() == null) {
             return;
         }
-        root.getChildren().add(label(title, 12, true));
-        result.data().rows().stream().limit(10).forEach(row ->
-                root.getChildren().add(label(String.format("%s  %s  %s  %d 笔",
-                        row.path(), row.amount().format(),
-                        (row.shareBasisPoints() / 100) + "%", row.count()), 9, false)));
+        TimeDistributionReport time = result.data().timeDistribution();
+        List<ReportPrintPaginator.Column> columns = List.of(
+                new ReportPrintPaginator.Column("分组", 0.28, false),
+                new ReportPrintPaginator.Column("金额", 0.28, true),
+                new ReportPrintPaginator.Column("笔数", 0.18, false),
+                new ReportPrintPaginator.Column("占比", 0.26, false));
+        sections.add(new ReportPrintPaginator.Section("消费时间 · 星期",
+                columns, time.byWeekday().stream()
+                        .map(bucket -> row(bucket.label(), bucket.amount().format(),
+                                Long.toString(bucket.count()), basisPoints(bucket.shareBasisPoints())))
+                        .toList()));
+        sections.add(new ReportPrintPaginator.Section("消费时间 · 小时",
+                columns, time.byHour().stream()
+                        .map(bucket -> row(bucket.label(), bucket.amount().format(),
+                                Long.toString(bucket.count()), basisPoints(bucket.shareBasisPoints())))
+                        .toList()));
+        sections.add(new ReportPrintPaginator.Section("消费时间 · 月内日",
+                columns, time.byMonthDay().stream()
+                        .map(bucket -> row(bucket.label(), bucket.amount().format(),
+                                Long.toString(bucket.count()), basisPoints(bucket.shareBasisPoints())))
+                        .toList()));
     }
 
-    private static void addMembers(VBox root,
-            com.billing.report.ReportResult<MemberReport> result) {
-        if (result.data() == null || result.data().rows().isEmpty()) {
+    private static void addAttribution(List<ReportPrintPaginator.Section> sections,
+            ReportResult<StructuralReport> result) {
+        if (result.data() == null) {
             return;
         }
-        root.getChildren().add(label("成员", 12, true));
-        result.data().rows().stream().limit(10).forEach(row ->
-                root.getChildren().add(label(String.format("%s  收入 %s  支出 %s  结余 %s",
-                        row.name(), row.income().format(), row.expense().format(),
-                        row.net().format()), 9, false)));
+        BudgetAttributionReport attribution = result.data().budgetAttribution();
+        if (!attribution.available() || attribution.rows().isEmpty()) {
+            return;
+        }
+        List<ReportPrintPaginator.Column> columns = List.of(
+                new ReportPrintPaginator.Column("预算", 0.24, false),
+                new ReportPrintPaginator.Column("维度", 0.12, false),
+                new ReportPrintPaginator.Column("名称", 0.28, false),
+                new ReportPrintPaginator.Column("支出", 0.20, true),
+                new ReportPrintPaginator.Column("占已用", 0.16, false));
+        List<ReportPrintPaginator.Row> rows = new ArrayList<>();
+        for (BudgetAttributionReport.Overrun overrun : attribution.rows()) {
+            for (BudgetAttributionReport.Contribution item : overrun.categories()) {
+                rows.add(row(overrun.name(), "分类", item.name(), item.spent().format(),
+                        basisPoints(item.shareBasisPoints())));
+            }
+            for (BudgetAttributionReport.Contribution item : overrun.members()) {
+                rows.add(row(overrun.name(), "成员", item.name(), item.spent().format(),
+                        basisPoints(item.shareBasisPoints())));
+            }
+        }
+        sections.add(new ReportPrintPaginator.Section("预算超支构成", columns, rows));
     }
 
-    private static void addAccounts(VBox root,
-            com.billing.report.ReportResult<AccountFlowReport> result) {
-        if (result.data() == null || result.data().rows().isEmpty()) {
+    private static void addAnnual(List<ReportPrintPaginator.Section> sections,
+            ReportResult<AnnualReport> result) {
+        if (result.data() == null) {
             return;
         }
-        root.getChildren().add(label("账户可见资金流", 12, true));
-        result.data().rows().stream().limit(10).forEach(row ->
-                root.getChildren().add(label(String.format(
-                        "%s  收入 %s  支出 %s  转入 %s  转出 %s  调整 %s  当前余额 %s",
-                        row.accountName(), row.income().format(), row.expense().format(),
-                        row.transferIn().format(), row.transferOut().format(),
-                        row.adjustment().format(), row.currentBalance().format()), 9, false)));
-        root.getChildren().add(label("注：仅统计当前身份可见交易，不能用于完整账户对账。", 9, false));
+        List<ReportPrintPaginator.Column> columns = List.of(
+                new ReportPrintPaginator.Column("月份", 0.25, false),
+                new ReportPrintPaginator.Column("收入", 0.25, true),
+                new ReportPrintPaginator.Column("支出", 0.25, true),
+                new ReportPrintPaginator.Column("结余", 0.25, true));
+        List<ReportPrintPaginator.Row> rows = result.data().months().stream()
+                .map(month -> row(month.label(), month.totals().income().format(),
+                        month.totals().expense().format(), month.totals().net().format()))
+                .toList();
+        sections.add(new ReportPrintPaginator.Section("年度月度趋势", columns, rows));
     }
 
-    private static void addBudget(VBox root,
-            com.billing.report.ReportResult<BudgetVarianceReport> result) {
-        if (result.data() == null || result.data().rows().isEmpty()) {
+    private static void addComparison(List<ReportPrintPaginator.Row> rows,
+            ReportComparison comparison) {
+        if (comparison == null
+                || comparison.availability() == ReportComparison.Availability.NOT_REQUESTED) {
             return;
         }
-        root.getChildren().add(label("预算执行", 12, true));
-        result.data().rows().stream().limit(10).forEach(row ->
-                root.getChildren().add(label(String.format("%s  预算 %s  已用 %s  剩余 %s  %s",
-                        row.name(), row.budget().format(), row.used().format(),
-                        row.remaining().format(), row.level().label()), 9, false)));
+        rows.add(row("比较期", comparison.previousRange() == null ? "—"
+                : comparison.previousRange().label()));
+        rows.add(row("支出差额", comparison.expenseDelta().format()));
+    }
+
+    private static ReportPrintPaginator.Row row(String... cells) {
+        return new ReportPrintPaginator.Row(List.of(cells));
+    }
+
+    private static String basisPoints(long value) {
+        return (value / 100) + "%";
+    }
+
+    private static Node renderPage(ReportPackage report, ReportPrintPaginator.Page page,
+            double width, double height, int pageNumber, int totalPages,
+            LocalDateTime generatedAt) {
+        VBox root = new VBox(4);
+        root.setPrefSize(width, height);
+        root.setMinSize(width, height);
+        root.setMaxSize(width, height);
+        root.setPadding(new Insets(0, 2, 0, 2));
+        root.setStyle("-fx-background-color: white;");
+        Label title = label("Billing 专业财务报表", 16, true);
+        Label subtitle = label(metadataLine(report), 9, false);
+        HBox pageHeader = new HBox(8, title, spacer(), subtitle);
+        pageHeader.setAlignment(Pos.BOTTOM_LEFT);
+        root.getChildren().add(pageHeader);
+        for (ReportPrintPaginator.Chunk chunk : page.chunks()) {
+            root.getChildren().add(renderChunk(chunk, width));
+        }
+        Region flexible = new Region();
+        VBox.setVgrow(flexible, Priority.ALWAYS);
+        root.getChildren().add(flexible);
+        Label footer = label(String.format("第 %d / %d 页 · 生成 %s · 仅包含当前身份可见数据",
+                pageNumber, totalPages, generatedAt), 8, false);
+        footer.setMaxWidth(Double.MAX_VALUE);
+        footer.setAlignment(Pos.CENTER_RIGHT);
+        root.getChildren().add(footer);
+        return root;
+    }
+
+    private static Node renderChunk(ReportPrintPaginator.Chunk chunk, double width) {
+        VBox box = new VBox(2);
+        box.getChildren().add(label(chunk.title(), 11, true));
+        box.getChildren().add(renderColumns(chunk.columns(), width));
+        for (ReportPrintPaginator.Row row : chunk.rows()) {
+            box.getChildren().add(renderDataRow(chunk.columns(), row, width));
+        }
+        return box;
+    }
+
+    private static HBox renderColumns(List<ReportPrintPaginator.Column> columns, double width) {
+        HBox row = new HBox();
+        row.setStyle("-fx-background-color: #E8EDF3; -fx-border-color: transparent transparent #B8C2CC transparent;");
+        row.setMinHeight(18);
+        double totalWeight = columns.stream().mapToDouble(ReportPrintPaginator.Column::weight).sum();
+        for (ReportPrintPaginator.Column column : columns) {
+            Label cell = label(column.title(), 8, true);
+            sizeCell(cell, width, column.weight() / totalWeight);
+            cell.setAlignment(column.money() ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+            row.getChildren().add(cell);
+        }
+        return row;
+    }
+
+    private static HBox renderDataRow(List<ReportPrintPaginator.Column> columns,
+            ReportPrintPaginator.Row data, double width) {
+        HBox row = new HBox();
+        row.setMinHeight(17);
+        double totalWeight = columns.stream().mapToDouble(ReportPrintPaginator.Column::weight).sum();
+        for (int index = 0; index < columns.size(); index++) {
+            String value = index < data.cells().size() ? data.cells().get(index) : "";
+            Label cell = label(value, 8, false);
+            sizeCell(cell, width, columns.get(index).weight() / totalWeight);
+            cell.setAlignment(columns.get(index).money() ? Pos.CENTER_RIGHT : Pos.CENTER_LEFT);
+            row.getChildren().add(cell);
+        }
+        return row;
+    }
+
+    private static void sizeCell(Label cell, double width, double weight) {
+        double cellWidth = Math.max(20, (width - 8) * weight);
+        cell.setPrefWidth(cellWidth);
+        cell.setMinWidth(cellWidth);
+        cell.setMaxWidth(cellWidth);
+        cell.setTextOverrun(OverrunStyle.ELLIPSIS);
+        cell.setWrapText(false);
     }
 
     private static Label label(String text, double size, boolean bold) {
         Label label = new Label(text);
-        label.setWrapText(true);
-        label.setFont(Font.font("Microsoft YaHei UI", bold
-                ? javafx.scene.text.FontWeight.BOLD : javafx.scene.text.FontWeight.NORMAL, size));
+        label.setFont(Font.font(FONT_FAMILY, bold ? FontWeight.BOLD : FontWeight.NORMAL, size));
+        label.setMinWidth(0);
         return label;
     }
 
-    private static String status(ReportStatus status) {
-        return switch (status) {
-            case READY -> "正常";
-            case EMPTY -> "空数据";
-            case INSUFFICIENT_DATA -> "数据不足";
-            case NO_PERMISSION -> "无权限";
-            case FAILED -> "失败";
-        };
+    private static Region spacer() {
+        Region region = new Region();
+        HBox.setHgrow(region, Priority.ALWAYS);
+        return region;
+    }
+
+    private static String metadataLine(ReportPackage report) {
+        if (report.summary().metadata() == null) {
+            return "";
+        }
+        var meta = report.summary().metadata();
+        return meta.title() + " · " + meta.range().label()
+                + (meta.comparisonRange() == null ? "" : " · 对比 " + meta.comparisonRange().label());
+    }
+
+    private static void showPreview(Window owner, ReportPackage report, List<Node> pages,
+            PrinterJob job, LocalDateTime generatedAt) {
+        Stage stage = new Stage();
+        if (owner != null) {
+            stage.initOwner(owner);
+        }
+        stage.setTitle("打印预览 - Billing 专业财务报表");
+        VBox pageList = new VBox(12);
+        pageList.setPadding(new Insets(16));
+        pageList.setStyle("-fx-background-color: #DDE3E8;");
+        for (Node page : pages) {
+            StackPane wrapper = new StackPane(page);
+            wrapper.setStyle("-fx-background-color: white; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 8, 0, 0, 2);");
+            wrapper.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
+            pageList.getChildren().add(wrapper);
+        }
+        ScrollPane scroll = new ScrollPane(pageList);
+        scroll.setFitToWidth(true);
+        scroll.setPannable(true);
+        Button print = new Button("打印…");
+        Button close = new Button("关闭");
+        HBox actions = new HBox(10, print, close);
+        actions.setAlignment(Pos.CENTER_RIGHT);
+        actions.setPadding(new Insets(8, 16, 12, 16));
+        final boolean[] printed = {false};
+        print.setOnAction(event -> {
+            try {
+                if (job == null) {
+                    throw new com.billing.infra.BusinessException("当前没有可用打印机。",
+                            "请先安装打印机，或使用系统「Microsoft Print to PDF」。");
+                }
+                if (!job.showPrintDialog(owner)) {
+                    return;
+                }
+                PageLayout layout = job.getJobSettings().getPageLayout();
+                List<Node> actualPages = buildPages(report, layout.getPrintableWidth(),
+                        layout.getPrintableHeight(), generatedAt);
+                for (Node page : actualPages) {
+                    if (!job.printPage(layout, page)) {
+                        throw new com.billing.infra.BusinessException("打印没有完成。",
+                                "请检查打印机状态后重试。");
+                    }
+                }
+                if (!job.endJob()) {
+                    throw new com.billing.infra.BusinessException("打印任务结束失败。",
+                            "请检查打印机状态后重试。");
+                }
+                printed[0] = true;
+                stage.close();
+            } catch (RuntimeException failure) {
+                UiErrors.show(stage, failure);
+            }
+        });
+        close.setOnAction(event -> stage.close());
+        stage.setOnHidden(event -> {
+            if (job != null && !printed[0]) {
+                job.endJob();
+            }
+        });
+        VBox root = new VBox(scroll, actions);
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        stage.setScene(new javafx.scene.Scene(root, 900, 900));
+        stage.show();
     }
 }
