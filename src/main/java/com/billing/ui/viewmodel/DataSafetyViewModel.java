@@ -10,6 +10,7 @@ import com.billing.service.AccountService;
 import com.billing.service.SettingService;
 import com.billing.service.PrivilegedOperationsService;
 import com.billing.service.FamilyFinanceService;
+import com.billing.security.AccessContext;
 import com.billing.security.SecuritySession;
 import java.nio.file.Path;
 import java.util.List;
@@ -149,48 +150,48 @@ public final class DataSafetyViewModel {
     }
 
     /** 立即备份。 */
-    public String backupNow(String note) {
+    public String backupNow(AccessContext actor, String note) {
         String cleanNote = note == null || note.isBlank() ? "手动备份" : note.strip();
         BackupRecord record = privilegedOperations == null
                 ? backupService.backup(null, BackupType.MANUAL, "MANUAL", cleanNote)
-                : privilegedOperations.createBackup(session.requireCurrent(), cleanNote);
+                : privilegedOperations.createBackup(actor, cleanNote);
         reload();
         return String.format("已生成备份 %s（%s，%d 笔账单）", record.fileName(),
                 record.fileSizeText(), record.txnCount());
     }
 
     /** 全部体检一遍。 */
-    public String verifyAll() {
+    public String verifyAll(AccessContext actor) {
         int valid = privilegedOperations == null ? backupService.verifyAll(null)
-                : privilegedOperations.verifyBackups(session.requireCurrent());
+                : privilegedOperations.verifyBackups(actor);
         reload();
         return String.format("体检完成：%d 份备份可用", valid);
     }
 
     /** 按保留策略清理。 */
-    public String cleanup() {
+    public String cleanup(AccessContext actor) {
         BackupService.CleanupResult result = privilegedOperations == null ? backupService.cleanup(null)
-                : privilegedOperations.cleanupBackups(session.requireCurrent());
+                : privilegedOperations.cleanupBackups(actor);
         reload();
         return result.describe();
     }
 
     /** 手动删除一份备份（界面会先做强确认）。 */
-    public String deleteBackup(long recordId, String reason) {
+    public String deleteBackup(AccessContext actor, long recordId, String reason) {
         BackupRecord record = backupService.requireRecord(recordId)
                 .orElseThrow(() -> new com.billing.infra.BusinessException(
                         "找不到这条备份记录。", "请刷新列表后重试。"));
         if (privilegedOperations == null) backupService.deleteManually(null, recordId, reason);
-        else privilegedOperations.deleteBackup(session.requireCurrent(), recordId, reason);
+        else privilegedOperations.deleteBackup(actor, recordId, reason);
         reload();
         return String.format("已删除备份 %s", record.fileName());
     }
 
     /** 把孤儿文件纳入管理。 */
-    public String adoptOrphan(String fileName, BackupType type) {
+    public String adoptOrphan(AccessContext actor, String fileName, BackupType type) {
         Path file = backupDir.resolve(fileName);
         BackupRecord record = privilegedOperations == null ? backupService.adoptOrphan(file, type)
-                : privilegedOperations.adoptBackup(session.requireCurrent(), file, type);
+                : privilegedOperations.adoptBackup(actor, file, type);
         reload();
         return String.format("已把 %s 纳入管理（%s）", record.fileName(),
                 record.canRestore() ? "校验通过" : "校验未通过");
@@ -226,20 +227,21 @@ public final class DataSafetyViewModel {
      *
      * @param confirmation 用户手输的确认词，必须是「恢复」
      */
-    public RestoreService.RestoreResult restore(long recordId, String confirmation) {
+    public RestoreService.RestoreResult restore(AccessContext actor, long recordId, String confirmation) {
         RestoreService.RestoreResult result = privilegedOperations == null
                 ? restoreService.restore(null, recordId, confirmation)
-                : privilegedOperations.restore(session.requireCurrent(), recordId, confirmation);
+                : privilegedOperations.restore(actor, recordId, confirmation);
         reload();
         return result;
     }
 
     /** 回滚到"上一次恢复之前"（E-32）。 */
-    public RestoreService.RestoreResult rollbackToReplaced(String replacedFileName,
-                                                          String confirmation) {
+    public RestoreService.RestoreResult rollbackToReplaced(AccessContext actor,
+                                                           String replacedFileName,
+                                                           String confirmation) {
         return privilegedOperations == null
                 ? restoreService.rollbackToReplaced(null, replacedFileName, confirmation)
-                : privilegedOperations.rollbackRestore(session.requireCurrent(), replacedFileName,
+                : privilegedOperations.rollbackRestore(actor, replacedFileName,
                         confirmation);
     }
 
@@ -257,14 +259,14 @@ public final class DataSafetyViewModel {
         return settings.getBoolean("backup.daily.enabled", true);
     }
 
-    public void setDailyBackupEnabled(boolean enabled) {
-        // AUDIT-BACKUP-SETTING-P2（发现 B）：家庭模式必须走特权入口（admin + 二次验证 +
-        // 审计归属），不得直接写 SettingService 绕过 authorize；遗留无服务分支仅测试可达
-        // （生产控制器一律注入 privilegedOperations），审计归 local。
+    public void setDailyBackupEnabled(AccessContext actor, boolean enabled) {
+        // AUDIT-BACKUP-SETTING-P2（发现 B）+ R-P2-6 D2：家庭模式必须走特权入口
+        // （admin + 二次验证 + 审计归属），actor 由调用方在发起时捕获并显式传入，
+        // 不得在后台出队时重新获取当前身份；遗留无服务分支仅测试可达，审计归 local。
         if (privilegedOperations == null) {
             settings.setBoolean(null, "backup.daily.enabled", enabled);
         } else {
-            privilegedOperations.setDailyBackupEnabled(session.requireCurrent(), enabled);
+            privilegedOperations.setDailyBackupEnabled(actor, enabled);
         }
     }
 

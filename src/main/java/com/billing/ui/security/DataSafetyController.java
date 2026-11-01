@@ -132,9 +132,9 @@ public class DataSafetyController implements PageController {
         loadingOverlay.visibleProperty().bind(loading);
         loadingOverlay.managedProperty().bind(loading);
 
-        btnBackupNow.setOnAction(event -> runAction(() -> viewModel.backupNow("手动备份")));
+        btnBackupNow.setOnAction(event -> runAction(actor -> viewModel.backupNow(actor, "手动备份")));
         btnBackupNow.disableProperty().bind(managementAllowed.not());
-        btnVerifyAll.setOnAction(event -> runAction(viewModel::verifyAll));
+        btnVerifyAll.setOnAction(event -> runAction(actor -> viewModel.verifyAll(actor)));
         btnVerifyAll.disableProperty().bind(managementAllowed.not());
         btnCleanup.setOnAction(event -> cleanup());
         btnCleanup.disableProperty().bind(managementAllowed.not());
@@ -161,7 +161,9 @@ public class DataSafetyController implements PageController {
                     }
                     services.securitySession().adoptReverified(verified.get());
                 }
-                viewModel.setDailyBackupEnabled(now);
+                // R-P2-6 D2：以再验证后的当前会话捕获发起者身份（不做二次弹窗）
+                var actor = services.securitySession().requireCurrent();
+                viewModel.setDailyBackupEnabled(actor, now);
                 ToastCenter.show(now ? "已开启每日自动备份" : "已关闭每日自动备份（仍可手动备份）");
             } catch (RuntimeException e) {
                 restoreDailyBackupSelection(was);
@@ -265,7 +267,7 @@ public class DataSafetyController implements PageController {
                 String.format("确定要删除「%s」吗？", row.fileName()),
                 "删除后这份备份无法找回。如果只是磁盘紧张，建议用「按策略清理」而不是手工删除。",
                 "删除备份")) {
-            runAction(() -> viewModel.deleteBackup(row.id(), "用户手动删除"));
+            runAction(actor -> viewModel.deleteBackup(actor, row.id(), "用户手动删除"));
         }
     }
 
@@ -280,7 +282,7 @@ public class DataSafetyController implements PageController {
                 "纳入管理")) {
             return;
         }
-        runAction(() -> viewModel.adoptOrphan(fileName, BackupType.MANUAL));
+        runAction(actor -> viewModel.adoptOrphan(actor, fileName, BackupType.MANUAL));
     }
 
     /** 恢复：代价说明 → 手输确认词 → 执行 → 提示重启。 */
@@ -304,7 +306,7 @@ public class DataSafetyController implements PageController {
         if (typed.isEmpty()) {
             return;
         }
-        runRestoreAction(() -> viewModel.restore(row.id(), typed.get()), "恢复完成");
+        runRestoreAction(actor -> viewModel.restore(actor, row.id(), typed.get()), "恢复完成");
     }
 
     /** 回滚到"上一次恢复之前"（E-32）。 */
@@ -322,11 +324,13 @@ public class DataSafetyController implements PageController {
         if (typed.isEmpty()) {
             return;
         }
-        runRestoreAction(() -> viewModel.rollbackToReplaced(fileName, typed.get()),
+        runRestoreAction(actor -> viewModel.rollbackToReplaced(actor, fileName, typed.get()),
                 "已回滚到恢复之前");
     }
 
-    private void runRestoreAction(java.util.function.Supplier<RestoreService.RestoreResult> action,
+    private void runRestoreAction(
+            java.util.function.Function<com.billing.security.AccessContext,
+                    RestoreService.RestoreResult> action,
             String title) {
         if (loading.get()) {
             return;
@@ -334,8 +338,10 @@ public class DataSafetyController implements PageController {
         if (!reverify()) {
             return;
         }
+        // R-P2-6 D2：再验证通过后立即捕获发起者身份，随恢复任务显式传递
+        var actor = AppContext.current().services().securitySession().requireCurrent();
         loading.set(true);
-        FxBackgroundTasks.submit(action, result -> {
+        FxBackgroundTasks.submit(() -> action.apply(actor), result -> {
             loading.set(false);
             showRestartNotice(title, result.describe()
                     + "\n\n程序需要重新打开才能使用恢复后的数据。");
@@ -366,15 +372,18 @@ public class DataSafetyController implements PageController {
         }
     }
 
-    private void runAction(java.util.function.Supplier<String> action) {
+    private void runAction(java.util.function.Function<com.billing.security.AccessContext, String> action) {
         if (loading.get()) {
             return;
         }
         if (!reverify()) {
             return;
         }
+        // R-P2-6 D2：再验证通过后立即捕获发起者身份，随任务显式传递；
+        // 后台出队时以该 actor 走服务层 authorize，不在后台重新读取当前身份。
+        var actor = AppContext.current().services().securitySession().requireCurrent();
         loading.set(true);
-        FxBackgroundTasks.submit(action, message -> {
+        FxBackgroundTasks.submit(() -> action.apply(actor), message -> {
             loading.set(false);
             if (message != null && !message.isBlank()) {
                 ToastCenter.show(message);

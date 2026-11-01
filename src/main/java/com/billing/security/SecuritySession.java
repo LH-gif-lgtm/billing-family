@@ -32,6 +32,37 @@ public final class SecuritySession {
         current = next;
     }
 
+    /**
+     * 成员切换并吊销发起者会话（R-P2-6 D1）。
+     *
+     * <p>两级失败阶梯（fail-safe）：① {@code switchTo(next)} 失败时 current 与数据库
+     * 均保持原状（异常向上抛出，previous 未被吊销）；② 切换成功后 {@code revoker}
+     * 吊销 previous 失败时，先回滚到 previous（其会话仍有效，可过校验），回滚亦失败则
+     * 置为未登录（fail-closed），随后将原始异常向上抛出——绝不出现"current=next 而
+     * UI 停留在 previous"的静默不一致。
+     *
+     * @param revoker 发起者会话的吊销操作（生产方为 {@code authenticationService::logout}，
+     *                按 sessionId 精确吊销单行；不得替换为按身份批量吊销）
+     */
+    public void switchAndRevoke(java.util.function.Consumer<AccessContext> revoker,
+                                AccessContext next) {
+        java.util.Objects.requireNonNull(revoker, "revoker");
+        AccessContext previous = current;
+        switchTo(next);
+        try {
+            revoker.accept(previous);
+        } catch (RuntimeException failure) {
+            try {
+                switchTo(previous);
+            } catch (RuntimeException rollbackFailure) {
+                current = null;
+                generation.incrementAndGet();
+                clearListeners.forEach(Runnable::run);
+            }
+            throw failure;
+        }
+    }
+
     /** Replace the current session after a successful second-factor prompt without clearing pages. */
     public void adoptReverified(AccessContext verified) {
         authentication.requireActiveSession(verified);

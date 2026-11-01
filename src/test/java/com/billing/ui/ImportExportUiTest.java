@@ -172,7 +172,7 @@ class ImportExportUiTest {
                 """), -1);
         viewModel.refreshPreview(viewModel.suggestMapping(cashId));
 
-        ImportService.ImportResult result = viewModel.execute(null);
+        ImportService.ImportResult result = viewModel.execute(null, null);
 
         assertEquals(2, result.importedRows());
         assertTrue(result.describe().contains("已导入 2 笔"), result.describe());
@@ -182,7 +182,7 @@ class ImportExportUiTest {
         assertTrue(viewModel.headerTextProperty().get().contains("1 次可以撤销"),
                 viewModel.headerTextProperty().get());
 
-        String undoMessage = viewModel.undo(row.id(), "导错了");
+        String undoMessage = viewModel.undo(null, row.id(), "导错了");
 
         assertTrue(undoMessage.contains("已撤销"), undoMessage);
         assertFalse(viewModel.batches().get(0).canRevert(), "撤销之后不能再撤销");
@@ -198,7 +198,7 @@ class ImportExportUiTest {
     void importedTxnsAreMarked() throws Exception {
         viewModel.selectFile(csv("日期,金额,备注\n2026-09-15,68.00,买菜\n"), -1);
         viewModel.refreshPreview(viewModel.suggestMapping(cashId));
-        ImportService.ImportResult result = viewModel.execute(null);
+        ImportService.ImportResult result = viewModel.execute(null, null);
 
         var saved = services.txns().search(com.billing.domain.TxnQuery.builder().build())
                 .items().get(0);

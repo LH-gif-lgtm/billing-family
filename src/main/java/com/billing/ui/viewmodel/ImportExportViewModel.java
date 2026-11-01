@@ -319,22 +319,22 @@ public final class ImportExportViewModel {
     // 向导：第四步 确认 → 第五步 结果
     // =====================================================================
 
-    /** 执行导入（预快照 + 单事务）。 */
-    public ImportService.ImportResult execute(Long profileId) {
+    /** 执行导入（预快照 + 单事务）。actor 由调用方在发起时捕获并显式传入（R-P2-6 F-1）。 */
+    public ImportService.ImportResult execute(com.billing.security.AccessContext actor, Long profileId) {
         if (preview == null) {
             throw new BusinessException("请先预览并确认要导入的内容。", "回到上一步重新预览。");
         }
         lastResult = privilegedOperations == null ? importService.execute(null, preview, profileId)
-                : privilegedOperations.executeImport(session.requireCurrent(), preview, profileId);
+                : privilegedOperations.executeImport(actor, preview, profileId);
         reload();
         return lastResult;
     }
 
-    /** 撤销某个批次。 */
-    public String undo(long batchId, String reason) {
+    /** 撤销某个批次。actor 由调用方在发起时捕获并显式传入（R-P2-6 F-1）。 */
+    public String undo(com.billing.security.AccessContext actor, long batchId, String reason) {
         ImportService.RevertResult result = privilegedOperations == null
                 ? importService.undoBatch(null, batchId, reason)
-                : privilegedOperations.undoImport(session.requireCurrent(), batchId, reason);
+                : privilegedOperations.undoImport(actor, batchId, reason);
         reload();
         return result.describe();
     }

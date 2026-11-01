@@ -158,7 +158,7 @@ class BackupSettingAuditTest {
     @DisplayName("B1-③：A 经数据安全页 VM 写入，operator = identity:<A>")
     void dataSafetyVmToggleByAdminIsAttributed() {
         services.securitySession().switchTo(admin);
-        dataSafetyVm.setDailyBackupEnabled(true);
+        dataSafetyVm.setDailyBackupEnabled(admin, true);
         assertEquals("identity:" + adminIdentity, lastToggleOperator(),
                 "数据安全页开关（家庭模式）必须归属当前管理员");
     }
@@ -169,7 +169,7 @@ class BackupSettingAuditTest {
     @DisplayName("B2-④：普通成员 B 经 VM 修改被拒绝，设置值不变、无成功审计")
     void memberViaDataSafetyVmRejected() {
         services.securitySession().switchTo(member);
-        assertThrows(AccessDeniedException.class, () -> dataSafetyVm.setDailyBackupEnabled(false),
+        assertThrows(AccessDeniedException.class, () -> dataSafetyVm.setDailyBackupEnabled(member, false),
                 "成员 B 不得修改每日备份开关（发现 B）");
         assertTrue(dailyEnabled(), "设置值必须保持不变");
         assertEquals("", lastToggleOperator(), "被拒绝的操作不得留下成功审计行");
@@ -179,7 +179,7 @@ class BackupSettingAuditTest {
     @DisplayName("B2-⑤：访客 D 经 VM 修改被拒绝")
     void guestViaDataSafetyVmRejected() {
         services.securitySession().switchTo(guest);
-        assertThrows(AccessDeniedException.class, () -> dataSafetyVm.setDailyBackupEnabled(false),
+        assertThrows(AccessDeniedException.class, () -> dataSafetyVm.setDailyBackupEnabled(guest, false),
                 "访客 D 不得修改每日备份开关（发现 B）");
         assertTrue(dailyEnabled());
         assertEquals("", lastToggleOperator());
@@ -192,7 +192,7 @@ class BackupSettingAuditTest {
                 admin.householdId(), admin.memberId(), admin.role(), admin.authenticatedAt(),
                 admin.lastVerifiedAt().minusMinutes(6));
         services.securitySession().switchTo(stale);
-        assertThrows(BusinessException.class, () -> dataSafetyVm.setDailyBackupEnabled(false),
+        assertThrows(BusinessException.class, () -> dataSafetyVm.setDailyBackupEnabled(stale, false),
                 "二次验证过期的管理员必须先完成再验证（authorize 语义）");
         assertTrue(dailyEnabled());
         assertEquals("", lastToggleOperator());
@@ -202,7 +202,7 @@ class BackupSettingAuditTest {
     @DisplayName("B2-⑦：会话被吊销后经 VM 修改被拒绝")
     void revokedSessionViaDataSafetyVmRejected() {
         services.authenticationService().logout(admin);
-        assertThrows(AccessDeniedException.class, () -> dataSafetyVm.setDailyBackupEnabled(true),
+        assertThrows(AccessDeniedException.class, () -> dataSafetyVm.setDailyBackupEnabled(admin, true),
                 "吊销会话不得经数据安全页写入设置");
         assertTrue(dailyEnabled());
         assertEquals("", lastToggleOperator());

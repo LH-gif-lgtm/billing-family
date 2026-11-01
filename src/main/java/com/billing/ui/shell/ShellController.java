@@ -137,9 +137,33 @@ public class ShellController {
     }
 
     private void switchMember() {
+        var services = AppContext.current().services();
         var selected = com.billing.ui.security.MemberLoginDialog.show(window());
         if (selected.isEmpty()) return;
-        AppContext.current().services().securitySession().switchTo(selected.get());
+        try {
+            // R-P2-6 D1：切换并精确吊销发起者会话（两级失败阶梯见 SecuritySession）
+            services.securitySession().switchAndRevoke(
+                    services.authenticationService()::logout, selected.get());
+        } catch (RuntimeException failure) {
+            // R-P2-6 F-2：失败阶梯的 UI 终态处理（三种终态与 SecuritySession 保持一致）
+            if (services.securitySession().currentOrNull() == null) {
+                // 吊销失败 + 回滚失败 → fail-closed：走既有强制重新登录流程
+                org.slf4j.LoggerFactory.getLogger(ShellController.class)
+                        .warn("成员切换失败且回滚不可用，进入强制重新登录：{}", failure.toString(), failure);
+                logout();
+            } else {
+                // F1 切换失败 / F2 吊销失败但回滚成功：仍以原成员身份继续，UI 与状态一致
+                refreshIdentity();
+                if (failure instanceof com.billing.db.DbException) {
+                    toasts.info("数据库操作进行中，请稍后再试切换成员");
+                } else {
+                    toasts.info("切换未完成，仍以原成员身份继续");
+                }
+                org.slf4j.LoggerFactory.getLogger(ShellController.class)
+                        .warn("成员切换未完成（已保持原身份）：{}", failure.toString(), failure);
+            }
+            return;
+        }
         refreshIdentity();
         select(NavItem.DASHBOARD);
         toasts.info("已切换成员，旧成员的页面状态与敏感缓存已清除");

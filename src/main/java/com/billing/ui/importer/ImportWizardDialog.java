@@ -519,6 +519,8 @@ public final class ImportWizardDialog extends Dialog<String> {
                     return;
                 }
                 services.securitySession().adoptReverified(verified.get());
+                // R-P2-6 F-1：再验证后立即捕获发起者身份，随后台任务显式传递
+                var importActor = services.securitySession().requireCurrent();
                 // 写入在**后台线程**执行：几千行的导入会把界面卡住数秒。
                 // 导入本身是一个数据库事务（解析层已把不合法的行整批拒绝），
                 // 因此不存在"写了一半"的中间态；执行期间对话框不接受关闭，
@@ -528,7 +530,7 @@ public final class ImportWizardDialog extends Dialog<String> {
                 setOnCloseRequest(javafx.event.Event::consume);
                 final Long profileForImport = profileId;
                 com.billing.ui.FxBackgroundTasks.submit(
-                    () -> viewModel.execute(profileForImport),
+                    () -> viewModel.execute(importActor, profileForImport),
                     result -> {
                         importing = false;
                         setOnCloseRequest(null);

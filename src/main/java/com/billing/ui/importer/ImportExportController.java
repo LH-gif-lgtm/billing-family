@@ -214,7 +214,7 @@ public class ImportExportController implements PageController {
                     window(), services.securitySession().requireCurrent());
             if (verified.isEmpty()) return;
             services.securitySession().adoptReverified(verified.get());
-            runAction(() -> viewModel.undo(row.id(), text));
+            runAction(actor -> viewModel.undo(actor, row.id(), text));
         });
     }
 
@@ -226,12 +226,12 @@ public class ImportExportController implements PageController {
         if (ConfirmDialogs.confirmDangerous(window(), "删除导入档案",
                 String.format("删除档案「%s」？", row.name()),
                 "删除后下次导入同类文件需要重新选择列映射。", "删除")) {
-            runAction(() -> viewModel.deleteProfile(row.id()));
+            runAction(actor -> viewModel.deleteProfile(row.id()));
         }
     }
 
     private void export(com.billing.domain.TxnQuery query, boolean xlsx) {
-        runAction(() -> xlsx
+        runAction(actor -> xlsx
                 ? viewModel.exportXlsx(query, exportDir())
                 : viewModel.exportCsv(query, exportDir()));
     }
@@ -252,12 +252,15 @@ public class ImportExportController implements PageController {
         ContentDrivenHeight.bindTable(exportTable, 7, 210);
     }
 
-    private void runAction(java.util.function.Supplier<String> action) {
+    private void runAction(java.util.function.Function<com.billing.security.AccessContext, String> action) {
         if (loading.get()) {
             return;
         }
+        // R-P2-6 F-1：FX 线程捕获发起者身份，随任务显式传递（不在 worker 出队时重读）
+        var actor = com.billing.app.AppContext.current().services()
+                .securitySession().requireCurrent();
         loading.set(true);
-        FxBackgroundTasks.submit(action, message -> {
+        FxBackgroundTasks.submit(() -> action.apply(actor), message -> {
             loading.set(false);
             if (message != null && !message.isBlank()) {
                 ToastCenter.show(message);
