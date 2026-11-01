@@ -63,6 +63,9 @@ public class ReportCenterController implements PageController {
     @FXML private DatePicker customEnd;
     @FXML private ComboBox<ComparisonMode> comparisonBox;
     @FXML private ComboBox<Integer> topNBox;
+    @FXML private Button btnExportCsv;
+    @FXML private Button btnExportXlsx;
+    @FXML private Button btnPrint;
     @FXML private Button btnRefresh;
     @FXML private Button btnCancel;
     @FXML private Label metadataLabel;
@@ -90,6 +93,12 @@ public class ReportCenterController implements PageController {
     @FXML private TableColumn<MemberRow, String> colMemberNet;
     @FXML private TableColumn<MemberRow, String> colMemberShare;
     @FXML private TableColumn<MemberRow, String> colMemberChange;
+    @FXML private TableView<MemberCategoryRow> memberCategoryTable;
+    @FXML private TableColumn<MemberCategoryRow, String> colMemberCategoryMember;
+    @FXML private TableColumn<MemberCategoryRow, String> colMemberCategoryCategory;
+    @FXML private TableColumn<MemberCategoryRow, String> colMemberCategoryAmount;
+    @FXML private TableColumn<MemberCategoryRow, String> colMemberCategoryCount;
+    @FXML private TableColumn<MemberCategoryRow, String> colMemberCategoryShare;
     @FXML private Label accountNotice;
     @FXML private TableView<AccountRow> accountTable;
     @FXML private TableColumn<AccountRow, String> colAccountName;
@@ -112,6 +121,25 @@ public class ReportCenterController implements PageController {
     @FXML private TableColumn<BudgetRow, String> colBudgetLevel;
     @FXML private TableColumn<BudgetRow, String> colBudgetVariance;
     @FXML private Label annualSummary;
+    @FXML private TableView<CategoryRow> annualExpenseTable;
+    @FXML private TableColumn<CategoryRow, String> colAnnualExpenseCategory;
+    @FXML private TableColumn<CategoryRow, String> colAnnualExpenseAmount;
+    @FXML private TableColumn<CategoryRow, String> colAnnualExpenseShare;
+    @FXML private TableView<CategoryRow> annualIncomeTable;
+    @FXML private TableColumn<CategoryRow, String> colAnnualIncomeCategory;
+    @FXML private TableColumn<CategoryRow, String> colAnnualIncomeAmount;
+    @FXML private TableColumn<CategoryRow, String> colAnnualIncomeShare;
+    @FXML private TableView<AccountRow> annualAccountTable;
+    @FXML private TableColumn<AccountRow, String> colAnnualAccountName;
+    @FXML private TableColumn<AccountRow, String> colAnnualAccountIncome;
+    @FXML private TableColumn<AccountRow, String> colAnnualAccountExpense;
+    @FXML private TableColumn<AccountRow, String> colAnnualAccountCurrent;
+    @FXML private Label annualBudgetSummary;
+    @FXML private TableView<BudgetRow> annualBudgetTable;
+    @FXML private TableColumn<BudgetRow, String> colAnnualBudgetName;
+    @FXML private TableColumn<BudgetRow, String> colAnnualBudgetAmount;
+    @FXML private TableColumn<BudgetRow, String> colAnnualBudgetUsed;
+    @FXML private TableColumn<BudgetRow, String> colAnnualBudgetLevel;
     @FXML private LineChart<String, Number> annualTrend;
     @FXML private CategoryAxis annualXAxis;
     @FXML private NumberAxis annualYAxis;
@@ -131,11 +159,12 @@ public class ReportCenterController implements PageController {
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
     private ReportCenterViewModel viewModel;
-    private Task<ReportCenterViewModel.Bundle> activeTask;
+    private Task<com.billing.report.ReportPackage> activeTask;
     private long requestTicket;
     private AccessContext requestActor;
     private long requestGeneration;
     private DateRange currentRange;
+    private com.billing.report.ReportPackage loadedPackage;
 
     @FXML
     private void initialize() {
@@ -145,6 +174,9 @@ public class ReportCenterController implements PageController {
         loadingOverlay.visibleProperty().bind(loading);
         loadingOverlay.managedProperty().bind(loading);
         btnRefresh.setOnAction(event -> startLoad());
+        btnExportCsv.setOnAction(event -> exportReport(false));
+        btnExportXlsx.setOnAction(event -> exportReport(true));
+        btnPrint.setOnAction(event -> printReport());
         btnRetry.setOnAction(event -> startLoad());
         btnCancel.setOnAction(event -> cancelLoad());
         btnPrevious.setOnAction(event -> navigate(-1));
@@ -206,9 +238,14 @@ public class ReportCenterController implements PageController {
         expenseTable.setItems(FXCollections.observableArrayList());
         incomeTable.setItems(FXCollections.observableArrayList());
         memberTable.setItems(FXCollections.observableArrayList());
+        memberCategoryTable.setItems(FXCollections.observableArrayList());
         accountTable.setItems(FXCollections.observableArrayList());
         budgetTable.setItems(FXCollections.observableArrayList());
         monthTable.setItems(FXCollections.observableArrayList());
+        annualExpenseTable.setItems(FXCollections.observableArrayList());
+        annualIncomeTable.setItems(FXCollections.observableArrayList());
+        annualAccountTable.setItems(FXCollections.observableArrayList());
+        annualBudgetTable.setItems(FXCollections.observableArrayList());
 
         colExpenseCategory.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().path()));
         colExpenseAmount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().amount()));
@@ -226,6 +263,11 @@ public class ReportCenterController implements PageController {
         colMemberNet.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().net()));
         colMemberShare.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().share()));
         colMemberChange.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().change()));
+        colMemberCategoryMember.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().member()));
+        colMemberCategoryCategory.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().category()));
+        colMemberCategoryAmount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().amount()));
+        colMemberCategoryCount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().count()));
+        colMemberCategoryShare.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().share()));
         colAccountName.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().name()));
         colAccountType.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().type()));
         colAccountIncome.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().income()));
@@ -247,13 +289,33 @@ public class ReportCenterController implements PageController {
         colMonthIncome.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().income()));
         colMonthExpense.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().expense()));
         colMonthNet.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().net()));
+        colAnnualExpenseCategory.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().path()));
+        colAnnualExpenseAmount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().amount()));
+        colAnnualExpenseShare.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().share()));
+        colAnnualIncomeCategory.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().path()));
+        colAnnualIncomeAmount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().amount()));
+        colAnnualIncomeShare.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().share()));
+        colAnnualAccountName.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().name()));
+        colAnnualAccountIncome.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().income()));
+        colAnnualAccountExpense.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().expense()));
+        colAnnualAccountCurrent.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().current()));
+        colAnnualBudgetName.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().name()));
+        colAnnualBudgetAmount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().budget()));
+        colAnnualBudgetUsed.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().used()));
+        colAnnualBudgetLevel.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().level()));
 
         expenseTable.setPlaceholder(EmptyState.forTable("report", "当前范围没有支出", "调整日期或筛选后再看。"));
         incomeTable.setPlaceholder(EmptyState.forTable("report", "当前范围没有收入", "调整日期或筛选后再看。"));
         memberTable.setPlaceholder(EmptyState.forTable("member", "没有成员数据", "当前范围没有可见的收支记录。"));
+        memberCategoryTable.setPlaceholder(EmptyState.forTable("member", "没有成员分类数据",
+                "当前范围没有可见支出，或没有分类信息。"));
         accountTable.setPlaceholder(EmptyState.forTable("account", "没有可见账户", "当前身份没有可见账户。"));
         budgetTable.setPlaceholder(EmptyState.forTable("budget", "没有预算", "当前范围没有可见预算。"));
         monthTable.setPlaceholder(EmptyState.forTable("report", "没有年度数据", "当前年度没有可见收支。"));
+        annualExpenseTable.setPlaceholder(EmptyState.forTable("report", "没有年度支出", "当前年度没有可见支出。"));
+        annualIncomeTable.setPlaceholder(EmptyState.forTable("report", "没有年度收入", "当前年度没有可见收入。"));
+        annualAccountTable.setPlaceholder(EmptyState.forTable("account", "没有年度账户", "当前年度没有可见账户。"));
+        annualBudgetTable.setPlaceholder(EmptyState.forTable("budget", "没有年度预算", "当前年度没有可见预算。"));
         expenseTable.setOnMouseClicked(event -> {
             if (event.getClickCount() == 2 && expenseTable.getSelectionModel().getSelectedItem() != null) {
                 CategoryRow row = expenseTable.getSelectionModel().getSelectedItem();
@@ -321,8 +383,8 @@ public class ReportCenterController implements PageController {
                 bundle -> {
                     if (!isCurrent(ticket, actor)) return;
                     hideLoading(true);
-                    setBusy(false);
                     apply(bundle);
+                    setBusy(false);
                 },
                 failure -> {
                     if (!isCurrent(ticket, actor)) return;
@@ -358,7 +420,7 @@ public class ReportCenterController implements PageController {
                 && java.util.Objects.equals(services.securitySession().currentOrNull(), actor);
     }
 
-    private void apply(ReportCenterViewModel.Bundle bundle) {
+    private void apply(com.billing.report.ReportPackage bundle) {
         if (bundle.summary().status() == ReportStatus.NO_PERMISSION) {
             clearData();
             showState("无权限", "当前身份无权读取这份报表。", false);
@@ -381,11 +443,52 @@ public class ReportCenterController implements PageController {
         applyCategories(bundle.expenseCategories(), expenseTable, true);
         applyCategories(bundle.incomeCategories(), incomeTable, false);
         applyMembers(bundle.members());
+        applyMemberCategories(bundle.memberCategories());
         applyAccounts(bundle.accounts());
         applyBudget(bundle.budget());
         applyAnnual(bundle.annual());
+        loadedPackage = bundle;
         if (bundle.summary().status() == ReportStatus.EMPTY) {
             showState("当前范围没有数据", "没有可展示的收支；空数据不会显示成 0。", false);
+        }
+    }
+
+    private void exportReport(boolean xlsx) {
+        com.billing.report.ReportPackage report = loadedPackage;
+        var services = AppContext.current().services();
+        AccessContext actor = services.securitySession().currentOrNull();
+        if (report == null || report.summary().metadata() == null) {
+            showState("暂无可导出的报表", "请先刷新报表，再导出。", true);
+            return;
+        }
+        if (actor == null || actor.identityId() != report.summary().metadata().actorIdentityId()) {
+            showState("身份已变化", "请以当前身份重新加载报表后再导出。", true);
+            return;
+        }
+        java.nio.file.Path directory = AppContext.current().paths().exportDir();
+        FxBackgroundTasks.submit(
+                () -> xlsx
+                        ? services.reportExportService().exportXlsx(report, directory)
+                        : services.reportExportService().exportCsv(report, directory),
+                result -> com.billing.ui.ToastCenter.show(result.describe()),
+                failure -> com.billing.ui.UiErrors.show(window(), failure));
+    }
+
+    private void printReport() {
+        com.billing.report.ReportPackage report = loadedPackage;
+        if (report == null || report.summary().metadata() == null) {
+            showState("暂无可打印的报表", "请先刷新报表，再打印。", true);
+            return;
+        }
+        AccessContext actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null || actor.identityId() != report.summary().metadata().actorIdentityId()) {
+            showState("身份已变化", "请以当前身份重新加载报表后再打印。", true);
+            return;
+        }
+        try {
+            ReportPrintService.print(window(), report);
+        } catch (RuntimeException failure) {
+            com.billing.ui.UiErrors.show(window(), failure);
         }
     }
 
@@ -479,6 +582,17 @@ public class ReportCenterController implements PageController {
                         percent(row.changePercent()))).toList()));
     }
 
+    private void applyMemberCategories(ReportResult<com.billing.report.MemberCategoryReport> result) {
+        if (result.data() == null) {
+            memberCategoryTable.getItems().clear();
+            return;
+        }
+        memberCategoryTable.setItems(FXCollections.observableArrayList(result.data().rows().stream()
+                .map(row -> new MemberCategoryRow(row.memberName(), row.categoryPath(),
+                        row.amount().format(), row.count() + " 笔",
+                        percent(row.shareBasisPoints()))).toList()));
+    }
+
     private void applyAccounts(ReportResult<AccountFlowReport> result) {
         if (result.data() == null) {
             accountTable.getItems().clear();
@@ -515,7 +629,12 @@ public class ReportCenterController implements PageController {
     private void applyAnnual(ReportResult<AnnualReport> result) {
         if (result.data() == null) {
             monthTable.getItems().clear();
+            annualExpenseTable.getItems().clear();
+            annualIncomeTable.getItems().clear();
+            annualAccountTable.getItems().clear();
+            annualBudgetTable.getItems().clear();
             annualSummary.setText(result.message());
+            annualBudgetSummary.setText("");
             annualTrend.getData().clear();
             return;
         }
@@ -527,6 +646,30 @@ public class ReportCenterController implements PageController {
         monthTable.setItems(FXCollections.observableArrayList(report.months().stream()
                 .map(row -> new MonthRow(row.label(), row.totals().income().format(),
                         row.totals().expense().format(), row.totals().net().format())).toList()));
+        annualExpenseTable.setItems(FXCollections.observableArrayList(report.expenseCategories().rows()
+                .stream().map(row -> new CategoryRow(row.categoryId(), row.path(), row.amount().format(),
+                        percent(row.shareBasisPoints()), row.count() + " 笔",
+                        percent(row.changePercent()))).toList()));
+        annualIncomeTable.setItems(FXCollections.observableArrayList(report.incomeCategories().rows()
+                .stream().map(row -> new CategoryRow(row.categoryId(), row.path(), row.amount().format(),
+                        percent(row.shareBasisPoints()), row.count() + " 笔",
+                        percent(row.changePercent()))).toList()));
+        annualAccountTable.setItems(FXCollections.observableArrayList(report.accountFlows().rows()
+                .stream().map(row -> new AccountRow(row.accountId(), row.accountName(), row.typeLabel(),
+                        row.income().format(), row.expense().format(), row.transferIn().format(),
+                        row.transferOut().format(), row.adjustment().format(), row.txnCount() + " 笔",
+                        row.currentBalance().format(),
+                        row.periodComplete() ? "期间可见流水完整" : "仅可见流水，不可完整对账"))
+                .toList()));
+        annualBudgetTable.setItems(FXCollections.observableArrayList(report.annualBudget().rows().stream()
+                .map(row -> new BudgetRow(row.name(), row.budget().format(), row.used().format(),
+                        row.remaining().format(), percent(row.ratioBasisPoints()), row.level().label(),
+                        row.variance().format())).toList()));
+        annualBudgetSummary.setText(report.annualBudget().rows().isEmpty()
+                ? "本年度未设置预算"
+                : String.format("年度预算 %s · 已用 %s",
+                        report.annualBudget().totalBudget().format(),
+                        report.annualBudget().totalUsed().format()));
         XYChart.Series<String, Number> income = series("收入", "series-income");
         XYChart.Series<String, Number> expense = series("支出", "series-expense");
         for (AnnualReport.MonthRow row : report.months()) {
@@ -591,6 +734,9 @@ public class ReportCenterController implements PageController {
 
     private void setBusy(boolean busy) {
         btnRefresh.setDisable(busy);
+        btnExportCsv.setDisable(busy || loadedPackage == null);
+        btnExportXlsx.setDisable(busy || loadedPackage == null);
+        btnPrint.setDisable(busy || loadedPackage == null);
         btnCancel.setVisible(busy);
         btnCancel.setManaged(busy);
         btnPrevious.setDisable(busy);
@@ -622,13 +768,19 @@ public class ReportCenterController implements PageController {
     }
 
     private void clearData() {
+        loadedPackage = null;
         summaryBox.getChildren().clear();
         expenseTable.getItems().clear();
         incomeTable.getItems().clear();
         memberTable.getItems().clear();
+        memberCategoryTable.getItems().clear();
         accountTable.getItems().clear();
         budgetTable.getItems().clear();
         monthTable.getItems().clear();
+        annualExpenseTable.getItems().clear();
+        annualIncomeTable.getItems().clear();
+        annualAccountTable.getItems().clear();
+        annualBudgetTable.getItems().clear();
         categoryPie.setData(FXCollections.observableArrayList());
         annualTrend.getData().clear();
         overviewTotals.setText("");
@@ -640,6 +792,7 @@ public class ReportCenterController implements PageController {
         accountNotice.setText("");
         budgetSummary.setText("");
         annualSummary.setText("");
+        annualBudgetSummary.setText("");
     }
 
     private static String percent(long basisPoints) {
@@ -658,6 +811,8 @@ public class ReportCenterController implements PageController {
                               String count, String change) { }
     public record MemberRow(String name, String income, String expense, String net,
                             String share, String change) { }
+    public record MemberCategoryRow(String member, String category, String amount,
+                                    String count, String share) { }
     public record AccountRow(long accountId, String name, String type, String income, String expense,
                              String transferIn, String transferOut, String adjustment,
                              String count, String current, String complete) { }

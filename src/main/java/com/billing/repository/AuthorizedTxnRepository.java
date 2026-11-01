@@ -159,10 +159,23 @@ public final class AuthorizedTxnRepository {
 
     private static int bindEnums(PreparedStatement ps, int index, Enum<?>[] values, int slots)
             throws SQLException {
+        if (values.length == 0) {
+            // 没有筛选值：全部 NULL，让 IFNULL(IN(...),1) 保持“不过滤”。
+            for (int n = 0; n < slots; n++) {
+                ps.setNull(index++, java.sql.Types.VARCHAR);
+            }
+            return index;
+        }
         for (int n = 0; n < slots; n++) {
-            if (values.length == 0 || n >= values.length) ps.setNull(index++, java.sql.Types.VARCHAR);
-            else if (values[n] instanceof TxnStatus status) ps.setString(index++, status.dbValue());
-            else if (values[n] instanceof TxnType type) ps.setString(index++, type.dbValue());
+            if (n >= values.length) {
+                // 不能用 NULL 补槽：SQLite 中 IN (..., NULL) 可能得到 NULL，
+                // IFNULL 后会被当成 true，导致“只看支出/只看正常”静默失效。
+                ps.setString(index++, "");
+            } else if (values[n] instanceof TxnStatus status) {
+                ps.setString(index++, status.dbValue());
+            } else if (values[n] instanceof TxnType type) {
+                ps.setString(index++, type.dbValue());
+            }
         }
         return index;
     }

@@ -17,6 +17,7 @@ import com.billing.report.AnnualReport;
 import com.billing.report.BudgetVarianceReport;
 import com.billing.report.CategoryReport;
 import com.billing.report.ComparisonMode;
+import com.billing.report.MemberCategoryReport;
 import com.billing.report.MemberReport;
 import com.billing.report.ReportComparison;
 import com.billing.report.ReportMetadata;
@@ -132,6 +133,53 @@ public final class ReportQueryService {
             return rows.isEmpty() ? ReportResult.empty(metadata, report) : ReportResult.ready(metadata, report);
         });
     }
+
+    /** 成员×一级分类交叉；只读当前 actor 可见支出，不按成员私人数据补全。 */
+    public ReportResult<MemberCategoryReport> memberCategories(AccessContext actor,
+            ReportRequest request) {
+        DateRange range = resolveRange(actor, request);
+        ReportMetadata metadata = metadata(actor, request, range, null);
+        return guarded(metadata, () -> {
+            TxnQuery query = TxnQuery.builder().dateRange(range.from(), range.to())
+                    .types(java.util.Set.of(TxnType.EXPENSE)).includeVoided(false)
+                    .pageSize(TxnQuery.MAX_PAGE_SIZE).build();
+            List<TxnView> txns = transactionQueries.exportTransactions(actor, query,
+                    ACCOUNT_TXN_LIMIT);
+            Map<MemberCategoryKey, long[]> groups = new LinkedHashMap<>();
+            Map<MemberCategoryKey, String> names = new LinkedHashMap<>();
+            for (TxnView view : txns) {
+                if (!view.countsInStats()) {
+                    continue;
+                }
+                String path = view.categoryPath();
+                if (path.isBlank()) {
+                    continue;
+                }
+                String root = path.contains(" / ") ? path.substring(0, path.indexOf(" / ")) : path;
+                MemberCategoryKey key = new MemberCategoryKey(view.txn().memberId(), root);
+                groups.computeIfAbsent(key, ignored -> new long[2]);
+                groups.get(key)[0] += view.txn().amountMinor().toMinor();
+                groups.get(key)[1]++;
+                names.putIfAbsent(key, view.memberNameOrUnspecified());
+            }
+            Money total = Money.ofMinor(groups.values().stream()
+                    .mapToLong(values -> values[0]).sum());
+            List<MemberCategoryReport.Row> rows = groups.entrySet().stream()
+                    .map(entry -> new MemberCategoryReport.Row(entry.getKey().memberId(),
+                            names.get(entry.getKey()), entry.getKey().categoryPath(),
+                            Money.ofMinor(entry.getValue()[0]), entry.getValue()[1],
+                            Money.shareBasisPoints(Money.ofMinor(entry.getValue()[0]), total)))
+                    .sorted(Comparator.comparing(MemberCategoryReport.Row::amount).reversed()
+                            .thenComparing(MemberCategoryReport.Row::memberName)
+                            .thenComparing(MemberCategoryReport.Row::categoryPath))
+                    .toList();
+            MemberCategoryReport report = new MemberCategoryReport(total, rows);
+            return rows.isEmpty() ? ReportResult.empty(metadata, report)
+                    : ReportResult.ready(metadata, report);
+        });
+    }
+
+    private record MemberCategoryKey(Long memberId, String categoryPath) { }
 
     public ReportResult<AccountFlowReport> accountFlows(AccessContext actor, ReportRequest request) {
         DateRange range = resolveRange(actor, request);

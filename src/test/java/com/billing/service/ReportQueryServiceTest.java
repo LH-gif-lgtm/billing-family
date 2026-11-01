@@ -92,6 +92,16 @@ class ReportQueryServiceTest extends ServiceTestBase {
         assertEquals(10000, member.shareBasisPoints());
         assertEquals(400, member.changePercent().getAsInt(), "500 相对 100 增长 400%");
 
+        var memberCategories = reportQueryService.memberCategories(adminActor(),
+                new ReportRequest(ReportType.MEMBER, ReportPeriod.THIS_MONTH, null,
+                        ComparisonMode.NONE, null, 0));
+        assertEquals(ReportStatus.READY, memberCategories.status());
+        assertEquals(Money.parse("500"), memberCategories.data().total());
+        assertEquals(2, memberCategories.data().rows().size(), "餐饮 + 居住");
+        assertEquals(Money.parse("500"), memberCategories.data().rows().stream()
+                .map(com.billing.report.MemberCategoryReport.Row::amount)
+                .reduce(Money.ZERO, Money::add));
+
         ReportRequest accountRequest = new ReportRequest(ReportType.ACCOUNT_FLOW,
                 ReportPeriod.THIS_MONTH, null, ComparisonMode.NONE, null, 0);
         ReportResult<AccountFlowReport> account = reportQueryService.accountFlows(adminActor(), accountRequest);

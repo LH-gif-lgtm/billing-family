@@ -7,7 +7,9 @@ import com.billing.report.AnnualReport;
 import com.billing.report.BudgetVarianceReport;
 import com.billing.report.CategoryReport;
 import com.billing.report.ComparisonMode;
+import com.billing.report.MemberCategoryReport;
 import com.billing.report.MemberReport;
+import com.billing.report.ReportPackage;
 import com.billing.report.ReportPeriod;
 import com.billing.report.ReportRequest;
 import com.billing.report.ReportResult;
@@ -29,7 +31,7 @@ public final class ReportCenterViewModel {
         this.reports = reports;
     }
 
-    public Bundle load(AccessContext actor, ReportPeriod period, DateRange customRange,
+    public ReportPackage load(AccessContext actor, ReportPeriod period, DateRange customRange,
             ComparisonMode comparison, int topN) {
         ReportRequest summary = new ReportRequest(ReportType.SUMMARY, period, customRange,
                 comparison, null, topN);
@@ -38,6 +40,8 @@ public final class ReportCenterViewModel {
         ReportRequest income = new ReportRequest(ReportType.CATEGORY, period, customRange,
                 comparison, CategoryType.INCOME, topN);
         ReportRequest member = new ReportRequest(ReportType.MEMBER, period, customRange,
+                comparison, null, topN);
+        ReportRequest memberCategory = new ReportRequest(ReportType.MEMBER, period, customRange,
                 comparison, null, topN);
         ReportRequest account = new ReportRequest(ReportType.ACCOUNT_FLOW, period, customRange,
                 ComparisonMode.NONE, null, topN);
@@ -53,13 +57,15 @@ public final class ReportCenterViewModel {
         ensureActive();
         var memberResult = reports.members(actor, member);
         ensureActive();
+        var memberCategoryResult = reports.memberCategories(actor, memberCategory);
+        ensureActive();
         var accountResult = reports.accountFlows(actor, account);
         ensureActive();
         var budgetResult = reports.budgetVariance(actor, budget);
         ensureActive();
         var annualResult = reports.annual(actor, annual);
-        return new Bundle(summaryResult, expenseResult, incomeResult, memberResult, accountResult,
-                budgetResult, annualResult);
+        return new ReportPackage(summaryResult, expenseResult, incomeResult, memberResult,
+                memberCategoryResult, accountResult, budgetResult, annualResult);
     }
 
     private static void ensureActive() {
@@ -68,13 +74,4 @@ public final class ReportCenterViewModel {
         }
     }
 
-    public record Bundle(
-            ReportResult<ReportSummary> summary,
-            ReportResult<CategoryReport> expenseCategories,
-            ReportResult<CategoryReport> incomeCategories,
-            ReportResult<MemberReport> members,
-            ReportResult<AccountFlowReport> accounts,
-            ReportResult<BudgetVarianceReport> budget,
-            ReportResult<AnnualReport> annual) {
-    }
 }

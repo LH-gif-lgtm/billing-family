@@ -36,6 +36,7 @@ import com.billing.service.PrivilegedOperationsService;
 import com.billing.service.FamilyFinanceService;
 import com.billing.service.FamilyCollaborationService;
 import com.billing.service.RecurringService;
+import com.billing.service.ReportExportService;
 import com.billing.service.ReportQueryService;
 import com.billing.service.ReportService;
 import com.billing.service.SafetySnapshotService;
@@ -130,6 +131,7 @@ public final class AppServices {
     private final FamilyCollaborationService familyCollaborationService;
     private final IntelligenceService intelligenceService;
     private final ReportQueryService reportQueryService;
+    private final ReportExportService reportExportService;
     private final Clock clock;
 
     private AppServices(TxnRepository txns, AccountRepository accounts, CategoryRepository categories,
@@ -153,7 +155,8 @@ public final class AppServices {
                         AuthorizedExportService authorizedExportService,
                         FamilyCollaborationService familyCollaborationService,
                         IntelligenceService intelligenceService,
-                        ReportQueryService reportQueryService, Clock clock) {
+                        ReportQueryService reportQueryService,
+                        ReportExportService reportExportService, Clock clock) {
         this.txns = txns;
         this.accounts = accounts;
         this.categories = categories;
@@ -189,6 +192,7 @@ public final class AppServices {
         this.familyCollaborationService = familyCollaborationService;
         this.intelligenceService = intelligenceService;
         this.reportQueryService = reportQueryService;
+        this.reportExportService = reportExportService;
         this.clock = clock;
     }
 
@@ -282,6 +286,7 @@ public final class AppServices {
                         categoryService), settings, clock, securitySession);
         ReportQueryService reportQueryService = new ReportQueryService(familyFinanceService,
                 authorizedFinanceQueries, categoryService, clock);
+        ReportExportService reportExportService = new ReportExportService();
 
         // 报表只看数据、不写数据，依赖上面全部聚合查询能力
         StatsQueries stats = new StatsQueries(database.connections());
@@ -296,7 +301,7 @@ public final class AppServices {
                 backupService, restoreService, familySecurity, authenticationService,
                 accessControlService, authorizedFinanceQueries, securitySession, privilegedOperations,
                 familyFinanceService, authorizedExportService, familyCollaborationService,
-                intelligenceService, reportQueryService, clock);
+                intelligenceService, reportQueryService, reportExportService, clock);
     }
 
     public TxnRepository txns() {
@@ -444,5 +449,10 @@ public final class AppServices {
     /** 第五阶段授权专业报表查询门面。 */
     public ReportQueryService reportQueryService() {
         return reportQueryService;
+    }
+
+    /** 专业报表导出（只写已授权结果包）。 */
+    public ReportExportService reportExportService() {
+        return reportExportService;
     }
 }

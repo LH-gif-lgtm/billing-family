@@ -250,7 +250,9 @@ class AllButtonsSmokeTest {
             // 页面按钮冒烟测试不应在遍历过程中销毁后续页面的测试身份。
             if ("btnProfileSwitch".equals(button.getId())
                     || "btnProfileLogout".equals(button.getId())
-                    || "btnChangeCredential".equals(button.getId())) {
+                    || "btnChangeCredential".equals(button.getId())
+                    // 打印会打开系统打印机对话框；由打印专项/人工验收覆盖，不能阻塞页面按钮冒烟。
+                    || "btnPrint".equals(button.getId())) {
                 continue;
             }
             pressOne(item, button);

@@ -244,6 +244,47 @@
 
 ---
 
+## 2026-11-01 — P5-3 A–G 结构增强 + P5-4 导出/打印
+
+### 已完成
+
+- 年度报告 UI 增加年度支出/收入分类、年度账户资金流、年度预算执行表。
+- 成员页增加“成员×分类（可见支出）”交叉表；服务层按授权交易在内存中分组，只读。
+- 修复 `AuthorizedTxnRepository` 的枚举槽位绑定缺陷：单值筛选曾用 NULL 补槽，
+  在 SQLite `IN (..., NULL)` + `IFNULL` 下会把收入/作废账单放进来；改为空字符串补槽并新增回归。
+- 新增 `ReportPackage` 共享结果包；`ReportCenterViewModel` 返回该模型，导出服务不依赖 UI。
+- 新增 `ReportExportService`：报表级 CSV（BOM/公式注入防护/不覆盖）、XLSX
+  （总览/分类/成员/账户/预算/年度趋势多 Sheet、金额数字格式、冻结表头）。
+- 工作台增加“导出 CSV/导出 Excel/打印”；导出使用当前 actor 装载的结果包并校验身份。
+- 新增 `ReportPrintService`：JavaFX 一页式正式摘要打印；PDF 走系统 Print to PDF，不新增依赖。
+- 新增 `ReportExportServiceTest`，覆盖 CSV BOM、XLSX Sheet/数值、不覆盖、公式注入；
+  新增 `AuthorizedTxnFilterTest`，覆盖单状态/单类型筛选。
+
+### 测试结果
+
+- **全量 `mvn -B clean verify`：937 / 0 failures / 0 errors / 2 skipped；BUILD SUCCESS。**
+- `ReportExportServiceTest` 1；`AuthorizedTxnFilterTest` 1；`ReportQueryServiceTest` 1；
+  `FxmlLoadTest` 11；`LayoutGeometryTest` 12；`AllButtonsSmokeTest` 1。
+
+### 未解决 / 残余
+
+1. 固定/弹性支出、储蓄率、消费时间分布未实现。
+2. 预算“超支归因”仍为基础行展示，未形成分类/成员/时间贡献分析。
+3. 账户流 `periodComplete=false`，未做隐藏交易完整性布尔检查/期初期末。
+4. 打印为单页摘要；多页分页/页码/页眉页脚/完整表格未完成；PDF 依赖系统打印。
+5. 报表导出无明细 Sheet（账单明细仍走既有导出）。
+6. 视觉基线截图/人工视觉验收、10 万笔性能未完成。
+7. 历史孤立导入记录、T12、版本/签名/安装器仍为残余。
+
+### 下一步
+
+- 提交 P5-3/P5-4；
+- P5-5：10 万笔性能、权限矩阵、完整回归、视觉验收；
+- P5-6：2.1.0 版本统一、打包卫生、候选包/文档；
+- 不覆盖 dist/tag/push。
+
+---
+
 ## 模板（后续阶段追加）
 
 ```markdown
