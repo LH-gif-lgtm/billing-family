@@ -211,7 +211,7 @@
 | H5 视觉矩阵 | **PASS（失败态 PARTIAL）** | 89 张真实 Stage 截图；失败/NO_PERMISSION 视觉态未强制 |
 | H6 候选包验收 | **PARTIAL** | 候选 JAR 33/33 业务链；真实窗口登录页启动/关闭；完整 GUI 33 步未自动化 |
 | H7 安全/回归 | **PASS（T12/Mimosa 残余）** | 950/0/0/2；独立克隆 950/0/0/2；109 安全用例；T12 SKIPPED |
-| H8 最终候选 | **待构建** | 从最终 HEAD 重建后更新 |
+| H8 最终候选 | **完成** | `%TEMP%\Billing-2.1.0-Final-Candidate\Billing`；187 文件/186 SHA；EXE `0bb30c47…`；JAR `c2c0b1ff…`；A/B/C = B |
 | 正式 dist/tag/push | **BLOCKED BY AUTHORIZATION** | 未获用户批准 |
 
 **最终结论：** 以最终报告为准；不能把 PARTIAL/NOT TESTED 写成 PASS。

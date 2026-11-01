@@ -354,3 +354,35 @@
 ### 未解决 / 残余
 ### 下一步
 ```
+
+---
+
+## 2026-11-01 — H0–H8 最终加固
+
+### 基线
+
+- 分支 `phase5-professional-reports`，开工 HEAD `47821ff`。
+- Phase 4 标签、正式 dist、旧候选未修改。
+
+### 已完成
+
+- H0：`PHASE5_REMAINING_GAP_REGISTER.md`。
+- H1：历史导入授权诊断/修复、4 项测试、文档。
+- H2：固定/弹性、储蓄率、时间分布、预算归因、periodComplete、3 项测试。
+- H3：授权明细 Sheet、多页 A4、页眉页脚/页码/续页表头、打印预览；PDF 评估。
+- H4：1K/10K/100K 矩阵、懒加载、缓存键、2 项缓存测试。
+- H5：89 张真实 Stage 截图、视觉修复、文档。
+- H6：候选 JAR 33/33 业务链、真实窗口登录页冒烟、独立第二套 initdb/check。
+- H7：950/0/0/2、独立克隆 950/0/0/2、105 XML、109 安全用例。
+- H8：最终候选 `%TEMP%\Billing-2.1.0-Final-Candidate`（187 文件/186 SHA/94MB），
+  启动/关闭/CLI 体检通过，最终状态 B。
+
+### 最终候选
+
+- HEAD `26b67ce8eb9a6482fc0e8f9ba3b2059635f04697`。
+- EXE `0bb30c47…`；JAR `c2c0b1ff…`；CFG `b8e92744…`；NotSigned。
+
+### 残余
+
+PDF 驱动级验证、H6 完整 GUI 33 步、H5 失败/NO_PERMISSION 视觉态、T12、Mimosa partial、
+正式 dist/tag/push 授权。详见 `BILLING_V2_PHASE5_FINAL_COMPLETION_REPORT.md`。
