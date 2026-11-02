@@ -2,7 +2,7 @@
 
 日期：2026-11-02
 分支：`phase5-final-release-readiness`
-最终 Git HEAD：`a80a89f`（仅文档）
+最终文档 HEAD：本轮最终文档提交（以 `git log` 为准）
 候选代码提交：`5a05bc2`
 最终候选：`%TEMP%\Billing-2.1.0-Final-5a05bc2\Billing`
 
@@ -10,9 +10,9 @@
 
 ## 1. 最终 Git HEAD
 
-- 最终 HEAD `a80a89f`，工作区 clean。
-- 候选代码提交 `5a05bc2`；`5a05bc2..a80a89f` 只有文档/证据新增，无 Java/FXML/CSS/pom/脚本/资源变化。
-- 代码提交链：`522bfc4`（授权）→ `21cc1d8`（旧账本）→ `f593dca`（外部撤销）→ `dba2cdd`（连接关闭测试）→ `5a05bc2`（G15 文档）→ `a80a89f`（G17 文档）。
+- 最终文档 HEAD：本轮最终文档提交（见 `git log`）；工作区 clean。
+- 候选代码提交 `5a05bc2`；`5a05bc2..HEAD` 只有文档/证据新增，无 Java/FXML/CSS/pom/脚本/资源变化。
+- 代码提交链：`522bfc4`（授权）→ `21cc1d8`（旧账本）→ `f593dca`（外部撤销）→ `dba2cdd`（连接关闭测试）→ `5a05bc2`（G15 文档）→ 后续 G17 文档。
 - 正式 `dist/Billing` 未覆盖；未创建 Phase 5 标签；未 push。
 
 ## 2. 候选构建提交
