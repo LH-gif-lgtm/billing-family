@@ -13,9 +13,12 @@ import com.billing.service.DashboardService;
 import com.billing.service.FamilyFinanceService;
 import com.billing.service.CategoryService;
 import com.billing.security.SecuritySession;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
@@ -70,6 +73,9 @@ public final class DashboardViewModel {
     private final ReadOnlyStringWrapper monthLabel = new ReadOnlyStringWrapper("");
     private final ReadOnlyStringWrapper alertText = new ReadOnlyStringWrapper("");
     private final ReadOnlyStringWrapper recentTitle = new ReadOnlyStringWrapper("最近账单");
+    private final ReadOnlyObjectWrapper<QueryState> state =
+            new ReadOnlyObjectWrapper<>(QueryState.IDLE);
+    private Instant lastSuccessAt;
 
     private List<TrendPoint> monthlyTrend = List.of();
     private List<TrendPoint> dailyTrend = List.of();
@@ -116,6 +122,20 @@ public final class DashboardViewModel {
 
     public ReadOnlyStringProperty recentTitleProperty() {
         return recentTitle.getReadOnlyProperty();
+    }
+
+    /** 当前查询状态；ERROR/STALE_SNAPSHOT 时页面不得把旧金额当作最新结果。 */
+    public ReadOnlyObjectProperty<QueryState> stateProperty() {
+        return state.getReadOnlyProperty();
+    }
+
+    public QueryState state() {
+        return state.get();
+    }
+
+    /** 最后一次成功刷新的时间；失败刷新不会推进它。 */
+    public Instant lastSuccessAt() {
+        return lastSuccessAt;
     }
 
     public List<TrendPoint> monthlyTrend() {
@@ -178,28 +198,68 @@ public final class DashboardViewModel {
         return monthTotals;
     }
 
-    /** 刷新整个页面。{@code today} 由外部传入，便于测试固定到某一天。 */
-    public void reload(LocalDate today) {
-        if (familyFinance != null) {
-            reloadAuthorized(today);
-            return;
-        }
-        DashboardService.Snapshot snapshot = dashboardService.snapshot(today);
-        monthTotals = snapshot.monthTotals();
-        monthLabel.set(snapshot.month().label());
-        alertText.set(snapshot.alertText());
-        recentTitle.set(String.format("最近 %d 笔账单", snapshot.recentTxns().size()));
-
-        cards.setAll(buildCards(snapshot));
-        recent.setAll(snapshot.recentTxns().stream().map(DashboardViewModel::toRow).toList());
-        goals.clear();
-        monthlyTrend = snapshot.monthlyTrend();
-        dailyTrend = snapshot.dailyTrend();
-        expenseByCategory = snapshot.expenseByCategory();
-        balanceShares = snapshot.balanceShares();
+    /** 查询失败时清空当前快照；旧金额不能继续冒充最新成功结果。 */
+    public void clearForError() {
+        state.set(QueryState.ERROR);
+        clearSnapshot();
     }
 
-    private void reloadAuthorized(LocalDate today) {
+    /** 身份、权限或账本状态变化后主动作废旧快照。 */
+    public void invalidate() {
+        state.set(QueryState.STALE_SNAPSHOT);
+        clearSnapshot();
+    }
+
+    private void clearSnapshot() {
+        cards.clear();
+        recent.clear();
+        goals.clear();
+        monthTotals = PeriodTotals.EMPTY;
+        monthLabel.set("—");
+        alertText.set("");
+        recentTitle.set("最近账单");
+        monthlyTrend = List.of();
+        dailyTrend = List.of();
+        expenseByCategory = List.of();
+        balanceShares = List.of();
+    }
+
+    /** 刷新整个页面。{@code today} 由外部传入，便于测试固定到某一天。 */
+    public void reload(LocalDate today) {
+        state.set(QueryState.LOADING);
+        try {
+            if (familyFinance != null) {
+                if (!reloadAuthorized(today)) {
+                    // 未登录：如果此前已有成功快照，明确标记为失效，而不是保留旧金额。
+                    state.set(lastSuccessAt == null ? QueryState.IDLE : QueryState.STALE_SNAPSHOT);
+                    return;
+                }
+            } else {
+                DashboardService.Snapshot snapshot = dashboardService.snapshot(today);
+                monthTotals = snapshot.monthTotals();
+                monthLabel.set(snapshot.month().label());
+                alertText.set(snapshot.alertText());
+                recentTitle.set(String.format("最近 %d 笔账单", snapshot.recentTxns().size()));
+
+                cards.setAll(buildCards(snapshot));
+                recent.setAll(snapshot.recentTxns().stream().map(DashboardViewModel::toRow).toList());
+                goals.clear();
+                monthlyTrend = snapshot.monthlyTrend();
+                dailyTrend = snapshot.dailyTrend();
+                expenseByCategory = snapshot.expenseByCategory();
+                balanceShares = snapshot.balanceShares();
+            }
+            lastSuccessAt = Instant.now();
+            state.set(recent.isEmpty() && monthTotals.incomeCount() == 0
+                    && monthTotals.expenseCount() == 0 ? QueryState.EMPTY : QueryState.SUCCESS);
+        } catch (RuntimeException e) {
+            clearForError();
+            throw e;
+        }
+    }
+
+    /** @return 是否有已登录身份；未登录时不会查询任何账本数据。 */
+    private boolean reloadAuthorized(LocalDate today) {
         var actor = session.currentOrNull();
         if (actor == null) {
             monthTotals = PeriodTotals.EMPTY;
@@ -219,7 +279,7 @@ public final class DashboardViewModel {
             dailyTrend = List.of();
             expenseByCategory = List.of();
             balanceShares = List.of();
-            return;
+            return false;
         }
         com.billing.domain.DateRange month = com.billing.domain.DateRange.ofMonth(today);
         monthTotals = familyFinance.totals(actor, month);
@@ -296,6 +356,7 @@ public final class DashboardViewModel {
                             goal.saved().format() + " / " + goal.target().format(),
                             progress, visibility + " · " + date);
                 }).toList());
+        return true;
     }
 
     /** 便捷方法：按"今天"刷新。 */

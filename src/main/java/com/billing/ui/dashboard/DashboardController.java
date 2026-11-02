@@ -183,8 +183,10 @@ public class DashboardController implements PageController {
             renderAccessState();
         } catch (RuntimeException e) {
             clearInsights();
+            clearFinancialView();
             showState("暂时无法读取家庭财务数据",
-                    "账本数据没有被修改。请稍后重试；技术详情已写入本地日志。", true);
+                    "本次查询没有成功，页面已隐藏上次的数据，避免把旧金额误认为最新结果。"
+                            + "账本数据没有被修改。请检查数据库位置后重试。", true);
             UiErrors.show(window(), e);
         } finally {
             loading.set(false);
@@ -395,6 +397,27 @@ public class DashboardController implements PageController {
         btnRetry.setManaged(retry);
         stateBanner.setVisible(true);
         stateBanner.setManaged(true);
+    }
+
+    /** 查询失败时清空所有金额/图表/明细，避免旧快照被当成本次成功结果。 */
+    private void clearFinancialView() {
+        viewModel.clearForError();
+        metricPane.getChildren().clear();
+        attentionPane.getChildren().clear();
+        goalPane.getChildren().clear();
+        recentTable.getItems().clear();
+        monthlyChart.getData().clear();
+        dailyChart.getData().clear();
+        categoryChart.getData().clear();
+        balanceChart.getData().clear();
+        // 饼图标题里带着"本月支出合计 ¥x"，只清 data 不清 title 会把旧金额留在卡片上。
+        categoryChart.setTitle("");
+        balanceChart.setTitle("");
+        for (javafx.scene.Node empty : List.of(monthlyEmpty, categoryEmpty, dailyEmpty,
+                balanceEmpty, goalEmpty)) {
+            empty.setVisible(false);
+            empty.setManaged(false);
+        }
     }
 
     private void hideState() {

@@ -12,7 +12,11 @@ import com.billing.app.AppVersion;
 import com.billing.app.SingleInstanceLock;
 import com.billing.db.Database;
 import com.billing.domain.FamilyRole;
+import com.billing.domain.DataVisibility;
+import com.billing.domain.Money;
 import com.billing.security.AccessContext;
+import com.billing.service.CategoryService;
+import com.billing.service.TransactionCommand;
 import com.billing.support.TempDb;
 import com.billing.ui.shell.NavItem;
 import com.billing.ui.shell.PageLoader;
@@ -84,6 +88,26 @@ class FamilyCollaborationUiTest {
     @AfterEach
     void closeDatabase() {
         if (database != null) database.close();
+    }
+
+    @Test
+    @DisplayName("隐私授权资源列表包含当前成员自己的 PRIVATE 账单")
+    void grantResourceChoicesIncludeOwnedPrivateTransactions() throws Exception {
+        long accountId = services.familyFinanceService().accounts(admin, false).get(0).id();
+        long categoryId = services.categoryService().create(new CategoryService.CreateCommand(
+                "家庭授权测试分类", com.billing.domain.CategoryType.EXPENSE, null, null));
+        services.familyFinanceService().createTransaction(admin,
+                TransactionCommand.expense(Money.parse("31.50"), accountId, categoryId,
+                        java.time.LocalDateTime.of(2026, 10, 2, 12, 0))
+                        .withRemark("私人午餐").confirmedByUser(), DataVisibility.PRIVATE);
+
+        Parent page = loadAndShow(NavItem.FAMILY, 1440, 900, false, false);
+        @SuppressWarnings("unchecked")
+        ComboBox<String> resource = (ComboBox<String>) page.lookup("#resourceChoice");
+        assertTrue(resource.getItems().stream().anyMatch(item -> item.contains("私人午餐")),
+                "家庭中心必须把成员自己的 PRIVATE 账单作为可授权资源列出");
+        assertTrue(resource.getItems().stream().anyMatch(item -> item.startsWith("账单 ·")),
+                "账单资源必须有明确的类型前缀");
     }
 
     @Test

@@ -361,6 +361,16 @@ class Phase4EIntelligenceUiTest {
         var grantee = services.securitySession().currentOrNull();
         services.accessControlService().requireView(grantee,
                 com.billing.domain.SecuredResourceType.TXN, txnId);
+        var grantedList = services.familyFinanceService().transactions(grantee,
+                com.billing.domain.TxnQuery.builder().includeVoided(true).pageSize(500).build());
+        assertTrue(grantedList.items().stream().anyMatch(view -> view.txn().id() == txnId),
+                "授权生效后，账单列表必须包含被授权的私人账单");
+        var grantedReport = new com.billing.ui.viewmodel.ReportViewModel(
+                services.familyFinanceService(), services.categoryService(),
+                services.securitySession());
+        grantedReport.selectMonth("2026-10");
+        assertTrue(grantedReport.totalsTextProperty().get().contains("777.00"),
+                "授权生效后，报表必须计入被授权的私人支出：" + grantedReport.totalsTextProperty().get());
 
         // 管理员的个人口径与家庭口径都不得出现这笔私人账单（临时授权不改变归属）
         Parent page = showIntelligenceCenter();
@@ -380,6 +390,19 @@ class Phase4EIntelligenceUiTest {
                 services.accessControlService().requireView(grantee,
                         com.billing.domain.SecuredResourceType.TXN, txnId),
                 "撤销必须使用真实 grantId，并且授权链立即拒绝读取原交易");
+        assertThrows(com.billing.security.AccessDeniedException.class, () ->
+                services.familyFinanceService().transaction(grantee, txnId),
+                "撤销后账单详情必须立即拒绝");
+        var revokedList = services.familyFinanceService().transactions(grantee,
+                com.billing.domain.TxnQuery.builder().includeVoided(true).pageSize(500).build());
+        assertTrue(revokedList.items().stream().noneMatch(view -> view.txn().id() == txnId),
+                "撤销后账单列表必须立即移除该账单（不得命中旧缓存）");
+        var revokedReport = new com.billing.ui.viewmodel.ReportViewModel(
+                services.familyFinanceService(), services.categoryService(),
+                services.securitySession());
+        revokedReport.selectMonth("2026-10");
+        assertFalse(revokedReport.totalsTextProperty().get().contains("777.00"),
+                "撤销后报表必须立即排除该账单：" + revokedReport.totalsTextProperty().get());
         onFx(() -> loader.controllerOf(NavItem.INTELLIGENCE)
                 .filter(PageController.class::isInstance).map(PageController.class::cast)
                 .ifPresent(PageController::onShow));

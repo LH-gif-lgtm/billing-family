@@ -20,9 +20,11 @@ import com.billing.infra.BusinessException;
 import com.billing.service.SaveOutcome;
 import com.billing.service.TransactionCommand;
 import com.billing.support.TempDb;
+import com.billing.ui.viewmodel.QueryState;
 import com.billing.ui.viewmodel.TxnEditViewModel;
 import com.billing.ui.viewmodel.TxnListViewModel;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -566,6 +568,35 @@ class TxnUiViewModelTest {
     }
 
     // ================= 辅助 =================
+
+    @Test
+    @DisplayName("账单列表查询失败后清空旧行并进入 ERROR，重试可恢复")
+    void listClearForErrorAndRecovery() {
+        services.transactionService().create(services.securitySession().requireCurrent(),
+                TransactionCommand.expense(Money.parse("26.00"), cashId, foodId,
+                        LocalDateTime.of(2026, 10, 2, 9, 0)).confirmedByUser());
+        TxnListViewModel viewModel = listViewModel();
+        viewModel.reload();
+        assertFalse(viewModel.rows().isEmpty(), "正常查询后应有账单行");
+        assertEquals(QueryState.SUCCESS, viewModel.state());
+        Instant lastSuccess = viewModel.lastSuccessAt();
+
+        viewModel.clearForError();
+
+        assertTrue(viewModel.rows().isEmpty(), "失败后不得保留旧账单行");
+        assertEquals(QueryState.ERROR, viewModel.state());
+        assertEquals(lastSuccess, viewModel.lastSuccessAt(), "失败不得推进最后成功时间");
+        assertTrue(viewModel.rangeTextProperty().get().contains("读取失败"));
+
+        viewModel.reload();
+        assertEquals(QueryState.SUCCESS, viewModel.state(), "重试成功后必须恢复 SUCCESS");
+        assertFalse(viewModel.rows().isEmpty());
+
+        viewModel.invalidate();
+        assertEquals(QueryState.STALE_SNAPSHOT, viewModel.state());
+        assertTrue(viewModel.rows().isEmpty());
+        assertEquals(0, viewModel.totalCount());
+    }
 
     private TxnEditViewModel editViewModel() {
         return new TxnEditViewModel(services.transactionService(), services.accountService(),

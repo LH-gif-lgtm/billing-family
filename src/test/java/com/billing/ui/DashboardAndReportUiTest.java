@@ -18,6 +18,7 @@ import com.billing.domain.TxnType;
 import com.billing.service.TransactionCommand;
 import com.billing.support.TempDb;
 import com.billing.ui.viewmodel.DashboardViewModel;
+import com.billing.ui.viewmodel.QueryState;
 import com.billing.ui.viewmodel.ReportViewModel;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -88,6 +89,36 @@ class DashboardAndReportUiTest {
     }
 
     // ================= 总览 =================
+
+    @Test
+    @DisplayName("总览查询失败后必须清空旧金额，不能把旧快照当成本次成功")
+    void clearForErrorHidesStaleDashboardAmounts() {
+        seedSeptember();
+        DashboardViewModel dashboard = new DashboardViewModel(services.familyFinanceService(),
+                services.categoryService(), services.securitySession());
+        dashboard.reload(TODAY);
+        assertFalse(dashboard.cards().isEmpty(), "正常查询后应有指标卡");
+        assertEquals(QueryState.SUCCESS, dashboard.state());
+        Instant lastSuccess = dashboard.lastSuccessAt();
+
+        dashboard.clearForError();
+
+        assertTrue(dashboard.cards().isEmpty(), "失败后不得保留旧指标卡");
+        assertTrue(dashboard.recent().isEmpty(), "失败后不得保留旧账单");
+        assertEquals("—", dashboard.monthLabelProperty().get(), "失败后月份/金额标识必须失效");
+        assertEquals("", dashboard.alertTextProperty().get());
+        assertEquals(QueryState.ERROR, dashboard.state(), "失败必须显式进入 ERROR");
+        assertEquals(lastSuccess, dashboard.lastSuccessAt(), "失败不得推进最后成功时间");
+
+        dashboard.reload(TODAY);
+        assertEquals(QueryState.SUCCESS, dashboard.state(), "重试成功后必须恢复 SUCCESS");
+        assertFalse(dashboard.cards().isEmpty(), "重试成功后必须重新显示数据");
+
+        dashboard.invalidate();
+        assertEquals(QueryState.STALE_SNAPSHOT, dashboard.state(), "身份/权限变化后旧快照必须失效");
+        assertTrue(dashboard.cards().isEmpty());
+        assertTrue(dashboard.recent().isEmpty());
+    }
 
     @Test
     @DisplayName("总览页：6 张指标卡的数字来自服务层，且与报表页一致")

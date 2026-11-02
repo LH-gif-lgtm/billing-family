@@ -442,6 +442,7 @@ public class ReportCenterController implements PageController {
         if (actor == null) {
             cancelActiveTask();
             clearData();
+            setBusy(false);
             showState("需要登录", "登录家庭成员后才能查看专业报表。", false);
             return;
         }
@@ -485,10 +486,14 @@ public class ReportCenterController implements PageController {
                     hideLoading(true);
                     setBusy(false);
                     if (result.status() == ReportStatus.NO_PERMISSION) {
+                        clearData();
+                        setBusy(false);
                         showState("无权限", "当前身份无权读取这份报表。", false);
                         return;
                     }
                     if (result.status() == ReportStatus.FAILED) {
+                        clearData();
+                        setBusy(false);
                         showState("报表读取失败", "账本数据没有被修改，请稍后重试。", true);
                         return;
                     }
@@ -498,8 +503,8 @@ public class ReportCenterController implements PageController {
                 failure -> {
                     if (!isCurrent(ticket, actor)) return;
                     hideLoading(true);
-                    setBusy(false);
                     clearData();
+                    setBusy(false);
                     showState("报表加载失败", "账本数据没有被修改，请稍后重试。", true);
                 });
     }
@@ -632,6 +637,7 @@ public class ReportCenterController implements PageController {
         cancelActiveTask();
         sectionTicket++;
         hideLoading(true);
+        clearData();
         setBusy(false);
         showState("已取消", "本次报表查询已取消。", true);
     }
@@ -671,11 +677,13 @@ public class ReportCenterController implements PageController {
     private void apply(com.billing.report.ReportPackage bundle) {
         if (bundle.summary().status() == ReportStatus.NO_PERMISSION) {
             clearData();
+            setBusy(false);
             showState("无权限", "当前身份无权读取这份报表。", false);
             return;
         }
         if (bundle.summary().status() == ReportStatus.FAILED) {
             clearData();
+            setBusy(false);
             showState("报表读取失败", "账本数据没有被修改，请稍后重试。", true);
             return;
         }

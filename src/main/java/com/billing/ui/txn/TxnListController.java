@@ -15,6 +15,7 @@ import com.billing.ui.control.EmptyState;
 import com.billing.ui.shell.NavItem;
 import com.billing.ui.shell.PageNavigator;
 import com.billing.ui.viewmodel.TxnListViewModel;
+import com.billing.ui.viewmodel.QueryState;
 import java.util.List;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
@@ -293,6 +294,12 @@ public class TxnListController implements PageController {
         if (!(txnTable.getPlaceholder() instanceof EmptyState empty)) {
             return;
         }
+        if (viewModel.state() == QueryState.ERROR
+                || viewModel.state() == QueryState.STALE_SNAPSHOT
+                || viewModel.state() == QueryState.CANCELLED) {
+            showErrorEmptyState();
+            return;
+        }
         if (viewModelHasFilters()) {
             empty.setText("没有符合条件的账单", "换个条件试试，或者清空筛选条件看看全部账单。");
             empty.setAction("清空筛选", () -> {
@@ -453,10 +460,24 @@ public class TxnListController implements PageController {
         loading.set(true);
         try {
             action.run();
+            updateEmptyState();
         } catch (RuntimeException e) {
+            viewModel.clearForError();
+            showErrorEmptyState();
             UiErrors.show(window(), e);
         } finally {
             loading.set(false);
+        }
+    }
+
+    /** 查询失败时的占位内容：不能说“还没有账单”，否则用户会以为账本真的空了。 */
+    private void showErrorEmptyState() {
+        if (txnTable.getPlaceholder() instanceof EmptyState empty) {
+            empty.setText("暂时无法读取账单",
+                    "本次查询失败，上次的结果已隐藏，避免把旧数据当成最新结果。请检查数据库后重试。");
+            empty.setAction("重试", () -> {
+                reloadFromFirstPage();
+            });
         }
     }
 

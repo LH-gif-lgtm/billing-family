@@ -7,6 +7,7 @@ import com.billing.domain.FamilyRole;
 import com.billing.domain.Money;
 import com.billing.domain.SavingsGoal;
 import com.billing.domain.SecuredResourceType;
+import com.billing.domain.TxnQuery;
 import com.billing.domain.UserIdentity;
 import com.billing.repository.FamilySecurityRepository;
 import com.billing.security.AccessContext;
@@ -136,6 +137,23 @@ public final class FamilyCenterController implements PageController {
                     budget.id(), "预算 · " + budget.amount().format())));
             goals.forEach(goal -> choices.add(new ResourceChoice(SecuredResourceType.SAVINGS_GOAL,
                     goal.id(), "目标 · " + goal.name())));
+            // 账单级授权入口：只列出当前成员自己拥有且为 PRIVATE 的账单。
+            // 别人 PRIVATE 的账单在这里根本不可见；FAMILY/PERSONAL_SHARED 无需额外授权。
+            var ownTxns = services.familyFinanceService().transactions(actor,
+                    TxnQuery.builder().includeVoided(false).pageSize(200).build());
+            for (var txnView : ownTxns.items()) {
+                var access = services.familySecurity().access(SecuredResourceType.TXN,
+                        txnView.txn().id());
+                if (access.isEmpty() || access.get().ownerMemberId() != actor.memberId()
+                        || access.get().visibility() != DataVisibility.PRIVATE) {
+                    continue;
+                }
+                String remark = txnView.txn().remark();
+                String label = "账单 · " + txnView.txn().txnTime().toLocalDate() + " · "
+                        + txnView.txn().amountMinor().format()
+                        + (remark == null || remark.isBlank() ? "" : " · " + remark);
+                choices.add(new ResourceChoice(SecuredResourceType.TXN, txnView.txn().id(), label));
+            }
             resources = choices;
             resourceChoice.getItems().setAll(resources.stream().map(ResourceChoice::label).toList());
             granteeChoice.getItems().setAll(identities.stream()

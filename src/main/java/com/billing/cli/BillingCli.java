@@ -20,6 +20,7 @@ import com.billing.repository.MemberRepository;
 import com.billing.repository.TxnRepository;
 import com.billing.service.AuditService;
 import com.billing.service.HistoricalImportRepairService;
+import com.billing.service.LegacyAccessRepairService;
 import com.billing.service.SafetySnapshotService;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -69,6 +70,7 @@ public final class BillingCli {
                 case "restore" -> restoreBackup(paths, args.length > 1 ? args[1] : null);
                 case "seed-demo" -> seedDemoData(paths, args.length > 1 && "--force".equals(args[1]));
                 case "import-repair" -> repairImportAccess(paths, args);
+                case "legacy-access-repair" -> repairLegacyAccess(paths, args);
                 default -> printHelp();
             };
             System.exit(code);
@@ -95,6 +97,11 @@ public final class BillingCli {
         System.out.println("  import-repair dry-run   与诊断相同；不写快照、不写审计、不改数据");
         System.out.println("  import-repair apply " + HistoricalImportRepairService.CONFIRM_WORD
                 + "  仅修复证据确定的历史导入授权（先自动快照，再单事务写入）");
+        System.out.println("  legacy-access-repair diagnose  只读扫描旧版资源缺失授权（不写快照/审计/数据）");
+        System.out.println("  legacy-access-repair dry-run   与诊断相同");
+        System.out.println("  legacy-access-repair apply <成员ID> <FAMILY|PRIVATE> "
+                + LegacyAccessRepairService.CONFIRM_WORD
+                + "  显式确认 owner 后补写缺失授权");
         return EXIT_OK;
     }
 
@@ -221,6 +228,69 @@ public final class BillingCli {
                             ? "可修复 → 成员 " + row.ownerMemberId() + " / " + row.visibility()
                                     + "（" + row.reason() + "）"
                             : "需人工 → " + row.reason());
+        }
+    }
+
+    /** 旧版资源授权缺口诊断/受控修复。 */
+    private static int repairLegacyAccess(AppPaths paths, String[] args) {
+        String mode = args.length > 1 ? args[1] : "diagnose";
+        if (!"diagnose".equals(mode) && !"dry-run".equals(mode) && !"apply".equals(mode)) {
+            System.out.println("未知的 legacy-access-repair 子命令：" + mode);
+            return printHelp();
+        }
+        try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            AuditService audit = new AuditService(
+                    new AuditLogRepository(database.connections()), database.transactions(),
+                    AppVersion.VERSION);
+            LegacyAccessRepairService service = new LegacyAccessRepairService(
+                    database.connections(), database.transactions(),
+                    new MemberRepository(database.connections()), audit,
+                    new SafetySnapshotService(database.connections(), paths.backupDir(),
+                            database.schemaVersion()),
+                    java.time.Clock.systemDefaultZone());
+            if ("apply".equals(mode)) {
+                if (args.length < 5) {
+                    System.out.println("用法：legacy-access-repair apply <成员ID> <FAMILY|PRIVATE> "
+                            + LegacyAccessRepairService.CONFIRM_WORD);
+                    return EXIT_ERROR;
+                }
+                long ownerMemberId;
+                com.billing.domain.DataVisibility visibility;
+                try {
+                    ownerMemberId = Long.parseLong(args[2]);
+                    visibility = com.billing.domain.DataVisibility.valueOf(args[3]);
+                } catch (RuntimeException invalidArgument) {
+                    System.out.println("成员ID 或可见性参数无效。可见性只能是 FAMILY 或 PRIVATE。");
+                    return EXIT_ERROR;
+                }
+                LegacyAccessRepairService.RepairResult result = service.repair(
+                        ownerMemberId, visibility, args[4]);
+                System.out.println(result.message());
+                if (result.snapshot() != null) {
+                    System.out.println("修复前快照：" + result.snapshot());
+                }
+                printLegacyRows(result.remaining());
+                return result.remaining().totalMissing() == 0 ? EXIT_OK : EXIT_UNHEALTHY;
+            }
+            LegacyAccessRepairService.Diagnosis diagnosis = service.diagnose();
+            System.out.println(("dry-run".equals(mode) ? "只读预演（不会写入）：" : "只读诊断：")
+                    + diagnosis.describe());
+            printLegacyRows(diagnosis);
+            return diagnosis.totalMissing() == 0 ? EXIT_OK : EXIT_UNHEALTHY;
+        }
+    }
+
+    private static void printLegacyRows(LegacyAccessRepairService.Diagnosis diagnosis) {
+        int shown = 0;
+        for (LegacyAccessRepairService.Row row : diagnosis.rows()) {
+            if (shown++ >= 200) {
+                System.out.println("  … 其余 " + (diagnosis.rows().size() - 200) + " 条未在终端展开");
+                break;
+            }
+            System.out.printf("  %s #%d《%s》 %s  %s%n", row.type(), row.id(), row.label(),
+                    row.kind(),
+                    row.suggestedOwnerMemberId() == null ? row.reason()
+                            : row.reason() + "（建议成员 " + row.suggestedOwnerMemberId() + "）");
         }
     }
 

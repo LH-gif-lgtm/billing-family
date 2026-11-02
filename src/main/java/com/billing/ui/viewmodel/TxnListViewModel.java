@@ -16,6 +16,7 @@ import com.billing.security.SecuritySession;
 import com.billing.domain.DateRange;
 import com.billing.domain.PeriodTotals;
 import com.billing.service.validation.ValidationResult;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -23,6 +24,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.ReadOnlyObjectProperty;
+import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
@@ -107,6 +110,9 @@ public final class TxnListViewModel {
     private final StringProperty footerText = new SimpleStringProperty("");
     private final StringProperty statsFooterText = new SimpleStringProperty("");
     private final StringProperty rangeText = new SimpleStringProperty("");
+    private final ReadOnlyObjectWrapper<QueryState> state =
+            new ReadOnlyObjectWrapper<>(QueryState.IDLE);
+    private Instant lastSuccessAt;
 
     private int page = 1;
     private int pageSize = TxnQuery.DEFAULT_PAGE_SIZE;
@@ -140,6 +146,42 @@ public final class TxnListViewModel {
 
     public ObservableList<TxnRow> rows() {
         return rows;
+    }
+
+    /** 当前查询状态；ERROR/STALE_SNAPSHOT 时不得把旧账单当作最新结果。 */
+    public ReadOnlyObjectProperty<QueryState> stateProperty() {
+        return state.getReadOnlyProperty();
+    }
+
+    public QueryState state() {
+        return state.get();
+    }
+
+    /** 最后一次成功查询的时间；失败查询不会推进它。 */
+    public Instant lastSuccessAt() {
+        return lastSuccessAt;
+    }
+
+    /** 查询失败时清空当前结果，避免旧账单/旧合计继续显示。 */
+    public void clearForError() {
+        state.set(QueryState.ERROR);
+        clearRowsForInvalidSnapshot();
+    }
+
+    /** 身份、权限或账本状态变化后主动作废旧结果。 */
+    public void invalidate() {
+        state.set(QueryState.STALE_SNAPSHOT);
+        clearRowsForInvalidSnapshot();
+    }
+
+    private void clearRowsForInvalidSnapshot() {
+        rows.clear();
+        totalCount = 0;
+        totalPages = 0;
+        rangeText.set("读取失败，已隐藏上次结果");
+        footerText.set("本次查询失败，未显示旧数据。");
+        statsFooterText.set("请检查数据库后重试。");
+        pageText.set("");
     }
 
     public ObservableList<SortOption> sortOptions() {
@@ -241,15 +283,23 @@ public final class TxnListViewModel {
 
     /** 按当前条件重新查询。 */
     public void reload() {
-        queryAndApply();
-        // 页码夹取：作废/撤销等操作会让总页数缩水，
-        // 停在"第 3 页"而总页数变成 2 时会看到一张空表和"第 3 / 2 页"的字样。
-        // 夹回最后一页并重查一次；没有任何数据时回到第 1 页。
-        if (totalPages == 0) {
-            page = 1;
-        } else if (page > totalPages) {
-            page = totalPages;
+        state.set(QueryState.LOADING);
+        try {
             queryAndApply();
+            // 页码夹取：作废/撤销等操作会让总页数缩水，
+            // 停在"第 3 页"而总页数变成 2 时会看到一张空表和"第 3 / 2 页"的字样。
+            // 夹回最后一页并重查一次；没有任何数据时回到第 1 页。
+            if (totalPages == 0) {
+                page = 1;
+            } else if (page > totalPages) {
+                page = totalPages;
+                queryAndApply();
+            }
+            lastSuccessAt = Instant.now();
+            state.set(rows.isEmpty() ? QueryState.EMPTY : QueryState.SUCCESS);
+        } catch (RuntimeException e) {
+            clearForError();
+            throw e;
         }
     }
 
