@@ -212,6 +212,11 @@ public class RecurringController implements PageController {
     }
 
     private void openEditor(RecurringViewModel.RuleRow editing) {
+        // 新建/修改规则会在服务层建立资源归属，要求五分钟内验证过身份。
+        // 先验证再让用户填表，避免填完才看到“需要再次验证”的错误。
+        if (!ensureRecentVerification()) {
+            return;
+        }
         RecurringEditDialog dialog = new RecurringEditDialog(window(), ruleViewModel, editing);
         while (true) {
             Optional<RecurringEditDialog.RuleInput> input = dialog.showAndWait();
