@@ -1,0 +1,6 @@
+page 1 footers=['第 1 / 6 页']
+page 2 footers=['第 2 / 6 页']
+page 3 footers=['第 3 / 6 页']
+page 4 footers=['第 4 / 6 页']
+page 5 footers=['第 5 / 6 页']
+page 6 footers=['第 6 / 6 页']
