@@ -8,6 +8,7 @@ import com.billing.domain.TrendPoint;
 import com.billing.infra.Messages;
 import com.billing.service.DashboardService;
 import com.billing.ui.PageController;
+import com.billing.ui.ToastCenter;
 import com.billing.ui.UiErrors;
 import com.billing.ui.control.EmptyState;
 import com.billing.ui.shell.NavItem;
@@ -15,6 +16,8 @@ import java.time.YearMonth;
 import com.billing.intelligence.model.PlanningTarget;
 import com.billing.ui.FxBackgroundTasks;
 import javafx.scene.control.Button;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import com.billing.ui.shell.PageNavigator;
 import com.billing.ui.viewmodel.DashboardViewModel;
 import java.util.ArrayList;
@@ -119,6 +122,8 @@ public class DashboardController implements PageController {
     private boolean insightInFlight;
     private Consumer<Runnable> completionDispatcher = Runnable::run;
     private AutoCloseable permissionGuard;
+    private com.billing.domain.AnalysisRevision lastRevision;
+    private Timeline externalChangePoller;
 
     @FXML
     private void initialize() {
@@ -182,6 +187,7 @@ public class DashboardController implements PageController {
             renderCharts();
             renderGoals();
             renderAccessState();
+            captureRevision();
         } catch (RuntimeException e) {
             clearInsights();
             clearFinancialView();
@@ -197,10 +203,19 @@ public class DashboardController implements PageController {
             permissionGuard = AppContext.current().services().securitySession()
                     .onPermissionChanged(() -> javafx.application.Platform.runLater(this::onShow));
         }
+        if (externalChangePoller == null) {
+            externalChangePoller = new Timeline(new KeyFrame(
+                    javafx.util.Duration.seconds(2), event -> checkExternalChanges()));
+            externalChangePoller.setCycleCount(Timeline.INDEFINITE);
+        }
+        externalChangePoller.play();
     }
 
     @Override
     public void onHide() {
+        if (externalChangePoller != null) {
+            externalChangePoller.stop();
+        }
         if (permissionGuard != null) {
             try {
                 permissionGuard.close();
@@ -208,6 +223,68 @@ public class DashboardController implements PageController {
                 // 页面监听器取消失败不影响数据安全。
             }
             permissionGuard = null;
+        }
+    }
+
+    private void checkExternalChanges() {
+        if (loading.get() || lastRevision == null) {
+            return;
+        }
+        if (viewModel.state() == com.billing.ui.viewmodel.QueryState.ERROR
+                || viewModel.state() == com.billing.ui.viewmodel.QueryState.CANCELLED
+                || viewModel.state() == com.billing.ui.viewmodel.QueryState.STALE_SNAPSHOT) {
+            return;
+        }
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null) {
+            return;
+        }
+        try {
+            var current = AppContext.current().services().familyFinanceService()
+                    .analysisRevision(actor);
+            if (!current.equals(lastRevision)) {
+                onShow();
+                ToastCenter.show("检测到账本变化，总览已刷新");
+            }
+        } catch (RuntimeException unavailable) {
+            // 检查失败不弹窗；保留当前状态，用户可手动刷新。
+        }
+    }
+
+    @Override
+    public void onWindowFocused() {
+        if (viewModel.state() == com.billing.ui.viewmodel.QueryState.ERROR
+                || viewModel.state() == com.billing.ui.viewmodel.QueryState.CANCELLED
+                || viewModel.state() == com.billing.ui.viewmodel.QueryState.STALE_SNAPSHOT
+                || lastRevision == null) {
+            return;
+        }
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null) {
+            return;
+        }
+        try {
+            var current = AppContext.current().services().familyFinanceService()
+                    .analysisRevision(actor);
+            if (!current.equals(lastRevision)) {
+                onShow();
+            }
+        } catch (RuntimeException unavailable) {
+            // 焦点检查失败不弹窗；保留当前状态，用户可手动刷新。
+        }
+    }
+
+    private void captureRevision() {
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null) {
+            lastRevision = null;
+            return;
+        }
+        try {
+            lastRevision = AppContext.current().services().familyFinanceService()
+                    .analysisRevision(actor);
+        } catch (RuntimeException unavailable) {
+            lastRevision = null;
         }
     }
 

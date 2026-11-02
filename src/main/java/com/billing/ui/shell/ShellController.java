@@ -84,6 +84,7 @@ public class ShellController {
     private NavItem currentItem;
     private final PageLoader pageLoader = new PageLoader();
     private Toasts toasts;
+    private boolean windowFocusHookInstalled;
 
     @FXML
     private void initialize() {
@@ -107,6 +108,32 @@ public class ShellController {
         initMonthSummary();
         initStatusBar();
         select(navButtons.containsKey(NavItem.DASHBOARD) ? NavItem.DASHBOARD : NavItem.ACCOUNT);
+        installWindowFocusRevalidation();
+    }
+
+    /**
+     * 窗口重新获得焦点时通知当前页面检查外部数据库变化。
+     *
+     * <p>只通知页面，不直接刷新；页面在 ERROR 状态会忽略，避免“错误弹窗关闭→
+     * 重新获得焦点→再次查询失败→再次弹窗”的循环。
+     */
+    private void installWindowFocusRevalidation() {
+        contentArea.sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene == null) {
+                return;
+            }
+            scene.windowProperty().addListener((windowObservable, oldWindow, window) -> {
+                if (window == null || windowFocusHookInstalled) {
+                    return;
+                }
+                windowFocusHookInstalled = true;
+                window.focusedProperty().addListener((focusObservable, wasFocused, focused) -> {
+                    if (focused && currentItem != null) {
+                        pageLoader.notifyWindowFocused(currentItem);
+                    }
+                });
+            });
+        });
     }
 
     private void initIdentityControls() {

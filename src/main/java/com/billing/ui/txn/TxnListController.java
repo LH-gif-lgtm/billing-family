@@ -17,6 +17,8 @@ import com.billing.ui.shell.PageNavigator;
 import com.billing.ui.viewmodel.TxnListViewModel;
 import com.billing.ui.viewmodel.QueryState;
 import java.util.List;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -85,6 +87,8 @@ public class TxnListController implements PageController {
     private TxnListViewModel viewModel;
     private boolean applyingDrilldown;
     private AutoCloseable permissionGuard;
+    private com.billing.domain.AnalysisRevision lastRevision;
+    private Timeline externalChangePoller;
 
     @FXML
     private void initialize() {
@@ -134,10 +138,21 @@ public class TxnListController implements PageController {
                                 viewModel.reloadFromFirstPage();
                             })));
         }
+        if (externalChangePoller == null) {
+            // 外部连接提交（CLI/恢复/其他工具）不会触发进程内监听器；
+            // 页面可见时用 data_version 做轻量检查，只有版本变化才重查。
+            externalChangePoller = new Timeline(new KeyFrame(
+                    javafx.util.Duration.seconds(2), event -> checkExternalChanges()));
+            externalChangePoller.setCycleCount(Timeline.INDEFINITE);
+        }
+        externalChangePoller.play();
     }
 
     @Override
     public void onHide() {
+        if (externalChangePoller != null) {
+            externalChangePoller.stop();
+        }
         if (permissionGuard != null) {
             try {
                 permissionGuard.close();
@@ -145,6 +160,55 @@ public class TxnListController implements PageController {
                 // 页面监听器取消失败不影响数据安全。
             }
             permissionGuard = null;
+        }
+    }
+
+    /** 轻量检查外部提交；ERROR 状态不自动重试，避免错误弹窗循环。 */
+    private void checkExternalChanges() {
+        if (loading.get() || lastRevision == null) {
+            return;
+        }
+        if (viewModel.state() == QueryState.ERROR
+                || viewModel.state() == QueryState.CANCELLED
+                || viewModel.state() == QueryState.STALE_SNAPSHOT) {
+            return;
+        }
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null) {
+            return;
+        }
+        try {
+            var current = AppContext.current().services().familyFinanceService()
+                    .analysisRevision(actor);
+            if (!current.equals(lastRevision)) {
+                reloadFromFirstPage();
+                ToastCenter.show("检测到账本变化，账单已刷新");
+            }
+        } catch (RuntimeException unavailable) {
+            // 检查失败不弹窗；保留当前状态，用户可手动查询。
+        }
+    }
+
+    @Override
+    public void onWindowFocused() {
+        if (viewModel.state() == QueryState.ERROR
+                || viewModel.state() == QueryState.CANCELLED
+                || viewModel.state() == QueryState.STALE_SNAPSHOT
+                || lastRevision == null) {
+            return; // 错误态由用户点“重试”，不在焦点事件里自动重试
+        }
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null) {
+            return;
+        }
+        try {
+            var current = AppContext.current().services().familyFinanceService()
+                    .analysisRevision(actor);
+            if (!current.equals(lastRevision)) {
+                reloadFromFirstPage();
+            }
+        } catch (RuntimeException unavailable) {
+            // 焦点检查本身失败不弹窗；保留当前状态，用户可手动查询。
         }
     }
 
@@ -482,12 +546,27 @@ public class TxnListController implements PageController {
         try {
             action.run();
             updateEmptyState();
+            captureRevision();
         } catch (RuntimeException e) {
             viewModel.clearForError();
             showErrorEmptyState();
             UiErrors.show(window(), e);
         } finally {
             loading.set(false);
+        }
+    }
+
+    private void captureRevision() {
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null) {
+            lastRevision = null;
+            return;
+        }
+        try {
+            lastRevision = AppContext.current().services().familyFinanceService()
+                    .analysisRevision(actor);
+        } catch (RuntimeException unavailable) {
+            lastRevision = null;
         }
     }
 

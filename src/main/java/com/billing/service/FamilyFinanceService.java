@@ -94,6 +94,11 @@ public final class FamilyFinanceService {
         return transactionQueries.searchTransactions(actor, query);
     }
 
+    /** 数据/授权版本：用于 UI 在窗口焦点回归时发现外部连接提交。 */
+    public com.billing.domain.AnalysisRevision analysisRevision(AccessContext actor) {
+        return transactionQueries.analysisRevision(actor);
+    }
+
     public TxnView transaction(AccessContext actor, long id) {
         return transactionQueries.transactionDetail(actor, id);
     }

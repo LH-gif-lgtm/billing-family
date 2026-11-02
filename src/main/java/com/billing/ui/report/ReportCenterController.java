@@ -1,6 +1,8 @@
 package com.billing.ui.report;
 
 import com.billing.app.AppContext;
+import javafx.animation.KeyFrame;
+import javafx.animation.Timeline;
 import com.billing.domain.BudgetLevel;
 import com.billing.domain.DateRange;
 import com.billing.domain.Money;
@@ -213,6 +215,7 @@ public class ReportCenterController implements PageController {
     private long requestGeneration;
     private com.billing.domain.AnalysisRevision loadedRevision;
     private AutoCloseable permissionGuard;
+    private Timeline externalChangePoller;
     private DateRange currentRange;
     private com.billing.report.ReportPackage loadedPackage;
     private ReportPeriod currentPeriod = ReportPeriod.THIS_MONTH;
@@ -266,10 +269,19 @@ public class ReportCenterController implements PageController {
             permissionGuard = AppContext.current().services().securitySession()
                     .onPermissionChanged(() -> javafx.application.Platform.runLater(this::startLoad));
         }
+        if (externalChangePoller == null) {
+            externalChangePoller = new Timeline(new KeyFrame(
+                    javafx.util.Duration.seconds(2), event -> checkExternalChanges()));
+            externalChangePoller.setCycleCount(Timeline.INDEFINITE);
+        }
+        externalChangePoller.play();
     }
 
     @Override
     public void onHide() {
+        if (externalChangePoller != null) {
+            externalChangePoller.stop();
+        }
         if (permissionGuard != null) {
             try {
                 permissionGuard.close();
@@ -279,6 +291,41 @@ public class ReportCenterController implements PageController {
             permissionGuard = null;
         }
         cancelActiveTask();
+    }
+
+    @Override
+    public void onWindowFocused() {
+        if (loading.get() || summaryResult == null || loadedRevision == null) {
+            return;
+        }
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null) {
+            return;
+        }
+        try {
+            if (!viewModel.analysisRevision(actor).equals(loadedRevision)) {
+                startLoad();
+            }
+        } catch (RuntimeException unavailable) {
+            // 焦点检查失败不弹窗；保留当前状态，用户可手动刷新。
+        }
+    }
+
+    private void checkExternalChanges() {
+        if (loading.get() || summaryResult == null || loadedRevision == null) {
+            return;
+        }
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null) {
+            return;
+        }
+        try {
+            if (!viewModel.analysisRevision(actor).equals(loadedRevision)) {
+                startLoad();
+            }
+        } catch (RuntimeException unavailable) {
+            // 外部检查失败不弹窗。
+        }
     }
 
     @Override

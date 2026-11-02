@@ -103,6 +103,18 @@ public final class PageLoader {
         }
     }
 
+    /** 窗口重新获得焦点时通知当前页面检查外部数据变化。 */
+    public void notifyWindowFocused(NavItem item) {
+        Parent root = cache.get(item);
+        if (root == null) {
+            return;
+        }
+        Object controller = root.getProperties().get(CONTROLLER_KEY);
+        if (controller instanceof PageController pageController) {
+            pageController.onWindowFocused();
+        }
+    }
+
     /** 取已加载页面的控制器（供跨页面协作，如"从账单列表点编辑跳到记一笔"）。 */
     public java.util.Optional<Object> controllerOf(NavItem item) {
         Parent root = cache.get(item);
