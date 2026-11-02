@@ -1,7 +1,7 @@
 # PHASE5 FINAL REGRESSION REPORT（F6）
 
 > 日期：2026-11-02
-> 生产代码 HEAD：`9e830c51db4af644f6cba29e926dce052573751b`
+> 生产代码 HEAD：`19a023ab9c8787c0048eb61a98c607c0e442e7ee`
 > 结论：**全量回归 PASS；独立克隆 PASS；最终候选从该 HEAD 重建。**
 
 ## 1. 全量回归
@@ -35,8 +35,8 @@ Surefire XML 汇总与 Maven 汇总一致：957 / 0 / 0 / 2。
 
 ## 2. 独立克隆
 
-- 路径：`%TEMP%\billing-final-clone-9e830c5`（`git clone` 源仓库，非工作区复制）
-- HEAD：`9e830c51db4af644f6cba29e926dce052573751b`
+- 路径：`%TEMP%\billing-final-clone-19a023a`（`git clone` 源仓库，非工作区复制）
+- HEAD：`19a023ab9c8787c0048eb61a98c607c0e442e7ee`
 - 工作区：clean
 - 命令：`mvn -B clean verify`
 - 结果：**957 / 0 / 0 / 2，BUILD SUCCESS**
@@ -66,14 +66,14 @@ Surefire XML 汇总与 Maven 汇总一致：957 / 0 / 0 / 2。
 
 | 项 | 值 |
 | --- | --- |
-| 构建来源 | `git archive 9e830c5`，`tools\package\package.bat` |
-| 路径 | `%TEMP%\Billing-2.1.0-Final-Quality-Candidate\Billing` |
+| 构建来源 | `git archive 19a023a`，`tools\package\package.bat` |
+| 路径 | `%TEMP%\Billing-2.1.0-Final-Quality-Candidate-19a023a\Billing` |
 | 文件 | 187（186 项 SHA256SUMS） |
 | app JAR | 31（billing.jar + 30 依赖） |
 | 测试依赖 | 无 junit/opentest4j/apiguardian |
 | 数据/日志残留 | 无 |
 | EXE SHA-256 | `0bb30c472bf8db9820c1c17515f22c9da354f07d76228af210a322505efeaf91` |
-| JAR SHA-256 | `7ff50c18ebb06670a6e3f20a72b24cddbbf328341b6d3c86624ab6a7a3b25e66` |
+| JAR SHA-256 | `4b23cf5496bdfb11e85b0f39aee2f71d16cc24a6daa0091465a6c07366e7322a` |
 | CFG SHA-256 | `b8e92744866521f27801db0c50d1c657c672b9f422bfa94cfb34b12cac973c36` |
 | SHA 校验 | 全部 OK |
 | 签名 | NotSigned（未伪造） |

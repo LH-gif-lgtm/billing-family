@@ -2,7 +2,7 @@
 
 > 日期：2026-11-02
 > 任务：PHASE5-FINAL-QUALITY-GATE-01
-> 代码 HEAD：`9e830c5`
+> 代码 HEAD：`19a023a`
 
 ## F0 基线（09:10–09:20）
 
@@ -74,9 +74,9 @@
 ## F6 回归/克隆/候选（09:38–09:48）
 
 - `mvn -B clean verify`：957 / 0 / 0 / 2，105 XML，BUILD SUCCESS；
-- 独立克隆 `9e830c5`：957 / 0 / 0 / 2，BUILD SUCCESS；
+- 独立克隆 `19a023a`：957 / 0 / 0 / 2，BUILD SUCCESS；
 - 最终候选：187 文件 / 186 SHA / 94MB / 31 app JAR / 无测试依赖；
-- JAR `7ff50c18…`，EXE `0bb30c47…`，CFG `b8e92744…`；
+- JAR `4b23cf54…`，EXE `0bb30c47…`，CFG `b8e92744…`；
 - SHA 全对；CLI initdb/check --full EXIT 0；真实登录窗口；error.log 0。
 
 产物：`PHASE5_FINAL_REGRESSION_REPORT.md`、`PHASE5_FINAL_RELEASE_CANDIDATE_REPORT.md`、`f6-final-candidate-login.png`。
@@ -98,5 +98,5 @@
 - SQL 计数/FX 帧时间；
 - 手动备份/恢复、成员切换、授权撤销 GUI 点击；
 - T12 符号链接；
-- Mimosa 仍 partial；
+- Mimosa 最终 diff 深度扫描 0 findings；扫描运行时仍 inconclusive/partial；
 - 正式 dist/tag/push。

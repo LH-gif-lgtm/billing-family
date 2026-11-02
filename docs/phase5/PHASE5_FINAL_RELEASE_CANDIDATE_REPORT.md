@@ -2,13 +2,13 @@
 
 > 日期：2026-11-02
 > 版本：Billing 2.1.0
-> 构建 HEAD：`9e830c51db4af644f6cba29e926dce052573751b`
+> 构建 HEAD：`19a023ab9c8787c0048eb61a98c607c0e442e7ee`
 > 结论：**最终质量候选已生成并验证；未替换正式 dist、未创建 Phase 5 标签、未 push。**
 
 ## 1. 候选路径
 
 ```text
-%TEMP%\Billing-2.1.0-Final-Quality-Candidate\Billing
+%TEMP%\Billing-2.1.0-Final-Quality-Candidate-19a023a\Billing
 ```
 
 | 项 | 值 |
@@ -26,14 +26,14 @@
 | 文件 | SHA-256 |
 | --- | --- |
 | `Billing.exe` | `0bb30c472bf8db9820c1c17515f22c9da354f07d76228af210a322505efeaf91` |
-| `app/billing.jar` | `7ff50c18ebb06670a6e3f20a72b24cddbbf328341b6d3c86624ab6a7a3b25e66` |
+| `app/billing.jar` | `4b23cf5496bdfb11e85b0f39aee2f71d16cc24a6daa0091465a6c07366e7322a` |
 | `app/Billing.cfg` | `b8e92744866521f27801db0c50d1c657c672b9f422bfa94cfb34b12cac973c36` |
 
 `SHA256SUMS.txt` 共 186 项；`sha256sum -c` 全部 OK。
 
 ## 3. 构建来源
 
-- `git archive 9e830c5` → 临时源码目录；
+- `git archive 19a023a` → 临时源码目录；
 - `tools\package\package.bat`：Maven package → 依赖复制 → jlink → jpackage app-image；
 - 未使用旧 JAR、未手工替换 class、未使用未提交源码；
 - 构建后未对候选做任何手工替换。
@@ -63,7 +63,7 @@
 | EXE/CFG | 2.1.0 |
 | Schema | V2（20/34/8/2） |
 | 测试 | 957 / 0 / 0 / 2 |
-| 候选 HEAD | 9e830c5 |
+| 候选 HEAD | 19a023a |
 
 ## 6. 正式发行状态
 

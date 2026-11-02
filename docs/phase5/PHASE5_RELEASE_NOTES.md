@@ -17,9 +17,9 @@
 
 ## 验证
 
-- 最终代码 HEAD：`9e830c51db4af644f6cba29e926dce052573751b`。
+- 最终代码 HEAD：`19a023ab9c8787c0048eb61a98c607c0e442e7ee`。
 - `mvn -B clean verify`：**957 / 0 / 0 / 2**，BUILD SUCCESS（105 个 Surefire XML）。
-- 独立克隆（`9e830c5`）：957 / 0 / 0 / 2，BUILD SUCCESS。
+- 独立克隆（`19a023a`）：957 / 0 / 0 / 2，BUILD SUCCESS。
 - 100,000 笔隔离数据：冷启动 summary 148ms；summary 中位数 152ms；category 164ms；member 180ms；structural 895ms；accounts 822ms；annual 1,443ms；峰值堆 563MB；GC 21 次/278ms。
 - 安全包 109 用例通过。
 - H6 候选 JAR 33/33 业务链通过；真实窗口登录页启动/关闭、error.log 0。
@@ -41,17 +41,17 @@
 - F1 完整 33 步 GUI 点击流仍为 PARTIAL；成员/账户创建、成员切换、手动备份/恢复、转账未全部点击。
 - F3 多数故障/无权限视觉态未注入；访客数据安全页已真实截图。
 - T12-A/T12-B NOT TESTED（Windows 符号链接权限）。
-- Mimosa partial/inconclusive；未声明安全认证通过。
+- Mimosa 最终 diff 深度扫描 0 findings；扫描运行时仍 inconclusive/partial，未声明安全认证通过。
 - SQL 执行计数、FX 帧时间未测；100K 峰值堆 563MB。
 - 未签名、无安装器/自动更新。
 
 ## 最终候选包
 
-- 位置：`%TEMP%\Billing-2.1.0-Final-Quality-Candidate\Billing`
-- 构建 HEAD：`9e830c51db4af644f6cba29e926dce052573751b`
+- 位置：`%TEMP%\Billing-2.1.0-Final-Quality-Candidate-19a023a\Billing`
+- 构建 HEAD：`19a023ab9c8787c0048eb61a98c607c0e442e7ee`
 - 文件：187（186 项 SHA256SUMS，不含自身）；94 MB；31 个 app JAR；无测试依赖。
 - `Billing.exe` SHA-256：`0bb30c472bf8db9820c1c17515f22c9da354f07d76228af210a322505efeaf91`
-- `app/billing.jar` SHA-256：`7ff50c18ebb06670a6e3f20a72b24cddbbf328341b6d3c86624ab6a7a3b25e66`
+- `app/billing.jar` SHA-256：`4b23cf5496bdfb11e85b0f39aee2f71d16cc24a6daa0091465a6c07366e7322a`
 - `app/Billing.cfg` SHA-256：`b8e92744866521f27801db0c50d1c657c672b9f422bfa94cfb34b12cac973c36`
 - `Billing.exe` 未签名（Status=NotSigned）；便携包启动、schema v2 体检、自动备份、正常关闭通过。
 - 最终候选副本 CLI `check --full`：20/34/8/2、结构指纹一致、数据体检通过、EXIT 0。

@@ -2,8 +2,8 @@
 
 > 日期：2026-11-02
 > 版本：Billing 2.1.0
-> 生产代码 HEAD：`9e830c51db4af644f6cba29e926dce052573751b`
-> 最终候选：`%TEMP%\Billing-2.1.0-Final-Quality-Candidate\Billing`
+> 生产代码 HEAD：`19a023ab9c8787c0048eb61a98c607c0e442e7ee`
+> 最终候选：`%TEMP%\Billing-2.1.0-Final-Quality-Candidate-19a023a\Billing`
 > **最终评级：B — 有条件通过（建议进入正式发行审批前先处理残余）**
 
 ## 1. 最终评级
@@ -95,7 +95,7 @@
 - 访客不能查看备份/恢复信息：真实 GUI；
 - PRIVATE 隔离：管理员默认不可见其他成员私人数据；
 - T12：NOT TESTED（Windows 符号链接权限）；
-- Mimosa：partial/inconclusive，未声明安全认证；
+- Mimosa：最终 diff 深度扫描 **0 findings**；扫描运行时仍 `inconclusive/partial`，不声明安全认证；
 - 未发现未解决的高危安全告警证据；但不能把 partial 写成“安全认证通过”。
 
 ## 9. 代码质量
@@ -114,12 +114,12 @@
 
 | 项 | 值 |
 | --- | --- |
-| 构建 HEAD | `9e830c5` |
+| 构建 HEAD | `19a023a` |
 | 文件 | 187（186 SHA） |
 | app JAR | 31 |
 | 体积 | 94 MB |
 | EXE | `0bb30c47…` |
-| JAR | `7ff50c18ebb06670a6e3f20a72b24cddbbf328341b6d3c86624ab6a7a3b25e66` |
+| JAR | `4b23cf5496bdfb11e85b0f39aee2f71d16cc24a6daa0091465a6c07366e7322a` |
 | CFG | `b8e92744…` |
 | SHA 校验 | 全部 OK |
 | 签名 | NotSigned |
@@ -133,7 +133,7 @@
 - F5：SQL 计数/FX 帧时间未测；
 - F1：成员/账户创建、成员切换、手动备份/恢复、转账、比较期切换未完成 GUI；
 - T12：NOT TESTED；
-- Mimosa：partial；
+- Mimosa 最终 diff 0 findings，但扫描仍 inconclusive/partial；
 - 100K 峰值堆 563MB：需继续观察；
 - 正式 dist/tag/push：未执行。
 
