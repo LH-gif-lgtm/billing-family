@@ -3,6 +3,9 @@
 日期：2026-11-02
 结论：**首次检查 FAIL（旧候选缺 24 个运行时 JAR）；重建后 PASS。**
 
+> 后续 G10/G11 代码变更使 `795116b` 候选过期；G16 已从 `5a05bc2` 重建最终候选并重复同一套 JAR/依赖一致性检查。
+> 最终结论以 `G16_FINAL_REGRESSION_CANDIDATE.md` 和 `evidence/g16` 为准。
+
 ## 1. 提交关系
 
 - 分支：`phase5-final-release-readiness`
