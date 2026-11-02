@@ -49,7 +49,7 @@
             <VBox styleClass="nav-footer" spacing="4">
                 <VBox styleClass="household-slot" spacing="2">
                     <Label text="当前家庭" styleClass="nav-status"/>
-                    <Label text="我的家 · 本地管理员" styleClass="household-name"/>
+                    <Label fx:id="householdNameLabel" text="我的家 · 本地管理员" styleClass="household-name"/>
                 </VBox>
                 <Label fx:id="dbStatusLabel" styleClass="nav-status" wrapText="true"/>
             </VBox>

@@ -92,12 +92,14 @@ public final class F2PdfDriver {
             throw new IllegalStateException("cannot create printer job");
         }
         PageLayout layout = job.getJobSettings().getPageLayout();
+        ReportPrintService.PrintTab tab = multi
+                ? ReportPrintService.PrintTab.FULL : ReportPrintService.PrintTab.OVERVIEW;
         List<Node> pages = ReportPrintService.buildPages(report,
-                layout.getPrintableWidth(), layout.getPrintableHeight(), LocalDateTime.now());
-        List<Node> selected = multi ? pages : pages.subList(0, 1);
+                layout.getPrintableWidth(), layout.getPrintableHeight(), LocalDateTime.now(), tab);
+        List<Node> selected = pages;
         job.getJobSettings().setJobName("Billing-F2-" + (multi ? "multi" : "single"));
-        System.out.printf("F2 printer=%s pages=%d selected=%d layout=%.0fx%.0f%n",
-                printer.getName(), pages.size(), selected.size(),
+        System.out.printf("F2 printer=%s scope=%s pages=%d selected=%d layout=%.0fx%.0f%n",
+                printer.getName(), tab, pages.size(), selected.size(),
                 layout.getPrintableWidth(), layout.getPrintableHeight());
         startSaveDialogWatcher(pdf);
         for (Node page : selected) {

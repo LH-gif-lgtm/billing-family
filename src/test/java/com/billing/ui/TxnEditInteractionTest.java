@@ -391,6 +391,25 @@ class TxnEditInteractionTest {
     // ================= 侧边栏导航守卫（V3 复查） =================
 
     @Test
+    @DisplayName("访客登录后侧边栏家庭标识不能仍显示“本地管理员”")
+    void householdFooterReflectsTheCurrentRole() throws Exception {
+        var current = services.securitySession().requireCurrent();
+        long guest = services.familyCollaborationService().createMember(current, "界面访客",
+                com.billing.domain.FamilyRole.GUEST);
+        services.authenticationService().initializeCredential(guest, "PIN", "112233".toCharArray());
+        services.securitySession().switchTo(services.authenticationService()
+                .authenticate(guest, "112233".toCharArray()));
+
+        Parent shell = loadShellWithDemoData();
+        Label household = (Label) shell.lookup("#householdNameLabel");
+        Label role = (Label) shell.lookup("#identityRoleLabel");
+        assertNotNull(household);
+        assertEquals("我的家 · 访客", household.getText(),
+                "访客不能看到“本地管理员”这种错误身份提示");
+        assertEquals("访客 · 只读", role.getText());
+    }
+
+    @Test
     @DisplayName("从侧边栏切页时也要问「有未保存的修改」（侧边栏曾经绕过这道守卫）")
     void sidebarNavigationHonoursTheUnsavedChangesGuard() throws Exception {
         // 侧边栏按钮原来直接调用 showPage()，于是：在「记一笔」填了一半点侧边栏会被**静默切走**

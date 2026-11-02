@@ -1,5 +1,7 @@
 package com.billing.ui.report;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.billing.domain.CategoryType;
@@ -65,6 +67,31 @@ class ReportPrintLayoutTest {
         }
         String second = labels(pages.get().get(1));
         assertTrue(second.contains("（续）"), "续页必须标记表格续接");
+    }
+
+    @Test
+    @DisplayName("当前页签打印：总览只含总览，分类只含分类，页码按实际页数计算")
+    void currentTabScopePrintsOnlySelectedSection() throws Exception {
+        ReportPackage report = reportWithCategories(3);
+        AtomicReference<List<Node>> overview = new AtomicReference<>();
+        AtomicReference<List<Node>> category = new AtomicReference<>();
+        runOnFx(() -> {
+            overview.set(ReportPrintService.buildPages(report, 523, 760,
+                    LocalDateTime.of(2026, 11, 1, 12, 0), ReportPrintService.PrintTab.OVERVIEW));
+            category.set(ReportPrintService.buildPages(report, 523, 760,
+                    LocalDateTime.of(2026, 11, 1, 12, 0), ReportPrintService.PrintTab.CATEGORY));
+        });
+
+        assertEquals(1, overview.get().size(), "总览当前页签应为一页");
+        String overviewText = labels(overview.get().get(0));
+        assertTrue(overviewText.contains("财务总览"));
+        assertTrue(overviewText.contains("第 1 / 1 页"), "单页页码必须是 1/1，而不是 1/N");
+        assertFalse(overviewText.contains("支出分类"), "总览打印不得混入分类报表");
+
+        assertFalse(category.get().isEmpty());
+        String categoryText = labels(category.get().get(0));
+        assertTrue(categoryText.contains("支出分类"));
+        assertFalse(categoryText.contains("指标"), "分类打印不得混入总览表格（指标列）");
     }
 
     private static ReportPackage reportWithCategories(int count) {

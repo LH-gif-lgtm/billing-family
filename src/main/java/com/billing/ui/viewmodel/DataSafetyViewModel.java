@@ -231,7 +231,8 @@ public final class DataSafetyViewModel {
         RestoreService.RestoreResult result = privilegedOperations == null
                 ? restoreService.restore(null, recordId, confirmation)
                 : privilegedOperations.restore(actor, recordId, confirmation);
-        reload();
+        // 恢复会关闭当前数据库连接（Windows 无法在持有句柄时替换文件），
+        // 这里不能再 reload：否则用户会在恢复成功后看到“数据库连接已关闭”的假失败。
         return result;
     }
 

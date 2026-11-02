@@ -1,4 +1,4 @@
-$env:BILLING_APP_ROOT = 'C:\Users\L.L\AppData\Local\Temp\Billing-2.1.0-Final-Quality-Gate-Fixed4\Billing'
+$env:BILLING_APP_ROOT = 'C:\Users\L.L\AppData\Local\Temp\Billing-2.1.0-RB3-Gate\Billing'
 . "$PSScriptRoot\f1-common.ps1"
 $entry = B '6K6w5LiA56yU'
 $txnNav = B '6LSm5Y2V'

@@ -1,5 +1,6 @@
 package com.billing.ui.report;
 
+import com.billing.app.AppContext;
 import com.billing.report.AccountFlowReport;
 import com.billing.report.AnnualReport;
 import com.billing.report.BudgetAttributionReport;
@@ -19,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.application.Platform;
 import javafx.print.PageLayout;
 import javafx.print.PrinterJob;
 import javafx.scene.Node;
@@ -52,22 +54,59 @@ public final class ReportPrintService {
     private ReportPrintService() {
     }
 
-    /** 打开报表打印预览；用户确认后进入系统打印对话框。 */
+    /** 打印范围。当前页签只包含该页签对应的报表章节；完整报告保留原有全部章节。 */
+    public enum PrintTab {
+        OVERVIEW("财务总览"),
+        CATEGORY("分类分析"),
+        MEMBER("成员分析"),
+        STRUCTURE("结构分析"),
+        ACCOUNT("账户分析"),
+        BUDGET("预算分析"),
+        ANNUAL("年度报告"),
+        FULL("完整报告（全部页签）");
+
+        private final String label;
+
+        PrintTab(String label) {
+            this.label = label;
+        }
+
+        public String label() {
+            return label;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    /** 打开完整报告打印预览；保留旧调用入口。 */
     public static void print(Window owner, ReportPackage report) {
+        print(owner, report, PrintTab.FULL);
+    }
+
+    /** 打开指定范围的报表打印预览；用户确认后进入系统打印对话框。 */
+    public static void print(Window owner, ReportPackage report, PrintTab tab) {
         PrinterJob job = PrinterJob.createPrinterJob();
         PageLayout layout = job == null ? null : job.getJobSettings().getPageLayout();
         double width = layout == null ? NOMINAL_A4_WIDTH : layout.getPrintableWidth();
         double height = layout == null ? NOMINAL_A4_HEIGHT : layout.getPrintableHeight();
         LocalDateTime generatedAt = report.summary().metadata() == null
                 ? LocalDateTime.now() : report.summary().metadata().generatedAt();
-        List<Node> pages = buildPages(report, width, height, generatedAt);
-        showPreview(owner, report, pages, job, generatedAt);
+        List<Node> pages = buildPages(report, width, height, generatedAt, tab);
+        showPreview(owner, report, pages, job, generatedAt, tab);
     }
 
     /** 供测试或无界面调用的页面节点构造；不创建 PrinterJob。 */
     static List<Node> buildPages(ReportPackage report, double width, double height,
             LocalDateTime generatedAt) {
-        List<ReportPrintPaginator.Section> sections = sections(report);
+        return buildPages(report, width, height, generatedAt, PrintTab.FULL);
+    }
+
+    static List<Node> buildPages(ReportPackage report, double width, double height,
+            LocalDateTime generatedAt, PrintTab tab) {
+        List<ReportPrintPaginator.Section> sections = sections(report, tab);
         int rowsPerPage = Math.max(6, Math.min(18, (int) ((height - 150) / 18)));
         List<ReportPrintPaginator.Page> pages = ReportPrintPaginator.paginate(sections,
                 rowsPerPage, 7);
@@ -80,17 +119,42 @@ public final class ReportPrintService {
     }
 
     static List<ReportPrintPaginator.Section> sections(ReportPackage report) {
+        return sections(report, PrintTab.FULL);
+    }
+
+    static List<ReportPrintPaginator.Section> sections(ReportPackage report, PrintTab tab) {
         List<ReportPrintPaginator.Section> sections = new ArrayList<>();
-        addOverview(sections, report);
-        addStructure(sections, report);
-        addCategories(sections, "支出分类", report.expenseCategories());
-        addCategories(sections, "收入分类", report.incomeCategories());
-        addMembers(sections, report.members());
-        addAccounts(sections, report.accounts());
-        addBudget(sections, report.budget());
-        addTime(sections, report.structural());
-        addAttribution(sections, report.structural());
-        addAnnual(sections, report.annual());
+        switch (tab) {
+            case FULL -> {
+                addOverview(sections, report);
+                addStructure(sections, report);
+                addCategories(sections, "支出分类", report.expenseCategories());
+                addCategories(sections, "收入分类", report.incomeCategories());
+                addMembers(sections, report.members());
+                addAccounts(sections, report.accounts());
+                addBudget(sections, report.budget());
+                addTime(sections, report.structural());
+                addAttribution(sections, report.structural());
+                addAnnual(sections, report.annual());
+            }
+            case OVERVIEW -> addOverview(sections, report);
+            case CATEGORY -> {
+                addCategories(sections, "支出分类", report.expenseCategories());
+                addCategories(sections, "收入分类", report.incomeCategories());
+            }
+            case MEMBER -> {
+                addMembers(sections, report.members());
+                addMemberCategories(sections, report.memberCategories());
+            }
+            case STRUCTURE -> {
+                addStructure(sections, report);
+                addTime(sections, report.structural());
+                addAttribution(sections, report.structural());
+            }
+            case ACCOUNT -> addAccounts(sections, report.accounts());
+            case BUDGET -> addBudget(sections, report.budget());
+            case ANNUAL -> addAnnual(sections, report.annual());
+        }
         return sections;
     }
 
@@ -174,6 +238,24 @@ public final class ReportPrintService {
                         row.net().format(), basisPoints(row.shareBasisPoints())))
                 .toList();
         sections.add(new ReportPrintPaginator.Section("成员分析", columns, rows));
+    }
+
+    private static void addMemberCategories(List<ReportPrintPaginator.Section> sections,
+            ReportResult<com.billing.report.MemberCategoryReport> result) {
+        if (result.data() == null || result.data().rows().isEmpty()) {
+            return;
+        }
+        List<ReportPrintPaginator.Column> columns = List.of(
+                new ReportPrintPaginator.Column("成员", 0.22, false),
+                new ReportPrintPaginator.Column("分类", 0.38, false),
+                new ReportPrintPaginator.Column("金额", 0.20, true),
+                new ReportPrintPaginator.Column("笔数", 0.10, false),
+                new ReportPrintPaginator.Column("占比", 0.10, false));
+        List<ReportPrintPaginator.Row> rows = result.data().rows().stream()
+                .map(row -> row(row.memberName(), row.categoryPath(), row.amount().format(),
+                        Long.toString(row.count()), basisPoints(row.shareBasisPoints())))
+                .toList();
+        sections.add(new ReportPrintPaginator.Section("成员 × 分类", columns, rows));
     }
 
     private static void addAccounts(List<ReportPrintPaginator.Section> sections,
@@ -415,12 +497,21 @@ public final class ReportPrintService {
     }
 
     private static void showPreview(Window owner, ReportPackage report, List<Node> pages,
-            PrinterJob job, LocalDateTime generatedAt) {
+            PrinterJob job, LocalDateTime generatedAt, PrintTab tab) {
         Stage stage = new Stage();
         if (owner != null) {
             stage.initOwner(owner);
         }
-        stage.setTitle("打印预览 - Billing 专业财务报表");
+        stage.setTitle("打印预览 - Billing " + tab.label());
+        // 预览是模型窗口。身份切换/退出时必须立即关闭，避免旧身份的报表快照继续可见。
+        AutoCloseable identityGuard = null;
+        try {
+            identityGuard = AppContext.current().services().securitySession()
+                    .onClearSensitiveState(() -> Platform.runLater(stage::close));
+        } catch (RuntimeException ignored) {
+            // 无应用上下文（例如纯渲染测试）时没有可注册的会话，不影响预览本身。
+        }
+        final AutoCloseable guard = identityGuard;
         VBox pageList = new VBox(12);
         pageList.setPadding(new Insets(16));
         pageList.setStyle("-fx-background-color: #DDE3E8;");
@@ -469,6 +560,13 @@ public final class ReportPrintService {
         });
         close.setOnAction(event -> stage.close());
         stage.setOnHidden(event -> {
+            if (guard != null) {
+                try {
+                    guard.close();
+                } catch (Exception ignored) {
+                    // 监听器已随窗口关闭失效；取消失败不影响数据安全。
+                }
+            }
             if (job != null && !printed[0]) {
                 job.endJob();
             }

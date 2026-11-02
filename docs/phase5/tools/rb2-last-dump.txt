@@ -1,0 +1,139 @@
+﻿ControlType.Text|家庭账本|JavaFX117
+ControlType.Text|家庭账本|JavaFX118
+ControlType.Text|完全离线 · 安心记账|JavaFX119
+ControlType.Text|完全离线 · 安心记账|JavaFX120
+ControlType.Button|记一笔|JavaFX106
+ControlType.Text|记一笔|JavaFX124
+ControlType.Text|日常|JavaFX126
+ControlType.Text|日常|JavaFX127
+ControlType.Button|总览|JavaFX128
+ControlType.Text|总览|JavaFX132
+ControlType.Button|账单|JavaFX133
+ControlType.Text|账单|JavaFX137
+ControlType.Button|账户|JavaFX138
+ControlType.Text|账户|JavaFX142
+ControlType.Button|分类|JavaFX143
+ControlType.Text|分类|JavaFX147
+ControlType.Button|家庭中心|JavaFX148
+ControlType.Text|家庭中心|JavaFX152
+ControlType.Text|分析|JavaFX153
+ControlType.Text|分析|JavaFX154
+ControlType.Button|财务分析|JavaFX155
+ControlType.Text|财务分析|JavaFX159
+ControlType.Button|预算|JavaFX160
+ControlType.Text|预算|JavaFX164
+ControlType.Button|固定账单|JavaFX165
+ControlType.Text|固定账单|JavaFX169
+ControlType.Button|智能财务中心|JavaFX170
+ControlType.Text|智能财务中心|JavaFX174
+ControlType.Button|数据导入|JavaFX175
+ControlType.Text|数据导入|JavaFX179
+ControlType.Text|系统|JavaFX180
+ControlType.Text|系统|JavaFX181
+ControlType.Button|个人中心|JavaFX182
+ControlType.Text|个人中心|JavaFX186
+ControlType.Button|数据安全|JavaFX187
+ControlType.Text|数据安全|JavaFX191
+ControlType.Button|设置|JavaFX192
+ControlType.Text|设置|JavaFX196
+ControlType.Button|increment|JavaFX199
+ControlType.Button|decrement|JavaFX201
+ControlType.Text|当前家庭|JavaFX207
+ControlType.Text|当前家庭|JavaFX208
+ControlType.Text|我的家 · 本地管理员|JavaFX209
+ControlType.Text|我的家 · 本地管理员|JavaFX210
+ControlType.Text|数据库正常/schema v2|JavaFX211
+ControlType.Text|数据库正...|JavaFX212
+ControlType.Text|数据安全|JavaFX220
+ControlType.Text|数据安全|JavaFX221
+ControlType.Text|我的家 · 数据只在本机|JavaFX222
+ControlType.Text|我的家 · 数据只在本机|JavaFX223
+ControlType.Text|我|JavaFX231
+ControlType.Text|我|JavaFX232
+ControlType.Text|家庭管理员|JavaFX233
+ControlType.Text|家庭管理员|JavaFX234
+ControlType.Button|深色|JavaFX239
+ControlType.Text|深色|JavaFX243
+ControlType.Text|给本地账本留一条退路|JavaFX694
+ControlType.Text|给本地账本留一条退路|JavaFX695
+ControlType.Text|共 1 份备份，可用 1 份|JavaFX696
+ControlType.Text|共 1 份备份，可用 1 份|JavaFX697
+ControlType.Button|立即备份|JavaFX703
+ControlType.Text|立即备份|JavaFX704
+ControlType.Button|全部体检|JavaFX705
+ControlType.Text|全部体检|JavaFX706
+ControlType.Button|按策略清理|JavaFX707
+ControlType.Text|按策略清理|JavaFX708
+ControlType.CheckBox|每天首次启动自动备份|JavaFX710
+ControlType.Text|每天首次启动自动备份|JavaFX711
+ControlType.Button|打开备份目录|JavaFX714
+ControlType.Text|打开备份目录|JavaFX715
+ControlType.Text|本地备份|JavaFX717
+ControlType.Text|本地备份|JavaFX718
+ControlType.Custom|文件|JavaFX724
+ControlType.Text|文件|JavaFX725
+ControlType.Text|文件|JavaFX726
+ControlType.Custom|类型|JavaFX727
+ControlType.Text|类型|JavaFX728
+ControlType.Text|类型|JavaFX729
+ControlType.Custom|时间|JavaFX730
+ControlType.Text|时间|JavaFX731
+ControlType.Text|时间|JavaFX732
+ControlType.Custom|大小|JavaFX733
+ControlType.Text|大小|JavaFX734
+ControlType.Text|大小|JavaFX735
+ControlType.Custom|版本|JavaFX736
+ControlType.Text|版本|JavaFX737
+ControlType.Text|版本|JavaFX738
+ControlType.Custom|账单|JavaFX739
+ControlType.Text|账单|JavaFX740
+ControlType.Text|账单|JavaFX741
+ControlType.Custom|状态|JavaFX742
+ControlType.Text|状态|JavaFX743
+ControlType.Text|状态|JavaFX744
+ControlType.Custom|说明|JavaFX745
+ControlType.Text|说明|JavaFX746
+ControlType.Text|说明|JavaFX747
+ControlType.DataItem|backup_2026-11-02_114523_AUTO_DAILY.db|JavaFX760
+ControlType.Text|backup_2026-11-02_114523_AUTO_DAILY.db|JavaFX761
+ControlType.DataItem|每日自动备份|JavaFX762
+ControlType.Text|每日自动备份|JavaFX763
+ControlType.DataItem|今天 11:45|JavaFX764
+ControlType.Text|今天 11:45|JavaFX765
+ControlType.DataItem|280.0 KB|JavaFX766
+ControlType.Text|280.0 KB|JavaFX767
+ControlType.DataItem|v2|JavaFX768
+ControlType.Text|v2|JavaFX769
+ControlType.DataItem|7 笔|JavaFX770
+ControlType.Text|7 笔|JavaFX771
+ControlType.DataItem|可用|JavaFX772
+ControlType.Text|可用|JavaFX773
+ControlType.DataItem|启动时自动备份|JavaFX774
+ControlType.Text|启动时自动备份|JavaFX775
+ControlType.Text|选择一份备份，可查看完整文件名和状态。|JavaFX793
+ControlType.Text|选择一份备份，可查看完整文件名和状态。|JavaFX794
+ControlType.Button|删除选中|JavaFX796
+ControlType.Text|删除选中|JavaFX797
+ControlType.Text|删除后无法找回；清理策略只处理符合条件的旧备份。|JavaFX798
+ControlType.Text|删除后无法找回；清理策略只处理符合条件的旧备份。|JavaFX799
+ControlType.Text|自动清理策略：每日/启动备份保留 30 份，操作前快照 20 份，恢复前快照 10 份；手工备份与升级前备份永不自动清理。|JavaFX800
+ControlType.Text|自动清理策略：每日/启动备份保留 30 份，操作前快照 20 份，恢复前快照 10 份；手工备份与升级前备份永不自动清理。|JavaFX801
+ControlType.TabItem|备份|JavaFX805
+ControlType.Text|备份|JavaFX807
+ControlType.Text|备份|JavaFX808
+ControlType.TabItem|恢复|JavaFX810
+ControlType.Text|恢复|JavaFX812
+ControlType.Text|恢复|JavaFX813
+ControlType.TabItem|目录中的其他文件|JavaFX815
+ControlType.Text|目录中的其他文件|JavaFX817
+ControlType.Text|目录中的其他文件|JavaFX818
+ControlType.Text|数据库位置：C:\Users\L.L\AppData\Local\Temp\Billing-2.1.0-RB3-Gate\Billing\data\billing.db|JavaFX820
+ControlType.Text|数据库位置：C:\Users\L.L\AppData\Local\Temp\Billing-2.1.0-RB3-Gate\Billing\data\billing.db|JavaFX821
+ControlType.Text|待确认账单 1 笔（点击处理）|JavaFX681
+ControlType.Text|待确认账单 1 笔（点击处理）|JavaFX682
+ControlType.Text|尚无备份|JavaFX683
+ControlType.Text|尚无备份|JavaFX684
+ControlType.Text|数据位置：C:\Users\L.L\AppData\Local\Temp\Billing-2.1.0-RB3-Gate\Billing\data|JavaFX685
+ControlType.Text|数据位置：C:\Users\L.L\AppData\Local\Temp\Billing-2.1.0-RB3-Gate\Billing\data|JavaFX686
+ControlType.Text|Billing 2.1.0 (schema v2)|JavaFX688
+ControlType.Text|Billing 2.1.0 (schema v2)|JavaFX689

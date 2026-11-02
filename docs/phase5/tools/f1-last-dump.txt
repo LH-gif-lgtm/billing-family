@@ -1,1 +1,142 @@
-﻿ControlType.Window|作废账单|
+﻿ControlType.Text|家庭账本|JavaFX117
+ControlType.Text|家庭账本|JavaFX118
+ControlType.Text|完全离线 · 安心记账|JavaFX119
+ControlType.Text|完全离线 · 安心记账|JavaFX120
+ControlType.Button|记一笔|JavaFX106
+ControlType.Text|记一笔|JavaFX124
+ControlType.Text|日常|JavaFX126
+ControlType.Text|日常|JavaFX127
+ControlType.Button|总览|JavaFX128
+ControlType.Text|总览|JavaFX132
+ControlType.Button|账单|JavaFX133
+ControlType.Text|账单|JavaFX137
+ControlType.Button|账户|JavaFX138
+ControlType.Text|账户|JavaFX142
+ControlType.Button|分类|JavaFX143
+ControlType.Text|分类|JavaFX147
+ControlType.Button|家庭中心|JavaFX148
+ControlType.Text|家庭中心|JavaFX152
+ControlType.Text|分析|JavaFX153
+ControlType.Text|分析|JavaFX154
+ControlType.Button|财务分析|JavaFX155
+ControlType.Text|财务分析|JavaFX159
+ControlType.Button|预算|JavaFX160
+ControlType.Text|预算|JavaFX164
+ControlType.Button|固定账单|JavaFX165
+ControlType.Text|固定账单|JavaFX169
+ControlType.Button|智能财务中心|JavaFX170
+ControlType.Text|智能财务中心|JavaFX174
+ControlType.Button|数据导入|JavaFX175
+ControlType.Text|数据导入|JavaFX179
+ControlType.Text|系统|JavaFX180
+ControlType.Text|系统|JavaFX181
+ControlType.Button|个人中心|JavaFX182
+ControlType.Text|个人中心|JavaFX186
+ControlType.Button|数据安全|JavaFX187
+ControlType.Text|数据安全|JavaFX191
+ControlType.Button|设置|JavaFX192
+ControlType.Text|设置|JavaFX196
+ControlType.Button|increment|JavaFX199
+ControlType.Button|decrement|JavaFX201
+ControlType.Text|当前家庭|JavaFX207
+ControlType.Text|当前家庭|JavaFX208
+ControlType.Text|我的家 · 普通成员|JavaFX209
+ControlType.Text|我的家 · 普通成员|JavaFX210
+ControlType.Text|数据库正常/schema v2|JavaFX211
+ControlType.Text|数据库正...|JavaFX212
+ControlType.Text|家庭中心|JavaFX220
+ControlType.Text|家庭中心|JavaFX221
+ControlType.Text|我的家 · 数据只在本机|JavaFX222
+ControlType.Text|我的家 · 数据只在本机|JavaFX223
+ControlType.Text|验收成员B|JavaFX231
+ControlType.Text|验收成员B|JavaFX232
+ControlType.Text|普通成员|JavaFX233
+ControlType.Text|普通成员|JavaFX234
+ControlType.Button|深色|JavaFX239
+ControlType.Text|深色|JavaFX243
+ControlType.Text|家庭协作中心|JavaFX702
+ControlType.Text|家庭协作中心|JavaFX703
+ControlType.Text|验收成员B · 普通成员|JavaFX704
+ControlType.Text|验收成员B · 普通成员|JavaFX705
+ControlType.Text|在同一台电脑上管理成员身份、共享范围与明确授权|JavaFX706
+ControlType.Text|在同一台电脑上管理成员身份、共享范围与明确授权|JavaFX707
+ControlType.Text|完全离线|JavaFX709
+ControlType.Text|完全离线|JavaFX710
+ControlType.Text|权限实时生效|JavaFX711
+ControlType.Text|权限实时生效|JavaFX712
+ControlType.Button|刷新|JavaFX714
+ControlType.Text|刷新|JavaFX715
+ControlType.Text|家庭成员|JavaFX718
+ControlType.Text|家庭成员|JavaFX719
+ControlType.Text|4 位|JavaFX720
+ControlType.Text|4 位|JavaFX721
+ControlType.Text|管理员、成员与访客|JavaFX722
+ControlType.Text|管理员、成员与访客|JavaFX723
+ControlType.Text|当前可见账户|JavaFX725
+ControlType.Text|当前可见账户|JavaFX726
+ControlType.Text|3 个|JavaFX727
+ControlType.Text|3 个|JavaFX728
+ControlType.Text|按当前身份权限计算|JavaFX729
+ControlType.Text|按当前身份权限计算|JavaFX730
+ControlType.Text|本人已授予|JavaFX732
+ControlType.Text|本人已授予|JavaFX733
+ControlType.Text|1 项授权|JavaFX734
+ControlType.Text|1 项授权|JavaFX735
+ControlType.Text|可随时撤销并立即生效|JavaFX736
+ControlType.Text|可随时撤销并立即生效|JavaFX737
+ControlType.Text|明确授权|JavaFX833
+ControlType.Text|明确授权|JavaFX834
+ControlType.Text|管理员不会自动获得私人数据。只有数据本人完成再次验证并明确授权后，对方才能查看。|JavaFX835
+ControlType.Text|管理员不会自动获得私人数据。只有数据本人完成再次验证并明确授权后，对方才能查看。|JavaFX836
+ControlType.Text|1|JavaFX840
+ControlType.Text|1|JavaFX841
+ControlType.Text|选择私人资源|JavaFX843
+ControlType.Text|选择私人资源|JavaFX844
+ControlType.Text|仅列出当前成员有权授权的资源|JavaFX845
+ControlType.Text|仅列出当前成员有权授权的资源|JavaFX846
+ControlType.Text|选择账户、预算或储蓄目标|JavaFX855
+ControlType.Text|2|JavaFX858
+ControlType.Text|2|JavaFX859
+ControlType.Text|选择授权成员|JavaFX861
+ControlType.Text|选择授权成员|JavaFX862
+ControlType.Text|对方只获得所选资源的查看权限|JavaFX863
+ControlType.Text|对方只获得所选资源的查看权限|JavaFX864
+ControlType.Text|选择被授权成员|JavaFX873
+ControlType.Button|再次验证并授权|JavaFX875
+ControlType.Text|再次验证并授权|JavaFX876
+ControlType.Text|授权前会再次验证当前成员的 PIN 或密码|JavaFX877
+ControlType.Text|授权前会再次验证当前成员的 PIN 或密码|JavaFX878
+ControlType.Text|当前有效授权|JavaFX881
+ControlType.Text|当前有效授权|JavaFX882
+ControlType.Text|账户 · B的私房钱|JavaFX889
+ControlType.Text|账户 · B的私房钱|JavaFX890
+ControlType.Text|授权人：验收成员B   →   被授权成员：我|JavaFX891
+ControlType.Text|授权人：验收成员B   →   被授权成员：我|JavaFX892
+ControlType.Text|授权范围：仅查看此资源|JavaFX893
+ControlType.Text|授权范围：仅查看此资源|JavaFX894
+ControlType.Button|撤销所选授权|JavaFX896
+ControlType.Text|撤销所选授权|JavaFX897
+ControlType.Text|撤销后，对方后续查询将立即看不到该私人资源；操作前会再次说明影响并验证身份。|JavaFX898
+ControlType.Text|撤销后，对方后续查询将立即看不到该私人资源；操作前会再次说明影响并验证身份。|JavaFX899
+ControlType.TabItem|成员与角色|JavaFX803
+ControlType.Text|成员与角色|JavaFX805
+ControlType.Text|成员与角色|JavaFX806
+ControlType.TabItem|账户可见性|JavaFX808
+ControlType.Text|账户可见性|JavaFX810
+ControlType.Text|账户可见性|JavaFX811
+ControlType.TabItem|隐私授权|JavaFX813
+ControlType.Text|隐私授权|JavaFX815
+ControlType.Text|隐私授权|JavaFX816
+ControlType.TabItem|预算与储蓄目标|JavaFX818
+ControlType.Text|预算与储蓄目标|JavaFX820
+ControlType.Text|预算与储蓄目标|JavaFX821
+ControlType.Button|increment|JavaFX825
+ControlType.Button|decrement|JavaFX827
+ControlType.Text|待确认账单 1 笔（点击处理）|JavaFX687
+ControlType.Text|待确认账单 1 笔（点击处理）|JavaFX688
+ControlType.Text|尚无备份|JavaFX689
+ControlType.Text|尚无备份|JavaFX690
+ControlType.Text|数据位置：C:\Users\L.L\AppData\Local\Temp\Billing-2.1.0-RB3-Gate\Billing\data|JavaFX691
+ControlType.Text|数据位置：C:\Users\L.L\AppData\Local\Temp\Billing-2.1.0-RB3-Gate\Billing\data|JavaFX692
+ControlType.Text|Billing 2.1.0 (schema v2)|JavaFX694
+ControlType.Text|Billing 2.1.0 (schema v2)|JavaFX695

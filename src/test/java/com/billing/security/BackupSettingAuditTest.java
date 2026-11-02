@@ -8,6 +8,8 @@ import com.billing.app.AppPaths;
 import com.billing.app.AppServices;
 import com.billing.app.AppVersion;
 import com.billing.db.Database;
+import com.billing.domain.BackupRecord;
+import com.billing.domain.BackupType;
 import com.billing.domain.FamilyRole;
 import com.billing.infra.BusinessException;
 import com.billing.ui.viewmodel.DataSafetyViewModel;
@@ -135,6 +137,16 @@ class BackupSettingAuditTest {
     }
 
     // ============ B1：审计归属（修复前 operator = local） ============
+
+    @Test
+    @DisplayName("恢复成功后不能在已关闭数据库上 reload（否则用户看到假失败）")
+    void restoreReturnsWithoutReloadingClosedDatabase() {
+        BackupRecord record = services.backupService().backup(admin, BackupType.MANUAL,
+                "TEST", "恢复后 reload 回归");
+        var result = dataSafetyVm.restore(admin, record.id(), "恢复");
+        assertEquals(record.txnCount(), result.txnCount(),
+                "恢复成功应返回结果，而不是抛出“数据库连接已关闭”");
+    }
 
     @Test
     @DisplayName("B1-①：A 经特权服务开启每日备份，operator = identity:<A>")

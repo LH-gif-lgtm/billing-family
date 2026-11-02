@@ -49,6 +49,7 @@ import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.PieChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
+import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -751,6 +752,17 @@ public class ReportCenterController implements PageController {
             showState("身份已变化", "请以当前身份重新加载报表后再打印。", true);
             return;
         }
+        ReportPrintService.PrintTab currentTab = currentPrintTab();
+        ChoiceDialog<ReportPrintService.PrintTab> scopeDialog =
+                new ChoiceDialog<>(currentTab, currentTab, ReportPrintService.PrintTab.FULL);
+        scopeDialog.setTitle("打印报表");
+        scopeDialog.setHeaderText("当前报表：" + currentTab.label());
+        scopeDialog.setContentText("打印范围：");
+        var scope = scopeDialog.showAndWait();
+        if (scope.isEmpty()) {
+            return;
+        }
+        final ReportPrintService.PrintTab printTab = scope.get();
         final ReportPeriod period = currentPeriod;
         final DateRange customRange = currentCustomRange;
         final ComparisonMode comparison = currentComparison;
@@ -766,12 +778,26 @@ public class ReportCenterController implements PageController {
                         return;
                     }
                     try {
-                        ReportPrintService.print(window(), full);
+                        ReportPrintService.print(window(), full, printTab);
                     } catch (RuntimeException failure) {
                         com.billing.ui.UiErrors.show(window(), failure);
                     }
                 },
                 failure -> com.billing.ui.UiErrors.show(window(), failure));
+    }
+
+    private ReportPrintService.PrintTab currentPrintTab() {
+        int index = tabPane == null || tabPane.getSelectionModel() == null
+                ? 0 : tabPane.getSelectionModel().getSelectedIndex();
+        return switch (index) {
+            case 1 -> ReportPrintService.PrintTab.CATEGORY;
+            case 2 -> ReportPrintService.PrintTab.MEMBER;
+            case 3 -> ReportPrintService.PrintTab.STRUCTURE;
+            case 4 -> ReportPrintService.PrintTab.ACCOUNT;
+            case 5 -> ReportPrintService.PrintTab.BUDGET;
+            case 6 -> ReportPrintService.PrintTab.ANNUAL;
+            default -> ReportPrintService.PrintTab.OVERVIEW;
+        };
     }
 
     private void applySummary(ReportResult<ReportSummary> result) {

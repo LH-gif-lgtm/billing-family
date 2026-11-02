@@ -68,6 +68,7 @@ public class ShellController {
     @FXML private Button btnNewTxn;
     @FXML private Label identityNameLabel;
     @FXML private Label identityRoleLabel;
+    @FXML private Label householdNameLabel;
     @FXML private StackPane identityMark;
     @FXML private StackPane identityChevron;
     @FXML private Label dbStatusLabel;
@@ -124,6 +125,7 @@ public class ShellController {
         if (current == null) {
             identityNameLabel.setText(SmokeMode.enabled() ? "界面验证" : "未登录");
             identityRoleLabel.setText(SmokeMode.enabled() ? "安全演示模式" : "请选择家庭成员");
+            householdNameLabel.setText("我的家 · 未登录");
             return;
         }
         String name = services.members().findById(current.memberId())
@@ -133,6 +135,11 @@ public class ShellController {
             case ADMIN -> "家庭管理员";
             case MEMBER -> "普通成员";
             case GUEST -> "访客 · 只读";
+        });
+        householdNameLabel.setText(switch (current.role()) {
+            case ADMIN -> "我的家 · 本地管理员";
+            case MEMBER -> "我的家 · 普通成员";
+            case GUEST -> "我的家 · 访客";
         });
     }
 
