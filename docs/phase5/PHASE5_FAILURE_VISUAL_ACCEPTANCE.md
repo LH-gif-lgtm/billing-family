@@ -1,52 +1,49 @@
-# PHASE5 FAILURE VISUAL ACCEPTANCE（F3）
+# PHASE5 FAILURE VISUAL ACCEPTANCE
 
-> 日期：2026-11-02
+> 日期：2026-11-02（RB 发行阻断清零轮）
 > 窗口：真实 `Billing.exe` / 真实 JavaFX 窗口
-> 截图目录：`docs/screenshots/phase5-final-quality/`
-> 结论：**PARTIAL。** 只记录真实出现过的状态；未出现的状态不伪造。
+> 结论：**关键异常路径 PASS；数据库查询失败/只读等仍 NOT TESTED。**
 
-## 1. 已捕获
+## 1. 已实测
 
-| 场景 | 截图 | 结果 |
+| 场景 | 截图/证据 | 结果 |
 | --- | --- | --- |
-| 访客打开「数据安全」 | `f3-guest-security.png` | 页面显示「仅家庭管理员可查看备份与恢复信息」；备份表为空状态「无法查看备份 / 请切换至家庭管理员身份」；没有备份文件名、金额或私人数据 |
-| 访客打开「设置」 | `f3-guest-settings.png` | 页面可打开；管理员专属操作受限（以真实页面为准） |
-| 访客打开「记一笔」 | `f3-guest-new-txn.png` | 页面可打开，常用分类/账户只显示访客可见数据；**未完成写保存拒绝截图** |
-| 自动备份提示 | `f4` 阶段截图/日志 | 首次启动真实弹出「数据安全提示：已完成自动备份」；已关闭，未伪造 |
-| 打印预览取消 | `f1-27-print-preview.png`、`f1-28-back-from-preview.png` | 6 页预览；关闭后回到报表页 |
+| 无权限页面（访客数据安全） | `f3-guest-security.png` | 「仅家庭管理员可查看备份与恢复信息」；备份空状态；无私人数据 |
+| 访客写操作被拒绝 | `rb5-guest-write-denied.png` | 「你没有权限查看或修改这项家庭财务数据。数据没有被修改。」；DB 仍 7 笔 |
+| 会话过期（>5 分钟） | `rb3-session-expired.png` | 保存前弹出「再次验证身份」PIN 对话框 |
+| 错误 PIN | `rb3-reverify-wrong.png` | 「成员或凭据不正确。数据没有被修改。」；无堆栈 |
+| 取消二次验证 | `rb3-reverify-cancel.png` | 对话框关闭，未写入；账单数不变 |
+| 正确 PIN | `rb3-reverify-correct.png` + DB | 验证通过后保存；重复提示「仍然添加」，确认后只写 1 笔 |
+| 导出目标不可写 | `rb3-export-failed.png` | 「无法创建导出目录…数据没有被修改。建议检查该位置是否可写」；无半成品文件 |
+| 备份目标不可写 | `rb3-backup-failed.png` | 「无法创建备份目录…数据没有被修改」；无假成功 |
+| 无效备份文件 | `rb3-badbackup-result.png` | 拒绝纳入管理；`SQLITE_NOTADB` 被包装成用户提示；DB 未变，bad 文件未登记 |
+| 恢复成功 | `rb3-restore-done.png` | 「恢复完成：7 笔账单、schema v2；操作前数据库保留为 …replaced_…」；不再出现「数据库连接已关闭」假失败 |
+| 恢复后重启 | `f3-session-admin-dashboard.png` + DB | 账单 7、现金 901；PRE_RESTORE 8 笔；RESTORE 审计 SUCCESS |
+| 打印预览身份失效 | `rb5-preview-after-logout2.png` + 窗口枚举 | 退出当前身份后预览关闭，仅剩登录窗口 |
 
-访客安全页的可见文案：
+## 2. 恢复保护核对
 
-```text
-仅家庭管理员可查看备份与恢复信息。
-数据安全操作仅限家庭管理员，并需要再次验证身份。
-无法查看备份
-请切换至家庭管理员身份。
-```
+- 恢复前 PRE_RESTORE：`backup_2026-11-02_114820_PRE_RESTORE.db`，8 笔；
+- 被替换库：`billing.db.replaced_20261102114820`，8 笔；
+- 恢复后库：7 笔，现金 901；
+- 审计：`RESTORE / DB / SUCCESS / identity:1`；
+- 恢复成功提示出现「立即退出」；点击后进程退出，重新启动数据保持。
 
-这证明：**管理员不会因为打开数据安全页就自动获得其他成员 PRIVATE 数据；访客也不能查看备份清单。**
+## 3. 本轮修复的异常处理缺陷
 
-## 2. 未捕获 / 未完成
+**恢复后假失败**：`DataSafetyViewModel.restore()` 在恢复已关闭数据库后又调用 `reload()`，用户看到「数据库连接已关闭 / 数据没有被修改」，实际恢复已成功。已移除该 reload，并新增 `BackupSettingAuditTest.restoreReturnsWithoutReloadingClosedDatabase`。
 
-| 要求状态 | 状态 | 原因 |
+## 4. 未测
+
+| 场景 | 状态 | 原因 |
 | --- | --- | --- |
-| `NO_PERMISSION` 报表独立截图 | PARTIAL | 访客安全页是真实无权限状态；报表页没有独立 NO_PERMISSION 截图 |
-| `SESSION_EXPIRED` | NOT TESTED | 尝试在登录 5 分钟后保存新账单；本次仍保存成功（余额减少 12.34），没有出现 PIN 对话框，不能写成已覆盖 |
-| `AUTHORIZATION_REVOKED` | NOT TESTED | 未在 GUI 家庭中心完成授权/撤销 |
-| `DATABASE_READ_ONLY` | NOT TESTED | 未对隔离库做只读注入 |
-| `DATABASE_QUERY_FAILED` | NOT TESTED | 未做查询失败注入 |
-| `EXPORT_FAILED` | NOT TESTED | 未做导出目录不可写注入 |
-| `BACKUP_FAILED` | NOT TESTED | 未做备份目录不可写注入；手动备份本身未完成 |
-| `RESTORE_INVALID_BACKUP` | NOT TESTED | 未做损坏备份恢复 |
-| 访客写操作被拒绝 | NOT TESTED | 保存按钮在页面下方，自动点击落到了系统开始菜单；未得到产品错误框 |
-| 深色 / 150% 失败状态 | NOT TESTED | 本轮未做失败态的主题/缩放矩阵 |
+| 数据库查询失败 | NOT TESTED | 未在真实 GUI 注入 SQL/连接失败 |
+| 数据库只读 | NOT TESTED | 未修改隔离库权限做启动/查询失败注入 |
+| 导出文件冲突 | NOT TESTED | 导出使用时间戳文件名，未构造同名冲突 |
+| 恢复校验失败（损坏备份直接恢复） | NOT TESTED | 已测「纳入管理」校验拒绝，未绕过列表直接恢复 |
+| 任务失败后重试 | PARTIAL | 报表取消/重试已有测试；失败任务 UI 重试未单独截图 |
+| 深色/150% 失败态 | NOT TESTED | 本轮未做失败态主题/缩放矩阵 |
 
-## 3. 视觉限制
+## 5. 结论
 
-- 截图是真实窗口的屏幕抓取，包含 Windows 标题栏/任务栏边缘；不是设计稿。
-- 由于前台窗口锁，部分截图需要临时置顶；截图后已恢复非置顶。
-- 失败对话框若自身 HWND 的 UIA 子节点为 0，使用截图 + 坐标点击；已用 DB 状态/日志二次确认结果。
-
-## 4. 结论
-
-**F3 PARTIAL。** 已证明访客不能查看备份/管理员数据；但 8 类故障视觉状态大部分未注入，不能写成“异常状态全部通过”。这些缺口是最终评级为 B 的原因之一。
+**F3 关键异常路径 PASS，整体 PARTIAL。** 数据不会被假成功或部分写入；恢复成功/失败边界、备份/导出不可写、无效备份、无权限、会话过期均有用例和真实截图。数据库查询失败/只读仍是残余。

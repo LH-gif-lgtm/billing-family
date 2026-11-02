@@ -1,5 +1,7 @@
 # PHASE5 FINAL REGRESSION REPORT（F6）
 
+> **历史记录：** 本文对应 19a023a 的 957 项回归；RB 发行阻断清零轮已更新为 267a545 / 960 项，见 `PHASE5_RELEASE_BLOCKER_CLOSURE_REPORT.md`。
+
 > 日期：2026-11-02
 > 生产代码 HEAD：`19a023ab9c8787c0048eb61a98c607c0e442e7ee`
 > 结论：**全量回归 PASS；独立克隆 PASS；最终候选从该 HEAD 重建。**

@@ -1,76 +1,68 @@
-# PHASE5 FINAL GUI 33-STEP ACCEPTANCE（F1）
+# PHASE5 FINAL GUI 33-STEP ACCEPTANCE
 
-> 日期：2026-11-02
-> 候选：`%TEMP%\Billing-2.1.0-Final-Quality-Gate-Fixed4\Billing`（修复后、真实 EXE）
-> 数据：`%TEMP%\Billing-2.1.0-Final-Quality-Gate-Fixed4\Billing\data`，全部合成数据
-> 结论：**关键记账链 PASS；完整 33 步仅 PARTIAL。**
+> 日期：2026-11-02（RB 发行阻断清零轮）
+> 生产代码 HEAD：`267a545f28dd6830f4b49de20f14f125dd975b6b`
+> 结论：**28 PASS / 3 PARTIAL / 1 NOT TESTED**；发行关键链已闭环，仍不是 33/33。
 
-## 1. 执行方式
+## 1. 执行矩阵（沿用 H6 原始 33 步）
 
-- **GUI**：真实 Windows 窗口、真实 UIA/键盘/鼠标操作；
-- **GUI-辅助**：真实窗口，但模态对话框无 UIA 子节点，使用对话框截图定位按钮坐标并二次确认结果；
-- **Service**：合成数据前置条件或权限隔离由服务/测试证明，不冒充 GUI；
-- **NOT TESTED**：未执行，不写成 PASS。
+| # | 原始步骤 | 执行方式 | 实际结果 | 判定 |
+| ---: | --- | --- | --- | --- |
+| 1 | schema v2 / 20 表 / 34 索引 / 8 触发器 / 2 视图 | CLI + 候选启动 | 20/34/8/2，指纹一致 | PASS |
+| 2 | 管理员登录 | 真实 UIA 登录 | 进入家庭账本 | PASS |
+| 3 | 创建成员身份 | 真实 GUI：家庭中心 → 新增成员 → 角色 → PIN | 创建 `GUI成员E`，PENDING | PASS |
+| 4 | 成员登录 | 真实 GUI 首次设置 PIN | 普通成员登录成功 | PASS |
+| 5 | 创建家庭账户 | 真实 GUI 新增账户，可见范围 FAMILY | `GUI家庭账户`，resource_access=FAMILY | PASS |
+| 6 | 新增收入 | 真实表单 | 500 元，家庭银行卡/工资 | PASS |
+| 7 | 新增支出 | 真实表单 | 150.50 元，家庭现金/买菜 | PASS |
+| 8 | 新增转账 | 真实表单：转账 100 家庭银行卡→家庭现金 | 余额 -100/+100；不计收支 | PASS |
+| 9 | 编辑支出 | 真实表单 99 → 199 | 列表显示 -199.00 | PASS |
+| 10 | 作废支出 | 真实作废原因对话框 + 坐标确认 | DB `VOID`，余额/统计回退 | PASS |
+| 11 | 撤销作废 | 真实状态筛选 + 撤销 + 确认 | DB `NORMAL` | PASS |
+| 12 | 预算 | 合成预算 + 预算报表 | 未在本轮 GUI 新建预算 | PARTIAL |
+| 13 | 固定账单生成/确认 | 合成规则 + 结构报表 | 未在本轮 GUI 新建/确认规则 | PARTIAL |
+| 14 | 成员私人账户 + 私人账单 | GUI 创建 PRIVATE 账户；私人账单为合成前置 | 账户 `GUI私人账户` PRIVATE；账单未 GUI 新建 | PARTIAL |
+| 15 | 管理员不能看成员 PRIVATE | 报表/账户合计 + 权限测试 | B/C 私人 33/44 不进入管理员报表 | PASS |
+| 16 | 隐私授权 | 真实 GUI：B 授权账户给管理员 + PIN | privacy_grant 生效；管理员账户页出现 B 私房钱 | PASS |
+| 17 | 撤销授权 | 真实 GUI：撤销 + PIN | revoked_at 写入；管理员账户页不再显示 | PASS |
+| 18 | 汇总报表 | 真实报表页 | 收入 12,000 / 支出 2,176 / 结余 9,824 | PASS |
+| 19 | 分类报表 | 真实页签 | 分类金额/占比/笔数 | PASS |
+| 20 | 成员报表 | 真实页签 | 成员金额/占比 | PASS |
+| 21 | 结构报表 | 真实页签 | 固定 2,000 / 弹性 426.50 | PASS |
+| 22 | 账户资金流 | 真实页签 | 账户余额/期间可见流水 | PASS |
+| 23 | 预算报表 | 真实页签 | 预算/已用/剩余/偏差 | PASS |
+| 24 | 年度报表 | 真实页签 | 12 个月趋势 | PASS |
+| 25 | 授权明细 | XLSX 账单明细 Sheet | 仅当前身份可见、未作废明细 | PASS |
+| 26 | CSV 导出 | 真实点击 | 5,623 bytes，金额 12,000/2,099/9,901 | PASS |
+| 27 | XLSX 导出 | 真实点击 | 12,445 bytes，8 Sheet | PASS |
+| 28 | 手动备份 | 真实 GUI + 二次验证 | MANUAL 备份 286,720 bytes、txn 8、VALID | PASS |
+| 29 | 备份后变更 | 真实 GUI 新增 50 元支出 | 账单 9、现金 851 | PASS |
+| 30 | 恢复 | 真实 GUI：选择备份 → 输入「恢复」→ PIN | 账单回到 8、现金 901；PRE_RESTORE 8 笔；RESTORE 审计 SUCCESS | PASS |
+| 31 | 恢复后重启 | 关闭 → 重启 → 登录 | 账单 8、现金 901、审计仍在 | PASS |
+| 32 | Phase 4 数据复制打开 | 未执行 | 避免触碰正式数据；本轮用合成库 | NOT TESTED |
+| 33 | 隔离临时数据 | 全程临时目录 | 数据路径、备份、导出均在 `%TEMP%` | PASS |
 
-## 2. 33 步矩阵
+## 2. 本轮补充关键证据
 
-| # | 步骤 | 证据 | 状态 |
-| ---: | --- | --- | --- |
-| 1 | 启动 Billing.exe | `f6-final-candidate-login.png`；窗口标题「家庭成员登录」 | PASS |
-| 2 | 首次初始化 / schema v2 | CLI `initdb`、`check --full`：20/34/8/2，结构指纹一致 | PASS |
-| 3 | 管理员登录 | 真实 UIA PIN 登录，进入「家庭账本 — Billing」 | PASS |
-| 4 | 错误凭据 | 本轮未重复点击；既有登录安全测试覆盖 | PARTIAL |
-| 5 | 打开首页 | `f3-session-admin-dashboard.png`，总览/导航/本月概览 | PASS |
-| 6 | 创建家庭成员 | `f1.F1Seed` 合成，非 GUI 点击 | PARTIAL |
-| 7 | 普通成员/访客登录 | 访客 D 真实 GUI 登录 | PARTIAL（仅访客 GUI） |
-| 8 | 创建家庭账户 | 合成数据前置；服务层创建 | PARTIAL |
-| 9 | 创建私人账户 | 合成数据前置；服务层创建 | PARTIAL |
-| 10 | 新增收入 | 真实表单：收入 500，家庭银行卡，工资 | PASS |
-| 11 | 新增支出 | 真实表单：支出 150.50，家庭现金，买菜 | PASS |
-| 12 | 转账 | 本轮未做 GUI 转账；既有服务测试 | NOT TESTED |
-| 13 | 编辑账单 | 99 → 199，保存后列表显示 `-￥199.00` | PASS |
-| 14 | 查看详情 | `f1-17-txn-detail.png`，金额/轨迹/时间正确 | PASS |
-| 15 | 作废账单 | 作废原因对话框 → 作废；DB 状态 `VOID` | PASS（GUI-辅助） |
-| 16 | 撤销作废 | 状态筛选「全部（含已作废）」→ 撤销 → DB 恢复 `NORMAL` | PASS（GUI-辅助） |
-| 17 | 搜索 | 关键词「F1 GUI午餐」→ 第 1-1 笔，共 1 笔 | PASS |
-| 18 | 筛选 | 状态筛选、分页、重置真实操作 | PASS |
-| 19 | 管理员查看家庭公开数据 | 报表收入 12,500 / 支出 2,426.50 / 结余 10,073.50 | PASS |
-| 20 | 管理员不能看成员 PRIVATE | 报表/账户合计不含 B/C 私人 33/44；服务权限测试 | PASS（Service+报表） |
-| 21 | 授权/撤销后可见性 | 既有 H6/安全测试；本轮未做家庭中心 GUI 点击 | PARTIAL |
-| 22 | 打开财务报表中心 | `f1-22-report-overview.png` | PASS |
-| 23 | 分类分析 | `f1-24-report-tab-01-category.png` | PASS |
-| 24 | 成员分析 | `f1-24-report-tab-02-member.png` | PASS |
-| 25 | 结构分析 | `f1-24-report-tab-03-structure.png`，固定 2,000 / 弹性 426.50 | PASS |
-| 26 | 账户分析 | `f1-24-report-tab-04-account.png` | PASS |
-| 27 | 预算分析 | `f1-24-report-tab-05-budget.png` | PASS |
-| 28 | 年度报告 | `f1-24-report-tab-06-annual.png` | PASS |
-| 29 | 更换统计期间 | 上一期 → `f1-23-report-previous-period.png` → 回到本期 | PASS |
-| 30 | 更换比较期 | 默认「较上一期」；本轮未切换比较模式 | PARTIAL |
-| 31 | 导出 CSV | 真实点击，`报表_20261102_092616.csv` 5,623 bytes | PASS |
-| 32 | 导出 XLSX | 真实点击，`报表_20261102_092624.xlsx` 12,445 bytes，8 Sheet | PASS |
-| 33 | 打印预览 / 作废恢复链 | `f1-27-print-preview.png` 6 页；备份/恢复未点击 | PARTIAL |
+- 打印范围选择：`rb2-print-scope-dialog.png`（当前报表：财务总览；默认当前）。
+- 当前报表单页预览：`rb2-print-preview-overview.png`，页脚 `第 1 / 1 页`。
+- 完整报告预览：`rb2-print-preview-full.png`，页脚 `第 1 / 6 页`。
+- 成员创建：`rb2-member-created.png`；成员登录/隔离：`rb2-member-accounts.png`。
+- 家庭账户可见性：`rb2-account-filled.png`；私人账户默认：`rb5-account-private-filled.png`。
+- 转账前后：`rb2-transfer-filled.png`；DB `TRANSFER 100 2→3`。
+- 授权/撤销：`rb3-grant-admin-sees.png`、`rb3-revoke-done.png`。
+- 备份/恢复成功：`rb2-backup-created.png`、`rb3-restore-done.png`。
+- 会话过期：`rb3-session-expired.png`；错误 PIN `rb3-reverify-wrong.png`；取消 `rb3-reverify-cancel.png`。
+- 访客写拒绝：`rb5-guest-write-denied.png`，文案「你没有权限查看或修改…数据没有被修改」。
 
-## 3. 关键金额一致性
+## 3. 未闭环
 
-同一时刻屏幕、CSV、XLSX、PDF：
+1. 预算/固定账单的 GUI 新建仍未点击（服务/报表已覆盖）。
+2. 私人账单在 GUI 新建（私人账户已 GUI 创建）。
+3. Phase 4 真实数据复制未执行（避免触碰正式数据）。
+4. 数据库查询失败/只读故障未注入。
+5. 导出文件冲突/任务失败后重试未单独截图。
 
-| 项 | 值 |
-| --- | --- |
-| 收入 | ￥12,500.00 |
-| 支出 | ￥2,426.50（2,000 固定 + 426.50 非固定） |
-| 结余 | ￥10,073.50 |
-| 储蓄率 | 80% |
-| 账户合计 | 银行卡 30,500；家庭现金 650.50；管理员私房钱 423；默认现金 0 |
+## 4. 结论
 
-CSV 5,623 bytes，XLSX 12,445 bytes；XLSX 8 个 Sheet：财务总览、分类统计、成员统计、结构分析、账户资金流、预算分析、年度趋势、账单明细。
-
-## 4. 真实 GUI 限制
-
-1. 作废原因对话框自身 HWND 的 UIA 子节点为 0；「作废」按钮通过对话框截图定位坐标点击，随后用 DB 状态 `VOID`/`NORMAL` 二次确认。
-2. 部分模态对话框会阻塞 UIA `InvokePattern`，因此「详情」「作废」「备份」使用鼠标点击，不用 Invoke。
-3. 账号创建、成员切换、手动备份/恢复、访客写拒绝未在本轮全部点击完成，按 PARTIAL/NOT TESTED 保留。
-4. 自动备份提示框在首次进入时出现，已作为真实状态捕获并关闭；手动备份仍未完成。
-
-## 5. 结论
-
-**F1 PARTIAL。** 真实 GUI 已覆盖登录、记账新增/编辑、详情、作废/撤销、搜索、七个报表页签、期间切换、CSV/XLSX、打印预览；但成员/账户创建、成员切换、手动备份/恢复、转账、访客写拒绝仍是服务级或未测，不能写成 33 步 GUI 全部 PASS。
+**F1 关键发行链 PASS，完整 33 步仍为 PARTIAL（28/3/1）。** 不能写成 33/33 GUI 全部通过；但上一轮阻断发行的成员/账户/转账/授权/备份恢复/打印单页缺口已闭环。

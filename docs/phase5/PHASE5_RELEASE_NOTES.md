@@ -17,9 +17,9 @@
 
 ## 验证
 
-- 最终代码 HEAD：`19a023ab9c8787c0048eb61a98c607c0e442e7ee`。
-- `mvn -B clean verify`：**957 / 0 / 0 / 2**，BUILD SUCCESS（105 个 Surefire XML）。
-- 独立克隆（`19a023a`）：957 / 0 / 0 / 2，BUILD SUCCESS。
+- 最终代码 HEAD：`267a545f28dd6830f4b49de20f14f125dd975b6b`。
+- `mvn -B clean verify`：**960 / 0 / 0 / 2**，BUILD SUCCESS（105 个 Surefire XML）。
+- 独立克隆（`267a545`）：960 / 0 / 0 / 2，BUILD SUCCESS。
 - 100,000 笔隔离数据：冷启动 summary 148ms；summary 中位数 152ms；category 164ms；member 180ms；structural 895ms；accounts 822ms；annual 1,443ms；峰值堆 563MB；GC 21 次/278ms。
 - 安全包 109 用例通过。
 - H6 候选 JAR 33/33 业务链通过；真实窗口登录页启动/关闭、error.log 0。
@@ -33,13 +33,13 @@
 - 账单列表「作废/撤销作废」按钮改为监听 `selectedItemProperty`，选中正常账单后可用。
 - 关键词搜索不再把 `remark IS NULL` 的账单错误纳入结果（两处授权/非授权 SQL）。
 
-以上均有新增回归测试，测试数 952 → 957。
+以上均有新增回归测试，测试数 952 → 960。本轮另增加打印范围、恢复假失败、侧栏身份回归测试。
 
 ## 已知限制
 
-- 多页 PDF 已用 Microsoft Print to PDF 生成 6 页 A4 并验证页眉/页脚/续页表头；**单页 PDF 被产品能力阻断**：空账本仍 5 页，报表没有单页入口；只打印第 1 个节点的页脚是 `1/6`，不作为单页证据。
-- F1 完整 33 步 GUI 点击流仍为 PARTIAL；成员/账户创建、成员切换、手动备份/恢复、转账未全部点击。
-- F3 多数故障/无权限视觉态未注入；访客数据安全页已真实截图。
+- 单页与完整报告 PDF 均已通过；单页 PDF 页脚为 `第 1 / 1 页`，只含当前财务总览。
+- F1 完整 33 步 GUI 仍为 28 PASS / 3 PARTIAL / 1 NOT TESTED：预算/固定账单/私人账单 GUI 新建、Phase 4 数据复制未做。
+- 数据库查询失败/只读、导出文件冲突未注入；访客写拒绝、导出/备份/无效备份失败已截图。
 - T12-A/T12-B NOT TESTED（Windows 符号链接权限）。
 - Mimosa 最终 diff 深度扫描 0 findings；扫描运行时仍 inconclusive/partial，未声明安全认证通过。
 - SQL 执行计数、FX 帧时间未测；100K 峰值堆 563MB。
@@ -47,11 +47,11 @@
 
 ## 最终候选包
 
-- 位置：`%TEMP%\Billing-2.1.0-Final-Quality-Candidate-19a023a\Billing`
-- 构建 HEAD：`19a023ab9c8787c0048eb61a98c607c0e442e7ee`
+- 位置：`%TEMP%\Billing-2.1.0-Release-Blocker-Candidate-267a545\Billing`
+- 构建 HEAD：`267a545f28dd6830f4b49de20f14f125dd975b6b`
 - 文件：187（186 项 SHA256SUMS，不含自身）；94 MB；31 个 app JAR；无测试依赖。
 - `Billing.exe` SHA-256：`0bb30c472bf8db9820c1c17515f22c9da354f07d76228af210a322505efeaf91`
-- `app/billing.jar` SHA-256：`4b23cf5496bdfb11e85b0f39aee2f71d16cc24a6daa0091465a6c07366e7322a`
+- `app/billing.jar` SHA-256：`e17d8560c15cae827b4579adce1320f2f1a55dd588ca8e55521a9f5df78d65eb`
 - `app/Billing.cfg` SHA-256：`b8e92744866521f27801db0c50d1c657c672b9f422bfa94cfb34b12cac973c36`
 - `Billing.exe` 未签名（Status=NotSigned）；便携包启动、schema v2 体检、自动备份、正常关闭通过。
 - 最终候选副本 CLI `check --full`：20/34/8/2、结构指纹一致、数据体检通过、EXIT 0。
@@ -63,4 +63,4 @@
 
 ## 结论
 
-**B。** 可作为 2.1.0 最终候选包评审；不能写成“Phase 5 全部完成/正式发布”。
+**A-。** 发行阻断项已清零；可作为 2.1.0 正式发行审批输入，不能写成“已正式发布”。

@@ -1,5 +1,7 @@
 # PHASE5 FINAL QUALITY GATE REPORT
 
+> **历史记录：** 本文为 2026-11-02 较早的 B 级门禁；后续 PHASE5-RELEASE-BLOCKER-CLOSURE-01 已关闭单页 PDF、恢复假失败、成员/账户/转账/授权/备份恢复等阻断项。最终结论见 `PHASE5_RELEASE_BLOCKER_CLOSURE_REPORT.md`（A-）。
+
 > 日期：2026-11-02
 > 版本：Billing 2.1.0
 > 生产代码 HEAD：`19a023ab9c8787c0048eb61a98c607c0e442e7ee`
