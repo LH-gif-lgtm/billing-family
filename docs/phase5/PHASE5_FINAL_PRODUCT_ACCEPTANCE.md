@@ -1,5 +1,7 @@
 # PHASE 5 最终产品验收（F1–F7 冲刺）
 
+> **历史记录：** 本文记录 2026-11-01 的 B 级验收；2026-11-02 的 PHASE5-FINAL-QUALITY-GATE-01 已发现并修复 5 个真实缺陷，最终结论与候选以 `PHASE5_FINAL_QUALITY_GATE_REPORT.md` 为准。本文保留，不覆盖历史证据。
+
 > 日期：2026-11-01
 > 分支：`phase5-professional-reports`
 > 最终源码/候选构建 HEAD：`03942d08085f79fa930609f5314c7d777d2a6c8e`

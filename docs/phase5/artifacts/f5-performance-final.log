@@ -1,0 +1,91 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------------< com.billing:billing >-------------------------
+[INFO] Building Billing 2.1.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ billing ---
+[INFO] Copying 37 resources from src\main\resources to target\classes
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] The encoding used to copy filtered properties files have not been set. This means that the same encoding will be used to copy filtered properties files as when copying other filtered resources. This might not be what you want! Run your build with --debug to see which files might be affected. Read more at https://maven.apache.org/plugins/maven-resources-plugin/examples/filtering-properties-files.html
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ billing ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ billing ---
+[INFO] skip non existing resourceDirectory C:\Users\L.L\Desktop\billing\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ billing ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ billing ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.billing.service.ReportPerformanceMatrixTest
+2026-11-02 09:50:22.306 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\junit-8173892335326415041\size-1000\prog\data\billing.db
+2026-11-02 09:50:22.349 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-02 09:50:22.355 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-02 09:50:22.355 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v2（应用了 2 个版本）
+2026-11-02 09:50:22.360 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」与默认设置项
+PERF-MATRIX size=1000 seedMs=103
+PERF-MATRIX size=1000 heapUsedMb=8
+PERF-MATRIX size=1000 coldSummaryMs=12
+PERF-MATRIX size=1000 op=summary medianMs=0 p95Ms=1 medianCpuMs=0 p95CpuMs=0 runsWall=[0, 0, 0, 0, 1]
+PERF-MATRIX size=1000 op=category medianMs=0 p95Ms=1 medianCpuMs=0 p95CpuMs=15 runsWall=[0, 0, 0, 1, 1]
+PERF-MATRIX size=1000 op=member medianMs=0 p95Ms=1 medianCpuMs=0 p95CpuMs=0 runsWall=[0, 0, 0, 0, 1]
+PERF-MATRIX size=1000 op=structural medianMs=15 p95Ms=16 medianCpuMs=15 p95CpuMs=15 runsWall=[15, 15, 16]
+PERF-MATRIX size=1000 op=accounts medianMs=12 p95Ms=12 medianCpuMs=15 p95CpuMs=15 runsWall=[10, 12, 12]
+PERF-MATRIX size=1000 op=annual medianMs=14 p95Ms=14 medianCpuMs=15 p95CpuMs=15 runsWall=[14, 14, 14]
+PERF-MATRIX size=1000 gcCountDelta=1 gcTimeMsDelta=1 peakHeapUsedMb=37
+PERF-MATRIX size=1000 complete heapUsedMb=8
+2026-11-02 09:50:23.073 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-02 09:50:23.084 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\junit-8173892335326415041\size-10000\prog\data\billing.db
+2026-11-02 09:50:23.100 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-02 09:50:23.104 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-02 09:50:23.104 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v2（应用了 2 个版本）
+2026-11-02 09:50:23.106 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」与默认设置项
+PERF-MATRIX size=10000 seedMs=573
+PERF-MATRIX size=10000 heapUsedMb=8
+PERF-MATRIX size=10000 coldSummaryMs=8
+PERF-MATRIX size=10000 op=summary medianMs=6 p95Ms=7 medianCpuMs=0 p95CpuMs=15 runsWall=[6, 6, 6, 6, 7]
+PERF-MATRIX size=10000 op=category medianMs=7 p95Ms=7 medianCpuMs=0 p95CpuMs=15 runsWall=[7, 7, 7, 7, 7]
+PERF-MATRIX size=10000 op=member medianMs=8 p95Ms=8 medianCpuMs=15 p95CpuMs=15 runsWall=[8, 8, 8, 8, 8]
+PERF-MATRIX size=10000 op=structural medianMs=66 p95Ms=68 medianCpuMs=62 p95CpuMs=78 runsWall=[66, 66, 68]
+PERF-MATRIX size=10000 op=accounts medianMs=58 p95Ms=61 medianCpuMs=62 p95CpuMs=62 runsWall=[58, 58, 61]
+PERF-MATRIX size=10000 op=annual medianMs=109 p95Ms=112 medianCpuMs=109 p95CpuMs=109 runsWall=[109, 109, 112]
+PERF-MATRIX size=10000 gcCountDelta=4 gcTimeMsDelta=10 peakHeapUsedMb=167
+PERF-MATRIX size=10000 complete heapUsedMb=8
+2026-11-02 09:50:24.916 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-02 09:50:24.963 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\junit-8173892335326415041\size-100000\prog\data\billing.db
+2026-11-02 09:50:24.974 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-02 09:50:24.977 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-02 09:50:24.978 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v2（应用了 2 个版本）
+2026-11-02 09:50:24.979 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」与默认设置项
+PERF-MATRIX size=100000 seedMs=12705
+PERF-MATRIX size=100000 heapUsedMb=8
+PERF-MATRIX size=100000 coldSummaryMs=148
+PERF-MATRIX size=100000 op=summary medianMs=152 p95Ms=156 medianCpuMs=156 p95CpuMs=156 runsWall=[145, 148, 152, 153, 156]
+PERF-MATRIX size=100000 op=category medianMs=152 p95Ms=164 medianCpuMs=156 p95CpuMs=156 runsWall=[150, 151, 152, 152, 164]
+PERF-MATRIX size=100000 op=member medianMs=173 p95Ms=180 medianCpuMs=171 p95CpuMs=187 runsWall=[165, 166, 173, 179, 180]
+PERF-MATRIX size=100000 op=structural medianMs=895 p95Ms=948 medianCpuMs=875 p95CpuMs=890 runsWall=[889, 895, 948]
+PERF-MATRIX size=100000 op=accounts medianMs=822 p95Ms=833 medianCpuMs=812 p95CpuMs=812 runsWall=[788, 822, 833]
+PERF-MATRIX size=100000 op=annual medianMs=1443 p95Ms=1449 medianCpuMs=1406 p95CpuMs=1437 runsWall=[1416, 1443, 1449]
+PERF-MATRIX size=100000 gcCountDelta=21 gcTimeMsDelta=278 peakHeapUsedMb=563
+PERF-MATRIX size=100000 complete heapUsedMb=8
+2026-11-02 09:50:53.764 INFO  [main] com.billing.db.Database - 数据库已关闭
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 31.88 s -- in com.billing.service.ReportPerformanceMatrixTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  33.821 s
+[INFO] Finished at: 2026-11-02T09:50:53+08:00
+[INFO] ------------------------------------------------------------------------

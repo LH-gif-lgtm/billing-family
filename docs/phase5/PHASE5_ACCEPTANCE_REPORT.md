@@ -1,5 +1,7 @@
 # PHASE 5 验收报告（H8 最终）
 
+> **历史阶段报告：** 最终质量门禁结论、修复与候选以 `PHASE5_FINAL_QUALITY_GATE_REPORT.md` 为准；本文件保留为中期记录。
+
 > 日期：2026-11-01
 > 分支：`phase5-professional-reports`
 > 结论：**B — 专业报表功能已可用、候选包可交付评审；存在明确残余，不宣布 A。**
