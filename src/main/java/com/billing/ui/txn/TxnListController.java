@@ -8,6 +8,7 @@ import com.billing.domain.Member;
 import com.billing.domain.Money;
 import com.billing.domain.TxnType;
 import com.billing.ui.PageController;
+import com.billing.ui.FxBackgroundTasks;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.UiErrors;
 import com.billing.ui.confirm.ConfirmDialogs;
@@ -89,6 +90,8 @@ public class TxnListController implements PageController {
     private AutoCloseable permissionGuard;
     private com.billing.domain.AnalysisRevision lastRevision;
     private Timeline externalChangePoller;
+    private boolean externalCheckInFlight;
+    private boolean pageVisible;
 
     @FXML
     private void initialize() {
@@ -112,6 +115,7 @@ public class TxnListController implements PageController {
 
     @Override
     public void onShow() {
+        pageVisible = true;
         // 账户/分类/成员可能在别的页面被改过，每次显示都重新载入**选项**
         accountBox.getItems().setAll(viewModel.filterAccounts());
         categoryBox.getItems().setAll(viewModel.filterCategories());
@@ -150,6 +154,7 @@ public class TxnListController implements PageController {
 
     @Override
     public void onHide() {
+        pageVisible = false;
         if (externalChangePoller != null) {
             externalChangePoller.stop();
         }
@@ -163,9 +168,9 @@ public class TxnListController implements PageController {
         }
     }
 
-    /** 轻量检查外部提交；ERROR 状态不自动重试，避免错误弹窗循环。 */
+    /** 轻量检查外部提交；版本读取在后台线程，避免数据库忙时卡住 JavaFX 线程。 */
     private void checkExternalChanges() {
-        if (loading.get() || lastRevision == null) {
+        if (!pageVisible || externalCheckInFlight || loading.get() || lastRevision == null) {
             return;
         }
         if (viewModel.state() == QueryState.ERROR
@@ -177,16 +182,25 @@ public class TxnListController implements PageController {
         if (actor == null) {
             return;
         }
-        try {
-            var current = AppContext.current().services().familyFinanceService()
-                    .analysisRevision(actor);
-            if (!current.equals(lastRevision)) {
-                reloadFromFirstPage();
-                ToastCenter.show("检测到账本变化，账单已刷新");
-            }
-        } catch (RuntimeException unavailable) {
-            // 检查失败不弹窗；保留当前状态，用户可手动查询。
-        }
+        externalCheckInFlight = true;
+        FxBackgroundTasks.submit(
+                () -> AppContext.current().services().familyFinanceService()
+                        .analysisRevision(actor),
+                current -> {
+                    externalCheckInFlight = false;
+                    if (!pageVisible) {
+                        return;
+                    }
+                    var session = AppContext.current().services().securitySession().currentOrNull();
+                    if (session == null || session.identityId() != actor.identityId()) {
+                        return;
+                    }
+                    if (!current.equals(lastRevision)) {
+                        reloadFromFirstPage();
+                        ToastCenter.show("检测到账本变化，账单已刷新");
+                    }
+                },
+                failure -> externalCheckInFlight = false);
     }
 
     @Override

@@ -1,6 +1,7 @@
 package com.billing.ui.report;
 
 import com.billing.app.AppContext;
+import com.billing.ui.FxBackgroundTasks;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import com.billing.domain.BudgetLevel;
@@ -216,6 +217,8 @@ public class ReportCenterController implements PageController {
     private com.billing.domain.AnalysisRevision loadedRevision;
     private AutoCloseable permissionGuard;
     private Timeline externalChangePoller;
+    private boolean externalCheckInFlight;
+    private boolean pageVisible;
     private DateRange currentRange;
     private com.billing.report.ReportPackage loadedPackage;
     private ReportPeriod currentPeriod = ReportPeriod.THIS_MONTH;
@@ -264,6 +267,7 @@ public class ReportCenterController implements PageController {
 
     @Override
     public void onShow() {
+        pageVisible = true;
         startLoad();
         if (permissionGuard == null) {
             permissionGuard = AppContext.current().services().securitySession()
@@ -279,6 +283,7 @@ public class ReportCenterController implements PageController {
 
     @Override
     public void onHide() {
+        pageVisible = false;
         if (externalChangePoller != null) {
             externalChangePoller.stop();
         }
@@ -312,20 +317,32 @@ public class ReportCenterController implements PageController {
     }
 
     private void checkExternalChanges() {
-        if (loading.get() || summaryResult == null || loadedRevision == null) {
+        if (!pageVisible || externalCheckInFlight || loading.get()
+                || summaryResult == null || loadedRevision == null) {
             return;
         }
         var actor = AppContext.current().services().securitySession().currentOrNull();
         if (actor == null) {
             return;
         }
-        try {
-            if (!viewModel.analysisRevision(actor).equals(loadedRevision)) {
-                startLoad();
-            }
-        } catch (RuntimeException unavailable) {
-            // 外部检查失败不弹窗。
-        }
+        var expected = loadedRevision;
+        externalCheckInFlight = true;
+        FxBackgroundTasks.submit(
+                () -> viewModel.analysisRevision(actor),
+                current -> {
+                    externalCheckInFlight = false;
+                    if (!pageVisible) {
+                        return;
+                    }
+                    var session = AppContext.current().services().securitySession().currentOrNull();
+                    if (session == null || session.identityId() != actor.identityId()) {
+                        return;
+                    }
+                    if (!current.equals(expected)) {
+                        startLoad();
+                    }
+                },
+                failure -> externalCheckInFlight = false);
     }
 
     @Override

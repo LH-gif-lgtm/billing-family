@@ -8,6 +8,7 @@ import com.billing.domain.TrendPoint;
 import com.billing.infra.Messages;
 import com.billing.service.DashboardService;
 import com.billing.ui.PageController;
+import com.billing.ui.FxBackgroundTasks;
 import com.billing.ui.ToastCenter;
 import com.billing.ui.UiErrors;
 import com.billing.ui.control.EmptyState;
@@ -124,6 +125,8 @@ public class DashboardController implements PageController {
     private AutoCloseable permissionGuard;
     private com.billing.domain.AnalysisRevision lastRevision;
     private Timeline externalChangePoller;
+    private boolean externalCheckInFlight;
+    private boolean pageVisible;
 
     @FXML
     private void initialize() {
@@ -176,6 +179,7 @@ public class DashboardController implements PageController {
 
     @Override
     public void onShow() {
+        pageVisible = true;
         loading.set(true);
         btnRefresh.setDisable(true);
         hideState();
@@ -213,6 +217,7 @@ public class DashboardController implements PageController {
 
     @Override
     public void onHide() {
+        pageVisible = false;
         if (externalChangePoller != null) {
             externalChangePoller.stop();
         }
@@ -227,7 +232,7 @@ public class DashboardController implements PageController {
     }
 
     private void checkExternalChanges() {
-        if (loading.get() || lastRevision == null) {
+        if (!pageVisible || externalCheckInFlight || loading.get() || lastRevision == null) {
             return;
         }
         if (viewModel.state() == com.billing.ui.viewmodel.QueryState.ERROR
@@ -239,16 +244,25 @@ public class DashboardController implements PageController {
         if (actor == null) {
             return;
         }
-        try {
-            var current = AppContext.current().services().familyFinanceService()
-                    .analysisRevision(actor);
-            if (!current.equals(lastRevision)) {
-                onShow();
-                ToastCenter.show("检测到账本变化，总览已刷新");
-            }
-        } catch (RuntimeException unavailable) {
-            // 检查失败不弹窗；保留当前状态，用户可手动刷新。
-        }
+        externalCheckInFlight = true;
+        FxBackgroundTasks.submit(
+                () -> AppContext.current().services().familyFinanceService()
+                        .analysisRevision(actor),
+                current -> {
+                    externalCheckInFlight = false;
+                    if (!pageVisible) {
+                        return;
+                    }
+                    var session = AppContext.current().services().securitySession().currentOrNull();
+                    if (session == null || session.identityId() != actor.identityId()) {
+                        return;
+                    }
+                    if (!current.equals(lastRevision)) {
+                        onShow();
+                        ToastCenter.show("检测到账本变化，总览已刷新");
+                    }
+                },
+                failure -> externalCheckInFlight = false);
     }
 
     @Override
