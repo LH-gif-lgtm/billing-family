@@ -51,7 +51,7 @@
 | 打印预览跨进程撤销 | P2 | 本进程权限变化会关闭；外部 DB 修改不会主动通知 |
 | 取消查询 | P2 | 代码路径存在，未做 20 次 GUI 取消压测 |
 | 底层 I/O 故障 | P2 | 仅删除视图注入，未注入文件损坏/busy/只读/连接关闭 |
-| Mimosa | P2 | 最终扫描见 G6；0 findings 不等于安全认证 |
+| Mimosa | P2 | 最终 deep scan 0 findings、依赖 0、completion=completed、seal `sha256:c983a74c…97c1`；0 findings 不等于安全认证 |
 | EXE 未签名 | P3 | 发行包无代码签名，Windows SmartScreen 可能提示 |
 
 ## 7. 结论

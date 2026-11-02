@@ -2,20 +2,22 @@
 
 日期：2026-11-02
 分支：`phase5-final-release-readiness`
-最终 Git HEAD：`5a05bc2`
+最终 Git HEAD：`a80a89f`（仅文档）
+候选代码提交：`5a05bc2`
 最终候选：`%TEMP%\Billing-2.1.0-Final-5a05bc2\Billing`
 
 ---
 
 ## 1. 最终 Git HEAD
 
-- HEAD `5a05bc2`，工作区 clean。
-- 代码提交链：`522bfc4`（授权）→ `21cc1d8`（旧账本）→ `f593dca`（外部撤销）→ `dba2cdd`（连接关闭测试）→ `5a05bc2`（G15 文档）。
+- 最终 HEAD `a80a89f`，工作区 clean。
+- 候选代码提交 `5a05bc2`；`5a05bc2..a80a89f` 只有文档/证据新增，无 Java/FXML/CSS/pom/脚本/资源变化。
+- 代码提交链：`522bfc4`（授权）→ `21cc1d8`（旧账本）→ `f593dca`（外部撤销）→ `dba2cdd`（连接关闭测试）→ `5a05bc2`（G15 文档）→ `a80a89f`（G17 文档）。
 - 正式 `dist/Billing` 未覆盖；未创建 Phase 5 标签；未 push。
 
 ## 2. 候选构建提交
 
-- 候选从 `5a05bc2` 的代码树构建。
+- 候选从 `5a05bc2` 的代码树构建；最终 HEAD `a80a89f` 仅文档变化。
 - JAR 包含 G10 详情/打印重新鉴权与 G11 连接关闭测试相关代码。
 - 候选构建后立即验证 31/31 运行时 JAR，防止再次出现 G9 的缺包。
 
