@@ -1,0 +1,5 @@
+2026-11-03 01:11:06.787 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\Billing-R3-Smoke\Billing\data\billing.db
+2026-11-03 01:11:06.793 INFO  [main] com.billing.db.Migrator - 数据库结构已是最新（schema v2）
+2026-11-03 01:11:06.810 WARN  [main] com.billing.backup.BackupService - 备份路径迁移检查跳过（候选不是普通文件）：C:\Users\L.L\AppData\Local\Temp\Billing-R3-Smoke\Billing\backup\backup_2026-11-02_142723_AUTO_DAILY.db
+2026-11-03 01:11:06.824 INFO  [main] com.billing.db.Database - 数据库已关闭
+ִ��ʧ�ܣ��Ҳ�����ݱ��ݣ�backup_bad.db

@@ -1,0 +1,23 @@
+2026-11-03 01:08:34.203 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\Billing-R3-Smoke\Billing\data\billing.db
+2026-11-03 01:08:34.209 INFO  [main] com.billing.db.Migrator - 数据库结构已是最新（schema v2）
+2026-11-03 01:08:34.225 WARN  [main] com.billing.backup.BackupService - 备份路径迁移检查跳过（候选不是普通文件）：C:\Users\L.L\AppData\Local\Temp\Billing-R3-Smoke\Billing\backup\backup_2026-11-02_142723_AUTO_DAILY.db
+2026-11-03 01:08:34.274 ERROR [main] com.billing.backup.BackupService - 登记备份失败记录时又出错（原始失败：登记备份记录失败：[SQLITE_READONLY] Attempt to write a readonly database (attempt to write a readonly database)。数据没有被修改。）
+com.billing.db.DbException: 登记备份记录失败：[SQLITE_READONLY] Attempt to write a readonly database (attempt to write a readonly database)。数据没有被修改。
+	at com.billing.repository.BackupRecordRepository.insert(BackupRecordRepository.java:53)
+	at com.billing.backup.BackupService.registerFailure(BackupService.java:263)
+	at com.billing.backup.BackupService.backup(BackupService.java:253)
+	at com.billing.cli.BillingCli.createBackup(BillingCli.java:322)
+	at com.billing.cli.BillingCli.main(BillingCli.java:68)
+Caused by: org.sqlite.SQLiteException: [SQLITE_READONLY] Attempt to write a readonly database (attempt to write a readonly database)
+	at org.sqlite.core.DB.newSQLException(DB.java:1182)
+	at org.sqlite.core.DB.newSQLException(DB.java:1193)
+	at org.sqlite.core.DB.execute(DB.java:991)
+	at org.sqlite.core.DB.executeUpdate(DB.java:1057)
+	at org.sqlite.jdbc3.JDBC3PreparedStatement.lambda$executeLargeUpdate$2(JDBC3PreparedStatement.java:130)
+	at org.sqlite.jdbc3.JDBC3Statement.withConnectionTimeout(JDBC3Statement.java:464)
+	at org.sqlite.jdbc3.JDBC3PreparedStatement.executeLargeUpdate(JDBC3PreparedStatement.java:125)
+	at org.sqlite.jdbc3.JDBC3PreparedStatement.executeUpdate(JDBC3PreparedStatement.java:106)
+	at com.billing.repository.BackupRecordRepository.insert(BackupRecordRepository.java:51)
+	... 4 common frames omitted
+2026-11-03 01:08:34.275 INFO  [main] com.billing.db.Database - 数据库已关闭
+ִ��ʧ�ܣ��ǼǱ��ݼ�¼ʧ�ܣ�[SQLITE_READONLY] Attempt to write a readonly database (attempt to write a readonly database)������û�б��޸ġ�

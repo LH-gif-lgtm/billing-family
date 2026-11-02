@@ -1,0 +1,8 @@
+2026-11-03 01:08:33.599 INFO  [main] com.billing.db.ConnectionManager - æ•°æ®åº“å·²æ‰“å¼€ï¼šC:\Users\L.L\AppData\Local\Temp\Billing-R3-Smoke\Billing\data\billing.db
+2026-11-03 01:08:33.610 INFO  [main] com.billing.db.Migrator - æ•°æ®åº“ç»“æ„å·²æ˜¯æœ€æ–°ï¼ˆschema v2ï¼‰
+2026-11-03 01:08:33.622 INFO  [main] com.billing.db.IntegrityChecker - æ•°æ®ä½“æ£€é€šè¿‡ï¼ˆintegrity_checkï¼‰ï¼šè¡¨ 20 / ç´¢å¼• 34 / è§¦å‘å™¨ 8 / è§†å›¾ 2
+¼ì²é·½Ê½£ºintegrity_check
+½á¹¹Í³¼Æ£º±í 20 / Ë÷Òı 34 / ´¥·¢Æ÷ 8 / ÊÓÍ¼ 2
+½á¹¹Ö¸ÎÆ£ºÓë¼ÇÂ¼Ò»ÖÂ
+Êı¾İÌå¼ìÍ¨¹ı£¬Î´·¢ÏÖÎÊÌâ¡£
+2026-11-03 01:08:33.626 INFO  [main] com.billing.db.Database - æ•°æ®åº“å·²å…³é—­
