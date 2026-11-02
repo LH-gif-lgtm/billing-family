@@ -9,6 +9,7 @@ import com.billing.service.FamilyFinanceService;
 import com.billing.security.SecuritySession;
 import java.util.List;
 import com.billing.ui.control.EmptyState;
+import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.geometry.Insets;
 import javafx.scene.control.ButtonBar;
@@ -99,6 +100,27 @@ public final class TxnDetailDialog extends Dialog<Void> {
         getDialogPane().setContent(content);
         getDialogPane().setMinWidth(660);
         getDialogPane().getButtonTypes().setAll(new ButtonType("关闭", ButtonBar.ButtonData.CANCEL_CLOSE));
+
+        if (session != null) {
+            // 身份切换/退出，或本进程内 grant/revoke 后，详情窗口必须立即关闭：
+            // 详情持有的是一份已授权的金额/备注快照，不能继续留在屏幕上。
+            AutoCloseable clearGuard = session.onClearSensitiveState(
+                    () -> Platform.runLater(this::close));
+            AutoCloseable permissionGuard = session.onPermissionChanged(
+                    () -> Platform.runLater(this::close));
+            setOnHidden(event -> {
+                closeQuietly(clearGuard);
+                closeQuietly(permissionGuard);
+            });
+        }
+    }
+
+    private static void closeQuietly(AutoCloseable guard) {
+        try {
+            guard.close();
+        } catch (Exception ignored) {
+            // 监听器随窗口关闭失效；取消失败不影响数据安全。
+        }
     }
 
     private int addRow(GridPane grid, int row, String label, String value) {

@@ -112,6 +112,9 @@ public class ShellController {
     private void initIdentityControls() {
         var session = AppContext.current().services().securitySession();
         session.onClearSensitiveState(() -> {
+            if (currentItem != null) {
+                pageLoader.notifyHidden(currentItem);
+            }
             pageLoader.clear();
             contentArea.getChildren().clear();
             currentItem = null;
@@ -295,6 +298,9 @@ public class ShellController {
         if (item != currentItem && !mayLeaveCurrentPage(item)) {
             restoreSelection();
             return;
+        }
+        if (currentItem != null && currentItem != item) {
+            pageLoader.notifyHidden(currentItem);
         }
         currentItem = item;
         ToggleButton button = navButtons.get(item);

@@ -91,6 +91,18 @@ public final class PageLoader {
         }
     }
 
+    /** 页面即将被替换时通知控制器释放页面级监听器。 */
+    public void notifyHidden(NavItem item) {
+        Parent root = cache.get(item);
+        if (root == null) {
+            return;
+        }
+        Object controller = root.getProperties().get(CONTROLLER_KEY);
+        if (controller instanceof PageController pageController) {
+            pageController.onHide();
+        }
+    }
+
     /** 取已加载页面的控制器（供跨页面协作，如"从账单列表点编辑跳到记一笔"）。 */
     public java.util.Optional<Object> controllerOf(NavItem item) {
         Parent root = cache.get(item);

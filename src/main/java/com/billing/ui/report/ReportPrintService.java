@@ -88,6 +88,16 @@ public final class ReportPrintService {
 
     /** 打开指定范围的报表打印预览；用户确认后进入系统打印对话框。 */
     public static void print(Window owner, ReportPackage report, PrintTab tab) {
+        print(owner, report, tab, () -> true);
+    }
+
+    /**
+     * 打开指定范围的报表打印预览。
+     *
+     * @param stillAuthorized 点击“打印…”时再次校验身份/权限/数据版本；返回 false 时拒绝打印
+     */
+    public static void print(Window owner, ReportPackage report, PrintTab tab,
+            java.util.function.BooleanSupplier stillAuthorized) {
         PrinterJob job = PrinterJob.createPrinterJob();
         PageLayout layout = job == null ? null : job.getJobSettings().getPageLayout();
         double width = layout == null ? NOMINAL_A4_WIDTH : layout.getPrintableWidth();
@@ -95,7 +105,7 @@ public final class ReportPrintService {
         LocalDateTime generatedAt = report.summary().metadata() == null
                 ? LocalDateTime.now() : report.summary().metadata().generatedAt();
         List<Node> pages = buildPages(report, width, height, generatedAt, tab);
-        showPreview(owner, report, pages, job, generatedAt, tab);
+        showPreview(owner, report, pages, job, generatedAt, tab, stillAuthorized);
     }
 
     /** 供测试或无界面调用的页面节点构造；不创建 PrinterJob。 */
@@ -497,21 +507,26 @@ public final class ReportPrintService {
     }
 
     private static void showPreview(Window owner, ReportPackage report, List<Node> pages,
-            PrinterJob job, LocalDateTime generatedAt, PrintTab tab) {
+            PrinterJob job, LocalDateTime generatedAt, PrintTab tab,
+            java.util.function.BooleanSupplier stillAuthorized) {
         Stage stage = new Stage();
         if (owner != null) {
             stage.initOwner(owner);
         }
         stage.setTitle("打印预览 - Billing " + tab.label());
-        // 预览是模型窗口。身份切换/退出时必须立即关闭，避免旧身份的报表快照继续可见。
+        // 预览是模型窗口。身份切换/退出、或本进程内授权变化时必须立即关闭，
+        // 避免旧身份的报表快照继续可见。
         AutoCloseable identityGuard = null;
+        AutoCloseable permissionGuard = null;
         try {
-            identityGuard = AppContext.current().services().securitySession()
-                    .onClearSensitiveState(() -> Platform.runLater(stage::close));
+            var session = AppContext.current().services().securitySession();
+            identityGuard = session.onClearSensitiveState(() -> Platform.runLater(stage::close));
+            permissionGuard = session.onPermissionChanged(() -> Platform.runLater(stage::close));
         } catch (RuntimeException ignored) {
             // 无应用上下文（例如纯渲染测试）时没有可注册的会话，不影响预览本身。
         }
-        final AutoCloseable guard = identityGuard;
+        final AutoCloseable identity = identityGuard;
+        final AutoCloseable permission = permissionGuard;
         VBox pageList = new VBox(12);
         pageList.setPadding(new Insets(16));
         pageList.setStyle("-fx-background-color: #DDE3E8;");
@@ -532,6 +547,10 @@ public final class ReportPrintService {
         final boolean[] printed = {false};
         print.setOnAction(event -> {
             try {
+                if (!stillAuthorized.getAsBoolean()) {
+                    throw new com.billing.infra.BusinessException("权限或数据已变化，不能继续打印。",
+                            "请关闭预览并重新加载报表后再打印。");
+                }
                 if (job == null) {
                     throw new com.billing.infra.BusinessException("当前没有可用打印机。",
                             "请先安装打印机，或使用系统「Microsoft Print to PDF」。");
@@ -560,13 +579,8 @@ public final class ReportPrintService {
         });
         close.setOnAction(event -> stage.close());
         stage.setOnHidden(event -> {
-            if (guard != null) {
-                try {
-                    guard.close();
-                } catch (Exception ignored) {
-                    // 监听器已随窗口关闭失效；取消失败不影响数据安全。
-                }
-            }
+            closeQuietly(identity);
+            closeQuietly(permission);
             if (job != null && !printed[0]) {
                 job.endJob();
             }
@@ -575,5 +589,16 @@ public final class ReportPrintService {
         VBox.setVgrow(scroll, Priority.ALWAYS);
         stage.setScene(new javafx.scene.Scene(root, 900, 900));
         stage.show();
+    }
+
+    private static void closeQuietly(AutoCloseable guard) {
+        if (guard == null) {
+            return;
+        }
+        try {
+            guard.close();
+        } catch (Exception ignored) {
+            // 监听器已随窗口关闭失效；取消失败不影响数据安全。
+        }
     }
 }

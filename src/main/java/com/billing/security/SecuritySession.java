@@ -10,7 +10,9 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class SecuritySession {
     private final AuthenticationService authentication;
     private final List<Runnable> clearListeners = new CopyOnWriteArrayList<>();
+    private final List<Runnable> permissionListeners = new CopyOnWriteArrayList<>();
     private final AtomicLong generation = new AtomicLong();
+    private final AtomicLong permissionGeneration = new AtomicLong();
     private volatile AccessContext current;
 
     public SecuritySession(AuthenticationService authentication) {
@@ -25,6 +27,20 @@ public final class SecuritySession {
 
     public AccessContext currentOrNull() { return current; }
     public long generation() { return generation.get(); }
+
+    /** 权限/授权数据版本；grant/revoke 成功后递增，页面据此主动失效旧快照。 */
+    public long permissionGeneration() { return permissionGeneration.get(); }
+
+    /** 本进程内授权发生变化（grant/revoke）后通知已注册的敏感页面。 */
+    public void notifyPermissionsChanged() {
+        permissionGeneration.incrementAndGet();
+        permissionListeners.forEach(Runnable::run);
+    }
+
+    public AutoCloseable onPermissionChanged(Runnable listener) {
+        permissionListeners.add(listener);
+        return () -> permissionListeners.remove(listener);
+    }
 
     public void switchTo(AccessContext next) {
         authentication.requireActiveSession(next);

@@ -84,6 +84,7 @@ public class TxnListController implements PageController {
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
     private TxnListViewModel viewModel;
     private boolean applyingDrilldown;
+    private AutoCloseable permissionGuard;
 
     @FXML
     private void initialize() {
@@ -125,6 +126,26 @@ public class TxnListController implements PageController {
         // 停在第 5 页而总共只有 3 页会看到一张空白表（"第 5/3 页"）。
         reloadFromFirstPage();
         updateEmptyState();
+        if (permissionGuard == null) {
+            permissionGuard = AppContext.current().services().securitySession()
+                    .onPermissionChanged(() -> javafx.application.Platform.runLater(
+                            () -> runLoading(() -> {
+                                viewModel.invalidate();
+                                viewModel.reloadFromFirstPage();
+                            })));
+        }
+    }
+
+    @Override
+    public void onHide() {
+        if (permissionGuard != null) {
+            try {
+                permissionGuard.close();
+            } catch (Exception ignored) {
+                // 页面监听器取消失败不影响数据安全。
+            }
+            permissionGuard = null;
+        }
     }
 
     /** 按 id 把下拉框的选择恢复到视图模型里的筛选值；该选项已不存在时清空（两个都清）。 */

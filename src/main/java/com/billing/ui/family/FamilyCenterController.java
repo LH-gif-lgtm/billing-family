@@ -246,8 +246,12 @@ public final class FamilyCenterController implements PageController {
                 .filter(identity -> identity.id() != current.identityId()).toList();
         ResourceChoice resource = resources.get(resourceIndex);
         UserIdentity grantee = candidates.get(granteeIndex);
-        sensitive(actor -> AppContext.current().services().familyCollaborationService()
-                .grant(actor, grantee.id(), resource.type(), resource.id()), "隐私授权已生效");
+        sensitive(actor -> {
+            long id = AppContext.current().services().familyCollaborationService()
+                    .grant(actor, grantee.id(), resource.type(), resource.id());
+            AppContext.current().services().securitySession().notifyPermissionsChanged();
+            return id;
+        }, "隐私授权已生效");
     }
 
     @FXML private void onRevoke() {
@@ -259,8 +263,11 @@ public final class FamilyCenterController implements PageController {
                 "撤销并验证身份后，对方将立即无法在列表、统计和报表中查看该资源。",
                 "撤销授权")) return;
         long grantId = row.grant().id();
-        sensitive(actor -> { AppContext.current().services().familyCollaborationService()
-                .revoke(actor, grantId); return grantId; }, "授权已撤销，后续查询立即失效");
+        sensitive(actor -> {
+            AppContext.current().services().familyCollaborationService().revoke(actor, grantId);
+            AppContext.current().services().securitySession().notifyPermissionsChanged();
+            return grantId;
+        }, "授权已撤销，后续查询立即失效");
     }
 
     @FXML private void onAddBudget() {

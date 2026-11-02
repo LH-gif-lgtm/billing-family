@@ -137,6 +137,11 @@ public final class ReportCenterViewModel {
         return cache.size();
     }
 
+    /** 当前分析版本；权限/数据变化后递增，用于判断页面级缓存是否过期。 */
+    public AnalysisRevision analysisRevision(AccessContext actor) {
+        return reports.analysisRevision(actor);
+    }
+
     private <T> ReportResult<T> cached(AccessContext actor, ReportType type,
             CategoryType categoryType, ReportPeriod period, DateRange customRange,
             ComparisonMode comparison, int topN, Supplier<ReportResult<T>> query) {

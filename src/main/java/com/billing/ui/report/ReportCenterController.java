@@ -211,6 +211,8 @@ public class ReportCenterController implements PageController {
     private long sectionTicket;
     private AccessContext requestActor;
     private long requestGeneration;
+    private com.billing.domain.AnalysisRevision loadedRevision;
+    private AutoCloseable permissionGuard;
     private DateRange currentRange;
     private com.billing.report.ReportPackage loadedPackage;
     private ReportPeriod currentPeriod = ReportPeriod.THIS_MONTH;
@@ -260,6 +262,23 @@ public class ReportCenterController implements PageController {
     @Override
     public void onShow() {
         startLoad();
+        if (permissionGuard == null) {
+            permissionGuard = AppContext.current().services().securitySession()
+                    .onPermissionChanged(() -> javafx.application.Platform.runLater(this::startLoad));
+        }
+    }
+
+    @Override
+    public void onHide() {
+        if (permissionGuard != null) {
+            try {
+                permissionGuard.close();
+            } catch (Exception ignored) {
+                // 页面监听器取消失败不影响数据安全。
+            }
+            permissionGuard = null;
+        }
+        cancelActiveTask();
     }
 
     @Override
@@ -483,6 +502,7 @@ public class ReportCenterController implements PageController {
                         applyMetadata(result.metadata());
                     }
                     applySummary(result);
+                    loadedRevision = viewModel.analysisRevision(actor);
                     hideLoading(true);
                     setBusy(false);
                     if (result.status() == ReportStatus.NO_PERMISSION) {
@@ -520,6 +540,13 @@ public class ReportCenterController implements PageController {
         }
         String key = tabKey(tab);
         if (loadedTabs.contains(key)) {
+            AccessContext actor = AppContext.current().services().securitySession().currentOrNull();
+            if (actor == null || loadedRevision == null
+                    || !viewModel.analysisRevision(actor).equals(loadedRevision)) {
+                // 权限/数据版本已变化：旧页签缓存不能再显示。
+                startLoad();
+                return;
+            }
             applyCachedTab(tab);
             return;
         }
@@ -722,31 +749,69 @@ public class ReportCenterController implements PageController {
         final int topN = currentTopN;
         final DateRange detailRange = loadedSummary.metadata().range();
         final long generation = services.securitySession().generation();
+        final com.billing.domain.AnalysisRevision exportRevision = viewModel.analysisRevision(actor);
         FxBackgroundTasks.submit(
                 () -> {
                     com.billing.report.ReportPackage full = viewModel.load(actor, period,
                             customRange, comparison, topN);
+                    if (!exportStillCurrent(actor, generation, exportRevision)) {
+                        throw new com.billing.infra.BusinessException("权限或身份已变化，导出已取消。",
+                                "文件没有被写出。请以当前身份重新加载报表后再导出。");
+                    }
+                    com.billing.service.ReportExportService.ExportResult exported;
                     if (!xlsx) {
-                        return services.reportExportService().exportCsv(full, directory);
+                        exported = services.reportExportService().exportCsv(full, directory);
+                    } else {
+                        ReportResult<ReportDetailReport> detail = viewModel.loadDetails(actor,
+                                ReportPeriod.CUSTOM, detailRange, 0);
+                        if (detail.data() == null) {
+                            throw new com.billing.infra.BusinessException("无法导出授权明细。",
+                                    detail.message());
+                        }
+                        exported = services.reportExportService().exportXlsx(full, detail.data(), directory);
                     }
-                    ReportResult<ReportDetailReport> detail = viewModel.loadDetails(actor,
-                            ReportPeriod.CUSTOM, detailRange, 0);
-                    if (detail.data() == null) {
-                        throw new com.billing.infra.BusinessException("无法导出授权明细。",
-                                detail.message());
+                    if (!exportStillCurrent(actor, generation, exportRevision)) {
+                        try {
+                            java.nio.file.Files.deleteIfExists(exported.file());
+                        } catch (java.io.IOException ignored) {
+                            // 删除失败也要拒绝交付；文件路径会在错误日志中由上层记录。
+                        }
+                        throw new com.billing.infra.BusinessException("权限或身份已变化，导出结果已作废。",
+                                "请以当前身份重新加载报表后再导出。");
                     }
-                    return services.reportExportService().exportXlsx(full, detail.data(), directory);
+                    return exported;
                 },
                 result -> {
                     var current = services.securitySession().currentOrNull();
                     if (current == null || current.identityId() != actor.identityId()
-                            || services.securitySession().generation() != generation) {
+                            || services.securitySession().generation() != generation
+                            || !exportStillCurrent(actor, generation, exportRevision)) {
+                        try {
+                            java.nio.file.Files.deleteIfExists(result.file());
+                        } catch (java.io.IOException ignored) {
+                            // 交付被拒绝；删除失败不改变“结果未交付”的事实。
+                        }
                         showState("身份已变化", "本次导出结果未交付，请以当前身份重新导出。", true);
                         return;
                     }
                     com.billing.ui.ToastCenter.show(result.describe());
                 },
                 failure -> com.billing.ui.UiErrors.show(window(), failure));
+    }
+
+    private boolean exportStillCurrent(AccessContext actor, long generation,
+            com.billing.domain.AnalysisRevision revision) {
+        var session = AppContext.current().services().securitySession();
+        var current = session.currentOrNull();
+        if (current == null || current.identityId() != actor.identityId()
+                || session.generation() != generation) {
+            return false;
+        }
+        try {
+            return viewModel.analysisRevision(current).equals(revision);
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     private void printReport() {
@@ -786,7 +851,20 @@ public class ReportCenterController implements PageController {
                         return;
                     }
                     try {
-                        ReportPrintService.print(window(), full, printTab);
+                        com.billing.domain.AnalysisRevision printRevision = viewModel.analysisRevision(actor);
+                        ReportPrintService.print(window(), full, printTab, () -> {
+                            var latest = AppContext.current().services().securitySession().currentOrNull();
+                            if (latest == null || latest.identityId() != actor.identityId()
+                                    || AppContext.current().services().securitySession().generation()
+                                            != generation) {
+                                return false;
+                            }
+                            try {
+                                return viewModel.analysisRevision(latest).equals(printRevision);
+                            } catch (RuntimeException unavailable) {
+                                return false;
+                            }
+                        });
                     } catch (RuntimeException failure) {
                         com.billing.ui.UiErrors.show(window(), failure);
                     }
@@ -1181,6 +1259,7 @@ public class ReportCenterController implements PageController {
     private void clearData() {
         loadedPackage = null;
         summaryResult = null;
+        loadedRevision = null;
         expenseResult = null;
         incomeResult = null;
         memberResult = null;

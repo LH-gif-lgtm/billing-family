@@ -118,6 +118,7 @@ public class DashboardController implements PageController {
     private InsightRequest activeInsightRequest;
     private boolean insightInFlight;
     private Consumer<Runnable> completionDispatcher = Runnable::run;
+    private AutoCloseable permissionGuard;
 
     @FXML
     private void initialize() {
@@ -191,6 +192,22 @@ public class DashboardController implements PageController {
         } finally {
             loading.set(false);
             btnRefresh.setDisable(false);
+        }
+        if (permissionGuard == null) {
+            permissionGuard = AppContext.current().services().securitySession()
+                    .onPermissionChanged(() -> javafx.application.Platform.runLater(this::onShow));
+        }
+    }
+
+    @Override
+    public void onHide() {
+        if (permissionGuard != null) {
+            try {
+                permissionGuard.close();
+            } catch (Exception ignored) {
+                // 页面监听器取消失败不影响数据安全。
+            }
+            permissionGuard = null;
         }
     }
 
