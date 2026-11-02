@@ -17,9 +17,9 @@
 
 ## 验证
 
-- 最终代码 HEAD：`267a545f28dd6830f4b49de20f14f125dd975b6b`。
+- 最终代码 HEAD：`a88e506a166a50cf8d2c833d6dbe5b8a4c84ce18`。
 - `mvn -B clean verify`：**960 / 0 / 0 / 2**，BUILD SUCCESS（105 个 Surefire XML）。
-- 独立克隆（`267a545`）：960 / 0 / 0 / 2，BUILD SUCCESS。
+- 独立克隆（`a88e506`）：960 / 0 / 0 / 2，BUILD SUCCESS。
 - 100,000 笔隔离数据：冷启动 summary 148ms；summary 中位数 152ms；category 164ms；member 180ms；structural 895ms；accounts 822ms；annual 1,443ms；峰值堆 563MB；GC 21 次/278ms。
 - 安全包 109 用例通过。
 - H6 候选 JAR 33/33 业务链通过；真实窗口登录页启动/关闭、error.log 0。
@@ -47,11 +47,11 @@
 
 ## 最终候选包
 
-- 位置：`%TEMP%\Billing-2.1.0-Release-Blocker-Candidate-267a545\Billing`
-- 构建 HEAD：`267a545f28dd6830f4b49de20f14f125dd975b6b`
+- 位置：`%TEMP%\Billing-2.1.0-V3-Final-Candidate\Billing`
+- 构建 HEAD：`a88e506a166a50cf8d2c833d6dbe5b8a4c84ce18`
 - 文件：187（186 项 SHA256SUMS，不含自身）；94 MB；31 个 app JAR；无测试依赖。
 - `Billing.exe` SHA-256：`0bb30c472bf8db9820c1c17515f22c9da354f07d76228af210a322505efeaf91`
-- `app/billing.jar` SHA-256：`e17d8560c15cae827b4579adce1320f2f1a55dd588ca8e55521a9f5df78d65eb`
+- `app/billing.jar` SHA-256：`7ba1b8549155550c0219a21c137b1032cbb22ab10ef178984b9e8f37ec0a1b85`
 - `app/Billing.cfg` SHA-256：`b8e92744866521f27801db0c50d1c657c672b9f422bfa94cfb34b12cac973c36`
 - `Billing.exe` 未签名（Status=NotSigned）；便携包启动、schema v2 体检、自动备份、正常关闭通过。
 - 最终候选副本 CLI `check --full`：20/34/8/2、结构指纹一致、数据体检通过、EXIT 0。
@@ -63,4 +63,4 @@
 
 ## 结论
 
-**A-。** 发行阻断项已清零；可作为 2.1.0 正式发行审批输入，不能写成“已正式发布”。
+**B。** 核心功能可靠；Phase 4 seed-demo 旧库可见性、查询失败缓存旧数据、交易级授权 UI 仍未闭环，不能写成“正式发布”。

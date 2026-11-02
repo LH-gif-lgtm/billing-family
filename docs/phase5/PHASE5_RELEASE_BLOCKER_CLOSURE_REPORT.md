@@ -1,5 +1,7 @@
 # PHASE5 RELEASE BLOCKER CLOSURE REPORT
 
+> **历史记录：** 本轮 A- 结论已被 `PHASE5_V3_FINAL_ACCEPTANCE_REPORT.md` 取代。V3 在补齐预算/固定账单/PRIVATE 账单 GUI 后，发现 Phase4 seed-demo 访问元数据、查询失败缓存旧数据、交易级授权 UI 三个未闭环项，最终评级为 **B**。
+
 > 日期：2026-11-02
 > 任务：BILLING V2.0 — PHASE5-RELEASE-BLOCKER-CLOSURE-01
 > 版本：Billing 2.1.0

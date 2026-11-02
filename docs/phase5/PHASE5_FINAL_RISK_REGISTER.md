@@ -1,48 +1,46 @@
 # PHASE5 FINAL RISK REGISTER
 
-> 日期：2026-11-02（RB 发行阻断清零轮）
-> 代码 HEAD：`267a545`
+> 日期：2026-11-02（FINAL ACCEPTANCE CLOSURE V3.0）
+> 代码 HEAD：`a88e506`
 > 原则：未知/未测就是未知/未测；不把 PARTIAL 写成 PASS。
 
-## 1. 残余风险
+## 1. 未闭环风险
 
 | ID | 风险 | 等级 | 状态 | 影响 | 处理 |
 | --- | --- | --- | --- | --- | --- |
-| R-01 | F1 预算/固定账单/私人账单 GUI 新建未点击 | P3 | PARTIAL | 用户级创建链未完全证明 | 服务/报表已覆盖；后续补 GUI |
-| R-02 | 数据库查询失败/只读未注入 | P3 | NOT TESTED | 数据库故障视觉态缺失 | 后续隔离库故障注入 |
-| R-03 | 导出文件冲突未测 | P3 | NOT TESTED | 冲突处理未单独验证 | 用同名文件/只读目录补测 |
-| R-04 | SQL 计数、FX 帧时间未测 | P3 | PARTIAL | 性能证据不完整 | 安全 JDBC 计数 + AnimationTimer |
-| R-05 | T12 符号链接 NOT TESTED | P3 | NOT TESTED | Windows 权限限制 | 保留说明；不自动提权 |
-| R-06 | Mimosa 运行时 inconclusive/partial | P3 | PARTIAL | 不能声明安全认证 | 最终 diff 0 findings；覆盖缺口仍在 |
-| R-07 | 100K 峰值堆 563MB | P3 | OPEN | 大账本内存压力 | 继续观察 |
-| R-08 | Phase 4 真实数据复制未测 | P3 | NOT TESTED | 旧库兼容只由合成 schema 证明 | 避免触碰正式数据；发行前人工复制验证 |
+| R-01 | Phase 4 `seed-demo` 旧库缺 `resource_access` | P2 | **PARTIAL/风险** | 2.1.0 只显示默认账户，3 个账户及历史不可见 | 未自动迁移，避免把无 owner 数据暴露；需产品决策受控修复 |
+| R-02 | 数据库查询失败仍显示缓存旧数据 | P2 | **FAIL** | 破坏 DB 头后刷新/切页仍显示旧金额，无错误/重试 | 需在查询失败时失效缓存并提示 |
+| R-03 | 交易级授权无 GUI | P3 | PARTIAL | 家庭中心只能授权账户/预算/目标，TXN 仅服务 API | 决定是否加入产品 UI |
+| R-04 | 损坏备份直接恢复未测 | P3 | NOT TESTED | 只测了纳入管理校验拒绝 | 后续绕过列表直接恢复 |
+| R-05 | SQL 计数、FX 帧时间未测 | P3 | PARTIAL | 性能证据不完整 | 安全 JDBC 计数 + AnimationTimer |
+| R-06 | T12 符号链接 NOT TESTED | P3 | NOT TESTED | Windows 权限限制 | 保留说明；不自动提权 |
+| R-07 | Mimosa 运行扫描 partial/inconclusive | P3 | PARTIAL | 不能声明安全认证 | 最终 diff 0 findings；覆盖缺口仍在 |
+| R-08 | 100K 峰值堆 563MB | P3 | OPEN | 大账本内存压力 | 继续观察 |
 | R-09 | 正式发行未批准 | — | PENDING | 不能对外称正式版 | 等用户明确批准后再替换 dist/tag/push |
 
-## 2. 本轮关闭的发行阻断项
+## 2. 本轮关闭
 
-| ID | 阻断项 | 处理 | 回归/证据 |
+| ID | 项目 | 处理 | 证据 |
 | --- | --- | --- | --- |
-| C-01 | 单页 PDF 无产品入口 | 当前报表/完整报告打印范围，默认当前 | `ReportPrintLayoutTest`、1 页 PDF `第 1 / 1 页` |
-| C-02 | 恢复成功后假失败 | 移除恢复后的 `reload()` | `BackupSettingAuditTest`、`rb3-restore-done.png` |
-| C-03 | 打印预览持旧身份数据 | 会话清理监听关闭预览 | `rb5-preview-after-logout2.png` |
-| C-04 | 成员/账户/转账/授权/备份恢复未 GUI | 真实 GUI 全链 | `rb2-*`/`rb3-*` 截图 + DB/审计 |
-| C-05 | 会话过期/错误 PIN/取消未验证 | 真实 5 分钟等待 + PIN 路径 | `rb3-session-expired.png`、`rb3-reverify-*.png` |
-| C-06 | 访客写拒绝未捕获 | 真实访客保存 | `rb5-guest-write-denied.png` |
-| C-07 | 访客侧栏显示「本地管理员」 | 按角色更新 | 回归测试 `householdFooterReflectsTheCurrentRole` |
-| C-08 | 编辑账单二次验证预检 | 保存前预检 | `TxnEditInteractionTest` |
-| C-09 | 收支切换快捷分类不刷新 | 类型切换刷新快捷项 | `TxnUiViewModelTest` |
-| C-10 | 账户可见范围/预检 | FAMILY/PRIVATE，默认 PRIVATE | `AccountsPageTest` |
-| C-11 | 作废按钮一直禁用 | 绑定 `selectedItemProperty` | `TxnListInteractionTest` |
-| C-12 | 关键词搜索 NULL remark | `IFNULL(remark,'') LIKE ?` | `TxnListInteractionTest` |
+| C-01 | 单页 PDF 无入口 | 当前报表/完整报告打印范围 | 1 页 PDF `第 1 / 1 页`、6 页完整 PDF |
+| C-02 | 恢复后假失败 | 移除恢复后的 reload | `BackupSettingAuditTest`、`rb3-restore-done.png` |
+| C-03 | 打印预览旧身份 | 会话清理时关闭预览 | `rb5-preview-after-logout2.png` |
+| C-04 | 预算 GUI 缺口 | GUI 总预算/分类预算 | `v3-budget-*` |
+| C-05 | 固定账单 GUI 缺口 | GUI 规则/待确认/确认入账 | `v3-recurring-*`、DB |
+| C-06 | 私人账单 GUI 缺口 | GUI PRIVATE 33 元，admin 不可见 | `v3-private-*`、导出无泄漏 |
+| C-07 | 固定账单二次验证预检 | `RecurringController.openEditor` 先 PIN | 代码 + 真实 GUI 复测 |
+| C-08 | 只读数据库 | 登录写入被拒，DB 不变 | `v3-db-readonly-login.png` |
+| C-09 | 导出文件冲突 | 180 个预置文件，`_2` 新文件，无覆盖 | SHA 对比 |
+| C-10 | 成员/账户/转账/授权/备份恢复 | 真实 GUI 全链 | `rb2-*`/`rb3-*` 截图 + DB/审计 |
 
 ## 3. 安全边界
 
-- 管理员不自动获得其他成员 PRIVATE 数据：真实 GUI 授权前/撤销后均验证；
-- 访客不能查看备份/恢复信息，访客写拒绝：真实 GUI；
-- 打印预览在身份退出后关闭；
+- 管理员不自动获得其他成员 PRIVATE：账户/账单/报表/CSV/XLSX 实测；
+- 访客不能看备份、不能写：真实 GUI；
+- 打印预览身份退出即关闭；
 - 未修改真实账本/备份、系统打印机/安全策略；
 - Mimosa 0 findings 但扫描 partial，不声明安全认证。
 
 ## 4. 结论
 
-无 P0/P1 阻断项。剩余为非阻断的 GUI/故障注入/观测缺口；评级 **A-**。
+核心功能可靠；Phase 4 seed-demo 旧库可见性、查询失败缓存旧数据、交易级授权 UI 三项仍需关闭。评级 **B**。

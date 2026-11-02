@@ -1,0 +1,127 @@
+﻿ControlType.Window|新增固定账单|JavaFX860
+ControlType.Text|周期性的支出或收入（房租、宽带、工资…）|JavaFX863
+ControlType.Text|周期性的支出或收入（房租、宽带、工资…）|JavaFX864
+ControlType.Button|创建|JavaFX869
+ControlType.Text|创建|JavaFX870
+ControlType.Button|取消|JavaFX871
+ControlType.Text|取消|JavaFX872
+ControlType.Text|名称|JavaFX876
+ControlType.Text|名称|JavaFX877
+ControlType.Text|例如：房租、宽带、房贷|JavaFX880
+ControlType.Text|类型|JavaFX884
+ControlType.Text|类型|JavaFX885
+ControlType.Text|EXP...|JavaFX895
+ControlType.Text|金额|JavaFX896
+ControlType.Text|金额|JavaFX897
+ControlType.Text|0.00|JavaFX900
+ControlType.Text|账户|JavaFX904
+ControlType.Text|账户|JavaFX905
+ControlType.Text|家庭银行卡|JavaFX914
+ControlType.Text|分类|JavaFX915
+ControlType.Text|分类|JavaFX916
+ControlType.Text|餐饮|JavaFX925
+ControlType.Text|成员|JavaFX926
+ControlType.Text|成员|JavaFX927
+ControlType.Text|（不指定）|JavaFX936
+ControlType.Text|重复|JavaFX937
+ControlType.Text|重复|JavaFX938
+ControlType.Text|MO...|JavaFX948
+ControlType.Text|每|JavaFX949
+ControlType.Text|每|JavaFX950
+ControlType.Spinner|1|JavaFX951
+ControlType.Button|increment|JavaFX952
+ControlType.Button|decrement|JavaFX954
+ControlType.Text|1|JavaFX958
+ControlType.Text|期|JavaFX961
+ControlType.Text|期|JavaFX962
+ControlType.Text|开始日期|JavaFX963
+ControlType.Text|开始日期|JavaFX964
+ControlType.Pane|2026-11-02|JavaFX965
+ControlType.Text|2026-11-02|JavaFX970
+ControlType.Text|结束日期|JavaFX973
+ControlType.Text|结束日期|JavaFX974
+ControlType.Text|yyyy-MM-dd|JavaFX981
+ControlType.CheckBox|不设置结束日期|JavaFX985
+ControlType.Text|不设置结束日期|JavaFX986
+ControlType.Text|备注|JavaFX989
+ControlType.Text|备注|JavaFX990
+ControlType.Text|备注（可选）|JavaFX993
+ControlType.Text|接下来 12 期到期日|JavaFX998
+ControlType.Text|接下来 12 期到期日|JavaFX999
+ControlType.ListItem|2026-11-02|JavaFX1004
+ControlType.Text|2026-11-02|JavaFX1005
+ControlType.ListItem|2026-12-02|JavaFX1006
+ControlType.Text|2026-12-02|JavaFX1007
+ControlType.ListItem|2027-01-02|JavaFX1008
+ControlType.Text|2027-01-02|JavaFX1009
+ControlType.ListItem|2027-02-02|JavaFX1010
+ControlType.Text|2027-02-02|JavaFX1011
+ControlType.ListItem|2027-03-02|JavaFX1012
+ControlType.Text|2027-03-02|JavaFX1013
+ControlType.ListItem|2027-04-02|JavaFX1014
+ControlType.Text|2027-04-02|JavaFX1015
+ControlType.ListItem|2027-05-02|JavaFX1016
+ControlType.Text|2027-05-02|JavaFX1017
+ControlType.ListItem|2027-06-02|JavaFX1018
+ControlType.Text|2027-06-02|JavaFX1019
+ControlType.ListItem|2027-07-02|JavaFX1020
+ControlType.ListItem|2027-08-02|JavaFX1021
+ControlType.ListItem|2027-09-02|JavaFX1022
+ControlType.ListItem|2027-10-02|JavaFX1023
+ControlType.Button|increment|JavaFX1026
+ControlType.Button|decrement|JavaFX1028
+ControlType.Text|预览与实际生成使用同一套推算规则；月末日期以「开始日期」为锚点（1/31 → 2/28 → 3/31），不会越算越早。|JavaFX1032
+ControlType.Text|预览与实际生成使用同一套推算规则；月末日期以「开始日期」为锚点（1/31 → 2/28 → 3/31），不会越算越早。|JavaFX1033
+ControlType.Text|家庭账本|JavaFX102
+ControlType.Text|家庭账本|JavaFX103
+ControlType.Text|完全离线 · 安心记账|JavaFX104
+ControlType.Text|完全离线 · 安心记账|JavaFX105
+ControlType.Button|记一笔|JavaFX106
+ControlType.Text|记一笔|JavaFX110
+ControlType.Text|日常|JavaFX112
+ControlType.Text|日常|JavaFX113
+ControlType.Button|总览|JavaFX114
+ControlType.Text|总览|JavaFX118
+ControlType.Button|账单|JavaFX119
+ControlType.Text|账单|JavaFX123
+ControlType.Button|账户|JavaFX124
+ControlType.Text|账户|JavaFX128
+ControlType.Button|分类|JavaFX129
+ControlType.Text|分类|JavaFX133
+ControlType.Button|家庭中心|JavaFX134
+ControlType.Text|家庭中心|JavaFX138
+ControlType.Text|分析|JavaFX139
+ControlType.Text|分析|JavaFX140
+ControlType.Button|财务分析|JavaFX141
+ControlType.Text|财务分析|JavaFX145
+ControlType.Button|预算|JavaFX146
+ControlType.Text|预算|JavaFX150
+ControlType.Button|固定账单|JavaFX151
+ControlType.Text|固定账单|JavaFX155
+ControlType.Button|智能财务中心|JavaFX156
+ControlType.Text|智能财务中心|JavaFX160
+ControlType.Button|数据导入|JavaFX161
+ControlType.Text|数据导入|JavaFX165
+ControlType.Text|系统|JavaFX166
+ControlType.Text|系统|JavaFX167
+ControlType.Button|个人中心|JavaFX168
+ControlType.Text|个人中心|JavaFX172
+ControlType.Button|数据安全|JavaFX173
+ControlType.Text|数据安全|JavaFX177
+ControlType.Button|设置|JavaFX178
+ControlType.Text|设置|JavaFX182
+ControlType.Button|increment|JavaFX185
+ControlType.Button|decrement|JavaFX187
+ControlType.Text|当前家庭|JavaFX193
+ControlType.Text|当前家庭|JavaFX194
+ControlType.Text|我的家 · 本地管理员|JavaFX195
+ControlType.Text|我的家 · 本地管理员|JavaFX196
+ControlType.Text|数据库正常/schema v2|JavaFX197
+ControlType.Text|数据库正...|JavaFX198
+ControlType.Text|固定账单|JavaFX206
+ControlType.Text|固定账单|JavaFX207
+ControlType.Text|我的家 · 数据只在本机|JavaFX208
+ControlType.Text|我的家 · 数据只在本机|JavaFX209
+ControlType.Text|我|JavaFX217
+ControlType.Text|我|JavaFX218
+ControlType.Text|家庭管理员|JavaFX219

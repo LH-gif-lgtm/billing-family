@@ -2,13 +2,13 @@
 
 > 日期：2026-11-02（RB 发行阻断清零轮）
 > 版本：Billing 2.1.0
-> 构建 HEAD：`267a545f28dd6830f4b49de20f14f125dd975b6b`
+> 构建 HEAD：`a88e506a166a50cf8d2c833d6dbe5b8a4c84ce18`
 > 结论：**发行候选已生成并验证；未替换正式 dist、未创建 Phase 5 标签、未 push。**
 
 ## 1. 候选路径
 
 ```text
-%TEMP%\Billing-2.1.0-Release-Blocker-Candidate-267a545\Billing
+%TEMP%\Billing-2.1.0-V3-Final-Candidate\Billing
 ```
 
 | 项 | 值 |
@@ -26,14 +26,14 @@
 | 文件 | SHA-256 |
 | --- | --- |
 | `Billing.exe` | `0bb30c472bf8db9820c1c17515f22c9da354f07d76228af210a322505efeaf91` |
-| `app/billing.jar` | `e17d8560c15cae827b4579adce1320f2f1a55dd588ca8e55521a9f5df78d65eb` |
+| `app/billing.jar` | `7ba1b8549155550c0219a21c137b1032cbb22ab10ef178984b9e8f37ec0a1b85` |
 | `app/Billing.cfg` | `b8e92744866521f27801db0c50d1c657c672b9f422bfa94cfb34b12cac973c36` |
 
 `SHA256SUMS.txt` 共 186 项；`sha256sum -c` 全部 OK。
 
 ## 3. 构建来源
 
-- `git archive 267a545` → 临时源码目录；
+- `git archive a88e506` → 临时源码目录；
 - `tools\package\package.bat`：Maven package → 依赖复制 → jlink → jpackage app-image；
 - 未使用旧 JAR、未手工替换 class、未使用未提交源码。
 
@@ -48,7 +48,7 @@
 | 正常关闭 | 进程退出 |
 | 数据位置 | 候选目录内 `data` |
 
-截图：`docs/screenshots/phase5-final-quality/rb5-final-candidate-login.png`
+截图：`docs/screenshots/phase5-final-quality/v3-final-candidate-login.png`
 
 ## 5. 版本与测试
 
@@ -61,7 +61,7 @@
 | 测试 | **960 / 0 / 0 / 2** |
 | 独立克隆 | 960 / 0 / 0 / 2，BUILD SUCCESS |
 | Surefire XML | 105 |
-| 候选 HEAD | 267a545 |
+| 候选 HEAD | a88e506 |
 
 ## 6. 正式发行状态
 
