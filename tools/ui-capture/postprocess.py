@@ -22,6 +22,14 @@ import sys
 from PIL import Image
 
 CAPTURE_DIR = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "docs/screenshots/phase3-final")
+# 验收工具只处理项目内的截图目录：拒绝把命令行参数解析到仓库外，
+# 避免被当作任意路径读取/写入的入口（Mimosa path-traversal advisory）。
+_PROJECT_ROOT = pathlib.Path(__file__).resolve().parents[2]
+CAPTURE_DIR = CAPTURE_DIR.resolve()
+try:
+    CAPTURE_DIR.relative_to(_PROJECT_ROOT)
+except ValueError:
+    raise SystemExit("截图目录必须位于项目目录内：" + str(_PROJECT_ROOT))
 WINDOW_DIR = CAPTURE_DIR / "window"
 COMPARE_DIR = CAPTURE_DIR / "compare"
 
@@ -106,7 +114,10 @@ def main() -> None:
                 print(f"{name} -> {target.name} {css.size}")
                 break
 
-    reference = find_scale_reference(CAPTURE_DIR / "reference" / "reference-desktop-1586x992.png")
+    # 参考图是固定的验收基准，不随命令行传入的截图目录变化。
+    reference = find_scale_reference(
+            _PROJECT_ROOT / "docs" / "screenshots" / "phase3-final" / "reference"
+            / "reference-desktop-1586x992.png")
     for code, ledger in [("03-dashboard", "empty-1586x992"), ("03-dashboard", "rich-1586x992")]:
         ours = produced.get(f"{code}|{ledger}")
         if ours is None:
