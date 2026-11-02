@@ -30,12 +30,19 @@ import javafx.stage.Window;
  */
 public final class TxnDetailDialog extends Dialog<Void> {
 
+    private final FamilyFinanceService familyFinance;
+    private final SecuritySession session;
+    private final long txnId;
+
     public TxnDetailDialog(Window owner, TransactionService transactionService, long txnId) {
         this(owner, transactionService, null, null, txnId);
     }
 
     public TxnDetailDialog(Window owner, TransactionService transactionService,
             FamilyFinanceService familyFinance, SecuritySession session, long txnId) {
+        this.familyFinance = familyFinance;
+        this.session = session;
+        this.txnId = txnId;
         if (owner != null) {
             initOwner(owner);
         }
@@ -112,6 +119,29 @@ public final class TxnDetailDialog extends Dialog<Void> {
                 closeQuietly(clearGuard);
                 closeQuietly(permissionGuard);
             });
+            setOnShown(event -> {
+                var window = getDialogPane().getScene() == null
+                        ? null : getDialogPane().getScene().getWindow();
+                if (window != null) {
+                    window.focusedProperty().addListener((observable, old, focused) -> {
+                        if (focused) {
+                            revalidateAccess();
+                        }
+                    });
+                }
+            });
+        }
+    }
+
+    /** 外部数据库修改/撤销后重新获得焦点时，必须再次确认当前身份仍可读这笔账单。 */
+    private void revalidateAccess() {
+        if (familyFinance == null || session == null) {
+            return;
+        }
+        try {
+            familyFinance.transaction(session.requireCurrent(), txnId);
+        } catch (RuntimeException deniedOrUnavailable) {
+            close();
         }
     }
 

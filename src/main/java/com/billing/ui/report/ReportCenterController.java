@@ -851,25 +851,44 @@ public class ReportCenterController implements PageController {
                         return;
                     }
                     try {
-                        com.billing.domain.AnalysisRevision printRevision = viewModel.analysisRevision(actor);
-                        ReportPrintService.print(window(), full, printTab, () -> {
-                            var latest = AppContext.current().services().securitySession().currentOrNull();
-                            if (latest == null || latest.identityId() != actor.identityId()
-                                    || AppContext.current().services().securitySession().generation()
-                                            != generation) {
-                                return false;
-                            }
-                            try {
-                                return viewModel.analysisRevision(latest).equals(printRevision);
-                            } catch (RuntimeException unavailable) {
-                                return false;
-                            }
-                        });
+                        ReportSummary expected = full.summary().data();
+                        ReportPrintService.print(window(), full, printTab,
+                                () -> printStillCurrent(actor, generation, period, customRange,
+                                        comparison, topN, expected));
                     } catch (RuntimeException failure) {
                         com.billing.ui.UiErrors.show(window(), failure);
                     }
                 },
                 failure -> com.billing.ui.UiErrors.show(window(), failure));
+    }
+
+    /**
+     * 点击打印时重新读取当前报表，而不是只看页面缓存版本。
+     * 外部数据库修改/恢复/撤销不会推进本连接的 analysisRevision，必须用真实查询兜底。
+     */
+    private boolean printStillCurrent(AccessContext actor, long generation,
+            ReportPeriod period, DateRange customRange, ComparisonMode comparison, int topN,
+            ReportSummary expected) {
+        var session = AppContext.current().services().securitySession();
+        var current = session.currentOrNull();
+        if (current == null || current.identityId() != actor.identityId()
+                || session.generation() != generation) {
+            return false;
+        }
+        if (expected == null) {
+            return false;
+        }
+        try {
+            ReportResult<ReportSummary> fresh = new com.billing.ui.viewmodel.ReportCenterViewModel(
+                    AppContext.current().services().reportQueryService())
+                    .loadSummary(actor, period, customRange, comparison, topN);
+            return fresh.data() != null
+                    && fresh.metadata() != null
+                    && fresh.metadata().actorIdentityId() == actor.identityId()
+                    && expected.totals().equals(fresh.data().totals());
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     private ReportPrintService.PrintTab currentPrintTab() {
