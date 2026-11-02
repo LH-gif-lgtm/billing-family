@@ -65,3 +65,46 @@
 
 - 最终报告、风险登记、候选清单、GUI 矩阵、安全/性能/异步/兼容报告。
 - 未创建正式标签，未 push，未覆盖 dist。
+
+## G9 候选一致性
+
+- `0ae7ef2..795116b` 实际 diff：仅文档，无 Java/FXML/CSS/pom/脚本变化。
+- 旧候选 `0ae7ef2` 被外部/未知原因删除 24 个运行时 JAR；SHA 校验失败，作废。
+- 重建 `795116b` 候选：31/31 运行时 JAR；JAR 567 entries vs 克隆 0 binary/content diff，13 个 CRLF 文本差异。
+- 提交 `d80bb3c`。
+
+## G10 多会话边界
+
+- 第二实例被拒绝：窗口“Billing 已在运行”；产品为单实例/单活动会话。
+- 外部撤销：B 详情焦点回归自动关闭；列表刷新后无行；打印预览外部撤销后点击打印被阻止。
+- 提交 `f593dca`。
+
+## G11 异步 I/O
+
+- 100 刷新、100 页签、30 失败恢复 PASS；服务 100/100/50/50/30 PASS。
+- 500K 账本取消测试：20/20 未找到可交互取消按钮 → NOT TESTED。
+- 连接关闭测试 PASS；busy/只读/损坏/超时等 NOT TESTED。
+- 提交 `dba2cdd`。
+
+## G12 PDF
+
+- 临时 RC `dba2cdd` 生成单页 1 页 A4、完整 6 页 A4；页脚 1/1、1/6…6/6。
+- 提交 `1b22c6a`；删除失败的第二份单页 PDF `32a2646`。
+
+## G13 33 步
+
+- 本轮 PASS 13、PARTIAL 3、历史未重跑 17。
+- 提交 `c2b56aa`。
+
+## G15 安全
+
+- Mimosa deep scan：0 findings，依赖 0，seal `sha256:c983a74c…97c1`。
+- 提交 `5a05bc2`。
+
+## G16 最终回归/候选
+
+- 主工作区 970 / 0 / 0 / 2，108 XML。
+- 独立克隆 `5a05bc2` 970 / 0 / 0 / 2。
+- 最终候选 `Billing-2.1.0-Final-5a05bc2`：JAR `e3c20036…e040`，EXE `0bb30c47…af91`，CFG `b8e92744…3c36`，SHA 186 条。
+- 单页/完整 PDF、CLI check、backup/restore、受限 PATH smoke PASS。
+- 干净环境仍 BLOCKED。

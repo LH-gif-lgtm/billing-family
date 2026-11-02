@@ -1,0 +1,9 @@
+report-single.pdf bytes=113454 sha256=0ed53b9117b8256d96693118dbe12407f6c277ffa06b9ddcf239c141f6618b0a pages=1
+  page 1 595.32x841.92 footer=['第 1 / 1 页']
+report-full.pdf bytes=170368 sha256=4986df9c4de67fc8b6f5f7c0cc613ea850dfb007e5df604170915ff7df9d31a9 pages=6
+  page 1 595.32x841.92 footer=['第 1 / 6 页']
+  page 2 595.32x841.92 footer=['第 2 / 6 页']
+  page 3 595.32x841.92 footer=['第 3 / 6 页']
+  page 4 595.32x841.92 footer=['第 4 / 6 页']
+  page 5 595.32x841.92 footer=['第 5 / 6 页']
+  page 6 595.32x841.92 footer=['第 6 / 6 页']
