@@ -3,6 +3,12 @@
 日期：2026-11-02
 结论：**缺口已定位并给出可复核的受控修复路径；原始账本不能自动修复，保持 UNKNOWN_OWNER**
 
+> **2026-11-02 发行准备修正**：在 `phase5-final-release-readiness` 中，策略已收紧为
+> **UNKNOWN_OWNER 永不自动补写**，即使提供 `apply <owner> FAMILY` 确认词也只返回 0 并保持隔离。
+> 本文第 5 节记录的“显式 apply 1 FAMILY 补写 155 项”是修正前的合成对照演示，
+> **不再代表当前工具行为或推荐操作**。当前结论见
+> `docs/release-readiness/PHASE4_COMPATIBILITY_AUDIT.md`。
+
 ## 1. 证据来源
 
 - Phase 4 封板：`billing-phase4-final` → `488713a`

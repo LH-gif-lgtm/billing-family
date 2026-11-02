@@ -18,7 +18,7 @@ import java.util.List;
  *
  * <p>SQL 集中在本仓储，服务层只做分类与事务编排，符合项目的分层约束。
  */
-public final class LegacyAccessScanRepository {
+public class LegacyAccessScanRepository {
 
     /** 一行缺失授权的资源；{@code memberId} 为行内 owner 证据（可能为空）。 */
     public record MissingResource(SecuredResourceType type, long id, String label,

@@ -77,7 +77,8 @@ public final class LegacyAccessRepairService {
 
     /** 修复结果。 */
     public record RepairResult(Path snapshot, int inserted, int skippedHistoricalImport,
-                               int skippedOwnerConflict, Diagnosis remaining, String message) {
+                               int skippedOwnerConflict, int skippedUnknownOwner,
+                               Diagnosis remaining, String message) {
     }
 
     private final ConnectionManager connections;
@@ -91,13 +92,21 @@ public final class LegacyAccessRepairService {
     public LegacyAccessRepairService(ConnectionManager connections, TxManager transactions,
             MemberRepository members, AuditService audit, SafetySnapshotService snapshots,
             Clock clock) {
+        this(connections, transactions, members, audit, snapshots, clock,
+                new LegacyAccessScanRepository(connections));
+    }
+
+    /** 测试可注入仓储；生产构造器始终使用真实 SQL 仓储。 */
+    LegacyAccessRepairService(ConnectionManager connections, TxManager transactions,
+            MemberRepository members, AuditService audit, SafetySnapshotService snapshots,
+            Clock clock, LegacyAccessScanRepository repository) {
         this.connections = connections;
         this.transactions = transactions;
         this.members = members;
         this.audit = audit;
         this.snapshots = snapshots;
         this.clock = clock;
-        this.repository = new LegacyAccessScanRepository(connections);
+        this.repository = repository;
     }
 
     /** 只读诊断；不写快照、不写审计、不改数据。 */
@@ -209,12 +218,15 @@ public final class LegacyAccessRepairService {
                     "数据没有被修改。请使用现有成员 ID。");
         }
         Diagnosis before = diagnose();
+        int skippedUnknown = before.unknownOwner();
         List<Row> candidates = before.rows().stream()
-                .filter(row -> row.kind() != Kind.HISTORICAL_IMPORT_ORPHAN)
+                .filter(row -> row.kind() == Kind.DETERMINISTIC
+                        || row.kind() == Kind.NEEDS_CONFIRMATION)
                 .toList();
         if (candidates.isEmpty()) {
-            return new RepairResult(null, 0, before.historicalImportOrphans(), 0, before,
-                    "没有需要修复的旧版授权缺口。");
+            return new RepairResult(null, 0, before.historicalImportOrphans(), 0,
+                    skippedUnknown, before,
+                    "没有可安全修复的旧版授权缺口；UNKNOWN_OWNER 保持隔离，未写入任何授权。");
         }
         Path snapshot = snapshots.beforeOperation("LEGACY_ACCESS_REPAIR");
         int[] inserted = {0};
@@ -249,10 +261,10 @@ public final class LegacyAccessRepairService {
         }
         Diagnosis remaining = diagnose();
         return new RepairResult(snapshot, inserted[0], remaining.historicalImportOrphans(),
-                ownerConflicts[0], remaining,
-                String.format("已补写 %d 项授权；跳过历史导入 %d 项，归属冲突 %d 项；%s",
-                        inserted[0], remaining.historicalImportOrphans(), ownerConflicts[0],
-                        remaining.describe()));
+                ownerConflicts[0], skippedUnknown, remaining,
+                String.format("已补写 %d 项授权；跳过历史导入 %d 项、UNKNOWN_OWNER %d 项、归属冲突 %d 项；%s",
+                        inserted[0], remaining.historicalImportOrphans(), skippedUnknown,
+                        ownerConflicts[0], remaining.describe()));
     }
 
     private int insertIfMissing(SecuredResourceType type, long resourceId, long ownerMemberId,

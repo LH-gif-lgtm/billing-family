@@ -1,0 +1,8 @@
+2026-11-02 21:33:24.165 INFO  [main] com.billing.db.ConnectionManager - æ•°æ®åº“å·²æ‰“å¼€ï¼šC:\Users\L.L\AppData\Local\Temp\billing-t2-cli\Billing\data\billing.db
+2026-11-02 21:33:24.171 INFO  [main] com.billing.db.Migrator - æ•°æ®åº“ç»“æ„å·²æ˜¯æœ€æ–°ï¼ˆschema v2ï¼‰
+2026-11-02 21:33:24.345 INFO  [main] com.billing.backup.BackupService - å·²ç”Ÿæˆå¤‡ä»½ï¼ˆæ‰‹åŠ¨å¤‡ä»½ï¼‰ï¼šbackup_2026-11-02_213324_MANUAL.dbï¼ˆ145 ç¬”è´¦å•ï¼Œ436.0 KBï¼‰
+±¸·İÒÑÉú³É£ºC:\Users\L.L\AppData\Local\Temp\billing-t2-cli\Billing\backup\backup_2026-11-02_213324_MANUAL.db
+ÎÄ¼ş´óĞ¡£º  436 KB
+ÕËµ¥±ÊÊı£º  145
+Ğ£Ñé×´Ì¬£º  ¿ÉÓÃ
+2026-11-02 21:33:24.354 INFO  [main] com.billing.db.Database - æ•°æ®åº“å·²å…³é—­
