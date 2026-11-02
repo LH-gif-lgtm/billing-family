@@ -108,3 +108,17 @@
 - 最终候选 `Billing-2.1.0-Final-5a05bc2`：JAR `e3c20036…e040`，EXE `0bb30c47…af91`，CFG `b8e92744…3c36`，SHA 186 条。
 - 单页/完整 PDF、CLI check、backup/restore、受限 PATH smoke PASS。
 - 干净环境仍 BLOCKED。
+
+## V3 R0–R10（2026-11-03）
+
+- R0：HEAD `59b1bdd` clean；`5a05bc2..HEAD` 仅文档；候选 31 JAR、186 SHA 全 OK；dist 未变。
+- R1：外部修改/新增/撤销授权 2 秒内反映到列表；轮询在后台线程，页面隐藏停止，ERROR 不自动重试。提交 `2cd2b99`，后台化修复 `909a2dc`。
+- R2：500K 年度报表可取消（真实验证），20 次连续取消仅 2/20 命中；恢复成功。PARTIAL。
+- R3：损坏库启动阻断、只读库读 PASS/写失败、连接关闭 ERROR、无效备份拒绝；busy/超时等 NOT TESTED。
+- R4：33 步仍 13 本轮 PASS / 3 PARTIAL / 17 历史未重跑。PARTIAL。
+- R5：最终候选单页 1 页/完整 6 页 A4，页脚正确；异常场景未测。
+- R6：干净 Windows 仍 BLOCKED；受限 PATH + 中文/空格路径 smoke PASS。
+- R7：T12-A/B 仍 SKIPPED。
+- R8：Mimosa 0 findings、依赖 0、completed，seal `sha256:c9038e2a…ca96`。
+- R9：主工作区 970/0/0/2；克隆 909a2dc 970/0/0/2；候选 `Billing-2.1.0-Final-909a2dc`，JAR `fff52169…994d`，SHA 186 OK。
+- R10：最终评级 B；未正式发行。
