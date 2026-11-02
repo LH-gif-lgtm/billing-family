@@ -23,15 +23,21 @@
 
 这些项目必须标记 **BLOCKED**，不能写成 PASS。
 
-## 2. 可执行的部分
+## 2. 可执行的部分（已执行）
 
-在最终候选构建完成后执行：
+最终候选复制到：
 
-1. 把候选复制到包含中文和空格的路径；
-2. 子进程清空 `JAVA_HOME`，PATH 限制为 `C:\Windows\System32;C:\Windows`；
-3. 启动 `Billing.exe`，确认登录窗口出现；
-4. 关闭；
-5. 记录结果。
+```
+C:\Users\L.L\AppData\Local\Temp\发行 验证 候选\Billing
+```
+
+子进程设置：
+
+- `JAVA_HOME` 为空；
+- `PATH=C:\Windows\System32;C:\Windows`（不含 JDK/Maven）；
+- 从中文+空格路径启动 `Billing.exe`。
+
+结果：**PASS**。登录窗口显示，835×617；截图 `docs/release-readiness/evidence/g5/g5-01-no-jdk-chinese-space-path.png`。
 
 该测试能证明“启动器不依赖开发机 JDK”，但不能证明：
 
