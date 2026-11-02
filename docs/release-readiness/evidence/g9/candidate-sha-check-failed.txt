@@ -1,0 +1,211 @@
+BUILD_INFO.txt: OK
+Billing.exe: OK
+app/.jpackage.xml: OK
+app/Billing.cfg: OK
+sha256sum: app/SparseBitSet-1.3.jar: No such file or directory
+app/SparseBitSet-1.3.jar: FAILED open or read
+app/billing.jar: OK
+sha256sum: app/commons-codec-1.17.1.jar: No such file or directory
+app/commons-codec-1.17.1.jar: FAILED open or read
+sha256sum: app/commons-collections4-4.4.jar: No such file or directory
+app/commons-collections4-4.4.jar: FAILED open or read
+sha256sum: app/commons-compress-1.27.1.jar: No such file or directory
+app/commons-compress-1.27.1.jar: FAILED open or read
+sha256sum: app/commons-io-2.18.0.jar: No such file or directory
+app/commons-io-2.18.0.jar: FAILED open or read
+sha256sum: app/commons-lang3-3.18.0.jar: No such file or directory
+app/commons-lang3-3.18.0.jar: FAILED open or read
+sha256sum: app/commons-math3-3.6.1.jar: No such file or directory
+app/commons-math3-3.6.1.jar: FAILED open or read
+sha256sum: app/curvesapi-1.08.jar: No such file or directory
+app/curvesapi-1.08.jar: FAILED open or read
+app/jackson-annotations-2.18.11.jar: OK
+app/jackson-core-2.18.11.jar: OK
+app/jackson-databind-2.18.11.jar: OK
+app/jackson-datatype-jsr310-2.18.11.jar: OK
+sha256sum: app/javafx-base-21.0.12-win.jar: No such file or directory
+app/javafx-base-21.0.12-win.jar: FAILED open or read
+sha256sum: app/javafx-base-21.0.12.jar: No such file or directory
+app/javafx-base-21.0.12.jar: FAILED open or read
+sha256sum: app/javafx-controls-21.0.12-win.jar: No such file or directory
+app/javafx-controls-21.0.12-win.jar: FAILED open or read
+sha256sum: app/javafx-controls-21.0.12.jar: No such file or directory
+app/javafx-controls-21.0.12.jar: FAILED open or read
+sha256sum: app/javafx-fxml-21.0.12-win.jar: No such file or directory
+app/javafx-fxml-21.0.12-win.jar: FAILED open or read
+sha256sum: app/javafx-fxml-21.0.12.jar: No such file or directory
+app/javafx-fxml-21.0.12.jar: FAILED open or read
+sha256sum: app/javafx-graphics-21.0.12-win.jar: No such file or directory
+app/javafx-graphics-21.0.12-win.jar: FAILED open or read
+sha256sum: app/javafx-graphics-21.0.12.jar: No such file or directory
+app/javafx-graphics-21.0.12.jar: FAILED open or read
+app/log4j-api-2.25.5.jar: OK
+app/log4j-to-slf4j-2.25.5.jar: OK
+sha256sum: app/logback-classic-1.5.34.jar: No such file or directory
+app/logback-classic-1.5.34.jar: FAILED open or read
+sha256sum: app/logback-core-1.5.34.jar: No such file or directory
+app/logback-core-1.5.34.jar: FAILED open or read
+sha256sum: app/poi-5.4.1.jar: No such file or directory
+app/poi-5.4.1.jar: FAILED open or read
+sha256sum: app/poi-ooxml-5.4.1.jar: No such file or directory
+app/poi-ooxml-5.4.1.jar: FAILED open or read
+sha256sum: app/poi-ooxml-lite-5.4.1.jar: No such file or directory
+app/poi-ooxml-lite-5.4.1.jar: FAILED open or read
+sha256sum: app/slf4j-api-2.0.16.jar: No such file or directory
+app/slf4j-api-2.0.16.jar: FAILED open or read
+sha256sum: app/sqlite-jdbc-3.53.4.0.jar: No such file or directory
+app/sqlite-jdbc-3.53.4.0.jar: FAILED open or read
+sha256sum: app/xmlbeans-5.3.0.jar: No such file or directory
+app/xmlbeans-5.3.0.jar: FAILED open or read
+runtime/release: OK
+runtime/bin/api-ms-win-core-console-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-console-l1-2-0.dll: OK
+runtime/bin/api-ms-win-core-datetime-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-debug-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-errorhandling-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-fibers-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-fibers-l1-1-1.dll: OK
+runtime/bin/api-ms-win-core-file-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-file-l1-2-0.dll: OK
+runtime/bin/api-ms-win-core-file-l2-1-0.dll: OK
+runtime/bin/api-ms-win-core-handle-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-heap-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-interlocked-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-kernel32-legacy-l1-1-1.dll: OK
+runtime/bin/api-ms-win-core-libraryloader-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-localization-l1-2-0.dll: OK
+runtime/bin/api-ms-win-core-memory-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-namedpipe-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-processenvironment-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-processthreads-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-processthreads-l1-1-1.dll: OK
+runtime/bin/api-ms-win-core-profile-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-rtlsupport-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-string-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-synch-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-synch-l1-2-0.dll: OK
+runtime/bin/api-ms-win-core-sysinfo-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-sysinfo-l1-2-0.dll: OK
+runtime/bin/api-ms-win-core-timezone-l1-1-0.dll: OK
+runtime/bin/api-ms-win-core-util-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-conio-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-convert-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-environment-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-filesystem-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-heap-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-locale-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-math-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-multibyte-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-private-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-process-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-runtime-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-stdio-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-string-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-time-l1-1-0.dll: OK
+runtime/bin/api-ms-win-crt-utility-l1-1-0.dll: OK
+runtime/bin/awt.dll: OK
+runtime/bin/fontmanager.dll: OK
+runtime/bin/freetype.dll: OK
+runtime/bin/java.dll: OK
+runtime/bin/java.exe: OK
+runtime/bin/javajpeg.dll: OK
+runtime/bin/javaw.exe: OK
+runtime/bin/jawt.dll: OK
+runtime/bin/jimage.dll: OK
+runtime/bin/jli.dll: OK
+runtime/bin/jrunscript.exe: OK
+runtime/bin/jsound.dll: OK
+runtime/bin/keytool.exe: OK
+runtime/bin/lcms.dll: OK
+runtime/bin/management.dll: OK
+runtime/bin/mlib_image.dll: OK
+runtime/bin/msvcp140.dll: OK
+runtime/bin/net.dll: OK
+runtime/bin/nio.dll: OK
+runtime/bin/prefs.dll: OK
+runtime/bin/splashscreen.dll: OK
+runtime/bin/syslookup.dll: OK
+runtime/bin/ucrtbase.dll: OK
+runtime/bin/vcruntime140.dll: OK
+runtime/bin/vcruntime140_1.dll: OK
+runtime/bin/verify.dll: OK
+runtime/bin/zip.dll: OK
+runtime/bin/server/jvm.dll: OK
+runtime/conf/jaxp.properties: OK
+runtime/conf/logging.properties: OK
+runtime/conf/net.properties: OK
+runtime/conf/sound.properties: OK
+runtime/conf/security/java.policy: OK
+runtime/conf/security/java.security: OK
+runtime/conf/security/policy/README.txt: OK
+runtime/conf/security/policy/limited/default_US_export.policy: OK
+runtime/conf/security/policy/limited/default_local.policy: OK
+runtime/conf/security/policy/limited/exempt_local.policy: OK
+runtime/conf/security/policy/unlimited/default_US_export.policy: OK
+runtime/conf/security/policy/unlimited/default_local.policy: OK
+runtime/legal/java.base/COPYRIGHT: OK
+runtime/legal/java.base/LICENSE: OK
+runtime/legal/java.base/aes.md: OK
+runtime/legal/java.base/asm.md: OK
+runtime/legal/java.base/c-libutl.md: OK
+runtime/legal/java.base/cldr.md: OK
+runtime/legal/java.base/icu.md: OK
+runtime/legal/java.base/public_suffix.md: OK
+runtime/legal/java.base/siphash.md: OK
+runtime/legal/java.base/unicode.md: OK
+runtime/legal/java.base/wepoll.md: OK
+runtime/legal/java.base/zlib.md: OK
+runtime/legal/java.datatransfer/COPYRIGHT: OK
+runtime/legal/java.datatransfer/LICENSE: OK
+runtime/legal/java.desktop/COPYRIGHT: OK
+runtime/legal/java.desktop/LICENSE: OK
+runtime/legal/java.desktop/colorimaging.md: OK
+runtime/legal/java.desktop/freetype.md: OK
+runtime/legal/java.desktop/giflib.md: OK
+runtime/legal/java.desktop/harfbuzz.md: OK
+runtime/legal/java.desktop/jpeg.md: OK
+runtime/legal/java.desktop/lcms.md: OK
+runtime/legal/java.desktop/libpng.md: OK
+runtime/legal/java.desktop/mesa3d.md: OK
+runtime/legal/java.logging/COPYRIGHT: OK
+runtime/legal/java.logging/LICENSE: OK
+runtime/legal/java.management/COPYRIGHT: OK
+runtime/legal/java.management/LICENSE: OK
+runtime/legal/java.naming/COPYRIGHT: OK
+runtime/legal/java.naming/LICENSE: OK
+runtime/legal/java.prefs/COPYRIGHT: OK
+runtime/legal/java.prefs/LICENSE: OK
+runtime/legal/java.scripting/COPYRIGHT: OK
+runtime/legal/java.scripting/LICENSE: OK
+runtime/legal/java.security.sasl/COPYRIGHT: OK
+runtime/legal/java.security.sasl/LICENSE: OK
+runtime/legal/java.sql/COPYRIGHT: OK
+runtime/legal/java.sql/LICENSE: OK
+runtime/legal/java.transaction.xa/COPYRIGHT: OK
+runtime/legal/java.transaction.xa/LICENSE: OK
+runtime/legal/java.xml/COPYRIGHT: OK
+runtime/legal/java.xml/LICENSE: OK
+runtime/legal/java.xml/bcel.md: OK
+runtime/legal/java.xml/dom.md: OK
+runtime/legal/java.xml/jcup.md: OK
+runtime/legal/java.xml/xalan.md: OK
+runtime/legal/java.xml/xerces.md: OK
+runtime/legal/jdk.unsupported/COPYRIGHT: OK
+runtime/legal/jdk.unsupported/LICENSE: OK
+runtime/lib/classlist: OK
+runtime/lib/fontconfig.bfc: OK
+runtime/lib/fontconfig.properties.src: OK
+runtime/lib/jawt.lib: OK
+runtime/lib/jrt-fs.jar: OK
+runtime/lib/jvm.cfg: OK
+runtime/lib/jvm.lib: OK
+runtime/lib/modules: OK
+runtime/lib/psfont.properties.ja: OK
+runtime/lib/psfontj2d.properties: OK
+runtime/lib/tzdb.dat: OK
+runtime/lib/tzmappings: OK
+runtime/lib/security/blocked.certs: OK
+runtime/lib/security/cacerts: OK
+runtime/lib/security/default.policy: OK
+runtime/lib/security/public_suffix_list.dat: OK
+sha256sum: WARNING: 24 listed files could not be read

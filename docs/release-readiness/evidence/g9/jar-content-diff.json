@@ -1,0 +1,25 @@
+{
+  "candidate_entries": 567,
+  "clone_entries": 567,
+  "missing_in_candidate": [],
+  "extra_in_candidate": [],
+  "binary_diff": [],
+  "text_newline_only": [
+    "META-INF/maven/com.billing/billing/pom.xml",
+    "billing-version.properties",
+    "css/base.css",
+    "css/theme-dark.css",
+    "css/theme-light.css",
+    "fxml/family_center.fxml",
+    "fxml/login.fxml",
+    "fxml/members.fxml",
+    "fxml/profile.fxml",
+    "fxml/shell.fxml",
+    "fxml/txn_edit.fxml",
+    "images/dashboard/asset-manifest.properties",
+    "logback.xml"
+  ],
+  "text_content_diff": [],
+  "binary_equal": 540,
+  "text_equal": 14
+}
