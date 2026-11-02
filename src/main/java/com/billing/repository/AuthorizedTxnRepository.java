@@ -34,7 +34,7 @@ public final class AuthorizedTxnRepository {
             + "AND IFNULL(v.account_id=? OR IFNULL(v.target_account_id,-1)=?,1) "
             + "AND IFNULL(IFNULL(v.category_id,-1)=? OR IFNULL(v.category_parent_id,-1)=?,1) "
             + "AND IFNULL(v.member_id=?,1) AND IFNULL(v.amount_minor>=?,1) "
-            + "AND IFNULL(v.amount_minor<=?,1) AND IFNULL(v.remark LIKE ? ESCAPE '\\',1)";
+            + "AND IFNULL(v.amount_minor<=?,1) AND IFNULL(v.remark,'') LIKE IFNULL(?, '%') ESCAPE '\\'";
 
     private final ConnectionManager connections;
 

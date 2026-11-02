@@ -199,6 +199,39 @@ class TxnEditInteractionTest {
         assertFalse(page.saveButton().isDisable(), "清空之后按钮仍然可用");
     }
 
+    @Test
+    @DisplayName("超过二次验证窗口后编辑账单：先弹出重新验证，而不是保存后才报错")
+    void editingAfterVerificationWindowPromptsForReverificationBeforeWrite() throws Exception {
+        long cash = services.accounts().findByName("现金").orElseThrow().id();
+        long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
+                .orElseThrow().id();
+        var current = services.securitySession().requireCurrent();
+        long txnId = services.familyFinanceService().createTransaction(current,
+                com.billing.service.TransactionCommand.expense(
+                        com.billing.domain.Money.parse("10.00"), cash, food,
+                        java.time.LocalDateTime.now().minusMinutes(1))
+                        .withRemark("编辑前二次验证回归")
+                        .confirmedByUser(),
+                com.billing.domain.DataVisibility.PRIVATE).txnId();
+
+        // 模拟用户已经使用超过五分钟：会话仍有效，但 lastVerifiedAt 已过期。
+        services.securitySession().switchTo(new com.billing.security.AccessContext(
+                current.sessionId(), current.identityId(), current.householdId(),
+                current.memberId(), current.role(), current.authenticatedAt(),
+                java.time.LocalDateTime.now().minusHours(1)));
+
+        EditPage page = loadEditPage(txnId);
+        onFx(() -> page.amountField().setText("12.00"));
+
+        fireOnFxWithDialogsClosed(page.saveButton());
+
+        assertEquals("已取消身份验证，本次操作未保存。", page.hintLabel().getText(),
+                "编辑账单也必须先弹出二次验证；不能等 Service 拒绝后才显示错误框");
+        assertEquals(com.billing.domain.Money.parse("10.00"),
+                services.txns().findById(txnId).orElseThrow().amountMinor(),
+                "取消二次验证后账单金额必须保持不变");
+    }
+
     // ==================================================================
 
     /** 页面上的关键控件与控制器。 */
@@ -206,6 +239,10 @@ class TxnEditInteractionTest {
                         javafx.scene.control.TextField amountField, Label hintLabel,
                         Region loadingOverlay, ComboBox<com.billing.domain.Category> categoryBox,
                         ComboBox<com.billing.domain.Account> accountBox) {
+    }
+
+    private record EditPage(Parent root, Button saveButton,
+                            javafx.scene.control.TextField amountField, Label hintLabel) {
     }
 
     private Page loadTxnEdit() throws Exception {
@@ -254,7 +291,48 @@ class TxnEditInteractionTest {
         return result.get();
     }
 
-    @SuppressWarnings("unchecked")
+    private EditPage loadEditPage(long txnId) throws Exception {
+        AtomicReference<EditPage> result = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        CountDownLatch done = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            try {
+                var loader = new FXMLLoader(TxnEditInteractionTest.class.getResource("/fxml/txn_edit.fxml"));
+                Parent root = loader.load();
+                if (loader.getController() instanceof com.billing.ui.txn.TxnEditController controller) {
+                    controller.onShow();
+                    controller.editExisting(txnId);
+                }
+                Scene scene = new Scene(root, 1280, 800);
+                scene.getStylesheets().addAll(
+                        TxnEditInteractionTest.class.getResource("/css/theme-light.css").toExternalForm(),
+                        TxnEditInteractionTest.class.getResource("/css/base.css").toExternalForm());
+                afterPulses(6, () -> {
+                    try {
+                        root.applyCss();
+                        root.layout();
+                        result.set(new EditPage(root,
+                                (Button) root.lookup("#btnSubmit"),
+                                (javafx.scene.control.TextField) root.lookup("#amountField"),
+                                (Label) root.lookup("#hintLabel")));
+                    } catch (Throwable t) {
+                        failure.set(t);
+                    } finally {
+                        done.countDown();
+                    }
+                });
+            } catch (Throwable t) {
+                failure.set(t);
+                done.countDown();
+            }
+        });
+        assertTrue(done.await(60, TimeUnit.SECONDS), "「修改账单」页面加载超时");
+        if (failure.get() != null) {
+            throw new AssertionError("「修改账单」页面加载失败", failure.get());
+        }
+        assertNotNull(result.get());
+        return result.get();
+    }
     private static <T> ComboBox<T> castCombo(Object node) {
         return (ComboBox<T>) node;
     }

@@ -135,6 +135,34 @@ class TxnUiViewModelTest {
     }
 
     @Test
+    @DisplayName("记一笔：切换收入/支出后，常用分类必须跟着切换（不能保留另一类型的快捷项）")
+    void recentPicksFollowTheSelectedTransactionType() {
+        LocalDateTime now = LocalDateTime.now();
+        services.transactionService().create(services.securitySession().requireCurrent(),
+                TransactionCommand.income(Money.parse("1000"), bankId, salaryId, now)
+                        .confirmedByUser());
+        services.transactionService().create(services.securitySession().requireCurrent(),
+                TransactionCommand.expense(Money.parse("20"), cashId, foodId, now.minusHours(1))
+                        .confirmedByUser());
+
+        TxnEditViewModel viewModel = editViewModel();
+        viewModel.startCreate();
+        assertTrue(viewModel.recentCategories().stream().anyMatch(c -> c.id() == foodId),
+                "支出模式下应显示支出快捷分类");
+
+        viewModel.typeProperty().set(TxnType.INCOME);
+
+        assertTrue(viewModel.recentCategories().stream()
+                        .allMatch(c -> c.type() == CategoryType.INCOME),
+                "收入模式下快捷分类必须全部是收入类，实际："
+                        + viewModel.recentCategories().stream().map(Category::name).toList());
+        assertTrue(viewModel.recentCategories().stream().anyMatch(c -> c.id() == salaryId),
+                "收入模式下应显示收入快捷分类「工资」");
+        assertTrue(viewModel.recentCategories().stream().noneMatch(c -> c.id() == foodId),
+                "支出分类「买菜」不能留在收入模式的快捷项里");
+    }
+
+    @Test
     @DisplayName("记一笔：空账本时最近使用为空（不显示快捷项，而不是显示一堆占位）")
     void recentPicksAreEmptyOnFreshLedger() {
         TxnEditViewModel viewModel = editViewModel();

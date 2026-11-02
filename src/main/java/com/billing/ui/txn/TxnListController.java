@@ -378,12 +378,15 @@ public class TxnListController implements PageController {
         btnBatchVoid.setOnAction(event -> voidSelectedMany());
 
         var selection = txnTable.getSelectionModel().getSelectedItems();
+        var selectedRow = txnTable.getSelectionModel().selectedItemProperty();
         btnDetail.disableProperty().bind(Bindings.isEmpty(selection));
         btnEdit.disableProperty().bind(Bindings.size(selection).isNotEqualTo(1));
+        // 必须以 selectedItemProperty 为依赖：列表变更事件可能早于 selectedItem 更新，
+        // 只监听 getSelectedItems() 会让「作废」在选中正常账单后仍停留在禁用状态。
         btnVoid.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> singleSelected() == null || singleSelected().voided(), selection));
+                () -> selectedRow.get() == null || selectedRow.get().voided(), selectedRow));
         btnUnvoid.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> singleSelected() == null || !singleSelected().voided(), selection));
+                () -> selectedRow.get() == null || !selectedRow.get().voided(), selectedRow));
         btnBatchVoid.disableProperty().bind(Bindings.size(selection).lessThan(1));
     }
 

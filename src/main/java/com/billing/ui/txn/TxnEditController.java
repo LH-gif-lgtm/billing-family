@@ -351,8 +351,8 @@ public class TxnEditController implements PageController {
         if (submitting.get()) {
             return;
         }
-        if (!viewModel.editingProperty().get() && !ensureRecentVerification()) {
-            hintLabel.setText("已取消身份验证，账单尚未保存。");
+        if (!ensureRecentVerification()) {
+            hintLabel.setText("已取消身份验证，本次操作未保存。");
             return;
         }
         // 先置位再保存：按钮文字与禁用状态都跟着 submitting 走（见 bindFields）

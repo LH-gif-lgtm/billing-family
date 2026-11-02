@@ -265,11 +265,15 @@ public class AccountsController implements PageController {
 
     private void addAccount() {
         try {
-            new AccountEditDialog(window(), null).showAndWait().ifPresent(result -> {
+            if (!ensureRecentVerification()) {
+                return;
+            }
+            AccountEditDialog dialog = new AccountEditDialog(window(), null);
+            dialog.showAndWait().ifPresent(result -> {
                 var services = AppContext.current().services();
                 long id = services.familyFinanceService().createAccount(
                         services.securitySession().requireCurrent(), result.create(),
-                        com.billing.domain.DataVisibility.PRIVATE);
+                        dialog.selectedVisibility());
                 onShow();
                 selectAccount(id);
                 toast("已新增账户「" + result.name().strip() + "」");
@@ -277,6 +281,24 @@ public class AccountsController implements PageController {
         } catch (RuntimeException e) {
             UiErrors.show(window(), e);
         }
+    }
+
+    /**
+     * 新建账户会在服务层建立隐私归属（{@code accessControl.assign}），那里要求五分钟内验证过身份。
+     * 界面必须先弹出验证，不能让用户填完表单后才看到“需要再次验证”的错误框。
+     */
+    private boolean ensureRecentVerification() {
+        var services = AppContext.current().services();
+        var current = services.securitySession().requireCurrent();
+        if (!services.authenticationService().needsRecentVerification(current)) {
+            return true;
+        }
+        var verified = com.billing.ui.security.MemberLoginDialog.reverify(window(), current);
+        if (verified.isEmpty()) {
+            return false;
+        }
+        services.securitySession().adoptReverified(verified.get());
+        return true;
     }
 
     private void renameAccount() {
@@ -306,6 +328,9 @@ public class AccountsController implements PageController {
             return;
         }
         try {
+            if (!ensureRecentVerification()) {
+                return;
+            }
             adjustViewModel.load(row.id());
             var dialog = new BalanceAdjustDialog(window(), adjustViewModel);
             dialog.showAndWait().ifPresent(message -> {

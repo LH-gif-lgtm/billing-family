@@ -1,6 +1,7 @@
 package com.billing.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -170,6 +171,48 @@ class TxnListInteractionTest {
                     .findFirst().orElseThrow());
         });
         assertEquals(1, page.table().getItems().size());
+    }
+
+    @Test
+    @DisplayName("选中正常账单后「作废」可用、「撤销作废」不可用（曾经一直禁用）")
+    void selectingNormalRowEnablesVoidAction() throws Exception {
+        Page page = loadTxnList();
+        Button voidButton = (Button) page.root().lookup("#btnVoid");
+        Button unvoidButton = (Button) page.root().lookup("#btnUnvoid");
+        assertNotNull(voidButton);
+        assertNotNull(unvoidButton);
+        assertFalse(!voidButton.isDisabled(), "没有选中行时「作废」应禁用");
+
+        onFx(() -> page.table().getSelectionModel().select(0));
+        applyCss(page.root());
+
+        assertTrue(!voidButton.isDisabled(),
+                "选中一笔正常账单后「作废」必须可用；只监听 selectedItems 会让它一直禁用");
+        assertFalse(!unvoidButton.isDisabled(), "正常账单不应显示「撤销作废」");
+    }
+
+    @Test
+    @DisplayName("关键词搜索不能把「没有备注」的账单也带出来（NULL LIKE 的经典陷阱）")
+    void keywordSearchDoesNotIncludeNullRemarks() throws Exception {
+        long cash = services.accounts().findByName("现金").orElseThrow().id();
+        long food = services.categoryService().resolveByName("买菜", CategoryType.EXPENSE)
+                .orElseThrow().id();
+        services.familyFinanceService().createTransaction(services.securitySession().requireCurrent(),
+                TransactionCommand.expense(com.billing.domain.Money.parse("11.00"), cash, food,
+                        FIXTURE_DAY.atTime(15, 0)).confirmedByUser(),
+                com.billing.domain.DataVisibility.PRIVATE);
+
+        Page page = loadTxnList();
+        onFx(() -> page.controller().onShow());
+        applyCss(page.root());
+        assertTrue(page.table().getItems().size() >= 5, "应包含无备注账单");
+
+        onFx(() -> page.keyword().setText("超市"));
+        fireOnFx(page.search());
+        applyCss(page.root());
+
+        assertEquals(2, page.table().getItems().size(),
+                "「超市」只匹配两笔备注；remark 为 NULL 的账单不能被 IFNULL(...,1) 放进来");
     }
 
     // ==================================================================

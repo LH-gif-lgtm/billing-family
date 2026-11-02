@@ -177,6 +177,30 @@ class AccountsPageTest {
                 "空状态必须同时有图标、标题与说明——只放一句提示不算空状态");
     }
 
+    @Test
+    @DisplayName("新增账户必须明确选择可见范围，默认仍然是 PRIVATE")
+    void accountDialogDefaultsToPrivateAndOffersFamily() throws Exception {
+        AtomicReference<com.billing.ui.account.AccountEditDialog> holder = new AtomicReference<>();
+        onFx(() -> {
+            var dialog = new com.billing.ui.account.AccountEditDialog(null, null);
+            javafx.scene.layout.GridPane grid =
+                    (javafx.scene.layout.GridPane) dialog.getDialogPane().getContent();
+            @SuppressWarnings("unchecked")
+            javafx.scene.control.ComboBox<DataVisibility> visibility =
+                    (javafx.scene.control.ComboBox<DataVisibility>) grid.getChildren().stream()
+                            .filter(node -> node instanceof javafx.scene.control.ComboBox<?> combo
+                                    && combo.getValue() instanceof DataVisibility)
+                            .findFirst().orElseThrow();
+            assertEquals(DataVisibility.PRIVATE, dialog.selectedVisibility(),
+                    "新增账户默认必须仍是 PRIVATE，不能静默创建家庭共享账户");
+            visibility.setValue(DataVisibility.FAMILY);
+            assertEquals(DataVisibility.FAMILY, dialog.selectedVisibility(),
+                    "用户明确选择家庭可见后，结果必须传递到调用方");
+            holder.set(dialog);
+        });
+        assertNotNull(holder.get());
+    }
+
     // ==================================================================
 
     /** 建两个账户并制造本月活动，让"本月变化"那一行有东西可显示。 */

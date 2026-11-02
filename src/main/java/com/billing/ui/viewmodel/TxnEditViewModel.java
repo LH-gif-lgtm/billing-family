@@ -149,6 +149,9 @@ public final class TxnEditViewModel {
                 category.set(null);
             }
             reloadCategories();
+            // 快捷分类只应在当前类型的可选分类里挑。只在切页时刷新会让"收入"模式仍显示
+            // 支出快捷项（如买菜），点一下就会得到一个与类型不匹配的分类。
+            reloadRecentPicks();
         });
     }
 

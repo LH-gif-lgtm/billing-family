@@ -2,6 +2,7 @@ package com.billing.ui.account;
 
 import com.billing.domain.Account;
 import com.billing.domain.AccountType;
+import com.billing.domain.DataVisibility;
 import com.billing.domain.Money;
 import com.billing.service.AccountService;
 import com.billing.ui.control.MoneyField;
@@ -37,6 +38,7 @@ public final class AccountEditDialog extends Dialog<AccountEditDialog.Result> {
 
     private final TextField nameField = new TextField();
     private final ComboBox<AccountType> typeBox = new ComboBox<>();
+    private final ComboBox<DataVisibility> visibilityBox = new ComboBox<>();
     private final MoneyField initialBalanceField = new MoneyField();
     private final TextField remarkField = new TextField();
     private final TextField sortOrderField = new TextField("0");
@@ -52,6 +54,20 @@ public final class AccountEditDialog extends Dialog<AccountEditDialog.Result> {
 
         typeBox.getItems().setAll(AccountType.values());
         typeBox.setValue(creating ? AccountType.CASH : existing.type());
+        visibilityBox.getItems().setAll(DataVisibility.FAMILY, DataVisibility.PRIVATE);
+        visibilityBox.setValue(DataVisibility.PRIVATE);
+        visibilityBox.setConverter(new javafx.util.StringConverter<>() {
+            @Override
+            public String toString(DataVisibility value) {
+                return value == DataVisibility.FAMILY ? "家庭可见（家庭成员可查看）" : "仅自己可见（默认）";
+            }
+
+            @Override
+            public DataVisibility fromString(String text) {
+                return DataVisibility.PRIVATE;
+            }
+        });
+        visibilityBox.setPrefWidth(260);
         initialBalanceField.setPrefWidth(180);
         initialBalanceField.setMoney(creating ? Money.ZERO : existing.initialBalanceMinor());
         initialBalanceField.setDisable(!creating);
@@ -69,16 +85,26 @@ public final class AccountEditDialog extends Dialog<AccountEditDialog.Result> {
         grid.setHgap(10);
         grid.setVgap(10);
         grid.setPadding(new Insets(14));
-        grid.addRow(0, new Label("账户名称"), nameField);
-        grid.addRow(1, new Label("账户类型"), typeBox);
-        grid.addRow(2, new Label("初始余额"), initialBalanceField);
-        grid.addRow(3, new Label("备注"), remarkField);
-        grid.addRow(4, new Label("排序"), sortOrderField);
+        int row = 0;
+        grid.addRow(row++, new Label("账户名称"), nameField);
+        grid.addRow(row++, new Label("账户类型"), typeBox);
+        if (creating) {
+            grid.addRow(row++, new Label("可见范围"), visibilityBox);
+            Label privacy = new Label("默认仅自己可见。家庭账户需明确选择「家庭可见」，"
+                    + "创建后仅管理员或本人可在家庭中心调整。");
+            privacy.getStyleClass().add("hint-label");
+            privacy.setWrapText(true);
+            privacy.setMaxWidth(360);
+            grid.add(privacy, 0, row++, 2, 1);
+        }
+        grid.addRow(row++, new Label("初始余额"), initialBalanceField);
+        grid.addRow(row++, new Label("备注"), remarkField);
+        grid.addRow(row++, new Label("排序"), sortOrderField);
         if (!creating) {
             Label note = new Label("初始余额不可修改；要修正金额请用「余额调整」。");
             note.getStyleClass().add("hint-label");
             note.setWrapText(true);
-            grid.add(note, 0, 5, 2, 1);
+            grid.add(note, 0, row, 2, 1);
         }
         getDialogPane().setContent(grid);
 
@@ -102,8 +128,13 @@ public final class AccountEditDialog extends Dialog<AccountEditDialog.Result> {
         });
     }
 
-    private int parseSortOrder() {
-        try {
+    /** 新建账户时用户明确选择的可见范围；编辑模式不改变可见性（由家庭中心负责）。 */
+    public DataVisibility selectedVisibility() {
+        DataVisibility value = visibilityBox.getValue();
+        return value == null ? DataVisibility.PRIVATE : value;
+    }
+
+    private int parseSortOrder() {        try {
             return Integer.parseInt(sortOrderField.getText().strip());
         } catch (RuntimeException e) {
             return 0;

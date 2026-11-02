@@ -38,6 +38,7 @@ public final class F2PdfDriver {
         Path root = Path.of(args[0]).toAbsolutePath().normalize();
         Path pdf = Path.of(args[1]).toAbsolutePath().normalize();
         boolean multi = args.length < 3 || !"single".equals(args[2]);
+        boolean countOnly = args.length > 2 && "count".equals(args[2]);
         Files.createDirectories(pdf.getParent());
         Files.deleteIfExists(pdf);
 
@@ -60,11 +61,28 @@ public final class F2PdfDriver {
                             "Microsoft Print to PDF not installed"));
             Platform.startup(() -> { });
             Platform.setImplicitExit(false);
-            runOnFx(() -> printReport(report, printer, pdf, multi));
+            if (countOnly) {
+                runOnFx(() -> countReport(report, printer));
+            } else {
+                runOnFx(() -> printReport(report, printer, pdf, multi));
+            }
         } finally {
             database.close();
             Platform.exit();
         }
+    }
+
+    private static void countReport(ReportPackage report, Printer printer) {
+        PrinterJob job = PrinterJob.createPrinterJob(printer);
+        if (job == null) {
+            throw new IllegalStateException("cannot create printer job");
+        }
+        PageLayout layout = job.getJobSettings().getPageLayout();
+        List<Node> pages = ReportPrintService.buildPages(report,
+                layout.getPrintableWidth(), layout.getPrintableHeight(), LocalDateTime.now());
+        System.out.printf("F2_COUNT printer=%s pages=%d layout=%.0fx%.0f%n",
+                printer.getName(), pages.size(),
+                layout.getPrintableWidth(), layout.getPrintableHeight());
     }
 
     private static void printReport(ReportPackage report, Printer printer, Path pdf, boolean multi)
