@@ -27,6 +27,9 @@
         <javafx.version>21.0.12</javafx.version>
         <sqlite.version>3.53.4.0</sqlite.version>
         <jackson.version>2.18.11</jackson.version>
+        <!-- Windows 原生安全 API（当前进程 SID、文件 owner、DACL、reparse 属性）。
+             仅使用本机 Maven 仓库已存在的稳定版本；运行时仍完全离线。 -->
+        <jna.version>5.17.0</jna.version>
         <!-- 性能测试（@Tag("perf")）默认排除；跑法见 surefire 配置的注释 -->
     <perf.groups></perf.groups>
     <perf.excluded.groups>perf</perf.excluded.groups>
@@ -80,6 +83,13 @@
             <groupId>org.xerial</groupId>
             <artifactId>sqlite-jdbc</artifactId>
             <version>${sqlite.version}</version>
+        </dependency>
+
+        <!-- Windows 用户隔离：读取当前进程 SID、文件 owner 与 NTFS DACL。 -->
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+            <version>${jna.version}</version>
         </dependency>
 
         <!-- JSON：仅用于审计日志 before/after 快照与导入列映射配置 -->

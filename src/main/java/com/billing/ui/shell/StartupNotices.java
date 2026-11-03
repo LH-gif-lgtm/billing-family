@@ -20,8 +20,6 @@ final class StartupNotices {
 
     private static final ButtonType VIEW_LOCATION =
             new ButtonType(Messages.Action.OPEN_DATA_DIR, ButtonBar.ButtonData.LEFT);
-    private static final ButtonType CHANGE_LOCATION =
-            new ButtonType(Messages.Action.CHANGE_DATA_DIR, ButtonBar.ButtonData.LEFT);
 
     private StartupNotices() {
     }
@@ -33,8 +31,6 @@ final class StartupNotices {
         if (SmokeMode.enabled()) {
             logNotices(paths);
             return;
-        }        if (paths.fallbackUsed()) {
-            showFallbackNotice(owner, paths);
         }
         if (!paths.warnings().isEmpty()) {
             showEnvironmentWarnings(owner, paths);
@@ -45,9 +41,6 @@ final class StartupNotices {
     /** 冒烟模式下把本该弹出的提示逐条写日志（含未弹窗的回归提示与环境风险）。 */
     private static void logNotices(AppPaths paths) {
         org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(StartupNotices.class);
-        if (paths.fallbackUsed()) {
-            log.info("[启动提示·未弹窗] 数据目录已回退：{}", paths.dataDir().toAbsolutePath());
-        }
         for (String warning : paths.warnings()) {
             log.info("[启动提示·未弹窗] 环境提示：{}", warning);
         }
@@ -75,25 +68,6 @@ final class StartupNotices {
             alert.getDialogPane().setMinWidth(560);
             alert.showAndWait();
         }
-    }
-
-    private static void showFallbackNotice(Window owner, AppPaths paths) {
-        Alert alert = new Alert(Alert.AlertType.WARNING);
-        initOwner(alert, owner);
-        alert.setTitle(Messages.FallbackNotice.TITLE);
-        alert.setHeaderText(Messages.FallbackNotice.HEADER);
-        alert.setContentText(String.format(Messages.FallbackNotice.BODY_TEMPLATE,
-                paths.dataDir().toAbsolutePath()));
-        alert.getButtonTypes().setAll(VIEW_LOCATION, CHANGE_LOCATION, new ButtonType(
-                Messages.Action.OK, ButtonBar.ButtonData.CANCEL_CLOSE));
-
-        alert.showAndWait().ifPresent(button -> {
-            if (button == VIEW_LOCATION) {
-                openOrReport(alert, paths.dataDir());
-            } else if (button == CHANGE_LOCATION) {
-                openOrReport(alert, paths.configDir());
-            }
-        });
     }
 
     private static void showEnvironmentWarnings(Window owner, AppPaths paths) {

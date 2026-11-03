@@ -33,16 +33,24 @@ public final class FirstRunInitializer {
 
     private final ConnectionManager connections;
     private final TxManager transactions;
+    private final String ownerSid;
+    private final int databaseVersion;
 
-    public FirstRunInitializer(ConnectionManager connections, TxManager transactions) {
+    public FirstRunInitializer(ConnectionManager connections, TxManager transactions,
+                               String ownerSid, int databaseVersion) {
         this.connections = connections;
         this.transactions = transactions;
+        this.ownerSid = ownerSid;
+        this.databaseVersion = databaseVersion;
     }
 
     /** 需要时执行初始化；返回是否真的执行了。 */
     public boolean initializeIfNeeded() {
         if (!isEmptyDatabase()) {
             return false;
+        }
+        if (ownerSid == null || ownerSid.isBlank()) {
+            throw new DbException("首次初始化缺少当前 Windows SID，拒绝创建无所有权标记的账本");
         }
         transactions.inTransaction(() -> {
             Connection connection = connections.writeConnection();
@@ -51,9 +59,11 @@ public final class FirstRunInitializer {
             insertDefaultMember(connection, now);
             insertDefaultSettings(connection, now);
             insertFamilySecurityDefaults(connection, now);
+            // 所有权标记与业务种子数据在同一个事务内：要么全部成功，要么全部回滚。
+            LedgerOwnershipStore.initialize(connection, ownerSid, databaseVersion);
             return null;
         });
-        log.info("首次运行初始化完成：已创建默认账户「现金」、默认成员「我」与默认设置项");
+        log.info("首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记");
         return true;
     }
 

@@ -259,7 +259,8 @@ public final class AppServices {
         // 因此不需要用户身份，也不会阻塞 FX 线程。正常启动时旧路径已在备份目录内，零工作。
         backupService.reconcileMigratedBackupPaths();
         RestoreService restoreService = new RestoreService(backupService,
-                new AppRestoreTarget(database));
+                new AppRestoreTarget(database),
+                com.billing.security.windows.WindowsSecurity.system(), database.identity());
 
         // 家庭财务统一门面必须先于导入装配：导入预览需要按 actor 可见账户解析，
         // 不能再用无授权的 AccountRepository.findAll()。

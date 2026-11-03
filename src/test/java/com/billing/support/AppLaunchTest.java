@@ -1,6 +1,7 @@
 package com.billing.support;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -28,8 +29,10 @@ import org.junit.jupiter.api.io.TempDir;
  * 子进程还顺带保证了"测试进程的内存状态"与"程序的干净启动"互不干扰。
  *
  * <h2>沙箱</h2>
- * 子进程用 {@code -Duser.dir=<临时目录>} 启动，因此"程序目录"就是临时目录，
- * 数据、备份、日志全都落在里面，<b>绝不触碰真实用户的数据目录</b>。
+ * 子进程用 {@code -Duser.dir=<临时目录>} 启动，并把 {@code LOCALAPPDATA} 指向当前用户
+ * {@code %LOCALAPPDATA%} 下的唯一测试根（不能放 {@code %TEMP%}：本机 TEMP 可能带有
+ * 其他标准用户的 Modify ACL，安全守卫会正确拒绝）。程序数据只落在该测试根内，
+ * <b>绝不触碰真实用户的 {@code %LOCALAPPDATA%\Billing}</b>。
  */
 class AppLaunchTest {
 
@@ -43,27 +46,31 @@ class AppLaunchTest {
     @DisplayName("程序能真实启动：显示主窗口 → 自动退出 → 退出码 0、error.log 为空")
     void applicationStartsShowsWindowAndExitsCleanly() throws Exception {
         Path home = Files.createDirectories(temp.resolve("home"));
-        Result result = launchApp(home);
+        Path localAppData = privateTestLocalAppData("launch");
+        Result result = launchApp(home, localAppData);
 
         assertTrue(result.output().contains("主窗口已显示"),
                 "程序应当真的把主窗口显示出来；实际输出：\n" + result.output());
         assertEquals(0, result.exitCode(),
                 "程序应当干净退出（退出码 0），实际 " + result.exitCode() + "：\n" + result.output());
 
-        // 数据落在临时目录里（同时也证明目录解析没有跑到别处去）
-        Path dataDir = home.resolve("data");
+        // 数据落在测试用户根内（同时也证明目录解析没有跑到程序目录或真实账本）
+        Path userRoot = localAppData.resolve("Billing");
+        Path dataDir = userRoot.resolve("data");
         assertTrue(Files.isRegularFile(dataDir.resolve("billing.db")),
                 "启动后应当建好数据库：" + dataDir.resolve("billing.db"));
+        assertFalse(Files.exists(home.resolve("data").resolve("billing.db")),
+                "程序目录下不应再出现数据库：" + home.resolve("data"));
 
         // 阶段门里的硬指标：error.log 必须是 0 字节
-        Path errorLog = home.resolve("logs").resolve("error.log");
+        Path errorLog = userRoot.resolve("logs").resolve("error.log");
         assertTrue(Files.exists(errorLog), "应当生成 error.log（哪怕为空）");
         assertEquals(0, Files.size(errorLog),
                 "启动过程中不该有任何 ERROR 级日志，实际内容：\n"
                         + Files.readString(errorLog, StandardCharsets.UTF_8));
 
         // 正常关闭的痕迹：日志末尾应当有收尾记录，而不是"日志戛然而止"
-        String log = Files.readString(home.resolve("logs").resolve("application.log"),
+        String log = Files.readString(userRoot.resolve("logs").resolve("application.log"),
                 StandardCharsets.UTF_8);
         assertTrue(log.contains("已关闭"), "关闭时应当记录收尾日志；日志末尾：\n" + tail(log));
     }
@@ -72,9 +79,10 @@ class AppLaunchTest {
     @DisplayName("启动失败时不会留下半截状态：第二次启动能正常起来（单实例锁已释放）")
     void secondLaunchSucceedsAfterCleanExit() throws Exception {
         Path home = Files.createDirectories(temp.resolve("home2"));
+        Path localAppData = privateTestLocalAppData("relaunch");
 
-        assertEquals(0, launchApp(home).exitCode(), "第一次启动应当正常退出");
-        Result second = launchApp(home);
+        assertEquals(0, launchApp(home, localAppData).exitCode(), "第一次启动应当正常退出");
+        Result second = launchApp(home, localAppData);
         assertEquals(0, second.exitCode(),
                 "第二次启动也应当正常（说明单实例锁在退出时被释放了）：\n" + second.output());
         assertTrue(second.output().contains("主窗口已显示"), second.output());
@@ -85,11 +93,25 @@ class AppLaunchTest {
     private record Result(int exitCode, String output) {
     }
 
+    /**
+     * 在当前用户真实的 LocalAppData 下创建唯一测试根。
+     *
+     * <p>为什么不放在 {@code @TempDir}：本机 TEMP 可能被安全工具/沙箱授予其他标准用户
+     * Modify，生产守卫会（正确地）拒绝；测试不能为了“跑通”而放宽安全基线。
+     */
+    private static Path privateTestLocalAppData(String label) throws IOException {
+        Path base = Path.of(System.getenv("LOCALAPPDATA"))
+                .resolve("Billing-Acceptance-Tests")
+                .resolve(label + "-" + java.util.UUID.randomUUID());
+        return Files.createDirectories(base);
+    }
+
     /** 启动一次主程序并等它自己退出（超时则强杀并报错）。 */
-    private Result launchApp(Path home) throws IOException, InterruptedException {
+    private Result launchApp(Path home, Path localAppData) throws IOException, InterruptedException {
         String javaExecutable = Path.of(System.getProperty("java.home"), "bin", "java").toString();
         ProcessBuilder builder = new ProcessBuilder();
         builder.redirectErrorStream(true);
+        builder.environment().put("LOCALAPPDATA", localAppData.toAbsolutePath().toString());
         // 参数逐项给出，不拼命令行：这里的每一项都来自运行时与固定常量，没有外部输入
         builder.command(List.of(javaExecutable,
                 "-Duser.dir=" + home.toAbsolutePath(),

@@ -2,7 +2,9 @@ package com.billing.backup;
 
 import com.billing.db.ConnectionManager;
 import com.billing.db.DbException;
+import com.billing.db.LedgerOwnershipStore;
 import com.billing.db.SchemaFingerprint;
+import com.billing.security.LedgerIdentity;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +16,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.Optional;
 
 /**
  * 一致性快照原语（备份能力的地基）。
@@ -161,7 +164,20 @@ public final class DbSnapshot {
                 }
             }
             String fingerprint = SchemaFingerprint.compute(connection);
-            return new Verification(true, size, schemaVersion, txnCount, fingerprint, "校验通过");
+            String ownerSid = null;
+            String databaseUuid = null;
+            try {
+                Optional<LedgerIdentity> identity =
+                        LedgerOwnershipStore.readIfTableExists(connection);
+                if (identity.isPresent()) {
+                    ownerSid = identity.get().ownerSid();
+                    databaseUuid = identity.get().databaseUuid();
+                }
+            } catch (RuntimeException ownershipFailure) {
+                return Verification.failed("备份所有权标记非法：" + ownershipFailure.getMessage());
+            }
+            return new Verification(true, size, schemaVersion, txnCount, fingerprint,
+                    ownerSid, databaseUuid, "校验通过");
         } catch (SQLException e) {
             return Verification.failed("无法打开或读取该文件：" + e.getMessage());
         }
@@ -169,10 +185,11 @@ public final class DbSnapshot {
 
     /** 备份校验结果。 */
     public record Verification(boolean integrityOk, long sizeBytes, int schemaVersion,
-                               long txnCount, String schemaFingerprint, String message) {
+                               long txnCount, String schemaFingerprint, String ownerSid,
+                               String databaseUuid, String message) {
 
         static Verification failed(String message) {
-            return new Verification(false, 0, 0, 0, "", message);
+            return new Verification(false, 0, 0, 0, "", null, null, message);
         }
     }
 }

@@ -149,9 +149,9 @@ public class SettingsController implements PageController {
                 日志目录：%s""",
                 AppVersion.describe(), context.database().schemaVersion(),
                 paths.dataDir(), paths.backupDir(), paths.logDir()));
-        dataLocationNotice.setText(paths.fallbackUsed()
-                ? "注意：程序目录不可写，数据当前保存在上面显示的回退位置（这是为了避免无法保存）。"
-                : "数据保存在程序目录下的 data 子目录里，整体拷贝该目录即可换机。");
+        dataLocationNotice.setText("数据固定保存在当前 Windows 用户的 "
+                + paths.userRoot() + " 下；不同 Windows 用户各自拥有独立账本。"
+                + "程序目录不再作为数据目录。");
 
         themeBox.valueProperty().addListener((observable, was, now) -> {
             if (!syncing && now != null) {

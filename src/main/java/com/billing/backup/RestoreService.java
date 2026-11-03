@@ -7,6 +7,10 @@ import com.billing.domain.AuditLog;
 import com.billing.domain.BackupRecord;
 import com.billing.infra.BusinessException;
 import com.billing.infra.Formatters;
+import com.billing.security.LedgerIdentity;
+import com.billing.security.windows.IsolationException;
+import com.billing.security.windows.WindowsSecurity;
+import com.billing.security.windows.WindowsSecurityException;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -60,10 +64,23 @@ public final class RestoreService {
 
     private final BackupService backups;
     private final RestoreTarget target;
+    private final WindowsSecurity security;
+    private final String currentSid;
+    private final LedgerIdentity currentIdentity;
 
+    /** 兼容测试/旧装配：使用当前 Windows 用户，跳过 UUID 比对（仍做 owner SID 校验）。 */
     public RestoreService(BackupService backups, RestoreTarget target) {
+        this(backups, target, WindowsSecurity.system(), null);
+    }
+
+    /** 生产装配：额外拿到当前账本 identity，用于拒绝“同用户但不同账本”的备份。 */
+    public RestoreService(BackupService backups, RestoreTarget target, WindowsSecurity security,
+                          LedgerIdentity currentIdentity) {
         this.backups = backups;
         this.target = target;
+        this.security = security;
+        this.currentSid = security.currentUserSid();
+        this.currentIdentity = currentIdentity;
     }
 
     /**
@@ -140,6 +157,61 @@ public final class RestoreService {
     }
 
     /**
+     * 备份必须属于当前 Windows 用户和当前账本。
+     *
+     * <p>仅校验路径/完整性不足以阻止“B 复制 A 的备份后恢复”：还要校验 NTFS owner、备份内部
+     * 的 owner_sid 与 database_uuid。没有所有权标记的旧备份一律拒绝，要求走受控迁移。
+     */
+    private void requireOwnedBackup(Path backupFile) {
+        try {
+            DbSnapshot.Verification verification = DbSnapshot.verify(backupFile);
+            if (!verification.integrityOk()) {
+                throw new BusinessException("备份文件校验未通过：" + verification.message(),
+                        "请换一份通过校验的备份。");
+            }
+            // requireIdentity 内部会校验文件 NTFS owner == 当前 SID；
+            // 目录级 ACL 由启动守卫对生产用户根整树校验，此处不重复扫描。
+            requireIdentity(backupFile, verification, "备份");
+        } catch (IsolationException | WindowsSecurityException e) {
+            throw new BusinessException("备份路径/ACL 不安全，拒绝恢复：" + e.getMessage(),
+                    "请把备份放在当前用户 %LOCALAPPDATA%\\Billing\\backup 内，并确认 ACL 只允许当前用户。");
+        }
+    }
+
+    /** 恢复前保留库（.replaced_）也必须属于当前用户/当前账本。 */
+    private void requireOwnedReplaced(Path replacedFile, DbSnapshot.Verification verification) {
+        try {
+            requireIdentity(replacedFile, verification, "恢复前保留库");
+        } catch (IsolationException | WindowsSecurityException e) {
+            throw new BusinessException("恢复前保留库路径/ACL 不安全，拒绝回滚：" + e.getMessage(),
+                    "请检查数据目录是否被替换为 junction/共享目录。");
+        }
+    }
+
+    private void requireIdentity(Path file, DbSnapshot.Verification verification, String label) {
+        if (verification.ownerSid() == null || verification.ownerSid().isBlank()
+                || verification.databaseUuid() == null || verification.databaseUuid().isBlank()) {
+            throw new BusinessException(label + "缺少账本所有权标记，拒绝使用。",
+                    "旧版本备份需要先通过受控迁移流程绑定到当前 Windows 用户。");
+        }
+        if (!currentSid.equalsIgnoreCase(verification.ownerSid())) {
+            throw new BusinessException(label + "属于另一个 Windows 用户（owner SID "
+                    + verification.ownerSid() + "），拒绝使用。",
+                    "请由该账本的 Windows 用户恢复，或使用受控迁移流程。");
+        }
+        if (currentIdentity != null
+                && !currentIdentity.databaseUuid().equalsIgnoreCase(verification.databaseUuid())) {
+            throw new BusinessException(label + "属于另一个 Billing 账本（UUID 不匹配），拒绝使用。",
+                    "恢复只能使用当前账本的备份；跨账本导入需要独立的受控迁移流程。");
+        }
+        String fileOwner = security.inspect(file).ownerSid();
+        if (fileOwner == null || !currentSid.equalsIgnoreCase(fileOwner)) {
+            throw new BusinessException(label + "的文件 owner 不是当前 Windows 用户，拒绝使用。",
+                    "请把文件复制到当前用户数据目录，或由当前用户重新生成备份。");
+        }
+    }
+
+    /**
      * 恢复流程本体（R-P2-3 内聚化）：源文件由调用方完成各自的服务层路径验证后传入——
      * 普通恢复来自备份目录内的登记记录（requireValidRecord 校验），回滚来自数据目录的
      * {@code .replaced_} 残留（rollbackToReplaced 校验）。十步流程、PRE_RESTORE 快照、
@@ -149,6 +221,9 @@ public final class RestoreService {
                                           String sourceAppVersion) {
         Path databaseFile = target.databaseFile();
         List<String> steps = new ArrayList<>();
+
+        // ②.5 所有权校验：备份必须属于当前 Windows 用户/当前账本；先校验再生成任何快照
+        requireOwnedBackup(backupFile);
 
         // ③ PRE_RESTORE 快照：失败则中止（G-33 第 1 条）
         BackupRecord preRestore = backups.backup(actor, com.billing.domain.BackupType.PRE_RESTORE,
@@ -435,6 +510,7 @@ public final class RestoreService {
                     String.format("「%s」不是一个可用的账本数据库，无法用于回滚。", source.getFileName()),
                     "原因：" + sourceVerification.message() + "。");
         }
+        requireOwnedReplaced(source, sourceVerification);
         requireConfirmed(confirmation);
         // 来源元数据仅在内存中构造（不登记），供流程的审计与结果文案使用；app_version 取
         // 当前应用版本——与内聚化之前 adoptOrphan 构造的临时记录逐字段一致。

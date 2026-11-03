@@ -2,8 +2,10 @@ package com.billing.cli;
 
 import com.billing.app.AppConfig;
 import com.billing.app.AppPaths;
+import com.billing.app.AppPathsException;
 import com.billing.app.AppVersion;
 import com.billing.app.AppServices;
+import com.billing.app.SingleInstanceLock;
 import com.billing.backup.BackupService;
 import com.billing.backup.RestoreService;
 import com.billing.domain.BackupRecord;
@@ -12,20 +14,28 @@ import com.billing.db.ConnectionManager;
 import com.billing.db.Database;
 import com.billing.db.DbStatistics;
 import com.billing.db.IntegrityChecker;
+import com.billing.db.OwnershipPolicy;
 import com.billing.infra.Logging;
 import com.billing.repository.AuditLogRepository;
 import com.billing.repository.FamilySecurityRepository;
 import com.billing.repository.ImportBatchRepository;
 import com.billing.repository.MemberRepository;
 import com.billing.repository.TxnRepository;
+import com.billing.security.LedgerIdentity;
+import com.billing.security.windows.IsolationException;
+import com.billing.security.windows.WindowsIsolationGuard;
+import com.billing.security.windows.WindowsSecurity;
 import com.billing.service.AuditService;
 import com.billing.service.HistoricalImportRepairService;
 import com.billing.service.LegacyAccessRepairService;
 import com.billing.service.SafetySnapshotService;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 无界面的诊断入口（不需要 JavaFX，也不需要图形界面即可排查问题）。
@@ -51,6 +61,9 @@ public final class BillingCli {
     private static final int EXIT_OK = 0;
     private static final int EXIT_UNHEALTHY = 1;
     private static final int EXIT_ERROR = 2;
+    private static final int EXIT_ALREADY_RUNNING = 3;
+    private static final int EXIT_ISOLATION = 5;
+    private static final String MIGRATE_CONFIRM_WORD = "迁移";
 
     private BillingCli() {
     }
@@ -58,10 +71,37 @@ public final class BillingCli {
     public static void main(String[] args) {
         String command = args.length > 0 ? args[0] : "help";
         boolean full = args.length > 1 && "--full".equals(args[1]);
+        AppPaths paths;
         try {
-            AppPaths paths = AppPaths.resolve();
+            paths = AppPaths.resolve();
+            System.setProperty("jna.tmpdir", paths.tempDir().toString());
+            WindowsIsolationGuard.enforce(paths);
             Logging.configure(paths.logDir(), AppConfig.load(paths.configFile()).logLevel());
-            int code = switch (command) {
+        } catch (AppPathsException | IsolationException e) {
+            System.out.println("数据隔离检查失败：" + e.getMessage());
+            System.exit(EXIT_ISOLATION);
+            return;
+        }
+
+        boolean writeCommand = isWriteCommand(command, args);
+        if (writeCommand) {
+            Optional<SingleInstanceLock> lock = SingleInstanceLock.tryAcquire(paths.lockFile());
+            if (lock.isEmpty()) {
+                System.out.println("Billing 已在运行，不能同时执行写操作：" + paths.lockFile());
+                System.exit(EXIT_ALREADY_RUNNING);
+                return;
+            }
+            try (SingleInstanceLock ignored = lock.get()) {
+                System.exit(runCommand(paths, command, full, args));
+            }
+            return;
+        }
+        System.exit(runCommand(paths, command, full, args));
+    }
+
+    private static int runCommand(AppPaths paths, String command, boolean full, String[] args) {
+        try {
+            return switch (command) {
                 case "initdb" -> initDatabase(paths);
                 case "check" -> checkDatabase(paths, full);
                 case "stats" -> printStats(paths);
@@ -71,13 +111,23 @@ public final class BillingCli {
                 case "seed-demo" -> seedDemoData(paths, args.length > 1 && "--force".equals(args[1]));
                 case "import-repair" -> repairImportAccess(paths, args);
                 case "legacy-access-repair" -> repairLegacyAccess(paths, args);
+                case "migrate-legacy" -> migrateLegacy(paths, args);
                 default -> printHelp();
             };
-            System.exit(code);
         } catch (RuntimeException e) {
             System.out.println("执行失败：" + e.getMessage());
-            System.exit(EXIT_ERROR);
+            return EXIT_ERROR;
         }
+    }
+
+    /** 只有会写数据库/备份的命令需要单实例锁；只读体检不阻塞 GUI。 */
+    private static boolean isWriteCommand(String command, String[] args) {
+        return switch (command) {
+            case "initdb", "backup", "restore", "seed-demo", "migrate-legacy" -> true;
+            case "import-repair", "legacy-access-repair" ->
+                    args.length > 1 && "apply".equals(args[1]);
+            default -> false;
+        };
     }
 
     private static int printHelp() {
@@ -102,7 +152,81 @@ public final class BillingCli {
         System.out.println("  legacy-access-repair apply <成员ID> <FAMILY|PRIVATE> "
                 + LegacyAccessRepairService.CONFIRM_WORD
                 + "  显式确认 owner 后补写缺失授权");
+        System.out.println("  migrate-legacy <源数据库> " + MIGRATE_CONFIRM_WORD
+                + "  受控迁移历史 UNKNOWN_OWNER 数据库（复制而非移动，源文件保留）");
         return EXIT_OK;
+    }
+
+    /**
+     * 受控迁移历史数据库：复制到当前用户数据根，校验后写所有权标记；源文件保留。
+     *
+     * <p>安全约束：源文件与源目录必须已通过 owner/ACL/reparse 校验（只有当前用户/SYSTEM/
+     * Administrators 可访问）。如果源仍在共享目录，命令会拒绝，要求先由可信人员收紧权限。
+     */
+    private static int migrateLegacy(AppPaths paths, String[] args) {
+        if (args.length < 3 || !MIGRATE_CONFIRM_WORD.equals(args[2])) {
+            System.out.println("用法：migrate-legacy <源数据库> " + MIGRATE_CONFIRM_WORD);
+            System.out.println("该命令只复制并校验历史数据库，不移动、不删除源文件。");
+            return EXIT_ERROR;
+        }
+        Path source = Path.of(args[1]).toAbsolutePath().normalize();
+        if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS)
+                || Files.isSymbolicLink(source)) {
+            System.out.println("源数据库不存在或不是普通文件：" + source);
+            return EXIT_ERROR;
+        }
+        if (!source.equals(paths.databaseFile())
+                && Files.exists(paths.databaseFile(), LinkOption.NOFOLLOW_LINKS)) {
+            System.out.println("目标位置已存在数据库，拒绝覆盖：" + paths.databaseFile());
+            return EXIT_ERROR;
+        }
+
+        WindowsSecurity security = WindowsSecurity.system();
+        String sid = security.currentUserSid();
+        try {
+            WindowsIsolationGuard.validatePath(source, security);
+            WindowsIsolationGuard.validatePath(source.getParent(), security);
+        } catch (IsolationException e) {
+            System.out.println("源数据库不满足安全迁移条件：" + e.getMessage());
+            System.out.println("请先把源数据库复制/移动到当前用户私有目录，并确保其他用户不能访问。");
+            return EXIT_ISOLATION;
+        }
+
+        Path target = paths.databaseFile();
+        try {
+            Files.copy(source, target);
+            try (Database database = Database.open(paths, AppVersion.SCHEMA_VERSION,
+                    AppVersion.VERSION, sid, OwnershipPolicy.ADOPT_LEGACY)) {
+                WindowsIsolationGuard.validateLedgerFiles(paths, security);
+                IntegrityChecker.Report report = database.integrity().quickCheck();
+                if (!report.integrityOk()) {
+                    throw new IllegalStateException("迁移后的数据库完整性检查未通过："
+                            + String.join("；", report.integrityMessages()));
+                }
+                LedgerIdentity identity = database.identity();
+                System.out.println("迁移完成（源文件保留）：" + source);
+                System.out.println("新数据目录：" + paths.dataDir());
+                System.out.println("owner SID：" + identity.ownerSid());
+                System.out.println("database UUID：" + identity.databaseUuid());
+                System.out.println("数据库版本：v" + identity.databaseVersion());
+                System.out.println(report.summary());
+            }
+            return EXIT_OK;
+        } catch (IOException | RuntimeException e) {
+            deleteQuietly(target);
+            deleteQuietly(paths.dataDir().resolve("billing.db-wal"));
+            deleteQuietly(paths.dataDir().resolve("billing.db-shm"));
+            System.out.println("迁移失败，已清理目标副本；源文件未修改：" + e.getMessage());
+            return EXIT_ERROR;
+        }
+    }
+
+    private static void deleteQuietly(Path file) {
+        try {
+            Files.deleteIfExists(file);
+        } catch (IOException ignored) {
+            // 清理失败保留现场，源文件不受影响
+        }
     }
 
     /**

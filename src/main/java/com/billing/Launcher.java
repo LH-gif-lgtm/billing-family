@@ -3,6 +3,7 @@ package com.billing;
 import com.billing.app.AppConfig;
 import com.billing.app.AppContext;
 import com.billing.app.AppPaths;
+import com.billing.app.AppPathsException;
 import com.billing.app.AppServices;
 import com.billing.app.AppVersion;
 import com.billing.app.SingleInstanceLock;
@@ -12,6 +13,10 @@ import com.billing.db.DbStatistics;
 import com.billing.db.IntegrityChecker;
 import com.billing.app.StartupMessages;
 import com.billing.infra.Logging;
+import com.billing.security.windows.IsolationException;
+import com.billing.security.windows.WindowsIsolationGuard;
+import com.billing.security.windows.WindowsSecurity;
+import java.nio.file.Files;
 import java.util.Optional;
 import javafx.application.Application;
 import org.slf4j.Logger;
@@ -33,6 +38,9 @@ public final class Launcher {
     /** 已被其他实例占用时的退出码，便于外部脚本区分"正常退出"与"重复启动"。 */
     private static final int EXIT_ALREADY_RUNNING = 2;
 
+    /** 数据隔离检查失败时的退出码。 */
+    private static final int EXIT_ISOLATION_FAILED = 5;
+
     private Launcher() {
     }
 
@@ -45,10 +53,30 @@ public final class Launcher {
     }
 
     private static void bootstrap(String[] args) {
-        // ① 目录布局（含"程序目录不可写则回退用户目录"的逻辑，回退会在界面上显式提示）
-        AppPaths paths = AppPaths.resolve();
+        // ① 目录布局：固定 %LOCALAPPDATA%\Billing，绝不使用程序目录作为数据目录
+        AppPaths paths;
+        try {
+            paths = AppPaths.resolve();
+            // JNA 本地库解压到当前用户的 Billing\temp，不落到程序目录或共享目录。
+            System.setProperty("jna.tmpdir", paths.tempDir().toString());
+            // ② Windows SID / ACL / owner / reparse 守卫：失败即阻断，不打开账本
+            WindowsIsolationGuard.enforce(paths);
+        } catch (AppPathsException | IsolationException failure) {
+            reportIsolationFailure(failure);
+            return;
+        }
 
-        // ② 日志：必须在第一次 getLogger 之前完成配置
+        // 旧布局：只提示，不自动迁移；避免“新目录空库”让用户误以为数据丢失
+        if (paths.legacyDatabase().isPresent() && !Files.exists(paths.databaseFile())) {
+            reportIsolationFailure(new IsolationException(
+                    "检测到旧版账本：" + paths.legacyDatabase().get()
+                            + "。新版本固定使用 " + paths.userRoot()
+                            + "；为避免误建空账本，普通启动不会自动迁移。"
+                            + "请先备份，再使用受控迁移命令 migrate-legacy 完成迁移。"));
+            return;
+        }
+
+        // ③ 日志：必须在第一次 getLogger 之前完成配置
         AppConfig config = AppConfig.load(paths.configFile());
         Logging.configure(paths.logDir(), config.logLevel());
 
@@ -58,18 +86,16 @@ public final class Launcher {
                 System.getProperty("os.name"), System.getProperty("os.version"),
                 System.getProperty("java.version"), System.getProperty("file.encoding"));
         log.info("程序目录: {}", paths.installDir());
+        log.info("用户数据根: {}", paths.userRoot());
         log.info("数据目录: {}", paths.dataDir());
         log.info("备份目录: {}", paths.backupDir());
         log.info("日志目录: {}", paths.logDir());
         log.info("配置文件: {}", paths.configFile());
-        if (paths.fallbackUsed()) {
-            log.warn("程序目录不可写，已回退到用户目录（将在界面提示用户）");
-        }
         for (String warning : paths.warnings()) {
             log.warn("环境提示: {}", warning);
         }
 
-        // ③ 单实例锁：拿不到锁就提示并退出，绝不双开写库（G-37）
+        // ④ 单实例锁：拿不到锁就提示并退出，绝不双开写库（G-37）
         Optional<SingleInstanceLock> lock = SingleInstanceLock.tryAcquire(paths.lockFile());
         if (lock.isEmpty()) {
             log.warn("检测到已有实例在运行（锁文件 {}），本次启动只做提示后退出", paths.lockFile());
@@ -79,7 +105,7 @@ public final class Launcher {
         }
         log.info("已取得单实例锁: {}", paths.lockFile());
 
-        // ④ 数据库：连接 → PRAGMA → 迁移（空库建库）→ 首次运行初始化
+        // ⑤ 数据库：连接 → 所有权标记校验 → 迁移（空库建库）→ 首次运行初始化
         //    任何失败都不允许继续启动（G-36），由界面弹出阻断式提示并给出处置建议
         Database database;
         try {
@@ -92,7 +118,18 @@ public final class Launcher {
             return;
         }
 
-        // ⑤ 启动时的快速体检：文件级损坏立即阻断；业务层问题记录后由界面提示
+        // ⑥ 打开后再次校验 DB/WAL/SHM 的 ACL/owner；失败必须关闭连接并阻断
+        try {
+            WindowsIsolationGuard.validateLedgerFiles(paths, WindowsSecurity.system());
+        } catch (IsolationException failure) {
+            log.error("账本文件隔离校验失败，已停止启动", failure);
+            database.close();
+            lock.get().close();
+            reportIsolationFailure(failure);
+            return;
+        }
+
+        // ⑦ 启动时的快速体检：文件级损坏立即阻断；业务层问题记录后由界面提示
         IntegrityChecker.Report report = database.integrity().quickCheck();
         if (!report.integrityOk()) {
             log.error("快速完整性检查未通过，已停止启动：{}", report.issues());
@@ -159,6 +196,36 @@ public final class Launcher {
         } catch (RuntimeException failure) {
             log.debug("恢复残留检测失败：{}", failure.toString());
         }
+    }
+
+    /**
+     * 数据隔离/路径校验失败：不写日志、不打开账本，用原生对话框给出可操作原因。
+     *
+     * <p>此时日志目录本身可能尚未通过 ACL 校验，因此刻意不初始化 Logback，避免把日志写进
+     * 一个不可信目录。
+     */
+    private static void reportIsolationFailure(Throwable failure) {
+        failure.printStackTrace();
+        // 自动冒烟运行没有人能点对话框；直接以隔离失败退出码结束，避免测试永久挂起。
+        if (com.billing.ui.shell.SmokeMode.enabled()) {
+            System.exit(EXIT_ISOLATION_FAILED);
+            return;
+        }
+        try {
+            String message = "Billing 未打开账本：Windows 用户数据隔离检查未通过。\n\n"
+                    + failure.getMessage()
+                    + "\n\n数据没有被修改。请检查：\n"
+                    + "1. 数据目录必须是当前 Windows 用户的 %LOCALAPPDATA%\\Billing；\n"
+                    + "2. 目录 owner/ACL 只能包含当前用户、SYSTEM、Administrators；\n"
+                    + "3. 不要使用共享目录、公共目录、网络盘或 junction/symlink；\n"
+                    + "4. data.dir 只能指向当前用户数据根内部。\n\n"
+                    + "如为历史账本，请使用受控迁移命令 migrate-legacy。";
+            javax.swing.JOptionPane.showMessageDialog(null, message,
+                    "Billing 数据隔离检查失败", javax.swing.JOptionPane.ERROR_MESSAGE);
+        } catch (Throwable ignored) {
+            // 连对话框都弹不出来时，stderr 已经输出了堆栈
+        }
+        System.exit(EXIT_ISOLATION_FAILED);
     }
 
     /**
