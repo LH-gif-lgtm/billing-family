@@ -13,13 +13,13 @@
 
 | 我想做的事 | 怎么做 |
 | --- | --- |
-| **打开程序开始记账** | 双击根目录的 **`打开记账.bat`** → 选 `1`（用已打包的版本，不需要装 JDK） |
-| **一键启动项目** | 双击根目录的 **`启动Billing.bat`**：有 JDK 21 与 Maven 时运行当前源码，否则自动启动已打包版本 |
-| **换一台电脑用** | 把整个 `dist\Billing\` 文件夹拷过去，双击 `Billing.exe`。带上旧账本就把 `data\billing.db` 一起拷 |
-| **看怎么用（怎么记账、怎么备份、导入导出）** | 打开 **[docs/使用说明.md](docs/使用说明.md)**（含截图；旧版 [操作手册.md](docs/操作手册.md) 是 V1 时期的，已过时） |
-| **想先看看用起来什么样** | 账本里已经放好了 8 个月的演示数据（145 笔），直接打开就能看到图表与进度条。想清空见 [使用说明 §15](docs/使用说明.md#15-演示数据想先看看用起来什么样) |
-| **改代码 / 重新打包** | 双击 `打开记账.bat` → 选 `3`（打包）或 `2`（直接从源码运行） |
-| **跑一遍测试确认没坏** | 双击 `打开记账.bat` → 选 `4` |
+| **打开程序开始记账** | 双击发布包根目录的 **`Billing.exe`**。它自带运行时，不需要 JDK；当前候选见 `docs/release-readiness/FINAL_RELEASE_MANIFEST.md` |
+| **开发时启动当前源码** | 双击 `启动Billing.bat` 或 `打开记账.bat`：两者都是开发启动器，需要 JDK 21 + Maven，会先构建当前源码，**不是发布版启动器** |
+| **换一台电脑用** | 把整个 `Billing` 文件夹拷过去，双击 `Billing.exe`。带上旧账本就把 `data\billing.db` 一起拷 |
+| **看怎么用（记账、备份、导入导出、权限）** | 打开 **[docs/Billing_2.1.0_User_Manual.md](docs/Billing_2.1.0_User_Manual.md)** |
+| **想先看看用起来什么样** | 账本里可放合成演示数据；正式账本不要混入演示数据 |
+| **改代码 / 重新打包** | 运行 `tools\package\package.bat`（会重建 `dist\Billing`，执行前先备份账本） |
+| **跑一遍测试确认没坏** | 在项目根目录运行 `mvn -B clean verify` |
 | **看项目现在什么状态** | [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) |
 
 > 如果你不打算改代码，**只需要 `dist\Billing\` 这一个文件夹**——它自带运行时，
@@ -78,13 +78,15 @@
 
 ```
 billing\
-├── 打开记账.bat          一键入口（双击就行）
+├── 打开记账.bat          开发启动器（需要 JDK 21 + Maven；不是发布版启动器）
+├── 启动Billing.bat       同上（内容相同，别名）
 ├── pom.xml               构建定义
 ├── src\main\java\        源码（按 ui / service / repository / domain / db 分层）
 ├── src\test\java\        测试
-├── docs\                 14 份文档（设计、数据库、业务规则、防呆、测试计划、验收、状态…）
+├── docs\                 设计、数据库、业务规则、使用手册、验收与状态文档
 ├── tools\package\        打包脚本
-├── dist\Billing\         打包产物（便携目录，双击 Billing.exe 即用）
+├── tools\launch\         开发启动脚本
+├── dist\Billing\         旧 Phase 4 发布包（便携目录，双击 Billing.exe 即用）
 ├── data\ backup\ export\ logs\ config\    运行时目录（本项目自己的测试账本与日志）
 └── target\               构建中间产物
 ```
