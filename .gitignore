@@ -89,3 +89,6 @@ build.log
 .rollback/
 .workbuddy/
 .brv/
+
+# Personal release artifacts (binaries stay out of git; manifest/reports are committed)
+/release-personal/
