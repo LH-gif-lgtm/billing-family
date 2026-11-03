@@ -1,0 +1,17 @@
+2026-11-03 15:45:34.941 INFO  [main] com.billing.db.ConnectionManager - æ•°æ®åº“å·²æ‰“å¼€ï¼šC:\Users\L.L\AppData\Local\Temp\Billing-A3-Audit\Billing\data\billing.db
+2026-11-03 15:45:34.953 INFO  [main] com.billing.db.Migrator - æ•°æ®åº“ç»“æ„å·²æ˜¯æœ€æ–°ï¼ˆschema v2ï¼‰
+¼´½«ÓÃ backup_2026-11-03_154534_MANUAL.db£¨5 ±ÊÕËµ¥£©Ìæ»»µ±Ç°Êı¾İ¿â¡£
+ÇëÊäÈë¡¸»Ö¸´¡¹Á½¸ö×ÖÒÔ¼ÌĞø£º2026-11-03 15:45:35.116 INFO  [main] com.billing.backup.BackupService - å·²ç”Ÿæˆå¤‡ä»½ï¼ˆæ¢å¤å‰å¿«ç…§ï¼‰ï¼šbackup_2026-11-03_154534_PRE_RESTORE.dbï¼ˆ5 ç¬”è´¦å•ï¼Œ280.0 KBï¼‰
+2026-11-03 15:45:35.123 INFO  [main] com.billing.db.Database - æ•°æ®åº“å·²å…³é—­
+2026-11-03 15:45:35.134 INFO  [main] com.billing.db.ConnectionManager - æ•°æ®åº“å·²æ‰“å¼€ï¼šC:\Users\L.L\AppData\Local\Temp\Billing-A3-Audit\Billing\data\billing.db
+2026-11-03 15:45:35.139 INFO  [main] com.billing.db.ConnectionManager - æ•°æ®åº“å·²æ‰“å¼€ï¼šC:\Users\L.L\AppData\Local\Temp\Billing-A3-Audit\Billing\data\billing.db
+2026-11-03 15:45:35.144 INFO  [main] com.billing.backup.RestoreService - æ¢å¤å®Œæˆï¼šæ¥è‡ª backup_2026-11-03_154534_MANUAL.dbï¼Œæ“ä½œå‰æ•°æ®åº“ä¿ç•™ä¸º billing.db.replaced_20261103154535
+  ¡¤ ÒÑÉú³É»Ö¸´Ç°¿ìÕÕ backup_2026-11-03_154534_PRE_RESTORE.db
+  ¡¤ ÒÑ¹Ø±ÕÊı¾İ¿âÁ¬½Ó
+  ¡¤ µ±Ç°Êı¾İ¿âÒÑ±£ÁôÎª billing.db.replaced_20261103154535
+  ¡¤ ÒÑ¸´ÖÆ±¸·İÎÄ¼şµ½Î»
+  ¡¤ ÍêÕûĞÔ¼ì²éÍ¨¹ı£¨5 ±ÊÕËµ¥¡¢schema v2£©
+  ¡¤ Óà¶îÒ»ÖÂĞÔºË¶ÔÍ¨¹ı£¨5 ¸öÕË»§£©
+  ¡¤ ÒÑĞ´Èë»Ö¸´¼ÇÂ¼
+»Ö¸´Íê³É£ºÒÑ´Ó¡¸backup_2026-11-03_154534_MANUAL.db¡¹»Ö¸´£º5 ±ÊÕËµ¥¡¢schema v2¡£²Ù×÷Ç°µÄÊı¾İ¿âÒÑ±£ÁôÎª billing.db.replaced_20261103154535¡£
+2026-11-03 15:45:35.145 INFO  [main] com.billing.db.Database - æ•°æ®åº“å·²å…³é—­
