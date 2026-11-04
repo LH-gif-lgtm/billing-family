@@ -233,6 +233,8 @@ class TradeBusinessFlowTest {
         assertEquals(0, trade.stock().ledgerNet(sku, warehouse));
         assertEquals(TradeDocumentStatus.VOIDED,
                 trade.documents().find(purchase).orElseThrow().status());
+        assertEquals("VOID", trade.payables().findPayableByDocument(purchase)
+                .orElseThrow().status(), "采购撤销必须同时撤销未付款应付");
 
         post(PURCHASE(), TradeDocumentSubtype.PURCHASE_RECEIPT, supplier,
                 "5.00", "2", null, null);

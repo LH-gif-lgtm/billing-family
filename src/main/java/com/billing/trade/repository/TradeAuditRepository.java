@@ -27,8 +27,7 @@ public final class TradeAuditRepository {
 
     public void insertEvent(BusinessEvent event) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "INSERT INTO biz_business_event(event_id,event_type,aggregate_type,aggregate_id,actor,request_id,trace_id,occurred_at,status,summary) VALUES(?,?,?,?,?,?,?,?,?,?)")) {
-            ps.setString(1, event.eventId().value());
+                "INSERT INTO biz_business_event(event_id,event_type,aggregate_type,aggregate_id,actor,request_id,trace_id,occurred_at,status,summary) VALUES(?,?,?,?,?,?,?,?,?,?)")) {            ps.setString(1, event.eventId().value());
             ps.setString(2, event.eventType());
             ps.setString(3, event.aggregateType());
             setNullable(ps, 4, event.aggregateId());
@@ -41,6 +40,29 @@ public final class TradeAuditRepository {
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DbException("写入业务事件失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** P3 事件契约：绑定来源单据/行与版本化负载；成本/制证状态保持 PENDING。 */
+    public void attachContract(BusinessEventId eventId, Long sourceDocumentId, Long sourceLineId,
+                               String eventPayload) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_business_event SET source_document_id=?,source_line_id=?,event_payload=?,payload_version=1 WHERE event_id=?")) {
+            if (sourceDocumentId == null) {
+                ps.setNull(1, java.sql.Types.INTEGER);
+            } else {
+                ps.setLong(1, sourceDocumentId);
+            }
+            if (sourceLineId == null) {
+                ps.setNull(2, java.sql.Types.INTEGER);
+            } else {
+                ps.setLong(2, sourceLineId);
+            }
+            setNullable(ps, 3, eventPayload);
+            ps.setString(4, eventId.value());
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("写入事件契约失败：" + e.getMessage(), e);
         }
     }
 

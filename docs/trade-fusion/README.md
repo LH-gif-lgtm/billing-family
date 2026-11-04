@@ -5,7 +5,7 @@
 - 分支：`feature/trade-fusion`
 - 起始基线：`7fabe5ddcb45f673e11b6a4343d8f8e6177c56b2`
 - 日期：2026-11-04
-- 当前阶段：**P0/P1-V3 完成；P2 V4/V5/V6 核心切片完成；P2 全量未完成**
+- 当前阶段：**P0/P1-V3 完成；P2 核心 + P2-R 应付/退款核心完成；R3/R4 未完成**
 
 本目录只记录“融合工程新增的事实与决策”，不覆盖 `docs/` 下已有的 Billing 家庭版历史文档。
 所有结论必须区分：
@@ -41,6 +41,9 @@
 | `P2_V4_DESIGN.md` | V4 单据/库存/应收/收款设计与状态机 |
 | `P2_CORE_TEST_REPORT.md` | V4/V5/V6 核心切片真实测试 |
 | `P2_SECURITY_REVIEW.md` | P2 权限/事务/资源边界审查 |
+| `P2_R_DESIGN_REVIEW.md` | P2-R 反向业务/应付/退款设计审查 |
+| `P2_R_TEST_REPORT.md` | P2-R 应付/付款/退款真实测试 |
+| `P2_R_SECURITY_REVIEW.md` | P2-R 安全与数据边界 |
 | `ARCHITECTURE_DECISION_RECORDS/` | ADR：边界、存储、精度、迁移、权限 |
 | `evidence/` | 基线摘要、命令输出、哈希等可复核证据 |
 | `tools/generate_legacy_register.py` | 从只读旧证据重建逐项登记表 |

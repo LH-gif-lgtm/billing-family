@@ -9,13 +9,17 @@ import com.billing.trade.repository.TradeDocumentRepository;
 import com.billing.trade.repository.TradeDocumentSequenceRepository;
 import com.billing.trade.repository.TradeMasterDataRepository;
 import com.billing.trade.repository.TradeOperatorRepository;
+import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradePeriodRepository;
+import com.billing.trade.repository.TradeRefundRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradeStockRepository;
 import com.billing.trade.security.TradeAuthorizationService;
 import com.billing.trade.service.TradeDocumentNumberService;
 import com.billing.trade.service.TradeDocumentService;
 import com.billing.trade.service.TradeMasterDataService;
+import com.billing.trade.service.TradePayableService;
+import com.billing.trade.service.TradeRefundService;
 import com.billing.trade.service.TradeSettlementService;
 import java.time.Clock;
 
@@ -34,19 +38,25 @@ public final class TradeServices {
     private final TradeDocumentRepository documents;
     private final TradeStockRepository stock;
     private final TradeSettlementRepository settlements;
+    private final TradePayableRepository payables;
+    private final TradeRefundRepository refunds;
     private final TradePeriodRepository periods;
     private final IdempotencyService idempotency;
     private final TradeDocumentService documentService;
     private final TradeSettlementService settlementService;
+    private final TradePayableService payableService;
+    private final TradeRefundService refundService;
     private final TradeMasterDataService masterDataService;
 
     private TradeServices(TradeOperatorRepository operators,
                           TradeAuthorizationService authorization, TradeAuditService audit,
                           TradeMasterDataRepository masterData, TradeDocumentRepository documents,
                           TradeStockRepository stock, TradeSettlementRepository settlements,
+                          TradePayableRepository payables, TradeRefundRepository refunds,
                           TradePeriodRepository periods, IdempotencyService idempotency,
                           TradeDocumentService documentService,
                           TradeSettlementService settlementService,
+                          TradePayableService payableService, TradeRefundService refundService,
                           TradeMasterDataService masterDataService) {
         this.operators = operators;
         this.authorization = authorization;
@@ -55,10 +65,14 @@ public final class TradeServices {
         this.documents = documents;
         this.stock = stock;
         this.settlements = settlements;
+        this.payables = payables;
+        this.refunds = refunds;
         this.periods = periods;
         this.idempotency = idempotency;
         this.documentService = documentService;
         this.settlementService = settlementService;
+        this.payableService = payableService;
+        this.refundService = refundService;
         this.masterDataService = masterDataService;
     }
 
@@ -73,20 +87,26 @@ public final class TradeServices {
         TradeDocumentRepository documents = new TradeDocumentRepository(database.connections());
         TradeStockRepository stock = new TradeStockRepository(database.connections());
         TradeSettlementRepository settlements = new TradeSettlementRepository(database.connections());
+        TradePayableRepository payables = new TradePayableRepository(database.connections());
+        TradeRefundRepository refunds = new TradeRefundRepository(database.connections());
         TradePeriodRepository periods = new TradePeriodRepository(database.connections());
         IdempotencyService idempotency = new IdempotencyService(
                 new SqliteIdempotencyStore(database.connections()), database.transactions(), clock);
         TradeDocumentNumberService numbers = new TradeDocumentNumberService(
                 new TradeDocumentSequenceRepository(database.connections()));
         TradeDocumentService documentService = new TradeDocumentService(documents, stock,
-                settlements, periods, authorization, audit, numbers, idempotency);
+                settlements, payables, refunds, periods, authorization, audit, numbers, idempotency);
         TradeSettlementService settlementService = new TradeSettlementService(settlements,
                 authorization, audit, numbers, idempotency, database.transactions());
+        TradePayableService payableService = new TradePayableService(payables, authorization,
+                audit, numbers, idempotency);
+        TradeRefundService refundService = new TradeRefundService(refunds, authorization,
+                audit, idempotency);
         TradeMasterDataService masterDataService = new TradeMasterDataService(masterData,
                 database.transactions(), audit);
         return new TradeServices(operators, authorization, audit, masterData, documents, stock,
-                settlements, periods, idempotency, documentService, settlementService,
-                masterDataService);
+                settlements, payables, refunds, periods, idempotency, documentService,
+                settlementService, payableService, refundService, masterDataService);
     }
 
     public TradeOperatorRepository operators() {
@@ -117,6 +137,14 @@ public final class TradeServices {
         return settlements;
     }
 
+    public TradePayableRepository payables() {
+        return payables;
+    }
+
+    public TradeRefundRepository refunds() {
+        return refunds;
+    }
+
     public TradePeriodRepository periods() {
         return periods;
     }
@@ -131,6 +159,14 @@ public final class TradeServices {
 
     public TradeSettlementService settlementService() {
         return settlementService;
+    }
+
+    public TradePayableService payableService() {
+        return payableService;
+    }
+
+    public TradeRefundService refundService() {
+        return refundService;
     }
 
     public TradeMasterDataService masterDataService() {

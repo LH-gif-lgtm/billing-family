@@ -79,6 +79,15 @@ public final class TradeAuditService {
         return eventId;
     }
 
+    /** 为已登记事件追加来源/行/版本化负载契约（P3 消费）。 */
+    public void attachContract(BusinessEventId eventId, Long sourceDocumentId, Long sourceLineId,
+                               String eventPayload) {
+        transactions.inTransaction(() -> {
+            repository.attachContract(eventId, sourceDocumentId, sourceLineId, eventPayload);
+            return null;
+        });
+    }
+
     /** 为已登记事件追加审计；与 {@link #beginEvent} 配合，仍在同一事务内。 */
     public void recordAuditForEvent(BusinessEventId eventId, String actor, String action,
                                     String domain, String objectType, String objectId,

@@ -15,7 +15,9 @@ import com.billing.trade.domain.TradeDocumentStatus;
 import com.billing.trade.domain.TradeDocumentSubtype;
 import com.billing.trade.domain.TradeDocumentType;
 import com.billing.trade.repository.TradeDocumentRepository;
+import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradePeriodRepository;
+import com.billing.trade.repository.TradeRefundRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradeStockRepository;
 import com.billing.trade.security.TradeAuthorizationService;
@@ -42,6 +44,8 @@ public final class TradeDocumentService {
     private final TradeDocumentRepository documents;
     private final TradeStockRepository stock;
     private final TradeSettlementRepository settlements;
+    private final TradePayableRepository payables;
+    private final TradeRefundRepository refunds;
     private final TradePeriodRepository periods;
     private final TradeAuthorizationService authorization;
     private final TradeAuditService audit;
@@ -50,6 +54,7 @@ public final class TradeDocumentService {
 
     public TradeDocumentService(TradeDocumentRepository documents, TradeStockRepository stock,
                                 TradeSettlementRepository settlements,
+                                TradePayableRepository payables, TradeRefundRepository refunds,
                                 TradePeriodRepository periods,
                                 TradeAuthorizationService authorization, TradeAuditService audit,
                                 TradeDocumentNumberService numbers,
@@ -57,6 +62,8 @@ public final class TradeDocumentService {
         this.documents = Objects.requireNonNull(documents);
         this.stock = Objects.requireNonNull(stock);
         this.settlements = Objects.requireNonNull(settlements);
+        this.payables = Objects.requireNonNull(payables);
+        this.refunds = Objects.requireNonNull(refunds);
         this.periods = Objects.requireNonNull(periods);
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
@@ -178,20 +185,33 @@ public final class TradeDocumentService {
                     doc.documentType().name(), Long.toString(documentId), null, null,
                     Map.of("documentNo", doc.documentNo(),
                             "amountMinor", doc.totalAmountMinor()));
+            audit.attachContract(eventId, doc.id(), null,
+                    com.billing.infra.Json.toAuditJson(Map.of(
+                            "payloadVersion", 1,
+                            "eventType", "document.post",
+                            "documentNo", doc.documentNo(),
+                            "amountMinor", doc.totalAmountMinor())));
             validateReturn(doc);
             switch (doc.documentType()) {
                 case PURCHASE -> {
                     if (doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RETURN) {
                         postStock(doc, "OUT", eventId);
+                        TradeDocument source = requireSource(doc);
+                        if (payables.findPayableByDocument(source.id()).isPresent()) {
+                            payables.reducePayableForReturn(source.id(), doc.totalAmountMinor());
+                        }
                     } else {
                         postStock(doc, "IN", eventId);
+                        if (doc.partyId() != null) {
+                            payables.insertPayable(doc.id(), doc.partyId(), doc.totalAmountMinor(),
+                                    doc.documentDate().plusDays(30));
+                        }
                     }
                 }
                 case SALE -> {
                     if (doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN) {
                         postStock(doc, "IN", eventId);
-                        settlements.reduceReceivableForReturn(requireSource(doc).id(),
-                                doc.totalAmountMinor());
+                        applySaleReturn(doc, operatorId, eventId);
                     } else {
                         postStock(doc, "OUT", eventId);
                         settlements.insertReceivable(doc.id(), requireParty(doc),
@@ -243,8 +263,15 @@ public final class TradeDocumentService {
                 case PURCHASE -> {
                     if (doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RETURN) {
                         reverseStock(doc, "IN", eventId);
+                        TradeDocument source = requireSource(doc);
+                        if (payables.findPayableByDocument(source.id()).isPresent()) {
+                            payables.restorePayableForReturn(source.id(), doc.totalAmountMinor());
+                        }
                     } else {
                         reverseStock(doc, "OUT", eventId);
+                        if (payables.findPayableByDocument(doc.id()).isPresent()) {
+                            payables.voidPayable(doc.id());
+                        }
                     }
                 }
                 case SALE -> {
@@ -284,8 +311,28 @@ public final class TradeDocumentService {
         idempotency.execute(request, () -> transition.apply(require(documentId)));
     }
 
-    private void postStock(TradeDocument doc, String direction, BusinessEventId eventId) {
-        for (TradeDocumentLine line : doc.lines()) {
+    private void applySaleReturn(TradeDocument returnDoc, long operatorId,
+                                 BusinessEventId eventId) {
+        TradeDocument source = requireSource(returnDoc);
+        TradeSettlementRepository.Receivable ar = settlements
+                .findReceivableByDocument(source.id())
+                .orElseThrow(() -> new BusinessException("销售退货来源没有应收记录。"));
+        long returnAmount = returnDoc.totalAmountMinor();
+        if (returnAmount > ar.originalAmountMinor()) {
+            throw new BusinessException("退货金额超过原应收金额。");
+        }
+        long newOriginal = ar.originalAmountMinor() - returnAmount;
+        long newReceived = Math.min(ar.receivedMinor(), newOriginal);
+        long overpaid = ar.receivedMinor() - newReceived;
+        settlements.applyReturn(ar.id(), ar.originalAmountMinor(), ar.receivedMinor(),
+                newOriginal, newReceived);
+        if (overpaid > 0) {
+            refunds.insertObligation(returnDoc.id(), requireParty(returnDoc), overpaid,
+                    operatorId, eventId.value());
+        }
+    }
+
+    private void postStock(TradeDocument doc, String direction, BusinessEventId eventId) {        for (TradeDocumentLine line : doc.lines()) {
             long signed = "IN".equals(direction) ? line.quantityScaled() : -line.quantityScaled();
             if (signed < 0 && stock.balance(line.skuId(), doc.warehouseId()) < line.quantityScaled()) {
                 throw new BusinessException("库存不足，禁止过账：" + line.skuId());

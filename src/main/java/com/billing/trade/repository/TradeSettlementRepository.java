@@ -132,6 +132,31 @@ public final class TradeSettlementRepository {
         }
     }
 
+    /**
+     * 销售退货的应收调整：先按新原额/新已收额重算；多收部分通过退款义务单独处理。
+     * 使用旧原额/旧已收额做乐观条件，避免并发覆盖。
+     */
+    public void applyReturn(long receivableId, long oldOriginal, long oldReceived,
+                            long newOriginal, long newReceived) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_receivable SET original_amount_minor=?,received_minor=?,balance_minor=?,status=CASE WHEN ?=0 THEN 'CLOSED' WHEN ?=0 THEN 'OPEN' ELSE 'PARTIAL' END,updated_at=? WHERE id=? AND original_amount_minor=? AND received_minor=?")) {
+            ps.setLong(1, newOriginal);
+            ps.setLong(2, newReceived);
+            ps.setLong(3, newOriginal - newReceived);
+            ps.setLong(4, newOriginal - newReceived);
+            ps.setLong(5, newReceived);
+            ps.setString(6, Formatters.toDb(Formatters.now()));
+            ps.setLong(7, receivableId);
+            ps.setLong(8, oldOriginal);
+            ps.setLong(9, oldReceived);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("应收状态已变化，退货调整被拒绝。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("销售退货调整应收失败：" + e.getMessage(), e);
+        }
+    }
+
     public long insertPayment(String paymentNo, long partyId, long fundAccountId, long amountMinor,
                               LocalDate paymentDate, long operatorId, String eventId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
