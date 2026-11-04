@@ -1,0 +1,12 @@
+Mimosa security scan — P0 checkpoint
+Date: 2026-11-04T10:08:07.640Z (UTC)
+Project: C:\Users\L.L\Desktop\billing
+Branch: feature/trade-fusion
+Commit under scan: 561fd6858ab75eadf5ce76312c9d25f2d29b590d
+Depth: normal
+scanId: scan-2026-11-04T10-08-07.640Z-cf5eba63fd60
+scanDir: C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-04T10-08-07.640Z-cf5eba63fd60
+seal: sha256:61c54c6cf4b4431753195f5def60bb09db924f6dcc6f9d879dff43d008e1e9ff
+findings: 0
+dependency risk: 0 affected packages (completion=completed)
+note: A zero-finding scan is evidence for this checkpoint, not a proof that the whole product is secure.
