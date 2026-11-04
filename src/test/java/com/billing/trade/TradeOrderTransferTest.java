@@ -1,0 +1,216 @@
+package com.billing.trade;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.billing.app.TradeServices;
+import com.billing.db.Database;
+import com.billing.infra.BusinessException;
+import com.billing.support.TempDb;
+import com.billing.trade.domain.BusinessPeriod;
+import com.billing.trade.domain.FundAccount;
+import com.billing.trade.domain.Goods;
+import com.billing.trade.domain.Party;
+import com.billing.trade.domain.Quantity;
+import com.billing.trade.domain.Sku;
+import com.billing.trade.domain.TradeDocumentSubtype;
+import com.billing.trade.domain.TradeDocumentType;
+import com.billing.trade.domain.Unit;
+import com.billing.trade.domain.UnitPrice;
+import com.billing.trade.domain.Warehouse;
+import com.billing.trade.repository.TradeOrderRepository;
+import com.billing.trade.security.TradeModule;
+import com.billing.trade.security.TradeOperation;
+import com.billing.trade.service.TradeDocumentCommands;
+import com.billing.trade.service.TradeOrderFulfillmentService;
+import com.billing.trade.service.TradeOrderService;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class TradeOrderTransferTest {
+
+    private static final LocalDate DATE = LocalDate.of(2026, 11, 5);
+
+    @TempDir
+    Path temp;
+    private Database database;
+    private TradeServices trade;
+    private long operator;
+    private long supplier;
+    private long customer;
+    private long wh1;
+    private long wh2;
+    private long sku;
+    private long unit;
+
+    @BeforeEach
+    void setUp() {
+        database = TempDb.freshDatabase(temp);
+        trade = TradeServices.create(database);
+        operator = trade.operators().insert("OP1", "验收操作员", null);
+        for (TradeModule module : List.of(TradeModule.MASTER_DATA, TradeModule.PURCHASE,
+                TradeModule.SALES, TradeModule.INVENTORY, TradeModule.RECEIVABLE_PAYABLE)) {
+            for (TradeOperation op : TradeOperation.values()) {
+                trade.operators().grant(operator, module, op, true);
+            }
+        }
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+        unit = trade.masterData().insertUnit(new Unit(0, "PCS", "个", 0, "ACTIVE"));
+        wh1 = wh("WH01", "主仓");
+        wh2 = wh("WH02", "分仓");
+        long goods = trade.masterData().insertGoods(new Goods(0, "G001", "商品", "GOODS",
+                unit, 0, "ACTIVE", null));
+        sku = trade.masterData().insertSku(new Sku(0, goods, "SKU001", null, unit, "ACTIVE"));
+        trade.masterData().insertSkuUnit(sku, unit, 1, 1, true);
+        supplier = party("SUP001", "供应商", "SUPPLIER");
+        customer = party("CUS001", "客户", "CUSTOMER");
+        trade.masterData().insertFundAccount(new FundAccount(0, "CASH01", "现金",
+                "CASH", "CNY", true, "ACTIVE", null));
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (database != null) {
+            database.close();
+        }
+    }
+
+    @Test
+    @DisplayName("采购订单分三次收货，订单状态与库存正确；重复履约不重复")
+    void purchaseOrderPartialReceipts() {
+        long order = trade.orderService().create(operator, order(true, supplier, "10", "5.00"),
+                key("po"));
+        trade.orderService().approve(order, operator);
+        assertEquals(0, trade.stock().balance(sku, wh1), "订单审核不能直接入库");
+        long line = trade.orderService().lines(order).get(0).id();
+
+        String receiveKey = key("recv1");
+        long first = trade.fulfillmentService().receive(order, operator, DATE,
+                List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("3"))),
+                receiveKey);
+        assertEquals(30_000, trade.stock().balance(sku, wh1));
+        assertEquals("PARTIAL", trade.orderService().require(order).status());
+        long replay = trade.fulfillmentService().receive(order, operator, DATE,
+                List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("3"))),
+                receiveKey);
+        assertEquals(first, replay);
+        assertEquals(30_000, trade.stock().balance(sku, wh1), "重放不能重复入库");
+
+        trade.fulfillmentService().receive(order, operator, DATE,
+                List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("7"))),
+                key("recv2"));
+        assertEquals(100_000, trade.stock().balance(sku, wh1));
+        assertEquals("COMPLETED", trade.orderService().require(order).status());
+        assertThrows(BusinessException.class, () -> trade.fulfillmentService().receive(
+                order, operator, DATE,
+                List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("1"))),
+                key("over")));
+    }
+
+    @Test
+    @DisplayName("销售订单分两次发货，库存与应收按实际发货形成")
+    void salesOrderPartialShipments() {
+        receivePurchase("10");
+        long order = trade.orderService().create(operator, order(false, customer, "5", "10.00"),
+                key("so"));
+        trade.orderService().approve(order, operator);
+        long line = trade.orderService().lines(order).get(0).id();
+
+        trade.fulfillmentService().ship(order, operator, DATE,
+                List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("2"))),
+                key("ship1"));
+        assertEquals(80_000, trade.stock().balance(sku, wh1));
+        assertEquals("PARTIAL", trade.orderService().require(order).status());
+        trade.fulfillmentService().ship(order, operator, DATE,
+                List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("3"))),
+                key("ship2"));
+        assertEquals(50_000, trade.stock().balance(sku, wh1));
+        assertEquals("COMPLETED", trade.orderService().require(order).status());
+        assertThrows(BusinessException.class, () -> trade.fulfillmentService().ship(
+                order, operator, DATE,
+                List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("1"))),
+                key("over-ship")));
+    }
+
+    @Test
+    @DisplayName("部分收货后关闭订单；关闭后不能再收货")
+    void closePartiallyReceivedOrder() {
+        long order = trade.orderService().create(operator, order(true, supplier, "5", "5.00"),
+                key("close-po"));
+        trade.orderService().approve(order, operator);
+        long line = trade.orderService().lines(order).get(0).id();
+        trade.fulfillmentService().receive(order, operator, DATE,
+                List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("2"))),
+                key("close-recv"));
+        trade.orderService().close(order, operator);
+        assertEquals("CLOSED", trade.orderService().require(order).status());
+        assertThrows(BusinessException.class, () -> trade.fulfillmentService().receive(
+                order, operator, DATE,
+                List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("1"))),
+                key("after-close")));
+    }
+
+    @Test
+    @DisplayName("仓库调拨：来源减少、目标增加、总量守恒；超量调拨拒绝")
+    void transferConservesQuantity() {
+        receivePurchase("10");
+        long transfer = trade.transferService().transfer(operator, wh1, wh2, DATE,
+                List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1, Quantity.of("4"),
+                        UnitPrice.ZERO, 0, "调拨", null)), key("transfer"));
+        assertEquals(60_000, trade.stock().balance(sku, wh1));
+        assertEquals(40_000, trade.stock().balance(sku, wh2));
+        assertEquals(100_000, trade.stock().balance(sku, wh1) + trade.stock().balance(sku, wh2));
+        assertTrue(transfer > 0);
+
+        assertThrows(BusinessException.class, () -> trade.transferService().transfer(
+                operator, wh1, wh2, DATE,
+                List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1, Quantity.of("7"),
+                        UnitPrice.ZERO, 0, "超量调拨", null)), key("transfer-over")));
+        assertEquals(60_000, trade.stock().balance(sku, wh1));
+        assertEquals(40_000, trade.stock().balance(sku, wh2));
+    }
+
+    private void receivePurchase(String quantity) {
+        String k = key("purchase");
+        long doc = trade.documentService().createDraft(operator,
+                new TradeDocumentCommands.Create(TradeDocumentType.PURCHASE,
+                        TradeDocumentSubtype.PURCHASE_RECEIPT, DATE, supplier, wh1, null, "基础入库",
+                        List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                                Quantity.of(quantity), UnitPrice.of("5.00"), 0, "商品", null))), k + "-create");
+        trade.documentService().submit(doc, operator, k + "-submit");
+        trade.documentService().approve(doc, operator, k + "-approve");
+        trade.documentService().post(doc, operator, k + "-post");
+    }
+
+    private TradeOrderService.Create order(boolean purchase, long party, String quantity,
+                                           String price) {
+        return new TradeOrderService.Create(purchase, party, wh1, DATE,
+                List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                        Quantity.of(quantity), UnitPrice.of(price), 0, "订单", null)));
+    }
+
+    private long wh(String code, String name) {
+        return trade.masterData().insertWarehouse(new Warehouse(0, code, name, null,
+                null, null, false, "ACTIVE"));
+    }
+
+    private long party(String code, String name, String role) {
+        long id = trade.masterData().insertParty(new Party(0, code, name, null,
+                null, null, null, "ACTIVE"));
+        trade.masterData().addPartyRole(id, role);
+        return id;
+    }
+
+    private static String key(String prefix) {
+        return prefix + "-" + UUID.randomUUID();
+    }
+}

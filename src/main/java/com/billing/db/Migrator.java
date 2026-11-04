@@ -68,7 +68,10 @@ public final class Migrator {
                     "6774f79d7e2c9af9f25964fc4abdca1024d56c069d2ccdd27a7743eb39ee4c0d"),
             new ScriptRef(5, "/db/migration/V5__p2r_payables_refunds.sql",
                     "P2-R 应付、付款、退款与 P3 事件契约",
-                    "2c19aacb671470b579eda5c3326cd7d948ebee8084a69235bce03c670286960e"));
+                    "2c19aacb671470b579eda5c3326cd7d948ebee8084a69235bce03c670286960e"),
+            new ScriptRef(6, "/db/migration/V6__orders_stocktake_events.sql",
+                    "订单履约、库存盘点与多会计事件",
+                    "45bb40a2bb7577dfc7f66a1687b743586950d6b6d8ea827822df547efdb305f0"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;

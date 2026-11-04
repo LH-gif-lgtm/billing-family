@@ -144,8 +144,90 @@ public final class TradeDocumentRepository {
         return header.map(doc -> withLines(doc, lines(doc.id())));
     }
 
-    public List<TradeDocumentLine> lines(long documentId) {
-        List<TradeDocumentLine> result = new ArrayList<>();
+    public void linkOrder(long documentId, long orderId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_document SET order_id=?,updated_at=? WHERE id=?")) {
+            ps.setLong(1, orderId);
+            ps.setString(2, Formatters.toDb(Formatters.now()));
+            ps.setLong(3, documentId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("关联订单失败：" + e.getMessage(), e);
+        }
+    }
+
+    public void setTargetWarehouse(long documentId, long targetWarehouseId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_document SET target_warehouse_id=?,updated_at=? WHERE id=?")) {
+            ps.setLong(1, targetWarehouseId);
+            ps.setString(2, Formatters.toDb(Formatters.now()));
+            ps.setLong(3, documentId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("设置目标仓库失败：" + e.getMessage(), e);
+        }
+    }
+
+    public void linkOrderLine(long documentLineId, long orderLineId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_document_line SET order_line_id=? WHERE id=?")) {
+            ps.setLong(1, orderLineId);
+            ps.setLong(2, documentLineId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("关联订单行失败：" + e.getMessage(), e);
+        }
+    }
+
+    public Long orderId(long documentId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT order_id FROM biz_document WHERE id=?")) {
+            ps.setLong(1, documentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                long value = rs.getLong(1);
+                return rs.wasNull() ? null : value;
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取单据订单关联失败：" + e.getMessage(), e);
+        }
+    }
+
+    public Long targetWarehouseId(long documentId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT target_warehouse_id FROM biz_document WHERE id=?")) {
+            ps.setLong(1, documentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                long value = rs.getLong(1);
+                return rs.wasNull() ? null : value;
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取目标仓库失败：" + e.getMessage(), e);
+        }
+    }
+
+    public Long orderLineId(long documentLineId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT order_line_id FROM biz_document_line WHERE id=?")) {
+            ps.setLong(1, documentLineId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                long value = rs.getLong(1);
+                return rs.wasNull() ? null : value;
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取订单行关联失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<TradeDocumentLine> lines(long documentId) {        List<TradeDocumentLine> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT id,document_id,line_no,sku_id,unit_id,conversion_numerator,conversion_denominator,quantity_scaled,unit_price_scaled,amount_minor,tax_rate_bp,description_snapshot,source_line_id FROM biz_document_line WHERE document_id=? ORDER BY line_no")) {
             ps.setLong(1, documentId);

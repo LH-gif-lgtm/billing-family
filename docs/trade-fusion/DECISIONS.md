@@ -39,6 +39,11 @@
 | D-032 | 采购撤销同步撤销未付款应付；已付款采购退货拒绝直接冲减 | 保留财务事实，避免静默改余额 | AP 撤销/退货测试 |
 | D-033 | 事件契约字段先落地（payload_version/source/cost_status/journal_status/event_payload），P3 消费 | 给成本/会计稳定接口，不生成假凭证 | 事件契约列 + 过账 attachContract |
 | D-034 | P2-R 订单履约（R3）与库存特殊单据（R4）未完成，P2-R 不整体验收 | 防止核心切片被写成完整 P2-R | `P2_R_TEST_REPORT.md` 明确列出 |
+| D-035 | V6 追加 5 表（订单/订单行/履约/盘点行/多事件表）与 3 列，不重建 V5 | 订单与库存分离、多事件预留 | `V6__orders_stocktake_events.sql`；V5→V6 测试 |
+| D-036 | 订单审核不改变库存；只有收发货单过账才改变库存/应收/应付 | 防止“订单=入库/出库” | `TradeOrderService`、重复履约测试 |
+| D-037 | 履约数量以订单行 `fulfilled_quantity_scaled` 累计，单据行用 `order_line_id` 追溯 | 支持部分/多次收发货 | 采购 3 次收货、销售 2 次发货测试 |
+| D-038 | 调拨同一单据生成来源 OUT + 目标 IN 两条流水，数量守恒 | 避免单侧库存变化 | `postTransfer`、调拨守恒测试 |
+| D-039 | `biz_accounting_event` 仅建表，尚未实现逐行多事件服务 | 不把表结构当作 P3 契约完成 | P3 前补齐 |
 
 ## 待决事项（不在本文件假装已决定）
 

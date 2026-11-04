@@ -15,6 +15,7 @@ import com.billing.trade.domain.TradeDocumentStatus;
 import com.billing.trade.domain.TradeDocumentSubtype;
 import com.billing.trade.domain.TradeDocumentType;
 import com.billing.trade.repository.TradeDocumentRepository;
+import com.billing.trade.repository.TradeOrderRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradePeriodRepository;
 import com.billing.trade.repository.TradeRefundRepository;
@@ -46,6 +47,7 @@ public final class TradeDocumentService {
     private final TradeSettlementRepository settlements;
     private final TradePayableRepository payables;
     private final TradeRefundRepository refunds;
+    private final TradeOrderRepository orders;
     private final TradePeriodRepository periods;
     private final TradeAuthorizationService authorization;
     private final TradeAuditService audit;
@@ -55,6 +57,7 @@ public final class TradeDocumentService {
     public TradeDocumentService(TradeDocumentRepository documents, TradeStockRepository stock,
                                 TradeSettlementRepository settlements,
                                 TradePayableRepository payables, TradeRefundRepository refunds,
+                                TradeOrderRepository orders,
                                 TradePeriodRepository periods,
                                 TradeAuthorizationService authorization, TradeAuditService audit,
                                 TradeDocumentNumberService numbers,
@@ -64,6 +67,7 @@ public final class TradeDocumentService {
         this.settlements = Objects.requireNonNull(settlements);
         this.payables = Objects.requireNonNull(payables);
         this.refunds = Objects.requireNonNull(refunds);
+        this.orders = Objects.requireNonNull(orders);
         this.periods = Objects.requireNonNull(periods);
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
@@ -218,8 +222,12 @@ public final class TradeDocumentService {
                                 doc.totalAmountMinor(), doc.documentDate().plusDays(30));
                     }
                 }
+                case TRANSFER -> postTransfer(doc, eventId);
+                case OTHER_RECEIPT -> postStock(doc, "IN", eventId);
+                case OTHER_ISSUE, MATERIAL_ISSUE, DAMAGE -> postStock(doc, "OUT", eventId);
                 default -> throw new BusinessException("不支持的过账类型。");
             }
+            fulfillOrderIfLinked(doc);
             stock.insertJournalPending(doc.id(), eventId.value(), "自动制证待 P3 会计科目实现");
             documents.markPosted(doc.id(), doc.version(), operatorId, eventId.value(),
                     doc.documentDate());
@@ -329,6 +337,48 @@ public final class TradeDocumentService {
         if (overpaid > 0) {
             refunds.insertObligation(returnDoc.id(), requireParty(returnDoc), overpaid,
                     operatorId, eventId.value());
+        }
+    }
+
+    private void postTransfer(TradeDocument doc, BusinessEventId eventId) {
+        Long target = documents.targetWarehouseId(doc.id());
+        if (target == null) {
+            throw new BusinessException("调拨单缺少目标仓库。");
+        }
+        if (target == doc.warehouseId()) {
+            throw new BusinessException("调拨来源仓库与目标仓库不能相同。");
+        }
+        for (TradeDocumentLine line : doc.lines()) {
+            if (stock.balance(line.skuId(), doc.warehouseId()) < line.quantityScaled()) {
+                throw new BusinessException("来源仓库库存不足，禁止调拨。");
+            }
+            stock.applyDelta(line.skuId(), doc.warehouseId(), -line.quantityScaled());
+            stock.insertLedger(doc.id(), line.id(), line.skuId(), doc.warehouseId(), "OUT",
+                    line.quantityScaled(), eventId.value());
+            stock.applyDelta(line.skuId(), target, line.quantityScaled());
+            stock.insertLedger(doc.id(), line.id(), line.skuId(), target, "IN",
+                    line.quantityScaled(), eventId.value());
+            stock.insertCostPending(doc.id(), line.id(), line.skuId(), line.quantityScaled(),
+                    "调拨成本待 P3 成本池");
+        }
+    }
+
+    private void fulfillOrderIfLinked(TradeDocument doc) {
+        Long orderId = documents.orderId(doc.id());
+        if (orderId == null) {
+            return;
+        }
+        for (TradeDocumentLine line : doc.lines()) {
+            Long orderLineId = documents.orderLineId(line.id());
+            if (orderLineId == null) {
+                throw new BusinessException("订单履约单据行缺少订单行关联。");
+            }
+            TradeOrderRepository.OrderLine orderLine = orders.findLine(orderLineId)
+                    .orElseThrow(() -> new BusinessException("订单行不存在。"));
+            if (orderLine.orderId() != orderId) {
+                throw new BusinessException("订单行不属于该订单。");
+            }
+            orders.fulfill(orderLineId, doc.id(), line.id(), line.quantityScaled());
         }
     }
 
@@ -477,7 +527,11 @@ public final class TradeDocumentService {
     }
 
     private static boolean supportsPosting(TradeDocumentType type) {
-        return type == TradeDocumentType.PURCHASE || type == TradeDocumentType.SALE;
+        return switch (type) {
+            case PURCHASE, SALE, TRANSFER, OTHER_RECEIPT, OTHER_ISSUE, MATERIAL_ISSUE,
+                    DAMAGE -> true;
+            default -> false;
+        };
     }
 
     private static long documentId(String resultReference) {
