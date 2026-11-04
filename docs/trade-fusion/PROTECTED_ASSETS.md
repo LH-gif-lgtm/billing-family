@@ -2,7 +2,7 @@
 
 - 日期：2026-11-04
 - 审计方式：只读枚举 + SHA-256；不启动 GUI，不打开真实账本连接，不写发行目录
-- 结论：**全部受保护资产在 P0 审计期间未修改**
+- 结论：**账本/发行/旧原件未变；根 `logs/` 有已记录的测试写入变化（第 5 节）**
 
 ## 1. 产品内受保护资产
 
@@ -13,7 +13,7 @@
 | 旧发行前保留版 | `dist/Billing.pre-final-20261101/` | 214 | 见 `docs/project-cleanup/evidence/dist-pre-final-*.sha256` | 只读 |
 | 根开发账本 | `data/` | 4 | `billing.db` `c00d9065…a9d5ae`；WAL 空；SHM `fd4c9fda…389eb` | 不打开写连接；测试必须用临时库 |
 | 根备份 | `backup/` | 6 | 6 个 `*.db`；清单 `docs/project-cleanup/evidence/root-backup-*.sha256` | 只读；不删除/不覆盖 |
-| 根日志 | `logs/` | 29 | 清单 `docs/project-cleanup/evidence/root-logs-*.sha256` | 不写新日志；新证据写 `docs/trade-fusion/evidence/` |
+| 根日志 | `logs/` | 31（P0 29 + P1-V3 测试新增 2） | 清单 `docs/project-cleanup/evidence/root-logs-*.sha256`；P1-V3 变化见第 5 节 | 不再写新日志；测试日志已改 `target/test-logs` |
 | 根配置 | `config/` | 1 | `app.properties` `1d5c95b9…b81f06` | 不修改 |
 | 验收环境 | `billing-acceptance/` | 238 | 未纳入 Git；见目录内证据 | 只读；不是正式发行目录，但不得覆盖 |
 
@@ -86,7 +86,27 @@ PY
 
 本轮结果：`manifest=112 ok=112 bad=0 miss=0`。
 
-## 5. 后续门禁
+## 5. P1-V3 日志目录事件（必须记录）
+
+P0 基线时根 `logs/` 为 29 文件；P1-V3 早期全量测试后为 31 文件。变化：
+
+| 文件 | P0 哈希 | P1-V3 当前哈希 | 说明 |
+| --- | --- | --- | --- |
+| `logs/application.log` | `578b3947…` | `e54593d86163caa98e53b75b57a97a48ab03311f8d067810718ea2183fe2258e` | 测试 JVM + 崩溃子进程日志写入 |
+| `logs/error.log` | `42d4835e…` | `c874ce05b242b4f3cd51c011cba7529a4bdca85d9cd3c151891aa5a6b15c8a66` | 测试错误日志写入 |
+| `logs/application.2026-11-04.0.log.gz` | — | 新增 | 测试运行滚动产生 |
+| `logs/application.2026-11-04.1.log.gz` | — | 新增 | 测试运行滚动产生 |
+
+- 原因：测试 JVM 与 `CrashHarness` 子进程未设置 `billing.logs.dir`，Logback 默认使用项目根 `logs/`；
+- 已修复：
+  1. Surefire 设置 `-Dbilling.logs.dir=${project.build.directory}/test-logs`；
+  2. `ProcessLauncher` 给崩溃子进程传临时日志目录；
+  3. 定向 `CrashTest` 前后根 `logs/application.log` 哈希保持不变；
+- **未对旧日志做恢复/覆盖**；旧内容无法证明未变，不能宣称根日志完全未动；
+- 其他受保护资产（`data/`、`dist/`、`release-personal/`、旧原件）关键哈希未变。
+- 该事件不影响业务账本数据，但属于受保护资产范围，后续验收必须按“已发生变更”处理。
+
+## 6. 后续门禁
 
 - 每次构建/迁移/验收前后，必须复核第 1 节关键哈希；
 - 任何受保护资产变化，先停止、记录、定位，不得用“重新生成”掩盖；

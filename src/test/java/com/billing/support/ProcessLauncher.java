@@ -40,7 +40,10 @@ final class ProcessLauncher {
         builder.redirectErrorStream(true);
         // 依次是：Java 可执行文件、classpath、主类、数据目录、模式。
         // 每一项都是独立参数（不拼成一条命令行），因此不会被 shell 解析。
-        builder.command(javaExecutable, "-cp", classpath, harnessClass, dataDir.toString(), mode);
+        // 崩溃测试子进程也必须把日志写进临时目录；否则 Logback 默认会写项目根 logs/。
+        builder.command(javaExecutable,
+                "-Dbilling.logs.dir=" + dataDir.toAbsolutePath().resolve("logs"),
+                "-cp", classpath, harnessClass, dataDir.toString(), mode);
         Process process = builder.start();
 
         String output = drainOutput(process);

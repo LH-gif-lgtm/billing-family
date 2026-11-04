@@ -86,6 +86,7 @@ public class TxnListController implements PageController {
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
     private TxnListViewModel viewModel;
+    private AppServices services;
     private boolean applyingDrilldown;
     private AutoCloseable permissionGuard;
     private com.billing.domain.AnalysisRevision lastRevision;
@@ -95,7 +96,7 @@ public class TxnListController implements PageController {
 
     @FXML
     private void initialize() {
-        AppServices services = AppContext.current().services();
+        services = AppContext.current().services();
         viewModel = new TxnListViewModel(services.transactionService(), services.accountService(),
                 services.categoryService(), services.memberService(), services.familyFinanceService(),
                 services.securitySession());
@@ -135,7 +136,7 @@ public class TxnListController implements PageController {
         reloadFromFirstPage();
         updateEmptyState();
         if (permissionGuard == null) {
-            permissionGuard = AppContext.current().services().securitySession()
+            permissionGuard = services.securitySession()
                     .onPermissionChanged(() -> javafx.application.Platform.runLater(
                             () -> runLoading(() -> {
                                 viewModel.invalidate();
@@ -178,20 +179,20 @@ public class TxnListController implements PageController {
                 || viewModel.state() == QueryState.STALE_SNAPSHOT) {
             return;
         }
-        var actor = AppContext.current().services().securitySession().currentOrNull();
+        var actor = services.securitySession().currentOrNull();
         if (actor == null) {
             return;
         }
         externalCheckInFlight = true;
         FxBackgroundTasks.submit(
-                () -> AppContext.current().services().familyFinanceService()
+                () -> services.familyFinanceService()
                         .analysisRevision(actor),
                 current -> {
                     externalCheckInFlight = false;
                     if (!pageVisible) {
                         return;
                     }
-                    var session = AppContext.current().services().securitySession().currentOrNull();
+                    var session = services.securitySession().currentOrNull();
                     if (session == null || session.identityId() != actor.identityId()) {
                         return;
                     }
@@ -211,12 +212,12 @@ public class TxnListController implements PageController {
                 || lastRevision == null) {
             return; // 错误态由用户点“重试”，不在焦点事件里自动重试
         }
-        var actor = AppContext.current().services().securitySession().currentOrNull();
+        var actor = services.securitySession().currentOrNull();
         if (actor == null) {
             return;
         }
         try {
-            var current = AppContext.current().services().familyFinanceService()
+            var current = services.familyFinanceService()
                     .analysisRevision(actor);
             if (!current.equals(lastRevision)) {
                 reloadFromFirstPage();
@@ -571,13 +572,13 @@ public class TxnListController implements PageController {
     }
 
     private void captureRevision() {
-        var actor = AppContext.current().services().securitySession().currentOrNull();
+        var actor = services.securitySession().currentOrNull();
         if (actor == null) {
             lastRevision = null;
             return;
         }
         try {
-            lastRevision = AppContext.current().services().familyFinanceService()
+            lastRevision = services.familyFinanceService()
                     .analysisRevision(actor);
         } catch (RuntimeException unavailable) {
             lastRevision = null;
@@ -621,7 +622,7 @@ public class TxnListController implements PageController {
             return;
         }
         try {
-            var services = AppContext.current().services();
+            var services = this.services;
             new TxnDetailDialog(window(), services.transactionService(), services.familyFinanceService(),
                     services.securitySession(), row.id()).showAndWait();
         } catch (RuntimeException e) {

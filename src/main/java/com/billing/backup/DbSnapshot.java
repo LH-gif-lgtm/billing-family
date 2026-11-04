@@ -65,12 +65,9 @@ public final class DbSnapshot {
         // 顺延的偏差只有几秒，而 backup_record.created_at 记录的是真实时间。
         Path target = uniqueTarget(backupDir, typeSuffix);
 
-        // 让 WAL 内容先落回主库，便于生成紧凑的单文件副本
-        connections.checkpointTruncate();
-
-        // VACUUM INTO 必须在“没有活动事务的连接”上执行。备份可能在后台写入期间被触发；
-        // 若复用唯一写连接，另一个线程尚未提交的事务会让 SQLite 直接报
-        // “cannot VACUUM from within a transaction”。这里使用独立的短连接：
+        // 不再对共享写连接执行 wal_checkpoint：备份可能发生在另一个线程的事务进行中，
+        // 跨线程复用写连接是不安全的；VACUUM INTO 本身会读取 WAL 的一致快照。
+        // VACUUM INTO 必须在“没有活动事务的连接”上执行。这里使用独立的短连接：
         // 它只看到已提交状态，不会把未提交数据写进备份；busy_timeout 会在写事务提交后继续。
         String vacuumSql = "VACUUM INTO ?";
         try (Connection vacuumConnection = connections.newReadConnection();

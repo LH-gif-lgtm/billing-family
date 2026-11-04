@@ -1,6 +1,7 @@
 package com.billing.ui.dashboard;
 
 import com.billing.app.AppContext;
+import com.billing.app.AppServices;
 import com.billing.domain.CategoryStat;
 import com.billing.domain.Money;
 import com.billing.domain.AnalysisRevision;
@@ -117,6 +118,7 @@ public class DashboardController implements PageController {
 
     private final BooleanProperty loading = new SimpleBooleanProperty(false);
     private DashboardViewModel viewModel;
+    private AppServices services;
     /** Only merge the same request while it is running; completed financial results are never cached. */
     private long insightTicket;
     private InsightRequest activeInsightRequest;
@@ -130,7 +132,7 @@ public class DashboardController implements PageController {
 
     @FXML
     private void initialize() {
-        var services = AppContext.current().services();
+        services = AppContext.current().services();
         viewModel = new DashboardViewModel(services.familyFinanceService(), services.categoryService(),
                 services.securitySession());
 
@@ -204,7 +206,7 @@ public class DashboardController implements PageController {
             btnRefresh.setDisable(false);
         }
         if (permissionGuard == null) {
-            permissionGuard = AppContext.current().services().securitySession()
+            permissionGuard = services.securitySession()
                     .onPermissionChanged(() -> javafx.application.Platform.runLater(this::onShow));
         }
         if (externalChangePoller == null) {
@@ -240,20 +242,20 @@ public class DashboardController implements PageController {
                 || viewModel.state() == com.billing.ui.viewmodel.QueryState.STALE_SNAPSHOT) {
             return;
         }
-        var actor = AppContext.current().services().securitySession().currentOrNull();
+        var actor = services.securitySession().currentOrNull();
         if (actor == null) {
             return;
         }
         externalCheckInFlight = true;
         FxBackgroundTasks.submit(
-                () -> AppContext.current().services().familyFinanceService()
+                () -> services.familyFinanceService()
                         .analysisRevision(actor),
                 current -> {
                     externalCheckInFlight = false;
                     if (!pageVisible) {
                         return;
                     }
-                    var session = AppContext.current().services().securitySession().currentOrNull();
+                    var session = services.securitySession().currentOrNull();
                     if (session == null || session.identityId() != actor.identityId()) {
                         return;
                     }
@@ -273,12 +275,12 @@ public class DashboardController implements PageController {
                 || lastRevision == null) {
             return;
         }
-        var actor = AppContext.current().services().securitySession().currentOrNull();
+        var actor = services.securitySession().currentOrNull();
         if (actor == null) {
             return;
         }
         try {
-            var current = AppContext.current().services().familyFinanceService()
+            var current = services.familyFinanceService()
                     .analysisRevision(actor);
             if (!current.equals(lastRevision)) {
                 onShow();
@@ -289,13 +291,13 @@ public class DashboardController implements PageController {
     }
 
     private void captureRevision() {
-        var actor = AppContext.current().services().securitySession().currentOrNull();
+        var actor = services.securitySession().currentOrNull();
         if (actor == null) {
             lastRevision = null;
             return;
         }
         try {
-            lastRevision = AppContext.current().services().familyFinanceService()
+            lastRevision = services.familyFinanceService()
                     .analysisRevision(actor);
         } catch (RuntimeException unavailable) {
             lastRevision = null;
@@ -310,8 +312,8 @@ public class DashboardController implements PageController {
      * 回调复核身份和本地数据版本，无权限、过期与数据不足均明确显示。
      */
     private void renderIntelligenceInsights() {
-        var service = AppContext.current().services().intelligenceService();
-        var session = AppContext.current().services().securitySession();
+        var service = services.intelligenceService();
+        var session = services.securitySession();
         var actor = session.currentOrNull();
         if (actor == null) {
             clearInsights();
@@ -373,7 +375,7 @@ public class DashboardController implements PageController {
     }
 
     private boolean insightRequestIsCurrent(InsightRequest request) {
-        var services = AppContext.current().services();
+        var services = this.services;
         var session = services.securitySession();
         return request.ticket() == insightTicket && session.generation() == request.generation()
                 && Objects.equals(session.currentOrNull(), request.actor())
@@ -390,7 +392,7 @@ public class DashboardController implements PageController {
     }
 
     private java.util.List<String> computeInsightLines(com.billing.security.AccessContext actor) {
-        var services = AppContext.current().services();
+        var services = this.services;
         var intelligence = services.intelligenceService();
         YearMonth month = YearMonth.now(services.clock());
         java.util.List<String> lines = new java.util.ArrayList<>();
@@ -472,7 +474,7 @@ public class DashboardController implements PageController {
         calendarYearLabel.setText(String.valueOf(today.getYear()));
         calendarMonthLabel.setText(today.getMonthValue() + "月");
 
-        var services = AppContext.current().services();
+        var services = this.services;
         var actor = services.securitySession().currentOrNull();
         if (actor == null) {
             identityLabel.setText("尚未登录");
@@ -491,7 +493,7 @@ public class DashboardController implements PageController {
     }
 
     private void renderAccessState() {
-        var actor = AppContext.current().services().securitySession().currentOrNull();
+        var actor = services.securitySession().currentOrNull();
         if (actor == null) {
             showState("需要登录家庭成员",
                     "为保护个人隐私，未登录时不会显示金额、数量、图表或账单明细。", false);

@@ -90,4 +90,43 @@ class TradeValueTypesTest {
         assertThrows(DomainException.class, () -> UnitPrice.of(""));
         assertThrows(DomainException.class, () -> UnitPrice.of(new BigDecimal("1E+20")));
     }
+
+    @Test
+    @DisplayName("单位换算：1/3 这种除不尽的情况必须显式舍入，不能静默使用浮点")
+    void unitConversionUsesExplicitRounding() {
+        UnitConversion oneThird = new UnitConversion(1, 1, 2, 1, 3);
+        assertEquals(Quantity.of("0.3333"), oneThird.convert(Quantity.of("1"),
+                RoundingMode.DOWN));
+        assertEquals(Quantity.of("0.3333"), oneThird.convert(Quantity.of("1"),
+                RoundingMode.HALF_UP));
+    }
+
+    @Test
+    @DisplayName("大数量 × 大单价：超出金额可表示范围时拒绝，不返回截断值")
+    void hugeLineAmountIsRejected() {
+        UnitPrice hugePrice = UnitPrice.ofScaled(UnitPrice.MAX_SCALED);
+        Quantity hugeQuantity = Quantity.ofScaled(Quantity.MAX_SCALED);
+        assertThrows(DomainException.class,
+                () -> hugePrice.multiply(hugeQuantity, RoundingMode.HALF_UP));
+    }
+
+    @Test
+    @DisplayName("多行汇总：1 万行 0.01 元精确等于 100.00 元")
+    void manyLineAmountsSumExactly() {
+        TradeAmount total = TradeAmount.ZERO;
+        for (int i = 0; i < 10_000; i++) {
+            total = total.add(TradeAmount.ofYuan("0.01"));
+        }
+        assertEquals(TradeAmount.ofYuan("100.00"), total);
+    }
+
+    @Test
+    @DisplayName("scaled long 边界：最大值可用，最大值 +1 拒绝")
+    void scaledBoundariesAreChecked() {
+        assertEquals(Quantity.MAX_SCALED, Quantity.ofScaled(Quantity.MAX_SCALED).toScaled());
+        assertThrows(DomainException.class, () -> Quantity.ofScaled(Quantity.MAX_SCALED + 1));
+        assertEquals(UnitPrice.MAX_SCALED, UnitPrice.ofScaled(UnitPrice.MAX_SCALED).toScaled());
+        assertThrows(DomainException.class, () -> UnitPrice.ofScaled(UnitPrice.MAX_SCALED + 1));
+        assertEquals(TradeAmount.MAX_MINOR, TradeAmount.ofMinor(TradeAmount.MAX_MINOR).toMinor());
+    }
 }

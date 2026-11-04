@@ -1,0 +1,19 @@
+P1-V3 final full verify — 2026-11-04
+Command: mvn -B clean verify
+Branch: feature/trade-fusion
+Start HEAD: 9dbd394
+Result: BUILD SUCCESS
+Tests run: 1046, Failures: 0, Errors: 0, Skipped: 2
+Surefire XML files: 128
+Total time: 03:44 min
+Jar: target/billing.jar (4.0 MiB)
+Jar SHA-256: d348cf1e9cc0d20be6d976bc8d4af5ebd8d6643a620d41d25ba847d7c69d7012
+Schema: v3 (34 tables; 14 new V3 tables)
+Root logs before/after full6: unchanged
+  logs/application.log = e54593d86163caa98e53b75b57a97a48ab03311f8d067810718ea2183fe2258e
+  logs/error.log       = c874ce05b242b4f3cd51c011cba7529a4bdca85d9cd3c151891aa5a6b15c8a66
+Notes:
+  - prior full2/full3 had one existing JavaFX UI timeout each; isolated runs passed;
+    DashboardController/TxnListController now capture AppServices at initialize.
+  - test logging moved to target/test-logs; CrashHarness child gets temp logs dir.
+  - 2 skipped are Windows symlink tests (permission/filesystem), not counted as passes.

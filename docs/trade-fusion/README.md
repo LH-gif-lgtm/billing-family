@@ -5,7 +5,7 @@
 - 分支：`feature/trade-fusion`
 - 起始基线：`7fabe5ddcb45f673e11b6a4343d8f8e6177c56b2`
 - 日期：2026-11-04
-- 当前阶段：**P0 接管完成，P1 平台/商贸骨架启动**
+- 当前阶段：**P0 接管完成；P1-V3 商贸持久化基础设施完成；P2 待启动**
 
 本目录只记录“融合工程新增的事实与决策”，不覆盖 `docs/` 下已有的 Billing 家庭版历史文档。
 所有结论必须区分：
@@ -34,6 +34,10 @@
 | `LEGACY_COVERAGE_MATRIX.md` | 按模块的覆盖矩阵与缺口 |
 | `SYSTEM_REQUIREMENTS_INDEX.md` | 主提示词 T1.1–T1.12 与验收映射 |
 | `BASELINE_TEST_REPORT.md` | P0 真实构建/测试证据 |
+| `P1_V3_DESIGN.md` | V3 设计审查、边界、事务/恢复/验收 |
+| `P1_V3_TEST_REPORT.md` | V3 迁移/幂等/精度/备份/隔离测试证据 |
+| `P1_V3_SECURITY_REVIEW.md` | V3 安全审查与扫描局限 |
+| `P2_PLAN.md` | P2 纵向闭环依赖与实施计划 |
 | `ARCHITECTURE_DECISION_RECORDS/` | ADR：边界、存储、精度、迁移、权限 |
 | `evidence/` | 基线摘要、命令输出、哈希等可复核证据 |
 | `tools/generate_legacy_register.py` | 从只读旧证据重建逐项登记表 |

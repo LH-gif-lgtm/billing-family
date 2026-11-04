@@ -189,7 +189,12 @@
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>${plugin.surefire.version}</version>
                 <configuration>
-                    <argLine>-Dfile.encoding=UTF-8 -Duser.language=zh</argLine>
+                    <!--
+                        测试日志必须落在 target/test-logs，不能写项目的 logs/（受保护的真实日志目录）。
+                        AppLaunchTest 的子进程由 Launcher 自己按临时用户根配置日志，不受此属性影响。
+                    -->
+                    <argLine>-Dfile.encoding=UTF-8 -Duser.language=zh
+                        -Dbilling.logs.dir=${project.build.directory}/test-logs</argLine>
                     <!--
                         性能测试默认跳过，需要时单独运行：
                           mvn verify -Dperf.groups=perf -Dperf.excluded.groups=

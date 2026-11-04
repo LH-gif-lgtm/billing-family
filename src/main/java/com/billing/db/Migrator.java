@@ -59,7 +59,10 @@ public final class Migrator {
                     "531e490a9c7a1587d99f3b1b71357241e6ae7ef6b05c38fe5e32a53f61966c9e"),
             new ScriptRef(2, "/db/migration/V2__family_security.sql",
                     "家庭身份、认证、隐私授权、资源归属与储蓄目标",
-                    "b071dfe614f752a8c2b98322cae86017cf93fd53af4d8336d1ab26a1012ad227"));
+                    "b071dfe614f752a8c2b98322cae86017cf93fd53af4d8336d1ab26a1012ad227"),
+            new ScriptRef(3, "/db/migration/V3__trade_foundation.sql",
+                    "商贸基础主数据、幂等、业务事件与审计",
+                    "6d566ba37131b450742ce6134e832b39e2ea4dce393ed9b9bf3e826b7b1f04ba"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;

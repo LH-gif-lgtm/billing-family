@@ -1,18 +1,18 @@
 # PROJECT STATUS — Billing × 小管家商贸通融合工程
 
-- 快照时间：2026-11-04 17:53（Asia/Shanghai）
-- 分支：`feature/trade-fusion`（基于 `7fabe5ddcb45f673e11b6a4343d8f8e6177c56b2`）
+- 快照时间：2026-11-04 19:17（Asia/Shanghai）
+- 分支：`feature/trade-fusion`（基于 `9dbd394` 后继续）
 - 产品名：**Billing**（未改名）
-- 当前阶段：**P0 接管完成；P1 平台/商贸骨架启动**
-- 总体结论：**功能融合尚未完成**；已完成安全接管、旧功能逐项登记、基线测试与第一批可测试领域基础类型。
+- 当前阶段：**P0 完成；P1-V3 商贸持久化基础设施完成；P2 待启动**
+- 总体结论：**功能融合尚未完成**；已完成 V3 schema/主数据/幂等/审计/备份并发基础，采购销售库存成本会计迁移均未实现。
 
 ## 1. 阶段门禁
 
 | 阶段 | 状态 | 真实结果 |
 | --- | --- | --- |
 | P0 项目接管/保护/需求追踪/基线 | **COMPLETE** | 工作区/Git 审计完成；473 条旧条目登记；保护资产复核；基线失败项已修复；全量 1013/0/0/2 PASS；Mimosa 扫描 0 findings |
-| P1 应用平台与数据骨架 | **IN_PROGRESS** | 金额/数量/单价、单据类型/子类、权限模块/操作、业务事件 ID 已有代码与单测；`biz_*` schema/幂等/审计未建 |
-| P2 商贸主数据/单据/库存/往来/资金 | NOT_STARTED | 无业务表、无开单、无库存流水 |
+| P1 应用平台与数据骨架 | **P1-V3 COMPLETE** | V3 迁移（14 表/总 34 表）、主数据 Repository、SQLite 幂等、业务事件/审计、备份并发修复；全量 1046/0/0/2 PASS |
+| P2 商贸主数据/单据/库存/往来/资金 | NOT_STARTED | V3 仅基础表；无单据、库存流水、应收/收款业务 |
 | P3 复式会计/成本/期间 | NOT_STARTED | 无科目/凭证/总账/成本引擎 |
 | P4 旧系统兼容与迁移 | NOT_STARTED | 映射草案与对账基线已有；ETL 未实现 |
 | P5 现代 UI/报表设计器/智能中心 | NOT_STARTED | 商贸页面/报表引擎未做 |
@@ -35,7 +35,7 @@
 - `release-personal/Billing/` 188 文件，关键哈希与清理基线一致；
 - `dist/Billing/` 213 文件、`dist/Billing.pre-final-20261101/` 214 文件，未动；
 - 根 `data/billing.db` 哈希 `c00d9065…a9d5ae` 与清理前一致；4 笔账单；
-- 根 `backup/` 6 文件、`logs/` 29 文件、`config/` 1 文件未动；
+- 根 `backup/` 6 文件、`config/` 1 文件未动；根 `logs/` 在 P1-V3 测试中发生已记录变化（P0 时 29 → 31 文件，见 `PROTECTED_ASSETS.md` 第 5 节）；
 - 旧系统原始 112 文件：**112/112 SHA-256 一致，0 bad，0 missing**；
 - 旧工作副本与 clean 分析副本保持分离。
 
@@ -94,7 +94,7 @@ owner_sid / database_uuid 未变
 - 证据：`evidence/MIMOSA_SCAN.txt`；
 - 0 findings 只代表本次扫描范围，不等于“项目绝对安全”。
 
-## 3. P1 第一批真实代码
+## 3. P0 基础类型与 P1-V3 交付
 
 | 文件 | 作用 | 测试 |
 | --- | --- | --- |
@@ -125,9 +125,33 @@ TradeValueTypesTest            8/8  PASS
 合计                          30/30 PASS
 ```
 
+### 3.1 P1-V3 实际交付
+
+- **V3 迁移**：`V3__trade_foundation.sql`，14 张新表，schema 从 2 升到 3，总表 34；
+- 主数据：单一经营主体、仓库、单位/固定换算、商品/SKU/条码、往来单位及角色、商贸资金账户；
+- 幂等：`platform_idempotency` + `SqliteIdempotencyStore` + `IdempotencyService`（同事务、重启可识别、并发只执行一次）；
+- 审计：`biz_business_event` + `biz_audit_event` + `TradeAuditService`（敏感键拒绝）；
+- 最小主数据服务：`TradeMasterDataService` 把“仓库写入 + 事件 + 审计”放在同一事务；
+- 备份：`DbSnapshot` 不再复用写连接执行 checkpoint，`VACUUM INTO` 使用独立短连接；
+- UI 稳定性：`DashboardController`/`TxnListController` 在初始化时捕获 `AppServices`，避免后台任务读取新的全局上下文；
+- 测试：`P1_V3_TEST_REPORT.md`；全量 **1046/0/0/2 PASS**（3 分 44 秒）；
+- 安全扫描（最终）：Mimosa **0 findings / 0 依赖风险**；
+  scanId `scan-2026-11-04T11-29-44.390Z-bf55b5095cda`，
+  seal `sha256:ccf47dd7b3f1663a4d3378ce5ff10be3f684a49c6fb37298374aaa0b96d09dbb`；
+  0 findings 不等于项目绝对安全。
+
+### 3.2 明确不是已完成
+
+- 没有采购/销售/库存流水/应收/收款业务；
+- 没有复式会计/凭证/总账/成本引擎；
+- 没有旧 Access ETL、114 报表、34 模板、20 布局；
+- 没有商贸 UI；
+- 商贸操作员/权限未建；
+- 473 条旧资产仍全部 `NOT_STARTED`。
+
 ## 4. 明确未完成
 
-- 没有 `biz_*` 数据库表；
+- 没有 `biz_document`/`biz_stock_ledger`/`biz_receivable` 等业务表；
 - 没有采购/销售/库存/应收/收款业务服务；
 - 没有复式会计/凭证/总账/成本引擎；
 - 没有旧 Access ETL；
@@ -142,23 +166,25 @@ TradeValueTypesTest            8/8  PASS
 | --- | --- | --- |
 | 旧报表公式/成本口径缺失 | 高 | 登记 BLOCKED；需黄金样本/客户确认；不猜公式 |
 | 真实账本曾被旧测试打开 | 中 | 已隔离测试；只读 quick_check 通过；后续复核 |
-| 商贸 schema 尚未评审 | 高 | 先写 ADR-0002/0003，再建 V3；不在 P0 抢建空表 |
+| P1-V3 测试曾写项目根 `logs/` | 中 | 已记录哈希变化；Surefire 已改到 `target/test-logs`；旧日志内容无法证明未变 |
+| V4 单据/库存/往来 schema 未评审 | 高 | P2 前先评审；不在 P1-V3 抢建 |
 | 功能量巨大，易用“文档完成”冒充项目完成 | 高 | 每阶段只报真实代码/测试；未实现明确写 NOT_STARTED |
 | 旧 23 账套/网店模块范围未确认 | 中 | OPEN_ISSUES；默认不迁移/不做联机假报 |
 
 ## 6. 回滚点
 
-- Git 基线：`7fabe5ddcb45f673e11b6a4343d8f8e6177c56b2`；
+- Git 基线：`9dbd394`（P1-V3 开始前）；
 - 新分支：`feature/trade-fusion`；
-- 本阶段不改变数据库 schema、不改变正式发行目录；
-- 如需回滚：删除本地分支或 `git reset --hard 7fabe5d` 仅影响源码/文档，不触碰受保护资产；
-  但不得在未确认时执行，以免丢失本轮未提交工作。
+- V3 迁移可通过迁移前自动备份恢复；回滚代码可回到 `9dbd394`；
+- 本阶段不改正式发行目录；`dist/`、`release-personal/` 关键哈希未变；
+- 根 `logs/` 有已记录测试写入变化，不能按“完全未动”回滚/覆盖；
+- 如需回滚源码：仅影响本地分支；不得在未确认时执行 `git reset --hard`。
 
 ## 7. 下一阶段
 
-1. 归档 P0 全量测试最终结果与证据；
-2. 评审并落地 `biz_*` schema 第一版（主数据 + 单据头/行 + 库存流水 + 往来 + 资金最小集）；
-3. 建业务事件/幂等/审计持久化；
-4. 实现 P2 纵向切片：货品 → 采购 → 入库 → 销售 → 出库 → 库存 → 应收 → 收款；
-5. 用 25 库对账基线做迁移 staging；
+1. 评审 V4 单据/库存/往来/资金 schema（`P2_PLAN.md`）；
+2. 实现 P2 纵向切片：商品 → 采购 → 入库 → 销售 → 出库 → 库存 → 应收 → 收款；
+3. 建商贸操作员/角色/权限，并把权限接入 P2 服务；
+4. 成本与自动制证只先落接口/草稿，P3 再接总账；
+5. 用 25 库对账基线做 staging ETL；
 6. 每个切片报告真实测试、对账差异、风险与回滚点。

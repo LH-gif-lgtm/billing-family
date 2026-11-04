@@ -20,6 +20,13 @@
 | D-013 | 离线核心能力优先；网店/物流/税务等联机能力为可选扩展，离线不得假报成功 | 主提示词要求 | 网店模块可先保留权限/目录，不伪造在线结果 |
 | D-014 | 旧系统 UI 不再追 `COACAF~1.OCX`；功能按现代 UI 重实现 | 用户已明确放弃旧 UI；组件来源/许可不可确认 | 旧 UI 截图/字段级行为标记 NOT_AVAILABLE，不阻塞功能开发 |
 | D-015 | 备份 `VACUUM INTO` 使用独立短连接，不复用唯一写连接 | 避免后台未提交事务导致备份失败；独立连接只读取已提交状态 | `DbSnapshot` 已修复；备份并发不再因“within a transaction”失败 |
+| D-016 | V3 采用 14 张商贸/平台表，追加迁移到 34 张总表；不改 V1/V2 | 保留 V2 家庭数据与迁移指纹；商贸边界用 `biz_*`/`platform_*` | `V3__trade_foundation.sql` + `AppVersion.SCHEMA_VERSION=3` |
+| D-017 | 幂等记录与业务动作必须同一事务：PENDING → 动作 → COMPLETED；动作失败整体回滚 | 避免“业务已写、幂等未记”或“幂等已记、业务未写” | `IdempotencyService`；动作失败可用同一键重试 |
+| D-018 | 商贸审计拒绝敏感键（pin/password/secret/credential/token/private_key/apikey/authorization） | 审计不得成为凭据泄露渠道 | `TradeAuditService` 写库前递归检查；测试覆盖 |
+| D-019 | 备份不再对共享写连接执行 WAL checkpoint；只用独立连接 `VACUUM INTO` | 跨线程复用写连接不安全；`VACUUM INTO` 自身读取 WAL 一致快照 | `DbSnapshot` 去掉 `checkpointTruncate()`；并发测试通过 |
+| D-020 | V3 所有新测试默认使用临时数据库；真实用户根验收必须显式 opt-in | 禁止测试污染真实账本 | 与 D-010 一致；P1-V3 测试全部临时目录 |
+| D-021 | 业务事件/审计是**可追溯基础**，不是防篡改账本 | 本轮不假装完成全系统防篡改审计 | 预留事件/追踪/变更摘要；P3/P4 再评估哈希链/签名 |
+| D-022 | UI 控制器在初始化时捕获自己的 `AppServices`，后台任务不再读取全局 `AppContext` | 防止前一个测试/页面的后台任务在数据库关闭后误用新上下文并弹出错误对话框 | `DashboardController`/`TxnListController` 已改；UI 定向 35/35 PASS |
 
 ## 待决事项（不在本文件假装已决定）
 
