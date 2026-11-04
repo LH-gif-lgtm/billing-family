@@ -57,6 +57,49 @@ public final class TradeAuditService {
                 result, reason, "FAILED", summary);
     }
 
+    /**
+     * 先登记业务事件，供后续业务行引用（库存/应收/收款的外键要求事件先存在）。
+     * 调用方必须在同一外层事务中完成业务写入；失败时事件随事务回滚。
+     */
+    public BusinessEventId beginEvent(String actor, String action, String domain,
+                                      String objectType, String objectId, String requestId,
+                                      String traceId, Map<String, ?> changes) {
+        requireSafe(changes);
+        requireText(actor, "操作员", 120);
+        requireText(action, "操作类型", 80);
+        requireText(domain, "业务域", 40);
+        String summary = Json.toAuditJson(changes);
+        BusinessEventId eventId = BusinessEventId.newId();
+        BusinessEvent event = new BusinessEvent(eventId, action, domain, objectId, actor,
+                requestId, traceId, now(), "COMMITTED", summary);
+        transactions.inTransaction(() -> {
+            repository.insertEvent(event);
+            return null;
+        });
+        return eventId;
+    }
+
+    /** 为已登记事件追加审计；与 {@link #beginEvent} 配合，仍在同一事务内。 */
+    public void recordAuditForEvent(BusinessEventId eventId, String actor, String action,
+                                    String domain, String objectType, String objectId,
+                                    String requestId, String traceId, String result,
+                                    String reason, Map<String, ?> changes) {
+        requireSafe(changes);
+        requireText(actor, "操作员", 120);
+        requireText(action, "操作类型", 80);
+        requireText(domain, "业务域", 40);
+        if (reason != null && reason.length() > 500) {
+            throw new IllegalArgumentException("失败原因不能超过 500 字符");
+        }
+        String summary = Json.toAuditJson(changes);
+        TradeAuditEvent audit = new TradeAuditEvent(null, eventId, actor, action, domain,
+                objectType, objectId, result, reason, requestId, traceId, summary, now());
+        transactions.inTransaction(() -> {
+            repository.insertAudit(audit);
+            return null;
+        });
+    }
+
     private BusinessEventId record(String actor, String action, String domain, String objectType,
                                    String objectId, String requestId, String traceId, String result,
                                    String reason, String eventStatus, String summary) {

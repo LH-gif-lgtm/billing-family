@@ -53,9 +53,9 @@ public final class H6Acceptance {
         Database db = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
         AppServices services = AppServices.create(db, paths, AppVersion.VERSION);
         IntegrityChecker.Report profile = db.integrity().quickCheck();
-        check(step(), "schema v3 / 34 tables / 8 triggers / 2 views",
-                db.schemaVersion() == 3
-                        && profile.profile().tables() == 34
+        check(step(), "schema v4 / 50 tables / 8 triggers / 2 views",
+                db.schemaVersion() == 4
+                        && profile.profile().tables() == 50
                         && profile.profile().triggers() == 8
                         && profile.profile().views() == 2);
 
@@ -224,7 +224,7 @@ public final class H6Acceptance {
             try (Database p4 = Database.open(p4Paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
                 IntegrityChecker.Report report = p4.integrity().quickCheck();
                 check(step(), "phase 4 data copy opens/checks",
-                        p4.schemaVersion() == 3 && report.profile().tables() == 34);
+                        p4.schemaVersion() == 4 && report.profile().tables() == 50);
             }
         } else {
             System.out.println("STEP " + step() + " SKIP phase4 data (not provided)");

@@ -1,7 +1,7 @@
 ﻿asset_id,category,legacy_id,parent_id,name,evidence_source,evidence_level,verification_status,implementation_status,target_module,notes
 DOC_TYPE-001,DOC_TYPE,-1,,期初余额,database-analysis/25/reference-data/bill_type.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,table=~`~; number=~`~; stock_rec=0
-DOC_TYPE-002,DOC_TYPE,4,,采购开单,database-analysis/25/reference-data/bill_type.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,table=p_purchase; number=PK-2004-01-00001; stock_rec=0
-DOC_TYPE-003,DOC_TYPE,14,,销售开单,database-analysis/25/reference-data/bill_type.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,table=s_sale; number=SS-2004-01-00001; stock_rec=0
+DOC_TYPE-002,DOC_TYPE,4,,采购开单,database-analysis/25/reference-data/bill_type.csv,E1,OBSERVED_REFERENCE_DATA,IN_PROGRESS,trade.document,table=p_purchase; number=PK-2004-01-00001; stock_rec=0; P2 core purchase/sale posting tested; full legacy behavior not complete
+DOC_TYPE-003,DOC_TYPE,14,,销售开单,database-analysis/25/reference-data/bill_type.csv,E1,OBSERVED_REFERENCE_DATA,IN_PROGRESS,trade.document,table=s_sale; number=SS-2004-01-00001; stock_rec=0; P2 core purchase/sale posting tested; full legacy behavior not complete
 DOC_TYPE-004,DOC_TYPE,22,,其他收货单,database-analysis/25/reference-data/bill_type.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,table=h_otherin; number=OI-2004-01-00001; stock_rec=1
 DOC_TYPE-005,DOC_TYPE,23,,其他发货单,database-analysis/25/reference-data/bill_type.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,table=h_otherout; number=OO-2011-04-00001; stock_rec=1
 DOC_TYPE-006,DOC_TYPE,25,,领料单,database-analysis/25/reference-data/bill_type.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,table=h_linniao; number=DR-2004-01-00001; stock_rec=1
@@ -17,10 +17,10 @@ DOC_TYPE-015,DOC_TYPE,63,,往来帐核销,database-analysis/25/reference-data/bi
 DOC_TYPE-016,DOC_TYPE,86,,银行存取款,database-analysis/25/reference-data/bill_type.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,table=f_bankcash; number=BM-2010-09-00001; stock_rec=0
 DOC_TYPE-017,DOC_TYPE,96,,资金拆借,database-analysis/25/reference-data/bill_type.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,table=f_Loan; number=LO-2010-08-00001 ; stock_rec=0
 DOC_SUBTYPE-001,DOC_SUBTYPE,-1/-1,-1,期初余额,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,billtype/billkind identity from legacy reference table
-DOC_SUBTYPE-002,DOC_SUBTYPE,4/1,4,采购收货,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,billtype/billkind identity from legacy reference table
-DOC_SUBTYPE-003,DOC_SUBTYPE,4/2,4,采购退货,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,billtype/billkind identity from legacy reference table
-DOC_SUBTYPE-004,DOC_SUBTYPE,14/1,14,销售开单,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,billtype/billkind identity from legacy reference table
-DOC_SUBTYPE-005,DOC_SUBTYPE,14/2,14,销售退货,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,billtype/billkind identity from legacy reference table
+DOC_SUBTYPE-002,DOC_SUBTYPE,4/1,4,采购收货,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,IN_PROGRESS,trade.document,billtype/billkind identity from legacy reference table; P2 core receipt/return posting tested; full legacy behavior not complete
+DOC_SUBTYPE-003,DOC_SUBTYPE,4/2,4,采购退货,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,IN_PROGRESS,trade.document,billtype/billkind identity from legacy reference table; P2 core receipt/return posting tested; full legacy behavior not complete
+DOC_SUBTYPE-004,DOC_SUBTYPE,14/1,14,销售开单,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,IN_PROGRESS,trade.document,billtype/billkind identity from legacy reference table; P2 core receipt/return posting tested; full legacy behavior not complete
+DOC_SUBTYPE-005,DOC_SUBTYPE,14/2,14,销售退货,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,IN_PROGRESS,trade.document,billtype/billkind identity from legacy reference table; P2 core receipt/return posting tested; full legacy behavior not complete
 DOC_SUBTYPE-006,DOC_SUBTYPE,22/1,22,其他收货单,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,billtype/billkind identity from legacy reference table
 DOC_SUBTYPE-007,DOC_SUBTYPE,23/1,23,其他发货单,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,billtype/billkind identity from legacy reference table
 DOC_SUBTYPE-008,DOC_SUBTYPE,25/1,25,领料单,database-analysis/25/reference-data/bill_kind.csv,E1,OBSERVED_REFERENCE_DATA,NOT_STARTED,trade.document,billtype/billkind identity from legacy reference table

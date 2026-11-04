@@ -1,0 +1,275 @@
+package com.billing.trade.repository;
+
+import com.billing.db.ConnectionManager;
+import com.billing.db.DbException;
+import com.billing.infra.BusinessException;
+import com.billing.infra.Formatters;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/** 应收、收款、核销分配、商贸资金流水访问。写操作由 Service 事务包裹；本类不 commit。 */
+public final class TradeSettlementRepository {
+
+    private final ConnectionManager connections;
+
+    public TradeSettlementRepository(ConnectionManager connections) {
+        this.connections = connections;
+    }
+
+    public long insertReceivable(long documentId, long partyId, long amountMinor,
+                                 LocalDate dueDate) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "INSERT INTO biz_receivable(document_id,party_id,original_amount_minor,received_minor,balance_minor,status,due_date,created_at,updated_at) VALUES(?,?,?,0,?, 'OPEN', ?,?,?)")) {
+            ps.setLong(1, documentId);
+            ps.setLong(2, partyId);
+            ps.setLong(3, amountMinor);
+            ps.setLong(4, amountMinor);
+            String now = Formatters.toDb(Formatters.now());
+            ps.setString(5, dueDate == null ? null : Formatters.toDb(dueDate));
+            ps.setString(6, now);
+            ps.setString(7, now);
+            ps.executeUpdate();
+            return lastInsertId();
+        } catch (SQLException e) {
+            throw new DbException("写入应收失败：" + e.getMessage(), e);
+        }
+    }
+
+    public Optional<Receivable> findReceivable(long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,document_id,party_id,original_amount_minor,received_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_receivable WHERE id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapReceivable(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取应收失败：" + e.getMessage(), e);
+        }
+    }
+
+    public Optional<Receivable> findReceivableByDocument(long documentId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,document_id,party_id,original_amount_minor,received_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_receivable WHERE document_id=?")) {
+            ps.setLong(1, documentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapReceivable(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取应收失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<Receivable> openReceivables(long partyId) {
+        List<Receivable> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,document_id,party_id,original_amount_minor,received_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_receivable WHERE party_id=? AND status IN ('OPEN','PARTIAL') ORDER BY id")) {
+            ps.setLong(1, partyId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(mapReceivable(rs));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("列出应收失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 受控核销：只有余额足够且未关闭的应收可增加已收金额。 */
+    public void applyReceipt(long receivableId, long amountMinor) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_receivable SET received_minor=received_minor+?, balance_minor=balance_minor-?, status=CASE WHEN balance_minor-?=0 THEN 'CLOSED' ELSE 'PARTIAL' END, updated_at=? WHERE id=? AND status IN ('OPEN','PARTIAL') AND balance_minor>=?")) {
+            ps.setLong(1, amountMinor);
+            ps.setLong(2, amountMinor);
+            ps.setLong(3, amountMinor);
+            ps.setString(4, Formatters.toDb(Formatters.now()));
+            ps.setLong(5, receivableId);
+            ps.setLong(6, amountMinor);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("应收余额不足或状态不允许核销。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("更新应收失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 已收款为 0 的应收可随销售单撤销；有收款则拒绝。 */
+    public void voidReceivable(long documentId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_receivable SET status='VOID',updated_at=? WHERE document_id=? AND received_minor=0 AND status IN ('OPEN','PARTIAL')")) {
+            ps.setString(1, Formatters.toDb(Formatters.now()));
+            ps.setLong(2, documentId);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("应收已有收款，不能直接撤销；请走退款/冲销流程。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("撤销应收失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 未收款的销售退货：按退货金额减少原应收；已收款退货必须走退款流程。 */
+    public void reduceReceivableForReturn(long documentId, long amountMinor) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_receivable SET original_amount_minor=original_amount_minor-?, balance_minor=balance_minor-?, status=CASE WHEN balance_minor-?=0 THEN 'CLOSED' ELSE status END, updated_at=? WHERE document_id=? AND received_minor=0 AND original_amount_minor>=? AND balance_minor>=?")) {
+            ps.setLong(1, amountMinor);
+            ps.setLong(2, amountMinor);
+            ps.setLong(3, amountMinor);
+            ps.setString(4, Formatters.toDb(Formatters.now()));
+            ps.setLong(5, documentId);
+            ps.setLong(6, amountMinor);
+            ps.setLong(7, amountMinor);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("原销售应收不可减退货金额（已收款或不匹配）。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("销售退货调整应收失败：" + e.getMessage(), e);
+        }
+    }
+
+    public long insertPayment(String paymentNo, long partyId, long fundAccountId, long amountMinor,
+                              LocalDate paymentDate, long operatorId, String eventId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "INSERT INTO biz_payment(payment_no,party_id,fund_account_id,amount_minor,allocated_minor,status,payment_date,operator_id,business_event_id,created_at,updated_at) VALUES(?,?,?,?,0, 'OPEN', ?,?,?,?,?)")) {
+            ps.setString(1, paymentNo);
+            ps.setLong(2, partyId);
+            ps.setLong(3, fundAccountId);
+            ps.setLong(4, amountMinor);
+            ps.setString(5, Formatters.toDb(paymentDate));
+            ps.setLong(6, operatorId);
+            ps.setString(7, eventId);
+            String now = Formatters.toDb(Formatters.now());
+            ps.setString(8, now);
+            ps.setString(9, now);
+            ps.executeUpdate();
+            return lastInsertId();
+        } catch (SQLException e) {
+            throw new DbException("写入收款失败：" + e.getMessage(), e);
+        }
+    }
+
+    public Optional<Payment> findPayment(long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,payment_no,party_id,fund_account_id,amount_minor,allocated_minor,status,payment_date,operator_id,business_event_id,created_at,updated_at FROM biz_payment WHERE id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapPayment(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取收款失败：" + e.getMessage(), e);
+        }
+    }
+
+    public void allocate(long paymentId, long receivableId, long amountMinor) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "INSERT INTO biz_settlement_allocation(payment_id,receivable_id,amount_minor,created_at) VALUES(?,?,?,?)")) {
+            ps.setLong(1, paymentId);
+            ps.setLong(2, receivableId);
+            ps.setLong(3, amountMinor);
+            ps.setString(4, Formatters.toDb(Formatters.now()));
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("写入核销分配失败（可能重复核销）：" + e.getMessage(), e);
+        }
+    }
+
+    public void applyAllocation(long paymentId, long amountMinor) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_payment SET allocated_minor=allocated_minor+?, status=CASE WHEN allocated_minor+?=amount_minor THEN 'ALLOCATED' ELSE 'PARTIAL' END, updated_at=? WHERE id=? AND status IN ('OPEN','PARTIAL') AND allocated_minor+?<=amount_minor")) {
+            ps.setLong(1, amountMinor);
+            ps.setLong(2, amountMinor);
+            ps.setString(3, Formatters.toDb(Formatters.now()));
+            ps.setLong(4, paymentId);
+            ps.setLong(5, amountMinor);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("收款可分配余额不足或状态不允许核销。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("更新收款分配额失败：" + e.getMessage(), e);
+        }
+    }
+
+    public void insertFundLedger(long fundAccountId, String direction, long amountMinor,
+                                 long paymentId, String eventId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "INSERT INTO biz_fund_ledger(fund_account_id,direction,amount_minor,payment_id,business_event_id,created_at) VALUES(?,?,?,?,?,?)")) {
+            ps.setLong(1, fundAccountId);
+            ps.setString(2, direction);
+            ps.setLong(3, amountMinor);
+            ps.setLong(4, paymentId);
+            ps.setString(5, eventId);
+            ps.setString(6, Formatters.toDb(Formatters.now()));
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("写入商贸资金流水失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<Allocation> allocations(long paymentId) {
+        List<Allocation> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,payment_id,receivable_id,amount_minor FROM biz_settlement_allocation WHERE payment_id=? ORDER BY id")) {
+            ps.setLong(1, paymentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Allocation(rs.getLong(1), rs.getLong(2), rs.getLong(3),
+                            rs.getLong(4)));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("读取核销分配失败：" + e.getMessage(), e);
+        }
+    }
+
+    private Receivable mapReceivable(ResultSet rs) throws SQLException {
+        String due = rs.getString("due_date");
+        return new Receivable(rs.getLong("id"), rs.getLong("document_id"),
+                rs.getLong("party_id"), rs.getLong("original_amount_minor"),
+                rs.getLong("received_minor"), rs.getLong("balance_minor"),
+                rs.getString("status"), due == null ? null : Formatters.parseDate(due).orElseThrow(),
+                parseTime(rs.getString("created_at")), parseTime(rs.getString("updated_at")));
+    }
+
+    private Payment mapPayment(ResultSet rs) throws SQLException {
+        return new Payment(rs.getLong("id"), rs.getString("payment_no"),
+                rs.getLong("party_id"), rs.getLong("fund_account_id"),
+                rs.getLong("amount_minor"), rs.getLong("allocated_minor"),
+                rs.getString("status"),
+                Formatters.parseDate(rs.getString("payment_date")).orElseThrow(),
+                rs.getLong("operator_id"), rs.getString("business_event_id"),
+                parseTime(rs.getString("created_at")), parseTime(rs.getString("updated_at")));
+    }
+
+    private long lastInsertId() throws SQLException {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT last_insert_rowid()");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0L;
+        }
+    }
+
+    private static LocalDateTime parseTime(String text) {
+        return Formatters.parseDateTime(text)
+                .orElseThrow(() -> new DbException("往来时间格式非法：" + text));
+    }
+
+    public record Receivable(long id, long documentId, long partyId, long originalAmountMinor,
+                             long receivedMinor, long balanceMinor, String status, LocalDate dueDate,
+                             LocalDateTime createdAt, LocalDateTime updatedAt) {
+    }
+
+    public record Payment(long id, String paymentNo, long partyId, long fundAccountId,
+                          long amountMinor, long allocatedMinor, String status,
+                          LocalDate paymentDate, long operatorId, String businessEventId,
+                          LocalDateTime createdAt, LocalDateTime updatedAt) {
+    }
+
+    public record Allocation(long id, long paymentId, long receivableId, long amountMinor) {
+    }
+}

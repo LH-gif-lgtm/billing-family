@@ -1,0 +1,451 @@
+package com.billing.trade.service;
+
+import com.billing.infra.BusinessException;
+import com.billing.platform.event.BusinessEventId;
+import com.billing.platform.idempotency.IdempotencyKey;
+import com.billing.platform.idempotency.IdempotencyRequest;
+import com.billing.platform.idempotency.IdempotencyResult;
+import com.billing.platform.idempotency.IdempotencyService;
+import com.billing.trade.audit.TradeAuditService;
+import com.billing.trade.domain.Quantity;
+import com.billing.trade.domain.TradeAmount;
+import com.billing.trade.domain.TradeDocument;
+import com.billing.trade.domain.TradeDocumentLine;
+import com.billing.trade.domain.TradeDocumentStatus;
+import com.billing.trade.domain.TradeDocumentSubtype;
+import com.billing.trade.domain.TradeDocumentType;
+import com.billing.trade.repository.TradeDocumentRepository;
+import com.billing.trade.repository.TradePeriodRepository;
+import com.billing.trade.repository.TradeSettlementRepository;
+import com.billing.trade.repository.TradeStockRepository;
+import com.billing.trade.security.TradeAuthorizationService;
+import com.billing.trade.security.TradeModule;
+import com.billing.trade.security.TradeOperation;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * 商贸单据服务：草稿、提交、审核、正式过账、撤销。
+ *
+ * <p>过账在一个事务内完成：状态校验 → 库存 → 应收 → 待成本/待制证 → 状态历史 → 事件/审计。
+ * 幂等键重放不会重复产生库存或应收后果。
+ */
+public final class TradeDocumentService {
+
+    private static final String DOMAIN = "trade.document";
+    private static final RoundingMode ROUNDING = RoundingMode.HALF_UP;
+
+    private final TradeDocumentRepository documents;
+    private final TradeStockRepository stock;
+    private final TradeSettlementRepository settlements;
+    private final TradePeriodRepository periods;
+    private final TradeAuthorizationService authorization;
+    private final TradeAuditService audit;
+    private final TradeDocumentNumberService numbers;
+    private final IdempotencyService idempotency;
+
+    public TradeDocumentService(TradeDocumentRepository documents, TradeStockRepository stock,
+                                TradeSettlementRepository settlements,
+                                TradePeriodRepository periods,
+                                TradeAuthorizationService authorization, TradeAuditService audit,
+                                TradeDocumentNumberService numbers,
+                                IdempotencyService idempotency) {
+        this.documents = Objects.requireNonNull(documents);
+        this.stock = Objects.requireNonNull(stock);
+        this.settlements = Objects.requireNonNull(settlements);
+        this.periods = Objects.requireNonNull(periods);
+        this.authorization = Objects.requireNonNull(authorization);
+        this.audit = Objects.requireNonNull(audit);
+        this.numbers = Objects.requireNonNull(numbers);
+        this.idempotency = Objects.requireNonNull(idempotency);
+    }
+
+    public long createDraft(long operatorId, TradeDocumentCommands.Create command,
+                            String idempotencyKey) {
+        Objects.requireNonNull(command);
+        validateCommand(command);
+        authorization.require(operatorId, command.documentType().module(), TradeOperation.CREATE);
+
+        List<PreparedLine> prepared = prepareLines(command.lines());
+        TradeAmount total = TradeAmount.ZERO;
+        Quantity totalQty = Quantity.ZERO;
+        for (PreparedLine line : prepared) {
+            total = total.add(line.amount());
+            totalQty = totalQty.add(line.command().quantity());
+        }
+        String canonical = canonical(command, prepared);
+        TradeAmount finalTotal = total;
+        Quantity finalQty = totalQty;
+        IdempotencyRequest request = IdempotencyRequest.of(
+                IdempotencyKey.of("trade.document.create", idempotencyKey),
+                "document.create", canonical);
+        IdempotencyResult result = idempotency.execute(request, () -> {
+            String actor = actor(operatorId);
+            String documentNo = numbers.next(command.documentType(), command.documentDate());
+            long id = documents.insertHeader(documentNo, command.documentType(),
+                    command.documentSubtype(), TradeDocumentStatus.DRAFT, command.documentDate(),
+                    command.partyId(), command.warehouseId(), "CNY", finalTotal.toMinor(),
+                    finalQty.toScaled(), operatorId, command.sourceDocumentId(), null,
+                    command.remark());
+            int lineNo = 1;
+            for (PreparedLine line : prepared) {
+                documents.insertLine(id, lineNo++, line.command().skuId(),
+                        line.command().unitId(), line.command().conversionNumerator(),
+                        line.command().conversionDenominator(),
+                        line.command().quantity().toScaled(),
+                        line.command().unitPrice().toScaled(), line.amount().toMinor(),
+                        line.command().taxRateBp(), line.command().description(),
+                        line.command().sourceLineId());
+            }
+            audit.recordSuccess(actor, "document.create", DOMAIN,
+                    command.documentType().name(), Long.toString(id), null, null,
+                    Map.of("documentNo", documentNo,
+                            "type", command.documentType().name(),
+                            "subtype", command.documentSubtype().name(),
+                            "amountMinor", finalTotal.toMinor()));
+            return "document:" + id;
+        });
+        return documentId(result.resultReference());
+    }
+
+    public void submit(long documentId, long operatorId, String idempotencyKey) {
+        transition(documentId, operatorId, TradeOperation.EDIT, "document.submit",
+                "trade.document." + documentId, idempotencyKey, doc -> {
+                    if (doc.status() != TradeDocumentStatus.DRAFT) {
+                        throw new BusinessException("只有草稿可以提交。");
+                    }
+                    String actor = actor(operatorId);
+                    BusinessEventId eventId = audit.beginEvent(actor, "document.submit", DOMAIN,
+                            doc.documentType().name(), Long.toString(documentId), null, null,
+                            Map.of("documentNo", doc.documentNo()));
+                    documents.markSubmitted(documentId, doc.version(), operatorId, eventId.value());
+                    audit.recordAuditForEvent(eventId, actor, "document.submit", DOMAIN,
+                            doc.documentType().name(), Long.toString(documentId), null, null,
+                            "SUCCESS", null, Map.of("documentNo", doc.documentNo()));
+                    return "document:" + documentId;
+                });
+    }
+
+    public void approve(long documentId, long operatorId, String idempotencyKey) {
+        transition(documentId, operatorId, TradeOperation.AUDIT, "document.approve",
+                "trade.document." + documentId, idempotencyKey, doc -> {
+                    if (doc.status() != TradeDocumentStatus.SUBMITTED) {
+                        throw new BusinessException("只有已提交单据可以审核。");
+                    }
+                    String actor = actor(operatorId);
+                    BusinessEventId eventId = audit.beginEvent(actor, "document.approve", DOMAIN,
+                            doc.documentType().name(), Long.toString(documentId), null, null,
+                            Map.of("documentNo", doc.documentNo()));
+                    documents.markApproved(documentId, doc.version(), operatorId, eventId.value());
+                    audit.recordAuditForEvent(eventId, actor, "document.approve", DOMAIN,
+                            doc.documentType().name(), Long.toString(documentId), null, null,
+                            "SUCCESS", null, Map.of("documentNo", doc.documentNo()));
+                    return "document:" + documentId;
+                });
+    }
+
+    public void post(long documentId, long operatorId, String idempotencyKey) {
+        TradeDocument preflight = require(documentId);
+        authorization.require(operatorId, preflight.documentType().module(),
+                TradeOperation.EXECUTE);
+        IdempotencyRequest request = IdempotencyRequest.of(
+                IdempotencyKey.of("trade.document.post", idempotencyKey), "document.post",
+                "document=" + documentId);
+        idempotency.execute(request, () -> {
+            TradeDocument doc = require(documentId);
+            authorization.require(operatorId, doc.documentType().module(), TradeOperation.EXECUTE);
+            if (doc.status() != TradeDocumentStatus.APPROVED) {
+                throw new BusinessException("只有审核通过的单据可以过账。");
+            }
+            if (!periods.isOpen(doc.documentDate())) {
+                throw new BusinessException("单据日期所在业务期间未开放，禁止过账。");
+            }
+            if (!supportsPosting(doc.documentType())) {
+                throw new BusinessException("该单据类型的过账规则尚未实现：" + doc.documentType());
+            }
+            if (doc.lines().isEmpty()) {
+                throw new BusinessException("单据没有明细，禁止过账。");
+            }
+            if (requiresWarehouse(doc.documentType()) && doc.warehouseId() == null) {
+                throw new BusinessException("单据缺少仓库，禁止过账。");
+            }
+            String actor = actor(operatorId);
+            BusinessEventId eventId = audit.beginEvent(actor, "document.post", DOMAIN,
+                    doc.documentType().name(), Long.toString(documentId), null, null,
+                    Map.of("documentNo", doc.documentNo(),
+                            "amountMinor", doc.totalAmountMinor()));
+            validateReturn(doc);
+            switch (doc.documentType()) {
+                case PURCHASE -> {
+                    if (doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RETURN) {
+                        postStock(doc, "OUT", eventId);
+                    } else {
+                        postStock(doc, "IN", eventId);
+                    }
+                }
+                case SALE -> {
+                    if (doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN) {
+                        postStock(doc, "IN", eventId);
+                        settlements.reduceReceivableForReturn(requireSource(doc).id(),
+                                doc.totalAmountMinor());
+                    } else {
+                        postStock(doc, "OUT", eventId);
+                        settlements.insertReceivable(doc.id(), requireParty(doc),
+                                doc.totalAmountMinor(), doc.documentDate().plusDays(30));
+                    }
+                }
+                default -> throw new BusinessException("不支持的过账类型。");
+            }
+            stock.insertJournalPending(doc.id(), eventId.value(), "自动制证待 P3 会计科目实现");
+            documents.markPosted(doc.id(), doc.version(), operatorId, eventId.value(),
+                    doc.documentDate());
+            documents.insertHistory(doc.id(), TradeDocumentStatus.APPROVED,
+                    TradeDocumentStatus.POSTED, "POST", operatorId, null, eventId.value());
+            audit.recordAuditForEvent(eventId, actor, "document.post", DOMAIN,
+                    doc.documentType().name(), Long.toString(doc.id()), null, null,
+                    "SUCCESS", null, Map.of("documentNo", doc.documentNo(),
+                            "amountMinor", doc.totalAmountMinor()));
+            return "document:" + doc.id();
+        });
+    }
+
+    public void voidPosted(long documentId, long operatorId, String reason, String idempotencyKey) {
+        if (reason == null || reason.isBlank()) {
+            throw new BusinessException("撤销必须填写原因。");
+        }
+        TradeDocument preflight = require(documentId);
+        authorization.require(operatorId, preflight.documentType().module(), TradeOperation.VOID);
+        IdempotencyRequest request = IdempotencyRequest.of(
+                IdempotencyKey.of("trade.document.void", idempotencyKey), "document.void",
+                "document=" + documentId + ";reason=" + reason);
+        idempotency.execute(request, () -> {
+            TradeDocument doc = require(documentId);
+            authorization.require(operatorId, doc.documentType().module(), TradeOperation.VOID);
+            if (doc.status() != TradeDocumentStatus.POSTED) {
+                throw new BusinessException("只有已过账单据可以撤销。");
+            }
+            if (!periods.isOpen(doc.documentDate())) {
+                throw new BusinessException("单据日期所在业务期间已关闭，禁止撤销。");
+            }
+            if (doc.documentType() == TradeDocumentType.SALE
+                    && doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN) {
+                throw new BusinessException("销售退货撤销需退款/冲销流程，当前未实现。");
+            }
+            String actor = actor(operatorId);
+            BusinessEventId eventId = audit.beginEvent(actor, "document.void", DOMAIN,
+                    doc.documentType().name(), Long.toString(documentId), null, null,
+                    Map.of("documentNo", doc.documentNo(), "reason", reason));
+            switch (doc.documentType()) {
+                case PURCHASE -> {
+                    if (doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RETURN) {
+                        reverseStock(doc, "IN", eventId);
+                    } else {
+                        reverseStock(doc, "OUT", eventId);
+                    }
+                }
+                case SALE -> {
+                    if (settlements.findReceivableByDocument(doc.id()).isEmpty()) {
+                        throw new BusinessException("销售单据缺少应收记录，拒绝撤销。");
+                    }
+                    settlements.voidReceivable(doc.id());
+                    reverseStock(doc, "IN", eventId);
+                }
+                default -> throw new BusinessException("该类型撤销尚未实现。");
+            }
+            stock.markPendingFailed(doc.id(), "单据已撤销：" + reason);
+            documents.markVoided(doc.id(), doc.version(), operatorId, reason, eventId.value());
+            documents.insertHistory(doc.id(), TradeDocumentStatus.POSTED,
+                    TradeDocumentStatus.VOIDED, "VOID", operatorId, reason, eventId.value());
+            audit.recordAuditForEvent(eventId, actor, "document.void", DOMAIN,
+                    doc.documentType().name(), Long.toString(doc.id()), null, null,
+                    "SUCCESS", reason, Map.of("documentNo", doc.documentNo()));
+            return "document:" + doc.id();
+        });
+    }
+
+    public TradeDocument get(long operatorId, long documentId) {
+        TradeDocument doc = require(documentId);
+        authorization.require(operatorId, doc.documentType().module(), TradeOperation.BROWSE);
+        return doc;
+    }
+
+    private void transition(long documentId, long operatorId, TradeOperation operation,
+                            String action, String scope, String idempotencyKey,
+                            Transition transition) {
+        TradeDocument doc = require(documentId);
+        authorization.require(operatorId, doc.documentType().module(), operation);
+        IdempotencyRequest request = IdempotencyRequest.of(
+                IdempotencyKey.of(scope, idempotencyKey), action,
+                "document=" + documentId);
+        idempotency.execute(request, () -> transition.apply(require(documentId)));
+    }
+
+    private void postStock(TradeDocument doc, String direction, BusinessEventId eventId) {
+        for (TradeDocumentLine line : doc.lines()) {
+            long signed = "IN".equals(direction) ? line.quantityScaled() : -line.quantityScaled();
+            if (signed < 0 && stock.balance(line.skuId(), doc.warehouseId()) < line.quantityScaled()) {
+                throw new BusinessException("库存不足，禁止过账：" + line.skuId());
+            }
+            stock.applyDelta(line.skuId(), doc.warehouseId(), signed);
+            stock.insertLedger(doc.id(), line.id(), line.skuId(), doc.warehouseId(), direction,
+                    line.quantityScaled(), eventId.value());
+            stock.insertCostPending(doc.id(), line.id(), line.skuId(), line.quantityScaled(),
+                    "成本引擎待实现；不得以零成本冒充");
+        }
+    }
+
+    private void reverseStock(TradeDocument doc, String direction, BusinessEventId eventId) {
+        for (TradeDocumentLine line : doc.lines()) {
+            long signed = "IN".equals(direction) ? line.quantityScaled() : -line.quantityScaled();
+            if (signed < 0 && stock.balance(line.skuId(), doc.warehouseId()) < line.quantityScaled()) {
+                throw new BusinessException("库存不足，无法撤销：" + line.skuId());
+            }
+            stock.applyDelta(line.skuId(), doc.warehouseId(), signed);
+            stock.insertLedger(doc.id(), line.id(), line.skuId(), doc.warehouseId(), direction,
+                    line.quantityScaled(), eventId.value());
+        }
+    }
+
+    private void validateReturn(TradeDocument doc) {
+        boolean purchaseReturn = doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RETURN;
+        boolean saleReturn = doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN;
+        if (!purchaseReturn && !saleReturn) {
+            return;
+        }
+        TradeDocument source = requireSource(doc);
+        if (source.status() != TradeDocumentStatus.POSTED) {
+            throw new BusinessException("退货来源单据必须已过账。");
+        }
+        TradeDocumentType expected = purchaseReturn
+                ? TradeDocumentType.PURCHASE : TradeDocumentType.SALE;
+        if (source.documentType() != expected) {
+            throw new BusinessException("退货来源单据类型不匹配。");
+        }
+        documents.insertLink(doc.id(), source.id(), "RETURN_OF");
+        for (TradeDocumentLine line : doc.lines()) {
+            if (line.sourceLineId() == null) {
+                throw new BusinessException("退货行必须指定来源行。");
+            }
+            TradeDocumentLine sourceLine = documents.line(line.sourceLineId())
+                    .orElseThrow(() -> new BusinessException("退货来源行不存在。"));
+            if (sourceLine.documentId() != source.id()) {
+                throw new BusinessException("退货来源行不属于来源单据。");
+            }
+            long already = documents.postedReturnedQuantity(sourceLine.id());
+            if (already + line.quantityScaled() > sourceLine.quantityScaled()) {
+                throw new BusinessException("退货数量超过来源行可退数量。");
+            }
+        }
+    }
+
+    private TradeDocument requireSource(TradeDocument doc) {
+        if (doc.sourceDocumentId() == null) {
+            throw new BusinessException("退货单据必须关联来源单据。");
+        }
+        return documents.find(doc.sourceDocumentId())
+                .orElseThrow(() -> new BusinessException("来源单据不存在。"));
+    }
+
+    private long requireParty(TradeDocument doc) {
+        if (doc.partyId() == null) {
+            throw new BusinessException("单据缺少往来单位，禁止形成应收。");
+        }
+        return doc.partyId();
+    }
+
+    private TradeDocument require(long documentId) {
+        return documents.find(documentId)
+                .orElseThrow(() -> new BusinessException("单据不存在：" + documentId));
+    }
+
+    private void validateCommand(TradeDocumentCommands.Create command) {
+        if (command.documentType() == null || command.documentSubtype() == null) {
+            throw new BusinessException("单据类型和子类型不能为空。");
+        }
+        if (!command.documentType().businessDocument()) {
+            throw new BusinessException("期初伪类型不能创建普通单据。");
+        }
+        if (command.documentSubtype().documentType() != command.documentType()) {
+            throw new BusinessException("单据子类型与主类型不匹配。");
+        }
+        if (command.documentDate() == null) {
+            throw new BusinessException("单据日期不能为空。");
+        }
+        if (command.lines() == null || command.lines().isEmpty()) {
+            throw new BusinessException("单据至少需要一行明细。");
+        }
+    }
+
+    private List<PreparedLine> prepareLines(List<TradeDocumentCommands.Line> lines) {
+        List<PreparedLine> result = new ArrayList<>();
+        for (TradeDocumentCommands.Line line : lines) {
+            if (line == null || line.quantity() == null || line.unitPrice() == null) {
+                throw new BusinessException("单据行数量/单价不能为空。");
+            }
+            if (!line.quantity().isPositive()) {
+                throw new BusinessException("单据行数量必须大于 0。");
+            }
+            if (line.conversionNumerator() <= 0 || line.conversionDenominator() <= 0) {
+                throw new BusinessException("单位换算分子/分母必须大于 0。");
+            }
+            if (line.taxRateBp() < 0 || line.taxRateBp() > 10000) {
+                throw new BusinessException("税率基点必须在 0–10000。");
+            }
+            TradeAmount amount = line.unitPrice().multiply(line.quantity(), ROUNDING);
+            result.add(new PreparedLine(line, amount));
+        }
+        return result;
+    }
+
+    private String canonical(TradeDocumentCommands.Create command, List<PreparedLine> lines) {
+        StringBuilder builder = new StringBuilder();
+        builder.append("type=").append(command.documentType())
+                .append(";subtype=").append(command.documentSubtype())
+                .append(";date=").append(command.documentDate())
+                .append(";party=").append(command.partyId())
+                .append(";warehouse=").append(command.warehouseId())
+                .append(";source=").append(command.sourceDocumentId());
+        for (PreparedLine line : lines) {
+            builder.append(";line=").append(line.command().skuId())
+                    .append(',').append(line.command().unitId())
+                    .append(',').append(line.command().quantity().toScaled())
+                    .append(',').append(line.command().unitPrice().toScaled())
+                    .append(',').append(line.command().taxRateBp())
+                    .append(',').append(line.amount().toMinor())
+                    .append(',').append(line.command().sourceLineId());
+        }
+        return builder.toString();
+    }
+
+    private static boolean requiresWarehouse(TradeDocumentType type) {
+        return switch (type) {
+            case PURCHASE, SALE, OTHER_RECEIPT, OTHER_ISSUE, MATERIAL_ISSUE,
+                    TRANSFER, DAMAGE, STOCKTAKE, PRICE_ADJUSTMENT -> true;
+            default -> false;
+        };
+    }
+
+    private static boolean supportsPosting(TradeDocumentType type) {
+        return type == TradeDocumentType.PURCHASE || type == TradeDocumentType.SALE;
+    }
+
+    private static long documentId(String resultReference) {
+        return Long.parseLong(resultReference.substring("document:".length()));
+    }
+
+    private static String actor(long operatorId) {
+        return "operator:" + operatorId;
+    }
+
+    private record PreparedLine(TradeDocumentCommands.Line command, TradeAmount amount) {
+    }
+
+    @FunctionalInterface
+    private interface Transition {
+        String apply(TradeDocument document);
+    }
+}

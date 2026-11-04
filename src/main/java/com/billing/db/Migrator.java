@@ -62,7 +62,10 @@ public final class Migrator {
                     "b071dfe614f752a8c2b98322cae86017cf93fd53af4d8336d1ab26a1012ad227"),
             new ScriptRef(3, "/db/migration/V3__trade_foundation.sql",
                     "商贸基础主数据、幂等、业务事件与审计",
-                    "6d566ba37131b450742ce6134e832b39e2ea4dce393ed9b9bf3e826b7b1f04ba"));
+                    "6d566ba37131b450742ce6134e832b39e2ea4dce393ed9b9bf3e826b7b1f04ba"),
+            new ScriptRef(4, "/db/migration/V4__trade_documents.sql",
+                    "商贸单据、库存、应收、收款与核销基础",
+                    "6774f79d7e2c9af9f25964fc4abdca1024d56c069d2ccdd27a7743eb39ee4c0d"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;

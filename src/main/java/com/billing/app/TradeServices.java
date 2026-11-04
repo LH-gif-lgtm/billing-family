@@ -1,0 +1,139 @@
+package com.billing.app;
+
+import com.billing.db.Database;
+import com.billing.platform.idempotency.IdempotencyService;
+import com.billing.platform.idempotency.repository.SqliteIdempotencyStore;
+import com.billing.trade.audit.TradeAuditService;
+import com.billing.trade.repository.TradeAuditRepository;
+import com.billing.trade.repository.TradeDocumentRepository;
+import com.billing.trade.repository.TradeDocumentSequenceRepository;
+import com.billing.trade.repository.TradeMasterDataRepository;
+import com.billing.trade.repository.TradeOperatorRepository;
+import com.billing.trade.repository.TradePeriodRepository;
+import com.billing.trade.repository.TradeSettlementRepository;
+import com.billing.trade.repository.TradeStockRepository;
+import com.billing.trade.security.TradeAuthorizationService;
+import com.billing.trade.service.TradeDocumentNumberService;
+import com.billing.trade.service.TradeDocumentService;
+import com.billing.trade.service.TradeMasterDataService;
+import com.billing.trade.service.TradeSettlementService;
+import java.time.Clock;
+
+/**
+ * 商贸服务装配点。与家庭 AppServices 分开，但共享同一个 Database/TxManager/连接边界。
+ *
+ * <p>不把商贸服务塞进 AppServices 的构造器，避免家庭启动路径被迫依赖尚未使用的商贸表；
+ * 商贸命令/测试/后续 UI 通过本类显式取服务。
+ */
+public final class TradeServices {
+
+    private final TradeOperatorRepository operators;
+    private final TradeAuthorizationService authorization;
+    private final TradeAuditService audit;
+    private final TradeMasterDataRepository masterData;
+    private final TradeDocumentRepository documents;
+    private final TradeStockRepository stock;
+    private final TradeSettlementRepository settlements;
+    private final TradePeriodRepository periods;
+    private final IdempotencyService idempotency;
+    private final TradeDocumentService documentService;
+    private final TradeSettlementService settlementService;
+    private final TradeMasterDataService masterDataService;
+
+    private TradeServices(TradeOperatorRepository operators,
+                          TradeAuthorizationService authorization, TradeAuditService audit,
+                          TradeMasterDataRepository masterData, TradeDocumentRepository documents,
+                          TradeStockRepository stock, TradeSettlementRepository settlements,
+                          TradePeriodRepository periods, IdempotencyService idempotency,
+                          TradeDocumentService documentService,
+                          TradeSettlementService settlementService,
+                          TradeMasterDataService masterDataService) {
+        this.operators = operators;
+        this.authorization = authorization;
+        this.audit = audit;
+        this.masterData = masterData;
+        this.documents = documents;
+        this.stock = stock;
+        this.settlements = settlements;
+        this.periods = periods;
+        this.idempotency = idempotency;
+        this.documentService = documentService;
+        this.settlementService = settlementService;
+        this.masterDataService = masterDataService;
+    }
+
+    public static TradeServices create(Database database) {
+        Clock clock = Clock.systemDefaultZone();
+        TradeOperatorRepository operators = new TradeOperatorRepository(database.connections());
+        TradeAuthorizationService authorization = new TradeAuthorizationService(operators);
+        TradeAuditRepository auditRepository = new TradeAuditRepository(database.connections());
+        TradeAuditService audit = new TradeAuditService(auditRepository,
+                database.transactions(), clock);
+        TradeMasterDataRepository masterData = new TradeMasterDataRepository(database.connections());
+        TradeDocumentRepository documents = new TradeDocumentRepository(database.connections());
+        TradeStockRepository stock = new TradeStockRepository(database.connections());
+        TradeSettlementRepository settlements = new TradeSettlementRepository(database.connections());
+        TradePeriodRepository periods = new TradePeriodRepository(database.connections());
+        IdempotencyService idempotency = new IdempotencyService(
+                new SqliteIdempotencyStore(database.connections()), database.transactions(), clock);
+        TradeDocumentNumberService numbers = new TradeDocumentNumberService(
+                new TradeDocumentSequenceRepository(database.connections()));
+        TradeDocumentService documentService = new TradeDocumentService(documents, stock,
+                settlements, periods, authorization, audit, numbers, idempotency);
+        TradeSettlementService settlementService = new TradeSettlementService(settlements,
+                authorization, audit, numbers, idempotency, database.transactions());
+        TradeMasterDataService masterDataService = new TradeMasterDataService(masterData,
+                database.transactions(), audit);
+        return new TradeServices(operators, authorization, audit, masterData, documents, stock,
+                settlements, periods, idempotency, documentService, settlementService,
+                masterDataService);
+    }
+
+    public TradeOperatorRepository operators() {
+        return operators;
+    }
+
+    public TradeAuthorizationService authorization() {
+        return authorization;
+    }
+
+    public TradeAuditService audit() {
+        return audit;
+    }
+
+    public TradeMasterDataRepository masterData() {
+        return masterData;
+    }
+
+    public TradeDocumentRepository documents() {
+        return documents;
+    }
+
+    public TradeStockRepository stock() {
+        return stock;
+    }
+
+    public TradeSettlementRepository settlements() {
+        return settlements;
+    }
+
+    public TradePeriodRepository periods() {
+        return periods;
+    }
+
+    public IdempotencyService idempotency() {
+        return idempotency;
+    }
+
+    public TradeDocumentService documentService() {
+        return documentService;
+    }
+
+    public TradeSettlementService settlementService() {
+        return settlementService;
+    }
+
+    public TradeMasterDataService masterDataService() {
+        return masterDataService;
+    }
+}

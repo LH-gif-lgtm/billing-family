@@ -1,0 +1,144 @@
+package com.billing.trade.service;
+
+import com.billing.db.TxManager;
+import com.billing.platform.event.BusinessEventId;
+import com.billing.platform.idempotency.IdempotencyKey;
+import com.billing.platform.idempotency.IdempotencyRequest;
+import com.billing.platform.idempotency.IdempotencyResult;
+import com.billing.platform.idempotency.IdempotencyService;
+import com.billing.trade.audit.TradeAuditService;
+import com.billing.trade.domain.TradeAmount;
+import com.billing.trade.repository.TradeSettlementRepository;
+import com.billing.trade.security.TradeAuthorizationService;
+import com.billing.trade.security.TradeModule;
+import com.billing.trade.security.TradeOperation;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+
+/**
+ * 商贸收款/核销服务。
+ *
+ * <p>收款是独立业务事实，不是“再次确认销售收入”。核销只分配已有收款到已有应收，
+ * 不直接改客户欠款字段；所有余额变化在同一事务内完成。
+ */
+public final class TradeSettlementService {
+
+    private final TradeSettlementRepository settlements;
+    private final TradeAuthorizationService authorization;
+    private final TradeAuditService audit;
+    private final TradeDocumentNumberService numbers;
+    private final IdempotencyService idempotency;
+    private final TxManager transactions;
+
+    public TradeSettlementService(TradeSettlementRepository settlements,
+                                  TradeAuthorizationService authorization,
+                                  TradeAuditService audit,
+                                  TradeDocumentNumberService numbers,
+                                  IdempotencyService idempotency,
+                                  TxManager transactions) {
+        this.settlements = Objects.requireNonNull(settlements);
+        this.authorization = Objects.requireNonNull(authorization);
+        this.audit = Objects.requireNonNull(audit);
+        this.numbers = Objects.requireNonNull(numbers);
+        this.idempotency = Objects.requireNonNull(idempotency);
+        this.transactions = Objects.requireNonNull(transactions);
+    }
+
+    public long recordReceipt(long operatorId, long partyId, long fundAccountId,
+                              TradeAmount amount, LocalDate paymentDate, String idempotencyKey) {
+        Objects.requireNonNull(amount);
+        if (!amount.isPositive()) {
+            throw new com.billing.infra.BusinessException("收款金额必须大于 0。");
+        }
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.CREATE);
+        IdempotencyRequest request = IdempotencyRequest.of(
+                IdempotencyKey.of("trade.payment.create", idempotencyKey),
+                "payment.create",
+                "party=" + partyId + ";fund=" + fundAccountId + ";amount=" + amount.toMinor()
+                        + ";date=" + paymentDate);
+        IdempotencyResult result = idempotency.execute(request, () -> {
+            String actor = "operator:" + operatorId;
+            String paymentNo = numbers.next("PAYMENT", "RC", paymentDate);
+            BusinessEventId eventId = audit.beginEvent(actor, "payment.create",
+                    "trade.receivable_payable", "PAYMENT", paymentNo, null, null,
+                    Map.of("partyId", partyId, "amountMinor", amount.toMinor()));
+            long paymentId = settlements.insertPayment(paymentNo, partyId, fundAccountId,
+                    amount.toMinor(), paymentDate, operatorId, eventId.value());
+            settlements.insertFundLedger(fundAccountId, "IN", amount.toMinor(), paymentId,
+                    eventId.value());
+            audit.recordAuditForEvent(eventId, actor, "payment.create",
+                    "trade.receivable_payable", "PAYMENT", Long.toString(paymentId),
+                    null, null, "SUCCESS", null,
+                    Map.of("paymentNo", paymentNo, "amountMinor", amount.toMinor()));
+            return "payment:" + paymentId;
+        });
+        return Long.parseLong(result.resultReference().substring("payment:".length()));
+    }
+
+    /** 一笔收款核销一张应收；多次调用可核销多张，核销额受收款余额与应收余额双约束。 */
+    public void allocate(long operatorId, long paymentId, long receivableId,
+                         TradeAmount amount, String idempotencyKey) {
+        Objects.requireNonNull(amount);
+        if (!amount.isPositive()) {
+            throw new com.billing.infra.BusinessException("核销金额必须大于 0。");
+        }
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.EXECUTE);
+        IdempotencyRequest request = IdempotencyRequest.of(
+                IdempotencyKey.of("trade.payment.allocate", idempotencyKey),
+                "payment.allocate",
+                "payment=" + paymentId + ";receivable=" + receivableId
+                        + ";amount=" + amount.toMinor());
+        idempotency.execute(request, () -> {
+            TradeSettlementRepository.Payment payment = settlements.findPayment(paymentId)
+                    .orElseThrow(() -> new com.billing.infra.BusinessException("收款单不存在。"));
+            TradeSettlementRepository.Receivable receivable =
+                    settlements.findReceivable(receivableId)
+                            .orElseThrow(() -> new com.billing.infra.BusinessException("应收不存在。"));
+            if (payment.partyId() != receivable.partyId()) {
+                throw new com.billing.infra.BusinessException("收款与应收不属于同一往来单位。");
+            }
+            long paymentRemaining = payment.amountMinor() - payment.allocatedMinor();
+            if (amount.toMinor() > paymentRemaining) {
+                throw new com.billing.infra.BusinessException("核销金额超过收款未分配余额。");
+            }
+            if (amount.toMinor() > receivable.balanceMinor()) {
+                throw new com.billing.infra.BusinessException("核销金额超过应收余额。");
+            }
+            String actor = "operator:" + operatorId;
+            BusinessEventId eventId = audit.beginEvent(actor, "payment.allocate",
+                    "trade.receivable_payable", "RECEIVABLE", Long.toString(receivableId),
+                    null, null, Map.of("paymentId", paymentId, "amountMinor", amount.toMinor()));
+            settlements.allocate(paymentId, receivableId, amount.toMinor());
+            settlements.applyAllocation(paymentId, amount.toMinor());
+            settlements.applyReceipt(receivableId, amount.toMinor());
+            audit.recordAuditForEvent(eventId, actor, "payment.allocate",
+                    "trade.receivable_payable", "RECEIVABLE", Long.toString(receivableId),
+                    null, null, "SUCCESS", null,
+                    Map.of("paymentId", paymentId, "amountMinor", amount.toMinor()));
+            return "payment:" + paymentId;
+        });
+    }
+
+    public List<TradeSettlementRepository.Receivable> openReceivables(long operatorId, long partyId) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.openReceivables(partyId);
+    }
+
+    public TradeSettlementRepository.Payment payment(long operatorId, long paymentId) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.findPayment(paymentId)
+                .orElseThrow(() -> new com.billing.infra.BusinessException("收款单不存在。"));
+    }
+
+    public List<TradeSettlementRepository.Allocation> allocations(long operatorId, long paymentId) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.allocations(paymentId);
+    }
+}

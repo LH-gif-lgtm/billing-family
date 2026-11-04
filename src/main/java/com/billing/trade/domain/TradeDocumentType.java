@@ -3,6 +3,7 @@ package com.billing.trade.domain;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import com.billing.trade.security.TradeModule;
 
 /**
  * 旧系统 17 个单据类型（含“期初余额”伪类型）的稳定映射。
@@ -82,6 +83,43 @@ public enum TradeDocumentType {
 
     public static List<TradeDocumentType> businessTypes() {
         return Arrays.stream(values()).filter(TradeDocumentType::businessDocument).toList();
+    }
+
+    /** 单据编号前缀（旧系统 head 字段）。 */
+    public String numberPrefix() {
+        return switch (this) {
+            case OPENING_BALANCE -> "OB";
+            case PURCHASE -> "PK";
+            case SALE -> "SS";
+            case OTHER_RECEIPT -> "OI";
+            case OTHER_ISSUE -> "OO";
+            case MATERIAL_ISSUE -> "DR";
+            case TRANSFER -> "AL";
+            case DAMAGE -> "AR";
+            case STOCKTAKE -> "BA";
+            case PRICE_ADJUSTMENT -> "AD";
+            case EXPENSE -> "FC";
+            case OTHER_INCOME -> "BI";
+            case PAYABLE -> "AP";
+            case RECEIVABLE -> "AC";
+            case SETTLEMENT -> "AT";
+            case BANK_CASH -> "BM";
+            case LOAN -> "LO";
+        };
+    }
+
+    /** 该单据属于哪个商贸权限模块。 */
+    public TradeModule module() {
+        return switch (this) {
+            case OPENING_BALANCE -> TradeModule.SYSTEM;
+            case PURCHASE -> TradeModule.PURCHASE;
+            case SALE -> TradeModule.SALES;
+            case OTHER_RECEIPT, OTHER_ISSUE, MATERIAL_ISSUE, TRANSFER, DAMAGE,
+                    STOCKTAKE, PRICE_ADJUSTMENT -> TradeModule.INVENTORY;
+            case EXPENSE, OTHER_INCOME -> TradeModule.EXPENSE_INCOME;
+            case PAYABLE, RECEIVABLE, SETTLEMENT -> TradeModule.RECEIVABLE_PAYABLE;
+            case BANK_CASH, LOAN -> TradeModule.FUND;
+        };
     }
 
     /** 旧系统库存/金额影响方向；不代表新系统已实现。 */

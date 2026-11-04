@@ -34,7 +34,7 @@
 | `evidence_source` | 证据文件相对路径 |
 | `evidence_level` | `E0`–`E3`，见下表 |
 | `verification_status` | `OBSERVED_*` / `NAME_ONLY` / `NOT_AVAILABLE` |
-| `implementation_status` | 当前全部 `NOT_STARTED`，后续逐项更新 |
+| `implementation_status` | 467 条 `NOT_STARTED`；6 条采购/销售收货退货 `IN_PROGRESS`；0 条 `ACCEPTED` |
 | `target_module` | 新系统目标模块 |
 | `notes` | 旧表名、编号规则、MD5、限制等 |
 
@@ -55,7 +55,7 @@
 4. 148 个权限只有“模块 × 操作”目录，角色矩阵为空，**授权关系未还原**。
 5. 34 个 Excel 模板只有表头和尺寸，必填/唯一/错误处理未验证。
 6. 94 个窗体只有内部名/尺寸，中文标题、字段、按钮 NOT_AVAILABLE。
-7. 所有条目 `implementation_status=NOT_STARTED` 是事实，不是保守估计。
+7. 当前 467 条 `NOT_STARTED`、6 条 `IN_PROGRESS`（采购/销售收货退货），没有 `ACCEPTED`；不得把 P2 核心切片写成旧功能全部复刻。
 
 ## 5. 更新规则
 

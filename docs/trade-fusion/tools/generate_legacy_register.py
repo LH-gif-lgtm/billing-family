@@ -140,6 +140,19 @@ def rows() -> list[dict[str, str]]:
         add("FORM", str(idx), "", row["name"],
             "report-analysis/form-list.csv", "E1", "NAME_ONLY",
             "trade.ui", "form title/fields/buttons NOT_AVAILABLE; VSFlex UI not runnable")
+
+    # P2 core has real, tested posting for purchase/sale receipts and returns.
+    # Keep these IN_PROGRESS (not TESTED/ACCEPTED): orders, pricing, discount,
+    # payable/refund and full legacy variants are still missing.
+    p2_types = {"4", "14"}
+    p2_subtypes = {"4/1", "4/2", "14/1", "14/2"}
+    for row in out:
+        if row["category"] == "DOC_TYPE" and row["legacy_id"] in p2_types:
+            row["implementation_status"] = "IN_PROGRESS"
+            row["notes"] += "; P2 core purchase/sale posting tested; full legacy behavior not complete"
+        elif row["category"] == "DOC_SUBTYPE" and row["legacy_id"] in p2_subtypes:
+            row["implementation_status"] = "IN_PROGRESS"
+            row["notes"] += "; P2 core receipt/return posting tested; full legacy behavior not complete"
     return out
 
 

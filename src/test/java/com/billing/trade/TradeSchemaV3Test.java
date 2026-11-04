@@ -35,18 +35,28 @@ class TradeSchemaV3Test {
             "biz_party", "biz_party_role", "biz_fund_account",
             "platform_idempotency", "biz_business_event", "biz_audit_event");
 
+    private static final List<String> V4_TABLES = List.of(
+            "biz_operator", "biz_operator_permission", "biz_period",
+            "biz_document_number_sequence", "biz_document", "biz_document_line",
+            "biz_document_status_history", "biz_document_link", "biz_stock_ledger",
+            "biz_stock_balance", "biz_cost_pending", "biz_journal_pending",
+            "biz_receivable", "biz_payment", "biz_settlement_allocation", "biz_fund_ledger");
+
     private static final Pattern REFERENCES = Pattern.compile("REFERENCES\\s+([A-Za-z0-9_]+)");
 
     @TempDir
     Path temp;
 
     @Test
-    @DisplayName("全新数据库：schema v3，14 张商贸/平台表存在，家庭表保留")
-    void freshDatabaseHasV3Tables() throws SQLException {
+    @DisplayName("全新数据库：schema v4，50 张表，V3/V4 表存在，家庭表保留")
+    void freshDatabaseHasV4Tables() throws SQLException {
         try (Database database = TempDb.freshDatabase(temp)) {
-            assertEquals(3, database.schemaVersion());
-            assertEquals(34, database.integrity().quickCheck().profile().tables());
+            assertEquals(4, database.schemaVersion());
+            assertEquals(50, database.integrity().quickCheck().profile().tables());
             for (String table : V3_TABLES) {
+                assertTrue(tableExists(database, table), "缺少表：" + table);
+            }
+            for (String table : V4_TABLES) {
                 assertTrue(tableExists(database, table), "缺少表：" + table);
             }
             assertTrue(tableExists(database, "txn"), "家庭表 txn 不能被替换");
@@ -55,8 +65,8 @@ class TradeSchemaV3Test {
     }
 
     @Test
-    @DisplayName("V2→V3：保留家庭数据，迁移前有备份，重复打开不重复迁移")
-    void v2ToV3PreservesFamilyDataAndIsIdempotent() throws SQLException {
+    @DisplayName("V2→V4：保留家庭数据，迁移前有备份，重复打开不重复迁移")
+    void v2ToV4PreservesFamilyDataAndIsIdempotent() throws SQLException {
         var paths = TempDb.paths(temp);
         try (Database v2 = Database.open(paths, 2, "2.1.0")) {
             assertEquals(2, v2.schemaVersion());
@@ -65,18 +75,37 @@ class TradeSchemaV3Test {
             DbFixture.insertTxn(v2, DbFixture.expense(1234, accountId, categoryId));
         }
 
-        try (Database v3 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(3, v3.schemaVersion());
-            assertEquals(1, DbStats.txnCount(v3));
-            assertNotNull(v3.migration().preMigrationBackup());
-            assertTrue(Files.exists(v3.migration().preMigrationBackup()));
-            assertTrue(tableExists(v3, "biz_entity"));
-            assertTrue(tableExists(v3, "platform_idempotency"));
+        try (Database v4 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            assertEquals(4, v4.schemaVersion());
+            assertEquals(1, DbStats.txnCount(v4));
+            assertNotNull(v4.migration().preMigrationBackup());
+            assertTrue(Files.exists(v4.migration().preMigrationBackup()));
+            assertTrue(tableExists(v4, "biz_entity"));
+            assertTrue(tableExists(v4, "platform_idempotency"));
+            assertTrue(tableExists(v4, "biz_document"));
+            assertTrue(tableExists(v4, "biz_receivable"));
         }
 
         try (Database again = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertTrue(again.migration().isNoOp(), "V3 已应用时不应重复迁移");
+            assertTrue(again.migration().isNoOp(), "V4 已应用时不应重复迁移");
             assertEquals(1, DbStats.txnCount(again), "重复打开不能改变家庭数据");
+        }
+    }
+
+    @Test
+    @DisplayName("V3→V4：保留 V3 主数据并新增单据/库存/往来表")
+    void v3ToV4PreservesMasterData() throws SQLException {
+        var paths = TempDb.paths(temp);
+        try (Database v3 = Database.open(paths, 3, "3.0.0")) {
+            assertEquals(3, v3.schemaVersion());
+            TradeMasterDataRepository repository = new TradeMasterDataRepository(v3.connections());
+            repository.insertUnit(new com.billing.trade.domain.Unit(0, "PCS", "个", 0, "ACTIVE"));
+        }
+        try (Database v4 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            assertEquals(4, v4.schemaVersion());
+            assertTrue(tableExists(v4, "biz_document"));
+            assertEquals("个", new TradeMasterDataRepository(v4.connections())
+                    .findUnitByCode("PCS").orElseThrow().name());
         }
     }
 
