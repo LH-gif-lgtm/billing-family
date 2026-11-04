@@ -179,6 +179,77 @@ class TradeOrderTransferTest {
         assertEquals(40_000, trade.stock().balance(sku, wh2));
     }
 
+    @Test
+    @DisplayName("盘点：盘亏生成差异流水；账面快照过期时拒绝过账")
+    void stocktakeAdjustsStockAndRejectsStaleSnapshot() {
+        receivePurchase("10");
+        String countKey = key("count");
+        long count = trade.stocktakeService().createDraft(operator, wh1, DATE,
+                List.of(new com.billing.trade.service.TradeStocktakeService.Count(
+                        sku, unit, Quantity.of("7"), "盘亏")), countKey);
+        trade.documentService().submit(count, operator, countKey + "-submit");
+        trade.documentService().approve(count, operator, countKey + "-approve");
+        trade.documentService().post(count, operator, countKey + "-post");
+        assertEquals(70_000, trade.stock().balance(sku, wh1));
+
+        String staleKey = key("stale");
+        long stale = trade.stocktakeService().createDraft(operator, wh1, DATE,
+                List.of(new com.billing.trade.service.TradeStocktakeService.Count(
+                        sku, unit, Quantity.of("6"), "盘亏")), staleKey);
+        receivePurchase("2");
+        assertEquals(90_000, trade.stock().balance(sku, wh1));
+        trade.documentService().submit(stale, operator, staleKey + "-submit");
+        trade.documentService().approve(stale, operator, staleKey + "-approve");
+        assertThrows(BusinessException.class, () -> trade.documentService().post(
+                stale, operator, staleKey + "-post"));
+        assertEquals(90_000, trade.stock().balance(sku, wh1));
+
+        String overKey = key("overage");
+        long over = trade.stocktakeService().createDraft(operator, wh1, DATE,
+                List.of(new com.billing.trade.service.TradeStocktakeService.Count(
+                        sku, unit, Quantity.of("12"), "盘盈")), overKey);
+        trade.documentService().submit(over, operator, overKey + "-submit");
+        trade.documentService().approve(over, operator, overKey + "-approve");
+        trade.documentService().post(over, operator, overKey + "-post");
+        assertEquals(120_000, trade.stock().balance(sku, wh1));
+    }
+
+    @Test
+    @DisplayName("调拨撤销：目标库存回退、来源恢复，数量守恒")
+    void transferVoidReversesBothSides() {
+        receivePurchase("10");
+        String transferKey = key("transfer-void");
+        long transfer = trade.transferService().transfer(operator, wh1, wh2, DATE,
+                List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1, Quantity.of("4"),
+                        UnitPrice.ZERO, 0, "调拨", null)), transferKey);
+        assertEquals(60_000, trade.stock().balance(sku, wh1));
+        assertEquals(40_000, trade.stock().balance(sku, wh2));
+        trade.documentService().voidPosted(transfer, operator, "调拨错误",
+                transferKey + "-void");
+        assertEquals(100_000, trade.stock().balance(sku, wh1));
+        assertEquals(0, trade.stock().balance(sku, wh2));
+        assertEquals(100_000, trade.stock().balance(sku, wh1) + trade.stock().balance(sku, wh2));
+    }
+
+    @Test
+    @DisplayName("领料出库：库存减少；撤销后回补")
+    void materialIssueAndVoid() {
+        receivePurchase("5");
+        String key = key("material");
+        long issue = trade.documentService().createDraft(operator,
+                new TradeDocumentCommands.Create(TradeDocumentType.MATERIAL_ISSUE,
+                        TradeDocumentSubtype.MATERIAL_ISSUE, DATE, null, wh1, null, "领料",
+                        List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                                Quantity.of("2"), UnitPrice.ZERO, 0, "领料", null))),
+                key + "-create");
+        trade.documentService().submit(issue, operator, key + "-submit");
+        trade.documentService().approve(issue, operator, key + "-approve");
+        trade.documentService().post(issue, operator, key + "-post");
+        assertEquals(30_000, trade.stock().balance(sku, wh1));
+        trade.documentService().voidPosted(issue, operator, "领料错误", key + "-void");
+        assertEquals(50_000, trade.stock().balance(sku, wh1));
+    }
+
     private void receivePurchase(String quantity) {
         String k = key("purchase");
         long doc = trade.documentService().createDraft(operator,

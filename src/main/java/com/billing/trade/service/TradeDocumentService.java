@@ -21,6 +21,7 @@ import com.billing.trade.repository.TradePeriodRepository;
 import com.billing.trade.repository.TradeRefundRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradeStockRepository;
+import com.billing.trade.repository.TradeStocktakeRepository;
 import com.billing.trade.security.TradeAuthorizationService;
 import com.billing.trade.security.TradeModule;
 import com.billing.trade.security.TradeOperation;
@@ -44,6 +45,7 @@ public final class TradeDocumentService {
 
     private final TradeDocumentRepository documents;
     private final TradeStockRepository stock;
+    private final TradeStocktakeRepository stocktakes;
     private final TradeSettlementRepository settlements;
     private final TradePayableRepository payables;
     private final TradeRefundRepository refunds;
@@ -55,6 +57,7 @@ public final class TradeDocumentService {
     private final IdempotencyService idempotency;
 
     public TradeDocumentService(TradeDocumentRepository documents, TradeStockRepository stock,
+                                TradeStocktakeRepository stocktakes,
                                 TradeSettlementRepository settlements,
                                 TradePayableRepository payables, TradeRefundRepository refunds,
                                 TradeOrderRepository orders,
@@ -64,6 +67,7 @@ public final class TradeDocumentService {
                                 IdempotencyService idempotency) {
         this.documents = Objects.requireNonNull(documents);
         this.stock = Objects.requireNonNull(stock);
+        this.stocktakes = Objects.requireNonNull(stocktakes);
         this.settlements = Objects.requireNonNull(settlements);
         this.payables = Objects.requireNonNull(payables);
         this.refunds = Objects.requireNonNull(refunds);
@@ -224,7 +228,8 @@ public final class TradeDocumentService {
                 }
                 case TRANSFER -> postTransfer(doc, eventId);
                 case OTHER_RECEIPT -> postStock(doc, "IN", eventId);
-                case OTHER_ISSUE, MATERIAL_ISSUE, DAMAGE -> postStock(doc, "OUT", eventId);
+                case MATERIAL_ISSUE, DAMAGE -> postStock(doc, "OUT", eventId);
+                case STOCKTAKE -> postStocktake(doc, eventId);
                 default -> throw new BusinessException("不支持的过账类型。");
             }
             fulfillOrderIfLinked(doc);
@@ -289,6 +294,10 @@ public final class TradeDocumentService {
                     settlements.voidReceivable(doc.id());
                     reverseStock(doc, "IN", eventId);
                 }
+                case TRANSFER -> reverseTransfer(doc, eventId);
+                case OTHER_RECEIPT -> reverseStock(doc, "OUT", eventId);
+                case OTHER_ISSUE, MATERIAL_ISSUE, DAMAGE -> reverseStock(doc, "IN", eventId);
+                case STOCKTAKE -> throw new BusinessException("盘点调整需使用反向盘点，当前未实现。");
                 default -> throw new BusinessException("该类型撤销尚未实现。");
             }
             stock.markPendingFailed(doc.id(), "单据已撤销：" + reason);
@@ -337,6 +346,48 @@ public final class TradeDocumentService {
         if (overpaid > 0) {
             refunds.insertObligation(returnDoc.id(), requireParty(returnDoc), overpaid,
                     operatorId, eventId.value());
+        }
+    }
+
+    private void reverseTransfer(TradeDocument doc, BusinessEventId eventId) {
+        Long target = documents.targetWarehouseId(doc.id());
+        if (target == null) {
+            throw new BusinessException("调拨单缺少目标仓库，无法撤销。");
+        }
+        for (TradeDocumentLine line : doc.lines()) {
+            if (stock.balance(line.skuId(), target) < line.quantityScaled()) {
+                throw new BusinessException("目标仓库库存不足，无法撤销调拨。");
+            }
+            stock.applyDelta(line.skuId(), target, -line.quantityScaled());
+            stock.insertLedger(doc.id(), line.id(), line.skuId(), target, "OUT",
+                    line.quantityScaled(), eventId.value());
+            stock.applyDelta(line.skuId(), doc.warehouseId(), line.quantityScaled());
+            stock.insertLedger(doc.id(), line.id(), line.skuId(), doc.warehouseId(), "IN",
+                    line.quantityScaled(), eventId.value());
+        }
+    }
+
+    private void postStocktake(TradeDocument doc, BusinessEventId eventId) {
+        var counts = stocktakes.lines(doc.id());
+        if (counts.isEmpty()) {
+            throw new BusinessException("盘点单缺少账面快照。");
+        }
+        for (var count : counts) {
+            long current = stock.balance(count.skuId(), count.warehouseId());
+            if (current != count.bookQuantityScaled()) {
+                throw new BusinessException("盘点快照已过期：库存已发生变化。");
+            }
+            long difference = count.differenceScaled();
+            if (difference == 0) {
+                continue;
+            }
+            String direction = difference > 0 ? "IN" : "OUT";
+            long quantity = Math.abs(difference);
+            stock.applyDelta(count.skuId(), count.warehouseId(), difference);
+            stock.insertLedger(doc.id(), count.documentLineId(), count.skuId(),
+                    count.warehouseId(), direction, quantity, eventId.value());
+            stock.insertCostPending(doc.id(), count.documentLineId(), count.skuId(), quantity,
+                    "盘点差异成本待 P3");
         }
     }
 
@@ -529,7 +580,7 @@ public final class TradeDocumentService {
     private static boolean supportsPosting(TradeDocumentType type) {
         return switch (type) {
             case PURCHASE, SALE, TRANSFER, OTHER_RECEIPT, OTHER_ISSUE, MATERIAL_ISSUE,
-                    DAMAGE -> true;
+                    DAMAGE, STOCKTAKE -> true;
             default -> false;
         };
     }

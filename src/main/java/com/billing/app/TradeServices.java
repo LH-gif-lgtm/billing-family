@@ -15,6 +15,7 @@ import com.billing.trade.repository.TradePeriodRepository;
 import com.billing.trade.repository.TradeRefundRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradeStockRepository;
+import com.billing.trade.repository.TradeStocktakeRepository;
 import com.billing.trade.security.TradeAuthorizationService;
 import com.billing.trade.service.TradeDocumentNumberService;
 import com.billing.trade.service.TradeDocumentService;
@@ -25,6 +26,7 @@ import com.billing.trade.service.TradePayableService;
 import com.billing.trade.service.TradeRefundService;
 import com.billing.trade.service.TradeSettlementService;
 import com.billing.trade.service.TradeStockTransferService;
+import com.billing.trade.service.TradeStocktakeService;
 import java.time.Clock;
 
 /**
@@ -41,6 +43,7 @@ public final class TradeServices {
     private final TradeMasterDataRepository masterData;
     private final TradeDocumentRepository documents;
     private final TradeStockRepository stock;
+    private final TradeStocktakeRepository stocktakes;
     private final TradeSettlementRepository settlements;
     private final TradePayableRepository payables;
     private final TradeRefundRepository refunds;
@@ -54,12 +57,14 @@ public final class TradeServices {
     private final TradeOrderService orderService;
     private final TradeOrderFulfillmentService fulfillmentService;
     private final TradeStockTransferService transferService;
+    private final TradeStocktakeService stocktakeService;
     private final TradeMasterDataService masterDataService;
 
     private TradeServices(TradeOperatorRepository operators,
                           TradeAuthorizationService authorization, TradeAuditService audit,
                           TradeMasterDataRepository masterData, TradeDocumentRepository documents,
-                          TradeStockRepository stock, TradeSettlementRepository settlements,
+                          TradeStockRepository stock, TradeStocktakeRepository stocktakes,
+                          TradeSettlementRepository settlements,
                           TradePayableRepository payables, TradeRefundRepository refunds,
                           TradeOrderRepository orders, TradePeriodRepository periods,
                           IdempotencyService idempotency, TradeDocumentService documentService,
@@ -68,6 +73,7 @@ public final class TradeServices {
                           TradeOrderService orderService,
                           TradeOrderFulfillmentService fulfillmentService,
                           TradeStockTransferService transferService,
+                          TradeStocktakeService stocktakeService,
                           TradeMasterDataService masterDataService) {
         this.operators = operators;
         this.authorization = authorization;
@@ -75,6 +81,7 @@ public final class TradeServices {
         this.masterData = masterData;
         this.documents = documents;
         this.stock = stock;
+        this.stocktakes = stocktakes;
         this.settlements = settlements;
         this.payables = payables;
         this.refunds = refunds;
@@ -88,6 +95,7 @@ public final class TradeServices {
         this.orderService = orderService;
         this.fulfillmentService = fulfillmentService;
         this.transferService = transferService;
+        this.stocktakeService = stocktakeService;
         this.masterDataService = masterDataService;
     }
 
@@ -101,6 +109,7 @@ public final class TradeServices {
         TradeMasterDataRepository masterData = new TradeMasterDataRepository(database.connections());
         TradeDocumentRepository documents = new TradeDocumentRepository(database.connections());
         TradeStockRepository stock = new TradeStockRepository(database.connections());
+        TradeStocktakeRepository stocktakes = new TradeStocktakeRepository(database.connections());
         TradeSettlementRepository settlements = new TradeSettlementRepository(database.connections());
         TradePayableRepository payables = new TradePayableRepository(database.connections());
         TradeRefundRepository refunds = new TradeRefundRepository(database.connections());
@@ -110,7 +119,7 @@ public final class TradeServices {
                 new SqliteIdempotencyStore(database.connections()), database.transactions(), clock);
         TradeDocumentNumberService numbers = new TradeDocumentNumberService(
                 new TradeDocumentSequenceRepository(database.connections()));
-        TradeDocumentService documentService = new TradeDocumentService(documents, stock,
+        TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
                 settlements, payables, refunds, orders, periods, authorization, audit, numbers,
                 idempotency);
         TradeSettlementService settlementService = new TradeSettlementService(settlements,
@@ -125,12 +134,14 @@ public final class TradeServices {
                 orders, documents, documentService, idempotency, database.transactions());
         TradeStockTransferService transferService = new TradeStockTransferService(
                 documentService, documents, idempotency, database.transactions());
+        TradeStocktakeService stocktakeService = new TradeStocktakeService(stocktakes, stock,
+                documents, documentService, idempotency, database.transactions());
         TradeMasterDataService masterDataService = new TradeMasterDataService(masterData,
                 database.transactions(), audit);
         return new TradeServices(operators, authorization, audit, masterData, documents, stock,
-                settlements, payables, refunds, orders, periods, idempotency, documentService,
+                stocktakes, settlements, payables, refunds, orders, periods, idempotency, documentService,
                 settlementService, payableService, refundService, orderService, fulfillmentService,
-                transferService, masterDataService);
+                transferService, stocktakeService, masterDataService);
     }
 
     public TradeOperatorRepository operators() {
@@ -155,6 +166,14 @@ public final class TradeServices {
 
     public TradeStockRepository stock() {
         return stock;
+    }
+
+    public TradeStocktakeRepository stocktakes() {
+        return stocktakes;
+    }
+
+    public TradeStocktakeService stocktakeService() {
+        return stocktakeService;
     }
 
     public TradeSettlementRepository settlements() {
