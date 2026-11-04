@@ -68,10 +68,13 @@ public final class DbSnapshot {
         // 让 WAL 内容先落回主库，便于生成紧凑的单文件副本
         connections.checkpointTruncate();
 
-        // VACUUM INTO 的目标路径来自用户可配置的数据目录，属于外部输入；
-        // 因此走参数绑定（SQLite 的 VACUUM INTO 接受表达式），不做任何字符串拼接。
+        // VACUUM INTO 必须在“没有活动事务的连接”上执行。备份可能在后台写入期间被触发；
+        // 若复用唯一写连接，另一个线程尚未提交的事务会让 SQLite 直接报
+        // “cannot VACUUM from within a transaction”。这里使用独立的短连接：
+        // 它只看到已提交状态，不会把未提交数据写进备份；busy_timeout 会在写事务提交后继续。
         String vacuumSql = "VACUUM INTO ?";
-        try (PreparedStatement ps = connections.writeConnection().prepareStatement(vacuumSql)) {
+        try (Connection vacuumConnection = connections.newReadConnection();
+             PreparedStatement ps = vacuumConnection.prepareStatement(vacuumSql)) {
             ps.setString(1, target.toAbsolutePath().toString());
             ps.execute();
         } catch (SQLException e) {

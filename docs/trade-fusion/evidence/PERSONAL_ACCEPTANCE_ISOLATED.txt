@@ -1,0 +1,7 @@
+PersonalReleaseAcceptanceTest isolated rerun — 2026-11-04
+Command: mvn -B -Dtest=PersonalReleaseAcceptanceTest test
+Result: BUILD SUCCESS
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+Database path: C:\Users\L.L\AppData\Local\Temp\junit-...\localappdata\Billing\data\billing.db
+Default mode: isolated temp LOCALAPPDATA
+Real-user mode: BILLING_ACCEPTANCE_REAL_USER=1 + BILLING_ACCEPTANCE_PIN (opt-in only)

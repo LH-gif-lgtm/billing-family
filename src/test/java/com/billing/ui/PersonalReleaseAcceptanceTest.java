@@ -52,9 +52,13 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * 个人使用版（Limited Personal Release）12 步真实环境验收。
  *
- * <p>运行在<b>当前 Windows 用户真实的 {@code %LOCALAPPDATA%\Billing}</b> 上：
- * 真实路径解析、真实数据库、真实所有权标记、真实导出/备份/恢复落盘。
- * 程序目录（installDir）指向临时目录，验证“程序位置不决定数据位置”。
+ * <p><b>默认运行在临时 LOCALAPPDATA 上</b>：真实路径解析、真实文件数据库、真实所有权标记、
+ * 真实导出/备份/恢复落盘，但<b>绝不触碰当前 Windows 用户的真实账本</b>。程序目录（installDir）
+ * 也指向临时目录，验证“程序位置不决定数据位置”。
+ *
+ * <p>需要验证真实用户根时，显式设置 {@code BILLING_ACCEPTANCE_REAL_USER=1}，并提供
+ * {@code BILLING_ACCEPTANCE_PIN}。默认构建不读取真实 {@code %LOCALAPPDATA%\Billing}，
+ * 避免测试因用户已设置不同 PIN、锁定状态或真实数据而产生非确定性失败。
  *
  * <h2>与 GUI 的关系（如实声明）</h2>
  * <ul>
@@ -69,7 +73,7 @@ import org.junit.jupiter.api.io.TempDir;
  */
 class PersonalReleaseAcceptanceTest {
 
-    private static final String PIN = "246810";
+    private static final String DEFAULT_ISOLATED_PIN = "246810";
     private static final String REMARK = "个人版验收-可删除";
 
     private static boolean toolkitAvailable;
@@ -98,11 +102,23 @@ class PersonalReleaseAcceptanceTest {
     @BeforeEach
     void openPersonalLedger() {
         Assumptions.assumeTrue(toolkitAvailable, "当前环境无法启动 JavaFX 工具包，跳过个人版验收");
-        Assumptions.assumeTrue(System.getenv("LOCALAPPDATA") != null,
-                "缺少 LOCALAPPDATA，无法在真实用户根上验收");
-        // ① 首次启动/打开个人账本：生产路径解析（真实 %LOCALAPPDATA%\Billing）
-        paths = AppPaths.resolveForUser(Path.of(System.getenv("LOCALAPPDATA")),
-                temp.resolve("install"));
+        boolean realUserMode = "1".equals(System.getenv("BILLING_ACCEPTANCE_REAL_USER"));
+        Path localAppData;
+        String pin;
+        if (realUserMode) {
+            Assumptions.assumeTrue(System.getenv("LOCALAPPDATA") != null,
+                    "缺少 LOCALAPPDATA，无法在真实用户根上验收");
+            pin = System.getenv("BILLING_ACCEPTANCE_PIN");
+            Assumptions.assumeTrue(pin != null && !pin.isBlank(),
+                    "真实用户根验收必须提供 BILLING_ACCEPTANCE_PIN");
+            localAppData = Path.of(System.getenv("LOCALAPPDATA"));
+        } else {
+            // 默认隔离：仍然使用生产解析入口，但用户根落在 JUnit 临时目录。
+            localAppData = temp.resolve("localappdata");
+            pin = DEFAULT_ISOLATED_PIN;
+        }
+        // ① 首次启动/打开个人账本：生产路径解析（临时根或显式真实根）
+        paths = AppPaths.resolveForUser(localAppData, temp.resolve("install"));
         database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
         services = AppServices.create(database, paths, AppVersion.VERSION);
         AppContext.install(AppContext.normal(paths, AppConfig.empty(), (SingleInstanceLock) null,
@@ -113,12 +129,12 @@ class PersonalReleaseAcceptanceTest {
         long identityId = services.authenticationService().identities().get(0).id();
         try {
             services.securitySession().switchTo(services.authenticationService()
-                    .authenticate(identityId, PIN.toCharArray()));
+                    .authenticate(identityId, pin.toCharArray()));
         } catch (RuntimeException notSetUpYet) {
             services.authenticationService().initializeCredential(identityId, "PIN",
-                    PIN.toCharArray());
+                    pin.toCharArray());
             services.securitySession().switchTo(services.authenticationService()
-                    .authenticate(identityId, PIN.toCharArray()));
+                    .authenticate(identityId, pin.toCharArray()));
         }
     }
 

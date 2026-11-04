@@ -162,8 +162,11 @@ class ArchitectureTest {
     @Test
     @DisplayName("T-Arch-09：元↔分转换只允许出现在 Money 与 repository 层（避免各处自转）")
     void moneyConversionOnlyInMoneyAndRepositories() throws IOException {
-        // 允许：Money 自身（元↔分转换的唯一实现）、repository 包（数据库存取边界）
-        List<String> allowedMarkers = List.of("/domain/Money.java", "/repository/");
+        // 允许：Money 自身（家庭金额换算）、repository 包（数据库存取边界）、
+        // 商贸三个精度值对象（金额/数量/单价的唯一换算入口）。
+        List<String> allowedMarkers = List.of("/domain/Money.java", "/repository/",
+                "/trade/domain/TradeAmount.java", "/trade/domain/Quantity.java",
+                "/trade/domain/UnitPrice.java");
         // 金额相关标识：只有在同一行出现这些词时，才把 /100、*100 当作"金额换算"处理。
         // 否则相似度阈值这类"乘 100 变百分比"的普通运算会被误判（已踩过一次）。
         List<String> moneyWords = List.of("amount", "balance", "money", "minor", "price", "fee",

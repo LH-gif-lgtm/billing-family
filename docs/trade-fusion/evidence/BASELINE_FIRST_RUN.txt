@@ -1,0 +1,17 @@
+P0 baseline first run — 2026-11-04
+Command: mvn -B clean verify
+Branch: feature/trade-fusion
+HEAD: 7fabe5ddcb45f673e11b6a4343d8f8e6177c56b2
+Result: BUILD FAILURE
+Tests run: 993, Failures: 0, Errors: 1, Skipped: 2
+Failure: PersonalReleaseAcceptanceTest.openPersonalLedger
+Message: com.billing.infra.BusinessException: 该成员已经完成登录凭据设置。
+Cause: test defaulted to real %LOCALAPPDATA%\Billing and hard-coded PIN; authenticate failed,
+then test incorrectly attempted first-time credential setup.
+Real ledger after run (read-only):
+  PRAGMA quick_check = ok
+  txn = 4
+  account = 1
+  schema_version = 2
+  owner_sid = S-1-5-21-2713600493-2359823537-1978580923-1001
+  database_uuid = 61082090-03a4-44f2-8058-f487499416e8

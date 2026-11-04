@@ -1,0 +1,16 @@
+P0 post-fix full verify — 2026-11-04
+Command: mvn -B clean verify
+Branch: feature/trade-fusion
+HEAD (before P0 commit): 7fabe5ddcb45f673e11b6a4343d8f8e6177c56b2
+Result: BUILD SUCCESS
+Tests run: 1013, Failures: 0, Errors: 0, Skipped: 2
+Surefire XML files: 121
+Jar: target/billing.jar (4.0 MiB)
+Jar SHA-256: 5620e17854d19ca5af4aea8874e149c9011f478ad23bc1804d792d7c98169ebc
+Total time: 03:32 min
+Notes:
+  - PersonalReleaseAcceptanceTest uses isolated temp LOCALAPPDATA by default.
+  - Real-user acceptance remains opt-in: BILLING_ACCEPTANCE_REAL_USER=1 + BILLING_ACCEPTANCE_PIN.
+  - DbSnapshot VACUUM INTO now runs on an independent short connection; backup no longer fails
+    when another thread holds an uncommitted write transaction.
+  - No schema migration added in P0; schema remains v2.
