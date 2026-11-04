@@ -9,8 +9,8 @@
 | 项 | 值 |
 | --- | --- |
 | 工具 | Mimosa 深度安全扫描（depth=normal） |
-| scanId | `scan-2026-11-04T12-20-45.907Z-42607bb332c2` |
-| seal | `sha256:f9286bccc9257311487d7e19cb6e986162f74540539bd0f5d85f5bccb746fb0e` |
+| scanId | `scan-2026-11-04T12-26-54.722Z-3defcbe2243d` |
+| seal | `sha256:827c933f259186a8f825314f1c6a9b3b322e6c5993470351b4881accb85c89a9` |
 | findings | **0** |
 | 依赖风险 | **0 个受影响包** |
 | 局限 | 0 findings 只代表本次扫描范围，不代表绝对安全 |
