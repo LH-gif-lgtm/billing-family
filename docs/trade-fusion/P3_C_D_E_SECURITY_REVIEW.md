@@ -7,13 +7,22 @@
 ## 1. 扫描凭据
 
 ```text
+提交前深度扫描
 scanId       scan-2026-11-05T11-27-02.710Z-c7c281b37f37
 seal         sha256:2b378a780b7e6570d84f9b6a01783bca02bc3c7e00f7af3081d7215cfb39d4b3
 depth        deep
 findingCount 0
 packagesScanned 13
 matchedAdvisories 0
+
+提交后完整复核
+scanId       scan-2026-11-05T11-28-56.809Z-58aaa6d67845
+seal         sha256:01c6caaee27a812271adac2e543243d3f251834f0224e906bbc0ce05a876e364
+findingCount 0
+matchedAdvisories 0
 ```
+
+提交钩子再次返回 `scanner_enobufs`；未把钩子结果视为通过，提交后重新执行完整深度扫描。
 
 重点文件：
 
