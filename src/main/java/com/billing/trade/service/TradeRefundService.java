@@ -55,7 +55,8 @@ public final class TradeRefundService {
                     "trade.receivable_payable", "REFUND", Long.toString(refundId),
                     null, null, Map.of("amountMinor", amount.toMinor()));
             refunds.bindFundAccount(refundId, fundAccountId);
-            refunds.insertFundLedger(fundAccountId, amount.toMinor(), refundId, eventId.value());
+            refunds.insertFundLedger(fundAccountId, amount.toMinor(), refundId, eventId.value(),
+                    refund.refundDirection());
             refunds.applyRefund(refundId, amount.toMinor());
             audit.recordAuditForEvent(eventId, actor, "refund.execute",
                     "trade.receivable_payable", "REFUND", Long.toString(refundId),

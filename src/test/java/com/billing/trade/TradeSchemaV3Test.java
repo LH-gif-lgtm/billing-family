@@ -50,11 +50,11 @@ class TradeSchemaV3Test {
     Path temp;
 
     @Test
-    @DisplayName("全新数据库：schema v6，61 张表，V3/V4 表存在，家庭表保留")
+    @DisplayName("全新数据库：schema v7，66 张表，V3/V4 表存在，家庭表保留")
     void freshDatabaseHasV4Tables() throws SQLException {
         try (Database database = TempDb.freshDatabase(temp)) {
-            assertEquals(6, database.schemaVersion());
-            assertEquals(61, database.integrity().quickCheck().profile().tables());
+            assertEquals(7, database.schemaVersion());
+            assertEquals(66, database.integrity().quickCheck().profile().tables());
             for (String table : V3_TABLES) {
                 assertTrue(tableExists(database, table), "缺少表：" + table);
             }
@@ -67,7 +67,7 @@ class TradeSchemaV3Test {
     }
 
     @Test
-    @DisplayName("V2→V5：保留家庭数据，迁移前有备份，重复打开不重复迁移")
+    @DisplayName("V2→V7：保留家庭数据，迁移前有备份，重复打开不重复迁移")
     void v2ToV4PreservesFamilyDataAndIsIdempotent() throws SQLException {
         var paths = TempDb.paths(temp);
         try (Database v2 = Database.open(paths, 2, "2.1.0")) {
@@ -78,7 +78,7 @@ class TradeSchemaV3Test {
         }
 
         try (Database v4 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(6, v4.schemaVersion());
+            assertEquals(7, v4.schemaVersion());
             assertEquals(1, DbStats.txnCount(v4));
             assertNotNull(v4.migration().preMigrationBackup());
             assertTrue(Files.exists(v4.migration().preMigrationBackup()));
@@ -97,7 +97,7 @@ class TradeSchemaV3Test {
     }
 
     @Test
-    @DisplayName("V3→V5：保留 V3 主数据并新增单据/库存/往来/应付退款表")
+    @DisplayName("V3→V7：保留 V3 主数据并新增单据/库存/往来/应付退款表")
     void v3ToV4PreservesMasterData() throws SQLException {
         var paths = TempDb.paths(temp);
         try (Database v3 = Database.open(paths, 3, "3.0.0")) {
@@ -106,7 +106,7 @@ class TradeSchemaV3Test {
             repository.insertUnit(new com.billing.trade.domain.Unit(0, "PCS", "个", 0, "ACTIVE"));
         }
         try (Database v4 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(6, v4.schemaVersion());
+            assertEquals(7, v4.schemaVersion());
             assertTrue(tableExists(v4, "biz_document"));
             assertTrue(tableExists(v4, "biz_payable"));
             assertTrue(tableExists(v4, "biz_refund"));
@@ -116,7 +116,7 @@ class TradeSchemaV3Test {
     }
 
     @Test
-    @DisplayName("V4→V5：保留 V4 数据并追加应付/退款/事件契约")
+    @DisplayName("V4→V7：保留 V4 数据并追加应付/退款/事件契约")
     void v4ToV5PreservesData() throws SQLException {
         var paths = TempDb.paths(temp);
         try (Database v4 = Database.open(paths, 4, "4.0.0")) {
@@ -125,7 +125,7 @@ class TradeSchemaV3Test {
                     .insertUnit(new com.billing.trade.domain.Unit(0, "BOX", "箱", 0, "ACTIVE"));
         }
         try (Database v5 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(6, v5.schemaVersion());
+            assertEquals(7, v5.schemaVersion());
             assertTrue(tableExists(v5, "biz_payable"));
             assertTrue(tableExists(v5, "biz_refund"));
             assertEquals("箱", new TradeMasterDataRepository(v5.connections())

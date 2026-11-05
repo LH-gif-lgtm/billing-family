@@ -21,16 +21,30 @@ public final class TradeRefundRepository {
 
     public long insertObligation(long returnDocumentId, long partyId, long amountMinor,
                                  long operatorId, String eventId) {
+        return insert(returnDocumentId, partyId, amountMinor, operatorId, eventId,
+                "OUT", "CUSTOMER");
+    }
+
+    public long insertSupplierObligation(long returnDocumentId, long partyId, long amountMinor,
+                                         long operatorId, String eventId) {
+        return insert(returnDocumentId, partyId, amountMinor, operatorId, eventId,
+                "IN", "SUPPLIER");
+    }
+
+    private long insert(long returnDocumentId, long partyId, long amountMinor,
+                        long operatorId, String eventId, String direction, String type) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "INSERT INTO biz_refund(return_document_id,party_id,amount_minor,refunded_minor,status,operator_id,business_event_id,created_at,updated_at) VALUES(?,?,?,0, 'PENDING', ?,?,?,?)")) {
+                "INSERT INTO biz_refund(return_document_id,party_id,amount_minor,refunded_minor,status,operator_id,business_event_id,refund_direction,refund_type,created_at,updated_at) VALUES(?,?,?,0, 'PENDING', ?,?,?,?,?,?)")) {
             ps.setLong(1, returnDocumentId);
             ps.setLong(2, partyId);
             ps.setLong(3, amountMinor);
             ps.setLong(4, operatorId);
             ps.setString(5, eventId);
+            ps.setString(6, direction);
+            ps.setString(7, type);
             String now = Formatters.toDb(Formatters.now());
-            ps.setString(6, now);
-            ps.setString(7, now);
+            ps.setString(8, now);
+            ps.setString(9, now);
             ps.executeUpdate();
             return lastInsertId();
         } catch (SQLException e) {
@@ -40,7 +54,7 @@ public final class TradeRefundRepository {
 
     public Optional<Refund> find(long id) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,return_document_id,party_id,amount_minor,refunded_minor,status,fund_account_id,operator_id,business_event_id,created_at,updated_at FROM biz_refund WHERE id=?")) {
+                "SELECT id,return_document_id,party_id,amount_minor,refunded_minor,status,fund_account_id,operator_id,business_event_id,refund_direction,refund_type,created_at,updated_at FROM biz_refund WHERE id=?")) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
@@ -52,7 +66,7 @@ public final class TradeRefundRepository {
 
     public Optional<Refund> findByReturnDocument(long returnDocumentId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,return_document_id,party_id,amount_minor,refunded_minor,status,fund_account_id,operator_id,business_event_id,created_at,updated_at FROM biz_refund WHERE return_document_id=?")) {
+                "SELECT id,return_document_id,party_id,amount_minor,refunded_minor,status,fund_account_id,operator_id,business_event_id,refund_direction,refund_type,created_at,updated_at FROM biz_refund WHERE return_document_id=?")) {
             ps.setLong(1, returnDocumentId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
@@ -92,17 +106,50 @@ public final class TradeRefundRepository {
     }
 
     public void insertFundLedger(long fundAccountId, long amountMinor, long refundId,
-                                 String eventId) {
+                                 String eventId, String direction) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "INSERT INTO biz_refund_fund_ledger(fund_account_id,amount_minor,refund_id,business_event_id,created_at) VALUES(?,?,?,?,?)")) {
+                "INSERT INTO biz_refund_fund_ledger(fund_account_id,amount_minor,refund_id,business_event_id,direction,created_at) VALUES(?,?,?,?,?,?)")) {
             ps.setLong(1, fundAccountId);
             ps.setLong(2, amountMinor);
             ps.setLong(3, refundId);
             ps.setString(4, eventId);
-            ps.setString(5, Formatters.toDb(Formatters.now()));
+            ps.setString(5, direction);
+            ps.setString(6, Formatters.toDb(Formatters.now()));
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DbException("写入退款资金流水失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 采购退货撤销前取消尚未实际付款的退款义务；已发生资金流水的退款必须拒绝。 */
+    public void cancelPendingForReturn(long returnDocumentId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_refund SET status='CANCELLED',updated_at=? WHERE return_document_id=? AND refunded_minor=0 AND status='PENDING'")) {
+            ps.setString(1, Formatters.toDb(Formatters.now()));
+            ps.setLong(2, returnDocumentId);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("退款义务已发生资金流水或状态不允许取消。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("取消退款义务失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 退款冲正：只减少 refunded_minor 并把义务恢复为可再次处理，不删除原退款流水。 */
+    public void reverseRefundAmount(long refundId, long amountMinor) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_refund SET refunded_minor=refunded_minor-?,status=CASE WHEN refunded_minor-?=0 THEN 'PENDING' WHEN refunded_minor-?<amount_minor THEN 'PARTIAL' ELSE 'POSTED' END,updated_at=? WHERE id=? AND refunded_minor>=? AND status IN ('PARTIAL','POSTED')")) {
+            ps.setLong(1, amountMinor);
+            ps.setLong(2, amountMinor);
+            ps.setLong(3, amountMinor);
+            ps.setString(4, Formatters.toDb(Formatters.now()));
+            ps.setLong(5, refundId);
+            ps.setLong(6, amountMinor);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("退款已冲正或可退金额不一致。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("冲正退款失败：" + e.getMessage(), e);
         }
     }
 
@@ -113,6 +160,7 @@ public final class TradeRefundRepository {
                 rs.getLong("party_id"), rs.getLong("amount_minor"),
                 rs.getLong("refunded_minor"), rs.getString("status"), fundAccountId,
                 rs.getLong("operator_id"), rs.getString("business_event_id"),
+                rs.getString("refund_direction"), rs.getString("refund_type"),
                 parseTime(rs.getString("created_at")), parseTime(rs.getString("updated_at")));
     }
 
@@ -131,7 +179,7 @@ public final class TradeRefundRepository {
 
     public record Refund(long id, long returnDocumentId, long partyId, long amountMinor,
                          long refundedMinor, String status, Long fundAccountId,
-                         long operatorId, String businessEventId, LocalDateTime createdAt,
-                         LocalDateTime updatedAt) {
+                         long operatorId, String businessEventId, String refundDirection,
+                         String refundType, LocalDateTime createdAt, LocalDateTime updatedAt) {
     }
 }

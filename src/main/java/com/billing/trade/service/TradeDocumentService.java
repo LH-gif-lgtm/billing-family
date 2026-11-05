@@ -205,8 +205,23 @@ public final class TradeDocumentService {
                     if (doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RETURN) {
                         postStock(doc, "OUT", eventId);
                         TradeDocument source = requireSource(doc);
-                        if (payables.findPayableByDocument(source.id()).isPresent()) {
-                            payables.reducePayableForReturn(source.id(), doc.totalAmountMinor());
+                        var payable = payables.findPayableByDocument(source.id());
+                        if (payable.isPresent()) {
+                            TradePayableRepository.Payable p = payable.get();
+                            long returnAmount = doc.totalAmountMinor();
+                            if (returnAmount > p.originalAmountMinor()) {
+                                throw new BusinessException("采购退货金额超过原应付金额。");
+                            }
+                            long newOriginal = p.originalAmountMinor() - returnAmount;
+                            long newReturned = p.returnedMinor() + returnAmount;
+                            long newPaid = Math.min(p.paidMinor(), newOriginal);
+                            long overpaid = p.paidMinor() - newPaid;
+                            payables.applyReturn(p.id(), p.originalAmountMinor(), p.paidMinor(),
+                                    p.returnedMinor(), newOriginal, newPaid, newReturned);
+                            if (overpaid > 0) {
+                                refunds.insertSupplierObligation(doc.id(),
+                                        requireParty(doc), overpaid, operatorId, eventId.value());
+                            }
                         }
                     } else {
                         postStock(doc, "IN", eventId);
@@ -275,10 +290,22 @@ public final class TradeDocumentService {
             switch (doc.documentType()) {
                 case PURCHASE -> {
                     if (doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RETURN) {
-                        reverseStock(doc, "IN", eventId);
                         TradeDocument source = requireSource(doc);
+                        var refund = refunds.findByReturnDocument(doc.id());
+                        long paidRestore = 0;
+                        if (refund.isPresent()) {
+                            if (refund.get().refundedMinor() > 0) {
+                                throw new BusinessException("供应商退款已执行，需先冲正退款才能撤销退货。");
+                            }
+                            paidRestore = refund.get().amountMinor();
+                        }
+                        reverseStock(doc, "IN", eventId);
+                        if (refund.isPresent()) {
+                            refunds.cancelPendingForReturn(doc.id());
+                        }
                         if (payables.findPayableByDocument(source.id()).isPresent()) {
-                            payables.restorePayableForReturn(source.id(), doc.totalAmountMinor());
+                            payables.restorePayableForReturn(source.id(), doc.totalAmountMinor(),
+                                    paidRestore);
                         }
                     } else {
                         reverseStock(doc, "OUT", eventId);
@@ -339,10 +366,11 @@ public final class TradeDocumentService {
             throw new BusinessException("退货金额超过原应收金额。");
         }
         long newOriginal = ar.originalAmountMinor() - returnAmount;
+        long newReturned = ar.returnedMinor() + returnAmount;
         long newReceived = Math.min(ar.receivedMinor(), newOriginal);
         long overpaid = ar.receivedMinor() - newReceived;
         settlements.applyReturn(ar.id(), ar.originalAmountMinor(), ar.receivedMinor(),
-                newOriginal, newReceived);
+                ar.returnedMinor(), newOriginal, newReceived, newReturned);
         if (overpaid > 0) {
             refunds.insertObligation(returnDoc.id(), requireParty(returnDoc), overpaid,
                     operatorId, eventId.value());

@@ -109,6 +109,19 @@ P0 基线时根 `logs/` 为 29 文件；P1-V3 早期全量测试后为 31 文件
 - 其他受保护资产（`data/`、`dist/`、`release-personal/`、旧原件）关键哈希未变。
 - 该事件不影响业务账本数据，但属于受保护资产范围，后续验收必须按“已发生变更”处理。
 
+## 5.1 F2 门禁复核（2026-11-05）
+
+- `data/billing.db`、`dist/Billing/data/billing.db`、`dist/Billing/app/billing.jar`、
+  `release-personal/Billing/app/billing.jar`、两个 `Billing.exe` 哈希与第 1.1 节完全一致；
+- 旧系统原始资产按 `asset-inventory.csv` 逐项校验：`manifest=112 ok=112 bad=0 miss=0`；
+- 根 `logs/` 仍为 31 文件；`application.log` 与 `error.log` 哈希仍为
+  `e54593d86163caa98e53b75b57a97a48ab03311f8d067810718ea2183fe2258e` 与
+  `c874ce05b242b4f3cd51c011cba7529a4bdca85d9cd3c151891aa5a6b15c8a66`，本轮未再写入；
+- 未修改 `dist/`、`dist/Billing.pre-final-20261101/`、`release-personal/`、真实用户根、
+  旧原件与远程仓库；
+- F2 全量 1089 项测试、Mimosa 深度扫描 0 findings（凭据见
+  `P2_R_FINAL_F2_SECURITY_REVIEW.md`）。
+
 ## 6. 后续门禁
 
 - 每次构建/迁移/验收前后，必须复核第 1 节关键哈希；

@@ -25,15 +25,16 @@ public final class TradePayableRepository {
     public long insertPayable(long documentId, long partyId, long amountMinor,
                               LocalDate dueDate) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "INSERT INTO biz_payable(document_id,party_id,original_amount_minor,paid_minor,balance_minor,status,due_date,created_at,updated_at) VALUES(?,?,?,0,?, 'OPEN', ?,?,?)")) {
+                "INSERT INTO biz_payable(document_id,party_id,gross_amount_minor,original_amount_minor,paid_minor,returned_minor,offset_minor,balance_minor,status,due_date,created_at,updated_at) VALUES(?,?,?,?,0,0,0,?, 'OPEN', ?,?,?)")) {
             ps.setLong(1, documentId);
             ps.setLong(2, partyId);
             ps.setLong(3, amountMinor);
             ps.setLong(4, amountMinor);
+            ps.setLong(5, amountMinor);
             String now = Formatters.toDb(Formatters.now());
-            ps.setString(5, dueDate == null ? null : Formatters.toDb(dueDate));
-            ps.setString(6, now);
+            ps.setString(6, dueDate == null ? null : Formatters.toDb(dueDate));
             ps.setString(7, now);
+            ps.setString(8, now);
             ps.executeUpdate();
             return lastInsertId();
         } catch (SQLException e) {
@@ -43,7 +44,7 @@ public final class TradePayableRepository {
 
     public Optional<Payable> findPayable(long id) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,document_id,party_id,original_amount_minor,paid_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_payable WHERE id=?")) {
+                "SELECT id,document_id,party_id,gross_amount_minor,original_amount_minor,paid_minor,returned_minor,offset_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_payable WHERE id=?")) {
             ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(mapPayable(rs)) : Optional.empty();
@@ -55,7 +56,7 @@ public final class TradePayableRepository {
 
     public Optional<Payable> findPayableByDocument(long documentId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,document_id,party_id,original_amount_minor,paid_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_payable WHERE document_id=?")) {
+                "SELECT id,document_id,party_id,gross_amount_minor,original_amount_minor,paid_minor,returned_minor,offset_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_payable WHERE document_id=?")) {
             ps.setLong(1, documentId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(mapPayable(rs)) : Optional.empty();
@@ -68,7 +69,7 @@ public final class TradePayableRepository {
     public List<Payable> openPayables(long partyId) {
         List<Payable> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,document_id,party_id,original_amount_minor,paid_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_payable WHERE party_id=? AND status IN ('OPEN','PARTIAL') ORDER BY id")) {
+                "SELECT id,document_id,party_id,gross_amount_minor,original_amount_minor,paid_minor,returned_minor,offset_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_payable WHERE party_id=? AND status IN ('OPEN','PARTIAL') ORDER BY id")) {
             ps.setLong(1, partyId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -101,16 +102,42 @@ public final class TradePayableRepository {
     /** 采购退货冲减未付款应付；已付款应付必须走退款/冲正流程。 */
     public void reducePayableForReturn(long documentId, long amountMinor) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "UPDATE biz_payable SET original_amount_minor=original_amount_minor-?,balance_minor=balance_minor-?,status=CASE WHEN balance_minor-?=0 THEN 'CLOSED' ELSE status END,updated_at=? WHERE document_id=? AND paid_minor=0 AND original_amount_minor>=? AND balance_minor>=?")) {
+                "UPDATE biz_payable SET original_amount_minor=original_amount_minor-?,returned_minor=returned_minor+?,balance_minor=balance_minor-?,status=CASE WHEN balance_minor-?=0 THEN 'CLOSED' ELSE status END,updated_at=? WHERE document_id=? AND paid_minor=0 AND original_amount_minor>=? AND balance_minor>=?")) {
             ps.setLong(1, amountMinor);
             ps.setLong(2, amountMinor);
             ps.setLong(3, amountMinor);
-            ps.setString(4, Formatters.toDb(Formatters.now()));
-            ps.setLong(5, documentId);
-            ps.setLong(6, amountMinor);
+            ps.setLong(4, amountMinor);
+            ps.setString(5, Formatters.toDb(Formatters.now()));
+            ps.setLong(6, documentId);
             ps.setLong(7, amountMinor);
+            ps.setLong(8, amountMinor);
             if (ps.executeUpdate() != 1) {
                 throw new BusinessException("采购应付已付款或金额不足，不能直接退货冲减。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("采购退货调整应付失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 采购退货：原额与退货额分开累计；多付部分由调用方生成供应商退款义务。 */
+    public void applyReturn(long payableId, long oldOriginal, long oldPaid,
+                            long oldReturned, long newOriginal, long newPaid,
+                            long newReturned) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_payable SET original_amount_minor=?,paid_minor=?,returned_minor=?,balance_minor=?,status=CASE WHEN ?=0 THEN 'CLOSED' WHEN ?=0 THEN 'OPEN' ELSE 'PARTIAL' END,updated_at=? WHERE id=? AND original_amount_minor=? AND paid_minor=? AND returned_minor=?")) {
+            ps.setLong(1, newOriginal);
+            ps.setLong(2, newPaid);
+            ps.setLong(3, newReturned);
+            ps.setLong(4, newOriginal - newPaid);
+            ps.setLong(5, newOriginal - newPaid);
+            ps.setLong(6, newPaid);
+            ps.setString(7, Formatters.toDb(Formatters.now()));
+            ps.setLong(8, payableId);
+            ps.setLong(9, oldOriginal);
+            ps.setLong(10, oldPaid);
+            ps.setLong(11, oldReturned);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("应付状态已变化，退货调整被拒绝。");
             }
         } catch (SQLException e) {
             throw new DbException("采购退货调整应付失败：" + e.getMessage(), e);
@@ -131,19 +158,49 @@ public final class TradePayableRepository {
         }
     }
 
-    /** 采购退货撤销：恢复原应付金额。 */
-    public void restorePayableForReturn(long documentId, long amountMinor) {
+    /** 采购退货撤销：恢复原应付金额并冲减累计退货额。 */
+    public void restorePayableForReturn(long documentId, long amountMinor,
+                                        long paidRestoreMinor) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "UPDATE biz_payable SET original_amount_minor=original_amount_minor+?,balance_minor=balance_minor+?,status=CASE WHEN paid_minor>0 THEN 'PARTIAL' ELSE 'OPEN' END,updated_at=? WHERE document_id=? AND status IN ('CLOSED','OPEN','PARTIAL')")) {
+                "UPDATE biz_payable SET original_amount_minor=original_amount_minor+?,returned_minor=returned_minor-?,paid_minor=paid_minor+?,balance_minor=balance_minor+?-?,status=CASE WHEN balance_minor+?-?=0 THEN 'CLOSED' WHEN paid_minor+?=0 THEN 'OPEN' ELSE 'PARTIAL' END,updated_at=? WHERE document_id=? AND returned_minor>=? AND paid_minor+?<=original_amount_minor+? AND status IN ('CLOSED','OPEN','PARTIAL')")) {
             ps.setLong(1, amountMinor);
             ps.setLong(2, amountMinor);
-            ps.setString(3, Formatters.toDb(Formatters.now()));
-            ps.setLong(4, documentId);
+            ps.setLong(3, paidRestoreMinor);
+            ps.setLong(4, amountMinor);
+            ps.setLong(5, paidRestoreMinor);
+            ps.setLong(6, amountMinor);
+            ps.setLong(7, paidRestoreMinor);
+            ps.setLong(8, paidRestoreMinor);
+            ps.setString(9, Formatters.toDb(Formatters.now()));
+            ps.setLong(10, documentId);
+            ps.setLong(11, amountMinor);
+            ps.setLong(12, paidRestoreMinor);
+            ps.setLong(13, amountMinor);
             if (ps.executeUpdate() != 1) {
                 throw new BusinessException("采购应付状态不允许恢复。");
             }
         } catch (SQLException e) {
             throw new DbException("恢复应付失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 应付/应收抵销：累计抵销额并减少余额，不写资金流水；原额基数仍保留。 */
+    public void applyOffset(long payableId, long amountMinor) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_payable SET original_amount_minor=original_amount_minor-?,offset_minor=offset_minor+?,balance_minor=balance_minor-?,status=CASE WHEN balance_minor-?=0 THEN 'CLOSED' ELSE status END,updated_at=? WHERE id=? AND status IN ('OPEN','PARTIAL') AND original_amount_minor>=? AND balance_minor>=?")) {
+            ps.setLong(1, amountMinor);
+            ps.setLong(2, amountMinor);
+            ps.setLong(3, amountMinor);
+            ps.setLong(4, amountMinor);
+            ps.setString(5, Formatters.toDb(Formatters.now()));
+            ps.setLong(6, payableId);
+            ps.setLong(7, amountMinor);
+            ps.setLong(8, amountMinor);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("应付余额不足或状态不允许抵销。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("应付抵销失败：" + e.getMessage(), e);
         }
     }
 
@@ -209,6 +266,67 @@ public final class TradePayableRepository {
         }
     }
 
+    /** 付款撤销：分配必须先全部冲回（allocated_minor=0），原流水保留。 */
+    public void voidDisbursement(long disbursementId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_disbursement SET status='VOID',updated_at=? WHERE id=? AND allocated_minor=0 AND status IN ('OPEN','PARTIAL','ALLOCATED')")) {
+            ps.setString(1, Formatters.toDb(Formatters.now()));
+            ps.setLong(2, disbursementId);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("付款已分配或状态不允许撤销。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("撤销付款失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 冲回一笔付款核销：分配行只累计 reversed_minor，不删除。 */
+    public void reverseAllocation(long allocationId, long amountMinor) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_payable_allocation SET reversed_minor=reversed_minor+? WHERE id=? AND reversed_minor+?<=amount_minor")) {
+            ps.setLong(1, amountMinor);
+            ps.setLong(2, allocationId);
+            ps.setLong(3, amountMinor);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("付款核销已冲回或金额不一致。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("冲回付款核销失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 冲回付款后恢复应付已付额与余额；状态按剩余已付额重算。 */
+    public void restorePayablePaid(long payableId, long amountMinor) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_payable SET paid_minor=paid_minor-?,balance_minor=balance_minor+?,status=CASE WHEN original_amount_minor=0 THEN 'CLOSED' WHEN paid_minor-?=0 THEN 'OPEN' ELSE 'PARTIAL' END,updated_at=? WHERE id=? AND paid_minor>=? AND status IN ('OPEN','PARTIAL','CLOSED')")) {
+            ps.setLong(1, amountMinor);
+            ps.setLong(2, amountMinor);
+            ps.setLong(3, amountMinor);
+            ps.setString(4, Formatters.toDb(Formatters.now()));
+            ps.setLong(5, payableId);
+            ps.setLong(6, amountMinor);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("应付已付额不足，无法冲回付款。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("冲回付款对应付失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 分配全部冲回后把付款的已分配额归零，供随后的 VOID 使用。 */
+    public void releaseDisbursementAllocated(long disbursementId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_disbursement SET allocated_minor=0,status='OPEN',updated_at=? WHERE id=? AND status IN ('OPEN','PARTIAL','ALLOCATED')")) {
+            ps.setString(1, Formatters.toDb(Formatters.now()));
+            ps.setLong(2, disbursementId);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("付款状态不允许释放分配额。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("释放付款分配额失败：" + e.getMessage(), e);
+        }
+    }
+
     public void insertFundLedger(long fundAccountId, long amountMinor, long disbursementId,
                                  String eventId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
@@ -227,12 +345,12 @@ public final class TradePayableRepository {
     public List<PayableAllocation> allocations(long disbursementId) {
         List<PayableAllocation> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,disbursement_id,payable_id,amount_minor FROM biz_payable_allocation WHERE disbursement_id=? ORDER BY id")) {
+                "SELECT id,disbursement_id,payable_id,amount_minor,reversed_minor FROM biz_payable_allocation WHERE disbursement_id=? ORDER BY id")) {
             ps.setLong(1, disbursementId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     result.add(new PayableAllocation(rs.getLong(1), rs.getLong(2),
-                            rs.getLong(3), rs.getLong(4)));
+                            rs.getLong(3), rs.getLong(4), rs.getLong(5)));
                 }
             }
             return result;
@@ -244,9 +362,11 @@ public final class TradePayableRepository {
     private Payable mapPayable(ResultSet rs) throws SQLException {
         String due = rs.getString("due_date");
         return new Payable(rs.getLong("id"), rs.getLong("document_id"),
-                rs.getLong("party_id"), rs.getLong("original_amount_minor"),
-                rs.getLong("paid_minor"), rs.getLong("balance_minor"),
-                rs.getString("status"), due == null ? null : Formatters.parseDate(due).orElseThrow(),
+                rs.getLong("party_id"), rs.getLong("gross_amount_minor"),
+                rs.getLong("original_amount_minor"), rs.getLong("paid_minor"),
+                rs.getLong("returned_minor"), rs.getLong("offset_minor"),
+                rs.getLong("balance_minor"), rs.getString("status"),
+                due == null ? null : Formatters.parseDate(due).orElseThrow(),
                 parseTime(rs.getString("created_at")), parseTime(rs.getString("updated_at")));
     }
 
@@ -273,8 +393,9 @@ public final class TradePayableRepository {
                 .orElseThrow(() -> new DbException("应付时间格式非法：" + text));
     }
 
-    public record Payable(long id, long documentId, long partyId, long originalAmountMinor,
-                          long paidMinor, long balanceMinor, String status, LocalDate dueDate,
+    public record Payable(long id, long documentId, long partyId, long grossAmountMinor,
+                          long originalAmountMinor, long paidMinor, long returnedMinor,
+                          long offsetMinor, long balanceMinor, String status, LocalDate dueDate,
                           LocalDateTime createdAt, LocalDateTime updatedAt) {
     }
 
@@ -284,6 +405,7 @@ public final class TradePayableRepository {
                                LocalDateTime createdAt, LocalDateTime updatedAt) {
     }
 
-    public record PayableAllocation(long id, long disbursementId, long payableId, long amountMinor) {
+    public record PayableAllocation(long id, long disbursementId, long payableId, long amountMinor,
+                                    long reversedMinor) {
     }
 }

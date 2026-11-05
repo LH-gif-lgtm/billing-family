@@ -71,7 +71,10 @@ public final class Migrator {
                     "2c19aacb671470b579eda5c3326cd7d948ebee8084a69235bce03c670286960e"),
             new ScriptRef(6, "/db/migration/V6__orders_stocktake_events.sql",
                     "订单履约、库存盘点与多会计事件",
-                    "45bb40a2bb7577dfc7f66a1687b743586950d6b6d8ea827822df547efdb305f0"));
+                    "45bb40a2bb7577dfc7f66a1687b743586950d6b6d8ea827822df547efdb305f0"),
+            new ScriptRef(7, "/db/migration/V7__f2_offsets_transfers_reversals.sql",
+                    "F2 往来原额留痕、抵销、内部转账、资金冲正与供应商退款方向",
+                    "ba9869054d5fe623d0813a5eb703e5a6355ed0ec0cad0ff5e1fe0be711cb0e91"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;
@@ -203,29 +206,70 @@ public final class Migrator {
         List<String> statements = SqlScriptSplitter.split(scriptText);
         long startedAt = System.currentTimeMillis();
 
-        transactions.inTransaction(() -> {
-            Connection connection = connections.writeConnection();
-            try (Statement statement = connection.createStatement()) {
-                for (String single : statements) {
-                    requireAllowedStatement(single, script.fileName());
-                    statement.addBatch(single);
+        // V7 需要重建被外键引用的应收/应付表。SQLite 在事务内无法关闭外键检查，
+        // 因此在事务外关闭，脚本执行后立刻做全库 foreign_key_check；有悬空引用就回滚。
+        Connection connection = connections.writeConnection();
+        setForeignKeys(connection, false);
+        try {
+            transactions.inTransaction(() -> {
+                try (Statement statement = connection.createStatement()) {
+                    for (String single : statements) {
+                        requireAllowedStatement(single, script.fileName());
+                        statement.addBatch(single);
+                    }
+                    statement.executeBatch();
+                } catch (BatchUpdateException e) {
+                    throw new DbException(String.format(
+                            "应用迁移脚本 %s 失败，该版本已整体回滚，数据未被修改：%s",
+                            script.fileName(), describeBatchFailure(e)), e);
+                } catch (SQLException e) {
+                    throw new DbException(String.format(
+                            "应用迁移脚本 %s 失败，该版本已整体回滚，数据未被修改：%s",
+                            script.fileName(), e.getMessage()), e);
                 }
-                statement.executeBatch();
-            } catch (BatchUpdateException e) {
-                throw new DbException(String.format(
-                        "应用迁移脚本 %s 失败，该版本已整体回滚，数据未被修改：%s",
-                        script.fileName(), describeBatchFailure(e)), e);
-            } catch (SQLException e) {
-                throw new DbException(String.format(
-                        "应用迁移脚本 %s 失败，该版本已整体回滚，数据未被修改：%s",
-                        script.fileName(), e.getMessage()), e);
-            }
-            recordVersion(connection, script, Formatters.now(),
-                    System.currentTimeMillis() - startedAt);
-            return null;
-        });
+                requireNoForeignKeyViolations(connection, script.fileName());
+                recordVersion(connection, script, Formatters.now(),
+                        System.currentTimeMillis() - startedAt);
+                return null;
+            });
+        } finally {
+            setForeignKeys(connection, true);
+        }
         log.info("已应用迁移 v{}（{}，共 {} 条语句）",
                 script.version(), script.fileName(), statements.size());
+    }
+
+    /** 在迁移事务之外切换外键检查，并读回确认设置真的生效。 */
+    private void setForeignKeys(Connection connection, boolean enabled) {
+        try (Statement statement = connection.createStatement()) {
+            if (enabled) {
+                statement.execute("PRAGMA foreign_keys = ON");
+            } else {
+                statement.execute("PRAGMA foreign_keys = OFF");
+            }
+            try (ResultSet rs = statement.executeQuery("PRAGMA foreign_keys")) {
+                int actual = rs.next() ? rs.getInt(1) : -1;
+                if (actual != (enabled ? 1 : 0)) {
+                    throw new DbException("无法切换迁移期间的外键检查开关，已中止迁移。");
+                }
+            }
+        } catch (SQLException e) {
+            throw new DbException("无法切换迁移期间的外键检查开关：" + e.getMessage(), e);
+        }
+    }
+
+    /** 迁移脚本执行后校验全库外键；任何一行都视为脚本错误并回滚。 */
+    private void requireNoForeignKeyViolations(Connection connection, String scriptFileName) {
+        try (Statement statement = connection.createStatement();
+             ResultSet rs = statement.executeQuery("PRAGMA foreign_key_check")) {
+            if (rs.next()) {
+                throw new DbException(String.format(
+                        "迁移脚本 %s 执行后存在外键不一致（表 %s，行 %s），已整体回滚。",
+                        scriptFileName, rs.getString(1), rs.getString(2)));
+            }
+        } catch (SQLException e) {
+            throw new DbException("迁移后外键校验失败：" + e.getMessage(), e);
+        }
     }
 
     private String describeBatchFailure(BatchUpdateException e) {

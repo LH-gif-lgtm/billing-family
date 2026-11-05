@@ -95,6 +95,11 @@ public class BillingApplication extends Application {
             stage.setMinWidth(WINDOW_MIN_WIDTH);
             stage.setMinHeight(WINDOW_MIN_HEIGHT);
             stage.show();
+            if (com.billing.ui.shell.SmokeMode.enabled()) {
+                // 无人值守冒烟运行只验证启动/关闭链路。若真实鼠标恰好点在窗口上，
+                // 会打开需要点击的错误对话框并撞上 JavaFX 的退出竞态；冒烟窗口不接收输入。
+                root.setMouseTransparent(true);
+            }
 
             log.info("主窗口已显示（{} x {}）", (int) WINDOW_WIDTH, (int) WINDOW_HEIGHT);
 

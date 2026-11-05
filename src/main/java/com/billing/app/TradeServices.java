@@ -7,23 +7,29 @@ import com.billing.trade.audit.TradeAuditService;
 import com.billing.trade.repository.TradeAuditRepository;
 import com.billing.trade.repository.TradeDocumentRepository;
 import com.billing.trade.repository.TradeDocumentSequenceRepository;
+import com.billing.trade.repository.TradeFundTransferRepository;
 import com.billing.trade.repository.TradeMasterDataRepository;
+import com.billing.trade.repository.TradeOffsetRepository;
 import com.billing.trade.repository.TradeOperatorRepository;
 import com.billing.trade.repository.TradeOrderRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradePeriodRepository;
 import com.billing.trade.repository.TradeRefundRepository;
+import com.billing.trade.repository.TradeReversalRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradeStockRepository;
 import com.billing.trade.repository.TradeStocktakeRepository;
 import com.billing.trade.security.TradeAuthorizationService;
 import com.billing.trade.service.TradeDocumentNumberService;
 import com.billing.trade.service.TradeDocumentService;
+import com.billing.trade.service.TradeFundTransferService;
 import com.billing.trade.service.TradeMasterDataService;
+import com.billing.trade.service.TradeOffsetService;
 import com.billing.trade.service.TradeOrderFulfillmentService;
 import com.billing.trade.service.TradeOrderService;
 import com.billing.trade.service.TradePayableService;
 import com.billing.trade.service.TradeRefundService;
+import com.billing.trade.service.TradeReversalService;
 import com.billing.trade.service.TradeSettlementService;
 import com.billing.trade.service.TradeStockTransferService;
 import com.billing.trade.service.TradeStocktakeService;
@@ -59,6 +65,9 @@ public final class TradeServices {
     private final TradeStockTransferService transferService;
     private final TradeStocktakeService stocktakeService;
     private final TradeMasterDataService masterDataService;
+    private final TradeOffsetService offsetService;
+    private final TradeFundTransferService fundTransferService;
+    private final TradeReversalService reversalService;
 
     private TradeServices(TradeOperatorRepository operators,
                           TradeAuthorizationService authorization, TradeAuditService audit,
@@ -74,7 +83,10 @@ public final class TradeServices {
                           TradeOrderFulfillmentService fulfillmentService,
                           TradeStockTransferService transferService,
                           TradeStocktakeService stocktakeService,
-                          TradeMasterDataService masterDataService) {
+                          TradeMasterDataService masterDataService,
+                          TradeOffsetService offsetService,
+                          TradeFundTransferService fundTransferService,
+                          TradeReversalService reversalService) {
         this.operators = operators;
         this.authorization = authorization;
         this.audit = audit;
@@ -97,6 +109,9 @@ public final class TradeServices {
         this.transferService = transferService;
         this.stocktakeService = stocktakeService;
         this.masterDataService = masterDataService;
+        this.offsetService = offsetService;
+        this.fundTransferService = fundTransferService;
+        this.reversalService = reversalService;
     }
 
     public static TradeServices create(Database database) {
@@ -138,10 +153,20 @@ public final class TradeServices {
                 documents, documentService, idempotency, database.transactions());
         TradeMasterDataService masterDataService = new TradeMasterDataService(masterData,
                 database.transactions(), audit);
+        TradeOffsetService offsetService = new TradeOffsetService(
+                new TradeOffsetRepository(database.connections()), settlements, payables, periods,
+                authorization, audit, numbers, idempotency);
+        TradeFundTransferService fundTransferService = new TradeFundTransferService(
+                new TradeFundTransferRepository(database.connections()), periods, authorization,
+                audit, numbers, idempotency);
+        TradeReversalService reversalService = new TradeReversalService(
+                new TradeReversalRepository(database.connections()), settlements, payables,
+                refunds, periods, authorization, audit, numbers, idempotency);
         return new TradeServices(operators, authorization, audit, masterData, documents, stock,
                 stocktakes, settlements, payables, refunds, orders, periods, idempotency, documentService,
                 settlementService, payableService, refundService, orderService, fulfillmentService,
-                transferService, stocktakeService, masterDataService);
+                transferService, stocktakeService, masterDataService, offsetService,
+                fundTransferService, reversalService);
     }
 
     public TradeOperatorRepository operators() {
@@ -230,5 +255,17 @@ public final class TradeServices {
 
     public TradeMasterDataService masterDataService() {
         return masterDataService;
+    }
+
+    public TradeOffsetService offsetService() {
+        return offsetService;
+    }
+
+    public TradeFundTransferService fundTransferService() {
+        return fundTransferService;
+    }
+
+    public TradeReversalService reversalService() {
+        return reversalService;
     }
 }

@@ -115,7 +115,7 @@ class TradePayableRefundTest {
     }
 
     @Test
-    @DisplayName("采购退货冲减未付款应付；已付款应付拒绝直接退货")
+    @DisplayName("采购退货冲减应付；已付款部分生成供应商退款义务（IN）")
     void purchaseReturnAdjustsPayable() {
         long purchase = post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RECEIPT,
                 supplier, "5.00", "10", null, null);
@@ -124,6 +124,8 @@ class TradePayableRefundTest {
                 "5.00", "3", purchase, sourceLine);
         TradePayableRepository.Payable after = trade.payables()
                 .findPayableByDocument(purchase).orElseThrow();
+        assertEquals(5_000, after.grossAmountMinor(), "退货不得覆盖原始应付金额");
+        assertEquals(1_500, after.returnedMinor());
         assertEquals(3_500, after.originalAmountMinor());
         assertEquals(3_500, after.balanceMinor());
 
@@ -140,8 +142,20 @@ class TradePayableRefundTest {
                 supplier, "5.00", "1", purchase2, line2, key("ret"));
         trade.documentService().submit(ret, operator, key("ret-submit"));
         trade.documentService().approve(ret, operator, key("ret-approve"));
-        assertThrows(BusinessException.class,
-                () -> trade.documentService().post(ret, operator, key("ret-post")));
+        trade.documentService().post(ret, operator, key("ret-post"));
+
+        TradePayableRepository.Payable reduced = trade.payables()
+                .findPayableByDocument(purchase2).orElseThrow();
+        assertEquals(1_000, reduced.grossAmountMinor(), "原始应付金额必须保留");
+        assertEquals(500, reduced.returnedMinor(), "退货金额必须单独留痕");
+        assertEquals(500, reduced.originalAmountMinor());
+        assertEquals(0, reduced.balanceMinor());
+        assertEquals("CLOSED", reduced.status());
+        var supplierRefund = trade.refundService().findByReturn(operator, ret);
+        assertEquals("IN", supplierRefund.refundDirection());
+        assertEquals("SUPPLIER", supplierRefund.refundType());
+        assertEquals(500, supplierRefund.amountMinor(), "只应退多付的部分");
+        assertEquals("PENDING", supplierRefund.status());
     }
 
     @Test
