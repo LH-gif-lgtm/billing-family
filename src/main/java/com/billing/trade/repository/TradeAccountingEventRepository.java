@@ -48,6 +48,17 @@ public final class TradeAccountingEventRepository {
         }
     }
 
+    public void markCostReady(long documentId, long documentLineId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_accounting_event SET cost_status='READY' WHERE document_id=? AND document_line_id=? AND cost_status='PENDING'")) {
+            ps.setLong(1, documentId);
+            ps.setLong(2, documentLineId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("更新会计事件成本状态失败：" + e.getMessage(), e);
+        }
+    }
+
     public Optional<Long> findOriginalEventId(long documentId, long documentLineId,
                                               String eventType) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(

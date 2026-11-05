@@ -7,6 +7,7 @@ import com.billing.trade.audit.TradeAuditService;
 import com.billing.trade.repository.TradeAuditRepository;
 import com.billing.trade.repository.TradeAccountingEventRepository;
 import com.billing.trade.repository.TradeAccountingOperationEventRepository;
+import com.billing.trade.repository.TradeCostRepository;
 import com.billing.trade.repository.TradeDocumentRepository;
 import com.billing.trade.repository.TradeDocumentSequenceRepository;
 import com.billing.trade.repository.TradeFundTransferRepository;
@@ -24,6 +25,9 @@ import com.billing.trade.repository.TradeStocktakeRepository;
 import com.billing.trade.security.TradeAuthorizationService;
 import com.billing.trade.service.TradeAccountingEventService;
 import com.billing.trade.service.TradeAccountingOperationEventService;
+import com.billing.trade.service.TradeCostService;
+import com.billing.trade.service.TradeCostAdjustmentService;
+import com.billing.trade.service.TradeCostReconciliationService;
 import com.billing.trade.service.TradeDocumentNumberService;
 import com.billing.trade.service.TradeDocumentService;
 import com.billing.trade.service.TradeFundTransferService;
@@ -74,6 +78,9 @@ public final class TradeServices {
     private final TradeReversalService reversalService;
     private final TradeAccountingEventService accountingEventService;
     private final TradeAccountingOperationEventService operationEventService;
+    private final TradeCostService costService;
+    private final TradeCostAdjustmentService costAdjustmentService;
+    private final TradeCostReconciliationService costReconciliationService;
 
     private TradeServices(TradeOperatorRepository operators,
                           TradeAuthorizationService authorization, TradeAuditService audit,
@@ -94,7 +101,10 @@ public final class TradeServices {
                           TradeFundTransferService fundTransferService,
                           TradeReversalService reversalService,
                           TradeAccountingEventService accountingEventService,
-                          TradeAccountingOperationEventService operationEventService) {
+                          TradeAccountingOperationEventService operationEventService,
+                          TradeCostService costService,
+                          TradeCostAdjustmentService costAdjustmentService,
+                          TradeCostReconciliationService costReconciliationService) {
         this.operators = operators;
         this.authorization = authorization;
         this.audit = audit;
@@ -122,6 +132,9 @@ public final class TradeServices {
         this.reversalService = reversalService;
         this.accountingEventService = accountingEventService;
         this.operationEventService = operationEventService;
+        this.costService = costService;
+        this.costAdjustmentService = costAdjustmentService;
+        this.costReconciliationService = costReconciliationService;
     }
 
     public static TradeServices create(Database database) {
@@ -151,9 +164,17 @@ public final class TradeServices {
                 new TradeAccountingOperationEventService(
                         new TradeAccountingOperationEventRepository(database.connections()),
                         database.transactions());
+        TradeCostRepository costRepository = new TradeCostRepository(database.connections());
+        TradeCostService costService = new TradeCostService(costRepository,
+                database.transactions());
+        TradeCostAdjustmentService costAdjustmentService = new TradeCostAdjustmentService(
+                costService, authorization, audit, periods, idempotency,
+                operationEventService);
+        TradeCostReconciliationService costReconciliationService =
+                new TradeCostReconciliationService(costRepository);
         TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
                 settlements, payables, refunds, orders, periods, authorization, audit, numbers,
-                idempotency, accountingEventService);
+                idempotency, accountingEventService, costService);
         TradeSettlementService settlementService = new TradeSettlementService(settlements,
                 authorization, audit, numbers, idempotency, database.transactions(),
                 operationEventService);
@@ -186,7 +207,8 @@ public final class TradeServices {
                 settlementService, payableService, refundService, orderService, fulfillmentService,
                 transferService, stocktakeService, masterDataService, offsetService,
                 fundTransferService, reversalService, accountingEventService,
-                operationEventService);
+                operationEventService, costService, costAdjustmentService,
+                costReconciliationService);
     }
 
     public TradeOperatorRepository operators() {
@@ -295,5 +317,17 @@ public final class TradeServices {
 
     public TradeAccountingOperationEventService operationEventService() {
         return operationEventService;
+    }
+
+    public TradeCostService costService() {
+        return costService;
+    }
+
+    public TradeCostAdjustmentService costAdjustmentService() {
+        return costAdjustmentService;
+    }
+
+    public TradeCostReconciliationService costReconciliationService() {
+        return costReconciliationService;
     }
 }

@@ -77,6 +77,14 @@ public final class TradeAccountingEventService {
         return events.findByDocument(documentId);
     }
 
+    /** 成本引擎完成一行后，把对应单据行事件从 PENDING 置 READY。 */
+    public void markCostReady(long documentId, long documentLineId) {
+        transactions.inTransaction(() -> {
+            events.markCostReady(documentId, documentLineId);
+            return null;
+        });
+    }
+
     private static String postedEventType(TradeDocument document) {
         return document.documentSubtype().name() + ".line";
     }

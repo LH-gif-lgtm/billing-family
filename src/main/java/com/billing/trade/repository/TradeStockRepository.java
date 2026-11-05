@@ -108,6 +108,30 @@ public final class TradeStockRepository {
         }
     }
 
+    public void markCostPendingReady(long documentId, long documentLineId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_cost_pending SET status='READY',reason=NULL,updated_at=? WHERE document_id=? AND document_line_id=? AND status='PENDING'")) {
+            ps.setString(1, Formatters.toDb(Formatters.now()));
+            ps.setLong(2, documentId);
+            ps.setLong(3, documentLineId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("更新待成本记录失败：" + e.getMessage(), e);
+        }
+    }
+
+    public long readyCostCount(long documentId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT COUNT(*) FROM biz_cost_pending WHERE document_id=? AND status='READY'")) {
+            ps.setLong(1, documentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("统计已成本记录失败：" + e.getMessage(), e);
+        }
+    }
+
     public void insertJournalPending(long documentId, String eventId, String reason) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "INSERT INTO biz_journal_pending(document_id,event_id,status,reason,created_at,updated_at) VALUES(?,?, 'PENDING', ?,?,?)")) {

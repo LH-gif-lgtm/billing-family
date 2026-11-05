@@ -233,15 +233,15 @@ class TradeAccountingEventTest {
     }
 
     @Test
-    @DisplayName("P3 准入：成本/制证队列保持 PENDING，不提前生成凭证")
+    @DisplayName("P3 准入：成本已 READY，制证队列仍 PENDING，不提前生成凭证")
     void p3QueuesRemainPending() {
         long purchase = draft(TradeDocumentType.PURCHASE,
                 TradeDocumentSubtype.PURCHASE_RECEIPT, supplier, false,
                 line("5.00", "1", null), line("5.00", "2", null));
         post(purchase, key("p3-post"));
-        assertEquals(2, countPendingCost(purchase));
+        assertEquals(0, countPendingCost(purchase));
+        assertEquals(2, countReadyCost(purchase));
         assertEquals(1, countPendingJournal(purchase));
-        assertEquals(0, countReadyCost(purchase));
         assertEquals(0, countReadyJournal(purchase));
     }
 

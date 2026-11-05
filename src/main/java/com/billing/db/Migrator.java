@@ -77,7 +77,10 @@ public final class Migrator {
                     "ba9869054d5fe623d0813a5eb703e5a6355ed0ec0cad0ff5e1fe0be711cb0e91"),
             new ScriptRef(8, "/db/migration/V8__p3_operation_events.sql",
                     "P3-A 非单据业务会计事件",
-                    "bd11ca06b25ede9816a539810bf23ad55acd28d32b97236a2d24d942a37e3bf0"));
+                    "bd11ca06b25ede9816a539810bf23ad55acd28d32b97236a2d24d942a37e3bf0"),
+            new ScriptRef(9, "/db/migration/V9__p3_cost_engine.sql",
+                    "P3-B 成本池、FIFO 成本层、成本分录与成本调整",
+                    "3899e75eaced23b7ecdadce4478a0142fa1c7c4aa0428de0d08f4418b08f0096"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;

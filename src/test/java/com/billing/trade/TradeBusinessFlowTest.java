@@ -108,7 +108,8 @@ class TradeBusinessFlowTest {
         assertEquals(100_000, trade.stock().balance(sku, warehouse));
         assertEquals(100_000, trade.stock().ledgerNet(sku, warehouse));
         assertEquals(1, trade.stock().ledgerCount(purchase));
-        assertEquals(1, trade.stock().pendingCostCount(purchase));
+        assertEquals(0, trade.stock().pendingCostCount(purchase));
+        assertEquals(1, trade.stock().readyCostCount(purchase));
         assertEquals(1, trade.stock().pendingJournalCount(purchase));
 
         trade.documentService().post(purchase, operator, key + "post");
@@ -130,7 +131,7 @@ class TradeBusinessFlowTest {
                 .findReceivableByDocument(sale).orElseThrow();
         assertEquals(5_000, receivable.originalAmountMinor());
         assertEquals(5_000, receivable.balanceMinor());
-        assertEquals(1, trade.stock().pendingCostCount(sale));
+        assertEquals(1, trade.stock().readyCostCount(sale));
 
         long tooLarge = draft(TradeDocumentType.SALE, TradeDocumentSubtype.SALE, customer,
                 "10.00", "10", null, null, KEY + ".too-large.create");
@@ -260,7 +261,7 @@ class TradeBusinessFlowTest {
                 "5.00", "3", purchase, sourceLine);
         assertEquals(70_000, trade.stock().balance(sku, warehouse));
         assertTrue(trade.settlements().findReceivableByDocument(purchase).isEmpty());
-        assertEquals(1, trade.stock().pendingCostCount(returned));
+        assertEquals(1, trade.stock().readyCostCount(returned));
 
         long over = draft(PURCHASE(), TradeDocumentSubtype.PURCHASE_RETURN, supplier,
                 "5.00", "8", purchase, sourceLine, KEY + ".purchase-over.create");

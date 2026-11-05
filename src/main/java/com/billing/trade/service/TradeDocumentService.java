@@ -56,6 +56,7 @@ public final class TradeDocumentService {
     private final TradeDocumentNumberService numbers;
     private final IdempotencyService idempotency;
     private final TradeAccountingEventService accountingEvents;
+    private final TradeCostService costs;
 
     public TradeDocumentService(TradeDocumentRepository documents, TradeStockRepository stock,
                                 TradeStocktakeRepository stocktakes,
@@ -66,7 +67,8 @@ public final class TradeDocumentService {
                                 TradeAuthorizationService authorization, TradeAuditService audit,
                                 TradeDocumentNumberService numbers,
                                 IdempotencyService idempotency,
-                                TradeAccountingEventService accountingEvents) {
+                                TradeAccountingEventService accountingEvents,
+                                TradeCostService costs) {
         this.documents = Objects.requireNonNull(documents);
         this.stock = Objects.requireNonNull(stock);
         this.stocktakes = Objects.requireNonNull(stocktakes);
@@ -80,6 +82,7 @@ public final class TradeDocumentService {
         this.numbers = Objects.requireNonNull(numbers);
         this.idempotency = Objects.requireNonNull(idempotency);
         this.accountingEvents = Objects.requireNonNull(accountingEvents);
+        this.costs = Objects.requireNonNull(costs);
     }
 
     public long createDraft(long operatorId, TradeDocumentCommands.Create command,
@@ -291,6 +294,7 @@ public final class TradeDocumentService {
             BusinessEventId eventId = audit.beginEvent(actor, "document.void", DOMAIN,
                     doc.documentType().name(), Long.toString(documentId), null, null,
                     Map.of("documentNo", doc.documentNo(), "reason", reason));
+            costs.reverseDocument(doc, eventId);
             switch (doc.documentType()) {
                 case PURCHASE -> {
                     if (doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RETURN) {
@@ -420,7 +424,15 @@ public final class TradeDocumentService {
             stock.insertLedger(doc.id(), count.documentLineId(), count.skuId(),
                     count.warehouseId(), direction, quantity, eventId.value());
             stock.insertCostPending(doc.id(), count.documentLineId(), count.skuId(), quantity,
-                    "盘点差异成本待 P3");
+                    "盘点差异成本处理中");
+            TradeDocumentLine line = requireLine(doc, count.documentLineId());
+            if (difference > 0) {
+                costs.recordInbound(doc, line, count.warehouseId(), eventId);
+            } else {
+                costs.recordOutbound(doc, line, count.warehouseId(), eventId);
+            }
+            stock.markCostPendingReady(doc.id(), count.documentLineId());
+            accountingEvents.markCostReady(doc.id(), count.documentLineId());
         }
     }
 
@@ -443,7 +455,10 @@ public final class TradeDocumentService {
             stock.insertLedger(doc.id(), line.id(), line.skuId(), target, "IN",
                     line.quantityScaled(), eventId.value());
             stock.insertCostPending(doc.id(), line.id(), line.skuId(), line.quantityScaled(),
-                    "调拨成本待 P3 成本池");
+                    "调拨成本处理中");
+            costs.recordTransfer(doc, line, doc.warehouseId(), target, eventId);
+            stock.markCostPendingReady(doc.id(), line.id());
+            accountingEvents.markCostReady(doc.id(), line.id());
         }
     }
 
@@ -475,7 +490,14 @@ public final class TradeDocumentService {
             stock.insertLedger(doc.id(), line.id(), line.skuId(), doc.warehouseId(), direction,
                     line.quantityScaled(), eventId.value());
             stock.insertCostPending(doc.id(), line.id(), line.skuId(), line.quantityScaled(),
-                    "成本引擎待实现；不得以零成本冒充");
+                    "成本引擎处理中");
+            if ("IN".equals(direction)) {
+                costs.recordInbound(doc, line, doc.warehouseId(), eventId);
+            } else {
+                costs.recordOutbound(doc, line, doc.warehouseId(), eventId);
+            }
+            stock.markCostPendingReady(doc.id(), line.id());
+            accountingEvents.markCostReady(doc.id(), line.id());
         }
     }
 
@@ -489,6 +511,11 @@ public final class TradeDocumentService {
             stock.insertLedger(doc.id(), line.id(), line.skuId(), doc.warehouseId(), direction,
                     line.quantityScaled(), eventId.value());
         }
+    }
+
+    private TradeDocumentLine requireLine(TradeDocument doc, long lineId) {
+        return doc.lines().stream().filter(line -> line.id() == lineId).findFirst()
+                .orElseThrow(() -> new BusinessException("单据行不存在：" + lineId));
     }
 
     private void validateReturn(TradeDocument doc) {
