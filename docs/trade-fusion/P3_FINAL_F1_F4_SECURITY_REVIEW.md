@@ -7,13 +7,22 @@
 ## 1. 扫描凭据
 
 ```text
+提交前深度扫描
 scanId       scan-2026-11-05T14-00-54.742Z-d0e5d27252de
 seal         sha256:acaf68bb306aa9be83175fe0427010999448bfa86f8eef1a94fa579f692f9001
 depth        deep
 findingCount 0
 packagesScanned 13
 matchedAdvisories 0
+
+提交后完整复核
+scanId       scan-2026-11-05T14-06-44.730Z-9ad3804da088
+seal         sha256:1324b46861de9ec639a988c99786c78de34c28273be285249626235b481bff49
+findingCount 0
+matchedAdvisories 0
 ```
+
+提交钩子再次返回 `scanner_enobufs`；未把钩子结果视为通过，提交后重新执行完整深度扫描。
 
 重点：`TradeVoucherRepository`、`TradeAccountingSettingRepository`、
 `TradeVoucherWorkflowService`、`TradeManualVoucherService`、`TradeVoucherService`、
