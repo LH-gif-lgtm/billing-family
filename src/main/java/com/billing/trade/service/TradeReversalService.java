@@ -33,6 +33,7 @@ public final class TradeReversalService {
     private final TradeAuditService audit;
     private final TradeDocumentNumberService numbers;
     private final IdempotencyService idempotency;
+    private final TradeAccountingOperationEventService operationEvents;
 
     public TradeReversalService(TradeReversalRepository reversals,
                                 TradeSettlementRepository receipts,
@@ -40,7 +41,8 @@ public final class TradeReversalService {
                                 TradeRefundRepository refunds,
                                 TradePeriodRepository periods,
                                 TradeAuthorizationService authorization, TradeAuditService audit,
-                                TradeDocumentNumberService numbers, IdempotencyService idempotency) {
+                                TradeDocumentNumberService numbers, IdempotencyService idempotency,
+                                TradeAccountingOperationEventService operationEvents) {
         this.reversals = Objects.requireNonNull(reversals);
         this.receipts = Objects.requireNonNull(receipts);
         this.disbursements = Objects.requireNonNull(disbursements);
@@ -50,6 +52,7 @@ public final class TradeReversalService {
         this.audit = Objects.requireNonNull(audit);
         this.numbers = Objects.requireNonNull(numbers);
         this.idempotency = Objects.requireNonNull(idempotency);
+        this.operationEvents = Objects.requireNonNull(operationEvents);
     }
 
     public long reverseReceipt(long operatorId, long paymentId, String reason,
@@ -107,6 +110,9 @@ public final class TradeReversalService {
             reversals.insertLedger(id, refund.fundAccountId(), inverse, amount,
                     eventId.value());
             refunds.reverseRefundAmount(refundId, amount);
+            operationEvents.record(eventId, "REVERSAL", id, "REFUND_REVERSAL",
+                    refund.partyId(), refund.fundAccountId(), amount, inverse, null,
+                    Map.of("refundId", refundId, "reason", reason));
             audit.recordAuditForEvent(eventId, actor, "refund.reverse", "trade.fund",
                     "REFUND", Long.toString(id), null, null, "SUCCESS", reason,
                     Map.of("amountMinor", amount));
@@ -158,17 +164,25 @@ public final class TradeReversalService {
             if (!periods.isOpen(sourceDate)) {
                 throw new BusinessException("原收付款日期所在业务期间已关闭，禁止冲正。");
             }
-            int unwound = receipt ? unwindReceipt(payment) : unwindDisbursement(disbursement);
             String actor = "operator:" + operatorId;
             String no = numbers.next("FUND_REVERSAL", "RV", LocalDate.now());
             BusinessEventId eventId = audit.beginEvent(actor,
                     receipt ? "payment.reverse" : "disbursement.reverse",
                     "trade.fund", sourceType, Long.toString(sourceId), null, null,
                     Map.of("amountMinor", amount));
+            int unwound = receipt ? unwindReceipt(payment, eventId)
+                    : unwindDisbursement(disbursement, eventId);
             long id = reversals.insertReversal(no, sourceType, sourceId, amount, reason,
                     operatorId, eventId.value());
             reversals.insertLedger(id, fundAccountId, receipt ? "OUT" : "IN", amount,
                     eventId.value());
+            Long originalEvent = operationEvents.findEventId(sourceType, sourceId,
+                    receipt ? "FUND_RECEIPT" : "FUND_DISBURSEMENT").orElse(null);
+            operationEvents.record(eventId, "REVERSAL", id,
+                    receipt ? "FUND_REVERSAL_RECEIPT" : "FUND_REVERSAL_DISBURSEMENT",
+                    receipt ? payment.partyId() : disbursement.partyId(), fundAccountId,
+                    amount, receipt ? "OUT" : "IN", originalEvent,
+                    Map.of("reason", reason, "unwoundAllocations", unwound));
             if (receipt) {
                 receipts.voidPayment(sourceId);
             } else {
@@ -184,7 +198,8 @@ public final class TradeReversalService {
     }
 
     /** 冲回收款的全部核销分配；先校验再逐笔恢复，任何不一致都让整笔事务回滚。 */
-    private int unwindReceipt(TradeSettlementRepository.Payment payment) {
+    private int unwindReceipt(TradeSettlementRepository.Payment payment,
+                              BusinessEventId eventId) {
         long remainingTotal = 0;
         int count = 0;
         for (TradeSettlementRepository.Allocation allocation : receipts.allocations(payment.id())) {
@@ -192,6 +207,13 @@ public final class TradeReversalService {
             if (remaining > 0) {
                 receipts.reverseAllocation(allocation.id(), remaining);
                 receipts.restoreReceivableReceived(allocation.receivableId(), remaining);
+                Long originalEvent = operationEvents.findEventId("SETTLEMENT_ALLOCATION",
+                        allocation.id(), "RECEIVABLE_ALLOCATION").orElse(null);
+                operationEvents.record(eventId, "SETTLEMENT_ALLOCATION", allocation.id(),
+                        "RECEIVABLE_ALLOCATION_REVERSAL", payment.partyId(), null, remaining,
+                        "NEUTRAL", originalEvent,
+                        Map.of("paymentId", payment.id(),
+                                "receivableId", allocation.receivableId()));
                 remainingTotal += remaining;
                 count++;
             }
@@ -206,7 +228,8 @@ public final class TradeReversalService {
     }
 
     /** 冲回付款的全部核销分配；先校验再逐笔恢复，任何不一致都让整笔事务回滚。 */
-    private int unwindDisbursement(TradePayableRepository.Disbursement disbursement) {
+    private int unwindDisbursement(TradePayableRepository.Disbursement disbursement,
+                                   BusinessEventId eventId) {
         long remainingTotal = 0;
         int count = 0;
         for (TradePayableRepository.PayableAllocation allocation
@@ -215,6 +238,13 @@ public final class TradeReversalService {
             if (remaining > 0) {
                 disbursements.reverseAllocation(allocation.id(), remaining);
                 disbursements.restorePayablePaid(allocation.payableId(), remaining);
+                Long originalEvent = operationEvents.findEventId("PAYABLE_ALLOCATION",
+                        allocation.id(), "PAYABLE_ALLOCATION").orElse(null);
+                operationEvents.record(eventId, "PAYABLE_ALLOCATION", allocation.id(),
+                        "PAYABLE_ALLOCATION_REVERSAL", disbursement.partyId(), null, remaining,
+                        "NEUTRAL", originalEvent,
+                        Map.of("disbursementId", disbursement.id(),
+                                "payableId", allocation.payableId()));
                 remainingTotal += remaining;
                 count++;
             }

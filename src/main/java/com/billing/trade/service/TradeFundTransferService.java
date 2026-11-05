@@ -25,18 +25,21 @@ public final class TradeFundTransferService {
     private final TradeAuditService audit;
     private final TradeDocumentNumberService numbers;
     private final IdempotencyService idempotency;
+    private final TradeAccountingOperationEventService operationEvents;
 
     public TradeFundTransferService(TradeFundTransferRepository transfers,
                                     TradePeriodRepository periods,
                                     TradeAuthorizationService authorization,
                                     TradeAuditService audit, TradeDocumentNumberService numbers,
-                                    IdempotencyService idempotency) {
+                                    IdempotencyService idempotency,
+                                    TradeAccountingOperationEventService operationEvents) {
         this.transfers = Objects.requireNonNull(transfers);
         this.periods = Objects.requireNonNull(periods);
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
         this.numbers = Objects.requireNonNull(numbers);
         this.idempotency = Objects.requireNonNull(idempotency);
+        this.operationEvents = Objects.requireNonNull(operationEvents);
     }
 
     public long transfer(long operatorId, long fromAccountId, long toAccountId,
@@ -68,6 +71,10 @@ public final class TradeFundTransferService {
                     amount.toMinor(), date, operatorId, eventId.value());
             transfers.insertLedger(id, fromAccountId, "OUT", amount.toMinor(), eventId.value());
             transfers.insertLedger(id, toAccountId, "IN", amount.toMinor(), eventId.value());
+            operationEvents.record(eventId, "FUND_TRANSFER", id, "INTERNAL_FUND_TRANSFER",
+                    null, null, amount.toMinor(), "NEUTRAL", null,
+                    Map.of("transferNo", no, "fromAccountId", fromAccountId,
+                            "toAccountId", toAccountId));
             audit.recordAuditForEvent(eventId, actor, "fund.transfer", "trade.fund",
                     "FUND_TRANSFER", Long.toString(id), null, null, "SUCCESS", null,
                     Map.of("transferNo", no, "amountMinor", amount.toMinor()));

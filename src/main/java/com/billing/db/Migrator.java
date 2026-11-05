@@ -74,7 +74,10 @@ public final class Migrator {
                     "45bb40a2bb7577dfc7f66a1687b743586950d6b6d8ea827822df547efdb305f0"),
             new ScriptRef(7, "/db/migration/V7__f2_offsets_transfers_reversals.sql",
                     "F2 往来原额留痕、抵销、内部转账、资金冲正与供应商退款方向",
-                    "ba9869054d5fe623d0813a5eb703e5a6355ed0ec0cad0ff5e1fe0be711cb0e91"));
+                    "ba9869054d5fe623d0813a5eb703e5a6355ed0ec0cad0ff5e1fe0be711cb0e91"),
+            new ScriptRef(8, "/db/migration/V8__p3_operation_events.sql",
+                    "P3-A 非单据业务会计事件",
+                    "bd11ca06b25ede9816a539810bf23ad55acd28d32b97236a2d24d942a37e3bf0"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;

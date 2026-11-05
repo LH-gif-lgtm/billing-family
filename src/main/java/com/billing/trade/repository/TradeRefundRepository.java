@@ -105,7 +105,7 @@ public final class TradeRefundRepository {
         }
     }
 
-    public void insertFundLedger(long fundAccountId, long amountMinor, long refundId,
+    public long insertFundLedger(long fundAccountId, long amountMinor, long refundId,
                                  String eventId, String direction) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "INSERT INTO biz_refund_fund_ledger(fund_account_id,amount_minor,refund_id,business_event_id,direction,created_at) VALUES(?,?,?,?,?,?)")) {
@@ -116,6 +116,7 @@ public final class TradeRefundRepository {
             ps.setString(5, direction);
             ps.setString(6, Formatters.toDb(Formatters.now()));
             ps.executeUpdate();
+            return lastInsertId();
         } catch (SQLException e) {
             throw new DbException("写入退款资金流水失败：" + e.getMessage(), e);
         }

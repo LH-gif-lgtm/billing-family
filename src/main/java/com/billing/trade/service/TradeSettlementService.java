@@ -31,19 +31,22 @@ public final class TradeSettlementService {
     private final TradeDocumentNumberService numbers;
     private final IdempotencyService idempotency;
     private final TxManager transactions;
+    private final TradeAccountingOperationEventService operationEvents;
 
     public TradeSettlementService(TradeSettlementRepository settlements,
                                   TradeAuthorizationService authorization,
                                   TradeAuditService audit,
                                   TradeDocumentNumberService numbers,
                                   IdempotencyService idempotency,
-                                  TxManager transactions) {
+                                  TxManager transactions,
+                                  TradeAccountingOperationEventService operationEvents) {
         this.settlements = Objects.requireNonNull(settlements);
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
         this.numbers = Objects.requireNonNull(numbers);
         this.idempotency = Objects.requireNonNull(idempotency);
         this.transactions = Objects.requireNonNull(transactions);
+        this.operationEvents = Objects.requireNonNull(operationEvents);
     }
 
     public long recordReceipt(long operatorId, long partyId, long fundAccountId,
@@ -69,6 +72,9 @@ public final class TradeSettlementService {
                     amount.toMinor(), paymentDate, operatorId, eventId.value());
             settlements.insertFundLedger(fundAccountId, "IN", amount.toMinor(), paymentId,
                     eventId.value());
+            operationEvents.record(eventId, "PAYMENT", paymentId, "FUND_RECEIPT",
+                    partyId, fundAccountId, amount.toMinor(), "IN", null,
+                    Map.of("paymentNo", paymentNo));
             audit.recordAuditForEvent(eventId, actor, "payment.create",
                     "trade.receivable_payable", "PAYMENT", Long.toString(paymentId),
                     null, null, "SUCCESS", null,
@@ -112,9 +118,13 @@ public final class TradeSettlementService {
             BusinessEventId eventId = audit.beginEvent(actor, "payment.allocate",
                     "trade.receivable_payable", "RECEIVABLE", Long.toString(receivableId),
                     null, null, Map.of("paymentId", paymentId, "amountMinor", amount.toMinor()));
-            settlements.allocate(paymentId, receivableId, amount.toMinor());
+            long allocationId = settlements.allocate(paymentId, receivableId, amount.toMinor());
             settlements.applyAllocation(paymentId, amount.toMinor());
             settlements.applyReceipt(receivableId, amount.toMinor());
+            operationEvents.record(eventId, "SETTLEMENT_ALLOCATION", allocationId,
+                    "RECEIVABLE_ALLOCATION", payment.partyId(), null, amount.toMinor(),
+                    "NEUTRAL", null,
+                    Map.of("paymentId", paymentId, "receivableId", receivableId));
             audit.recordAuditForEvent(eventId, actor, "payment.allocate",
                     "trade.receivable_payable", "RECEIVABLE", Long.toString(receivableId),
                     null, null, "SUCCESS", null,

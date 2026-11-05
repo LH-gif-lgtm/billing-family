@@ -29,13 +29,15 @@ public final class TradeOffsetService {
     private final TradeAuditService audit;
     private final TradeDocumentNumberService numbers;
     private final IdempotencyService idempotency;
+    private final TradeAccountingOperationEventService operationEvents;
 
     public TradeOffsetService(TradeOffsetRepository offsets,
                               TradeSettlementRepository receivables,
                               TradePayableRepository payables,
                               TradePeriodRepository periods,
                               TradeAuthorizationService authorization, TradeAuditService audit,
-                              TradeDocumentNumberService numbers, IdempotencyService idempotency) {
+                              TradeDocumentNumberService numbers, IdempotencyService idempotency,
+                              TradeAccountingOperationEventService operationEvents) {
         this.offsets = Objects.requireNonNull(offsets);
         this.receivables = Objects.requireNonNull(receivables);
         this.payables = Objects.requireNonNull(payables);
@@ -44,6 +46,7 @@ public final class TradeOffsetService {
         this.audit = Objects.requireNonNull(audit);
         this.numbers = Objects.requireNonNull(numbers);
         this.idempotency = Objects.requireNonNull(idempotency);
+        this.operationEvents = Objects.requireNonNull(operationEvents);
     }
 
     public long offset(long operatorId, long receivableId, long payableId, TradeAmount amount,
@@ -83,6 +86,10 @@ public final class TradeOffsetService {
                     amount.toMinor(), operatorId, eventId.value());
             receivables.applyOffset(receivableId, amount.toMinor());
             payables.applyOffset(payableId, amount.toMinor());
+            operationEvents.record(eventId, "OFFSET", id, "AR_AP_OFFSET", ar.partyId(),
+                    null, amount.toMinor(), "NEUTRAL", null,
+                    Map.of("offsetNo", no, "receivableId", receivableId,
+                            "payableId", payableId));
             audit.recordAuditForEvent(eventId, actor, "ar_ap.offset",
                     "trade.receivable_payable", "OFFSET", Long.toString(id), null, null,
                     "SUCCESS", null, Map.of("offsetNo", no,

@@ -25,16 +25,19 @@ public final class TradePayableService {
     private final TradeAuditService audit;
     private final TradeDocumentNumberService numbers;
     private final IdempotencyService idempotency;
+    private final TradeAccountingOperationEventService operationEvents;
 
     public TradePayableService(TradePayableRepository payables,
                                TradeAuthorizationService authorization,
                                TradeAuditService audit, TradeDocumentNumberService numbers,
-                               IdempotencyService idempotency) {
+                               IdempotencyService idempotency,
+                               TradeAccountingOperationEventService operationEvents) {
         this.payables = Objects.requireNonNull(payables);
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
         this.numbers = Objects.requireNonNull(numbers);
         this.idempotency = Objects.requireNonNull(idempotency);
+        this.operationEvents = Objects.requireNonNull(operationEvents);
     }
 
     public long recordDisbursement(long operatorId, long partyId, long fundAccountId,
@@ -60,6 +63,9 @@ public final class TradePayableService {
             long id = payables.insertDisbursement(no, partyId, fundAccountId, amount.toMinor(),
                     paymentDate, operatorId, eventId.value());
             payables.insertFundLedger(fundAccountId, amount.toMinor(), id, eventId.value());
+            operationEvents.record(eventId, "DISBURSEMENT", id, "FUND_DISBURSEMENT",
+                    partyId, fundAccountId, amount.toMinor(), "OUT", null,
+                    Map.of("disbursementNo", no));
             audit.recordAuditForEvent(eventId, actor, "disbursement.create",
                     "trade.receivable_payable", "DISBURSEMENT", Long.toString(id),
                     null, null, "SUCCESS", null,
@@ -102,9 +108,13 @@ public final class TradePayableService {
                     "trade.receivable_payable", "PAYABLE", Long.toString(payableId),
                     null, null, Map.of("disbursementId", disbursementId,
                             "amountMinor", amount.toMinor()));
-            payables.allocate(disbursementId, payableId, amount.toMinor());
+            long allocationId = payables.allocate(disbursementId, payableId, amount.toMinor());
             payables.applyAllocation(disbursementId, amount.toMinor());
             payables.applyPayment(payableId, amount.toMinor());
+            operationEvents.record(eventId, "PAYABLE_ALLOCATION", allocationId,
+                    "PAYABLE_ALLOCATION", payable.partyId(), null, amount.toMinor(),
+                    "NEUTRAL", null,
+                    Map.of("disbursementId", disbursementId, "payableId", payableId));
             audit.recordAuditForEvent(eventId, actor, "disbursement.allocate",
                     "trade.receivable_payable", "PAYABLE", Long.toString(payableId),
                     null, null, "SUCCESS", null,

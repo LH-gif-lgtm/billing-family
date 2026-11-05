@@ -21,14 +21,17 @@ public final class TradeRefundService {
     private final TradeAuthorizationService authorization;
     private final TradeAuditService audit;
     private final IdempotencyService idempotency;
+    private final TradeAccountingOperationEventService operationEvents;
 
     public TradeRefundService(TradeRefundRepository refunds,
                               TradeAuthorizationService authorization, TradeAuditService audit,
-                              IdempotencyService idempotency) {
+                              IdempotencyService idempotency,
+                              TradeAccountingOperationEventService operationEvents) {
         this.refunds = Objects.requireNonNull(refunds);
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
         this.idempotency = Objects.requireNonNull(idempotency);
+        this.operationEvents = Objects.requireNonNull(operationEvents);
     }
 
     public void refund(long refundId, long operatorId, long fundAccountId, TradeAmount amount,
@@ -55,9 +58,13 @@ public final class TradeRefundService {
                     "trade.receivable_payable", "REFUND", Long.toString(refundId),
                     null, null, Map.of("amountMinor", amount.toMinor()));
             refunds.bindFundAccount(refundId, fundAccountId);
-            refunds.insertFundLedger(fundAccountId, amount.toMinor(), refundId, eventId.value(),
-                    refund.refundDirection());
+            long ledgerId = refunds.insertFundLedger(fundAccountId, amount.toMinor(), refundId,
+                    eventId.value(), refund.refundDirection());
             refunds.applyRefund(refundId, amount.toMinor());
+            operationEvents.record(eventId, "REFUND_LEDGER", ledgerId, "REFUND_EXECUTED",
+                    refund.partyId(), fundAccountId, amount.toMinor(),
+                    refund.refundDirection(), null,
+                    Map.of("refundId", refundId, "refundType", refund.refundType()));
             audit.recordAuditForEvent(eventId, actor, "refund.execute",
                     "trade.receivable_payable", "REFUND", Long.toString(refundId),
                     null, null, "SUCCESS", null,

@@ -215,7 +215,7 @@ public final class TradeSettlementRepository {
         }
     }
 
-    public void allocate(long paymentId, long receivableId, long amountMinor) {
+    public long allocate(long paymentId, long receivableId, long amountMinor) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "INSERT INTO biz_settlement_allocation(payment_id,receivable_id,amount_minor,created_at) VALUES(?,?,?,?)")) {
             ps.setLong(1, paymentId);
@@ -223,6 +223,7 @@ public final class TradeSettlementRepository {
             ps.setLong(3, amountMinor);
             ps.setString(4, Formatters.toDb(Formatters.now()));
             ps.executeUpdate();
+            return lastInsertId();
         } catch (SQLException e) {
             throw new DbException("写入核销分配失败（可能重复核销）：" + e.getMessage(), e);
         }

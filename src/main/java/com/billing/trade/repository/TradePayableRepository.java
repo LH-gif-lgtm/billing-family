@@ -237,7 +237,7 @@ public final class TradePayableRepository {
         }
     }
 
-    public void allocate(long disbursementId, long payableId, long amountMinor) {
+    public long allocate(long disbursementId, long payableId, long amountMinor) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "INSERT INTO biz_payable_allocation(disbursement_id,payable_id,amount_minor,created_at) VALUES(?,?,?,?)")) {
             ps.setLong(1, disbursementId);
@@ -245,6 +245,7 @@ public final class TradePayableRepository {
             ps.setLong(3, amountMinor);
             ps.setString(4, Formatters.toDb(Formatters.now()));
             ps.executeUpdate();
+            return lastInsertId();
         } catch (SQLException e) {
             throw new DbException("写入付款核销失败（可能重复）：" + e.getMessage(), e);
         }
