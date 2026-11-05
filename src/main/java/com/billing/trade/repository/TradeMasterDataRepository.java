@@ -387,10 +387,42 @@ public final class TradeMasterDataRepository {
         }
     }
 
+    public java.util.List<FundAccount> fundAccounts() {
+        java.util.List<FundAccount> result = new java.util.ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,code,name,account_type,currency,is_default,status,remark FROM biz_fund_account ORDER BY id");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                result.add(new FundAccount(rs.getLong("id"), rs.getString("code"),
+                        rs.getString("name"), rs.getString("account_type"),
+                        rs.getString("currency"), rs.getInt("is_default") == 1,
+                        rs.getString("status"), rs.getString("remark")));
+            }
+            return result;
+        } catch (SQLException e) {
+            throw fail("列出商贸资金账户", e);
+        }
+    }
+
     public Optional<FundAccount> findFundAccountByCode(String code) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT id,code,name,account_type,currency,is_default,status,remark FROM biz_fund_account WHERE code=?")) {
             ps.setString(1, code);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(new FundAccount(rs.getLong("id"),
+                        rs.getString("code"), rs.getString("name"), rs.getString("account_type"),
+                        rs.getString("currency"), rs.getInt("is_default") == 1,
+                        rs.getString("status"), rs.getString("remark"))) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw fail("查询商贸资金账户", e);
+        }
+    }
+
+    public Optional<FundAccount> findFundAccountById(long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,code,name,account_type,currency,is_default,status,remark FROM biz_fund_account WHERE id=?")) {
+            ps.setLong(1, id);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(new FundAccount(rs.getLong("id"),
                         rs.getString("code"), rs.getString("name"), rs.getString("account_type"),

@@ -80,7 +80,10 @@ public final class Migrator {
                     "bd11ca06b25ede9816a539810bf23ad55acd28d32b97236a2d24d942a37e3bf0"),
             new ScriptRef(9, "/db/migration/V9__p3_cost_engine.sql",
                     "P3-B 成本池、FIFO 成本层、成本分录与成本调整",
-                    "3899e75eaced23b7ecdadce4478a0142fa1c7c4aa0428de0d08f4418b08f0096"));
+                    "3899e75eaced23b7ecdadce4478a0142fa1c7c4aa0428de0d08f4418b08f0096"),
+            new ScriptRef(10, "/db/migration/V10__p3_vouchers_ledger.sql",
+                    "P3-C/D 会计科目、凭证、制证失败与期间关闭",
+                    "ea57b9ac29e06b3b4c5c53fdb80a01ed1e87eb2ba4ea2459dec4b367e4553879"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;

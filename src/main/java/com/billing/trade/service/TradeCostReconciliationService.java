@@ -31,6 +31,13 @@ public final class TradeCostReconciliationService {
                         "库存 " + pair.quantityScaled() + " ≠ 成本池 "
                                 + pool.get().quantityScaled()));
             }
+            long entryNet = costs.readyEntryNetAmount(pair.skuId(), pair.warehouseId());
+            if (entryNet != pool.get().amountMinor()) {
+                issues.add(new Issue(pair.skuId(), pair.warehouseId(),
+                        "ENTRY_AMOUNT_MISMATCH",
+                        "成本池金额 " + pool.get().amountMinor() + " ≠ 成本分录净额 "
+                                + entryNet));
+            }
             if ("FIFO".equals(pool.get().algorithm())) {
                 var totals = costs.layerTotals(pair.skuId(), pair.warehouseId());
                 if (totals.quantityScaled() != pool.get().quantityScaled()) {

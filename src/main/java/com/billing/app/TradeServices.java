@@ -7,9 +7,11 @@ import com.billing.trade.audit.TradeAuditService;
 import com.billing.trade.repository.TradeAuditRepository;
 import com.billing.trade.repository.TradeAccountingEventRepository;
 import com.billing.trade.repository.TradeAccountingOperationEventRepository;
+import com.billing.trade.repository.TradeAccountRepository;
 import com.billing.trade.repository.TradeCostRepository;
 import com.billing.trade.repository.TradeDocumentRepository;
 import com.billing.trade.repository.TradeDocumentSequenceRepository;
+import com.billing.trade.repository.TradeFundLedgerRepository;
 import com.billing.trade.repository.TradeFundTransferRepository;
 import com.billing.trade.repository.TradeMasterDataRepository;
 import com.billing.trade.repository.TradeOffsetRepository;
@@ -17,17 +19,23 @@ import com.billing.trade.repository.TradeOperatorRepository;
 import com.billing.trade.repository.TradeOrderRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradePeriodRepository;
+import com.billing.trade.repository.TradePeriodCloseRepository;
 import com.billing.trade.repository.TradeRefundRepository;
 import com.billing.trade.repository.TradeReversalRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradeStockRepository;
 import com.billing.trade.repository.TradeStocktakeRepository;
+import com.billing.trade.repository.TradeVoucherFailureRepository;
+import com.billing.trade.repository.TradeVoucherRepository;
 import com.billing.trade.security.TradeAuthorizationService;
 import com.billing.trade.service.TradeAccountingEventService;
 import com.billing.trade.service.TradeAccountingOperationEventService;
 import com.billing.trade.service.TradeCostService;
 import com.billing.trade.service.TradeCostAdjustmentService;
 import com.billing.trade.service.TradeCostReconciliationService;
+import com.billing.trade.service.TradeVoucherService;
+import com.billing.trade.service.TradeLedgerService;
+import com.billing.trade.service.TradeFinancialReportService;
 import com.billing.trade.service.TradeDocumentNumberService;
 import com.billing.trade.service.TradeDocumentService;
 import com.billing.trade.service.TradeFundTransferService;
@@ -81,6 +89,12 @@ public final class TradeServices {
     private final TradeCostService costService;
     private final TradeCostAdjustmentService costAdjustmentService;
     private final TradeCostReconciliationService costReconciliationService;
+    private final TradeAccountRepository accountRepository;
+    private final TradeVoucherRepository voucherRepository;
+    private final TradePeriodCloseRepository periodCloseRepository;
+    private final TradeVoucherService voucherService;
+    private final TradeLedgerService ledgerService;
+    private final TradeFinancialReportService financialReportService;
 
     private TradeServices(TradeOperatorRepository operators,
                           TradeAuthorizationService authorization, TradeAuditService audit,
@@ -104,7 +118,13 @@ public final class TradeServices {
                           TradeAccountingOperationEventService operationEventService,
                           TradeCostService costService,
                           TradeCostAdjustmentService costAdjustmentService,
-                          TradeCostReconciliationService costReconciliationService) {
+                          TradeCostReconciliationService costReconciliationService,
+                          TradeAccountRepository accountRepository,
+                          TradeVoucherRepository voucherRepository,
+                          TradePeriodCloseRepository periodCloseRepository,
+                          TradeVoucherService voucherService,
+                          TradeLedgerService ledgerService,
+                          TradeFinancialReportService financialReportService) {
         this.operators = operators;
         this.authorization = authorization;
         this.audit = audit;
@@ -135,6 +155,12 @@ public final class TradeServices {
         this.costService = costService;
         this.costAdjustmentService = costAdjustmentService;
         this.costReconciliationService = costReconciliationService;
+        this.accountRepository = accountRepository;
+        this.voucherRepository = voucherRepository;
+        this.periodCloseRepository = periodCloseRepository;
+        this.voucherService = voucherService;
+        this.ledgerService = ledgerService;
+        this.financialReportService = financialReportService;
     }
 
     public static TradeServices create(Database database) {
@@ -157,12 +183,14 @@ public final class TradeServices {
                 new SqliteIdempotencyStore(database.connections()), database.transactions(), clock);
         TradeDocumentNumberService numbers = new TradeDocumentNumberService(
                 new TradeDocumentSequenceRepository(database.connections()));
+        TradeAccountingEventRepository accountingEventRepository =
+                new TradeAccountingEventRepository(database.connections());
         TradeAccountingEventService accountingEventService = new TradeAccountingEventService(
-                new TradeAccountingEventRepository(database.connections()),
-                database.transactions());
+                accountingEventRepository, database.transactions());
+        TradeAccountingOperationEventRepository operationEventRepository =
+                new TradeAccountingOperationEventRepository(database.connections());
         TradeAccountingOperationEventService operationEventService =
-                new TradeAccountingOperationEventService(
-                        new TradeAccountingOperationEventRepository(database.connections()),
+                new TradeAccountingOperationEventService(operationEventRepository,
                         database.transactions());
         TradeCostRepository costRepository = new TradeCostRepository(database.connections());
         TradeCostService costService = new TradeCostService(costRepository,
@@ -170,8 +198,27 @@ public final class TradeServices {
         TradeCostAdjustmentService costAdjustmentService = new TradeCostAdjustmentService(
                 costService, authorization, audit, periods, idempotency,
                 operationEventService);
+        TradeAccountRepository accountRepository = new TradeAccountRepository(
+                database.connections());
+        TradeVoucherRepository voucherRepository = new TradeVoucherRepository(
+                database.connections());
+        TradeVoucherFailureRepository voucherFailureRepository =
+                new TradeVoucherFailureRepository(database.connections());
+        TradePeriodCloseRepository periodCloseRepository = new TradePeriodCloseRepository(
+                database.connections());
         TradeCostReconciliationService costReconciliationService =
                 new TradeCostReconciliationService(costRepository);
+        TradeVoucherService voucherService = new TradeVoucherService(voucherRepository,
+                voucherFailureRepository, accountRepository, documents, costRepository,
+                masterData, accountingEventRepository, operationEventRepository, numbers,
+                database.transactions(), authorization);
+        TradeLedgerService ledgerService = new TradeLedgerService(voucherRepository,
+                voucherFailureRepository, voucherService, periods, periodCloseRepository,
+                settlements, payables, new TradeFundLedgerRepository(database.connections()),
+                masterData, costReconciliationService, authorization, audit,
+                database.transactions());
+        TradeFinancialReportService financialReportService = new TradeFinancialReportService(
+                ledgerService, voucherRepository, costRepository, authorization);
         TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
                 settlements, payables, refunds, orders, periods, authorization, audit, numbers,
                 idempotency, accountingEventService, costService);
@@ -208,7 +255,9 @@ public final class TradeServices {
                 transferService, stocktakeService, masterDataService, offsetService,
                 fundTransferService, reversalService, accountingEventService,
                 operationEventService, costService, costAdjustmentService,
-                costReconciliationService);
+                costReconciliationService, accountRepository, voucherRepository,
+                periodCloseRepository, voucherService, ledgerService,
+                financialReportService);
     }
 
     public TradeOperatorRepository operators() {
@@ -329,5 +378,29 @@ public final class TradeServices {
 
     public TradeCostReconciliationService costReconciliationService() {
         return costReconciliationService;
+    }
+
+    public TradeAccountRepository accountRepository() {
+        return accountRepository;
+    }
+
+    public TradeVoucherRepository voucherRepository() {
+        return voucherRepository;
+    }
+
+    public TradePeriodCloseRepository periodCloseRepository() {
+        return periodCloseRepository;
+    }
+
+    public TradeVoucherService voucherService() {
+        return voucherService;
+    }
+
+    public TradeLedgerService ledgerService() {
+        return ledgerService;
+    }
+
+    public TradeFinancialReportService financialReportService() {
+        return financialReportService;
     }
 }

@@ -59,6 +59,41 @@ public final class TradeAccountingEventRepository {
         }
     }
 
+    public List<Long> pendingDocumentIds(int limit) {
+        List<Long> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT DISTINCT document_id FROM biz_accounting_event WHERE journal_status='PENDING' ORDER BY document_id LIMIT ?")) {
+            ps.setInt(1, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(rs.getLong(1));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("读取待制证单据失败：" + e.getMessage(), e);
+        }
+    }
+
+    public void markJournalReady(long documentId) {
+        setJournalStatus(documentId, "READY");
+    }
+
+    public void markJournalFailed(long documentId) {
+        setJournalStatus(documentId, "FAILED");
+    }
+
+    private void setJournalStatus(long documentId, String status) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_accounting_event SET journal_status=? WHERE document_id=? AND journal_status='PENDING'")) {
+            ps.setString(1, status);
+            ps.setLong(2, documentId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("更新事件制证状态失败：" + e.getMessage(), e);
+        }
+    }
+
     public Optional<Long> findOriginalEventId(long documentId, long documentLineId,
                                               String eventType) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(

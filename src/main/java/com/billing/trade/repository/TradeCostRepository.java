@@ -316,8 +316,22 @@ public final class TradeCostRepository {
 
     // ============================ reconciliation ============================
 
-    public List<StockPair> stockPairs() {
-        List<StockPair> result = new ArrayList<>();
+    public List<Pool> allPools() {
+        List<Pool> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,sku_id,warehouse_id,quantity_scaled,amount_minor,algorithm,algorithm_version FROM biz_cost_pool ORDER BY sku_id,warehouse_id");
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                result.add(new Pool(rs.getLong(1), rs.getLong(2), rs.getLong(3),
+                        rs.getLong(4), rs.getLong(5), rs.getString(6), rs.getInt(7)));
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("读取成本池列表失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<StockPair> stockPairs() {        List<StockPair> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT sku_id,warehouse_id,quantity_scaled FROM biz_stock_balance ORDER BY sku_id,warehouse_id");
              ResultSet rs = ps.executeQuery()) {
@@ -343,6 +357,19 @@ public final class TradeCostRepository {
             }
         } catch (SQLException e) {
             throw new DbException("读取成本层汇总失败：" + e.getMessage(), e);
+        }
+    }
+
+    public long readyEntryNetAmount(long skuId, long warehouseId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT IFNULL(SUM(CASE WHEN direction='IN' THEN amount_minor ELSE -amount_minor END),0) FROM biz_cost_entry WHERE sku_id=? AND warehouse_id=? AND status='READY'")) {
+            ps.setLong(1, skuId);
+            ps.setLong(2, warehouseId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("汇总成本分录净额失败：" + e.getMessage(), e);
         }
     }
 

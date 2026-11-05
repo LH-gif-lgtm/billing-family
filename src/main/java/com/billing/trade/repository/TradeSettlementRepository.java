@@ -66,8 +66,27 @@ public final class TradeSettlementRepository {
         }
     }
 
-    public List<Receivable> openReceivables(long partyId) {
-        List<Receivable> result = new ArrayList<>();
+    public long sumOpenReceivableBalance() {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT IFNULL(SUM(balance_minor),0) FROM biz_receivable WHERE status IN ('OPEN','PARTIAL')");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0L;
+        } catch (SQLException e) {
+            throw new DbException("汇总应收余额失败：" + e.getMessage(), e);
+        }
+    }
+
+    public long sumUnallocatedReceipts() {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT IFNULL(SUM(amount_minor-allocated_minor),0) FROM biz_payment WHERE status IN ('OPEN','PARTIAL')");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0L;
+        } catch (SQLException e) {
+            throw new DbException("汇总未分配收款失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<Receivable> openReceivables(long partyId) {        List<Receivable> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT id,document_id,party_id,gross_amount_minor,original_amount_minor,received_minor,returned_minor,offset_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_receivable WHERE party_id=? AND status IN ('OPEN','PARTIAL') ORDER BY id")) {
             ps.setLong(1, partyId);

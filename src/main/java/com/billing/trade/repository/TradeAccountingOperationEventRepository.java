@@ -93,6 +93,41 @@ public final class TradeAccountingOperationEventRepository {
         }
     }
 
+    public List<OperationEvent> pending(int limit) {
+        List<OperationEvent> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,parent_event_id,source_type,source_id,event_type,payload_version,party_id,fund_account_id,amount_minor,direction,cost_status,journal_status,reversal_of_event_id,payload,created_at FROM biz_accounting_operation_event WHERE journal_status='PENDING' ORDER BY id LIMIT ?")) {
+            ps.setInt(1, limit);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(map(rs));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("读取待制证业务事件失败：" + e.getMessage(), e);
+        }
+    }
+
+    public void markJournalReady(long eventId) {
+        setJournalStatus(eventId, "READY");
+    }
+
+    public void markJournalFailed(long eventId) {
+        setJournalStatus(eventId, "FAILED");
+    }
+
+    private void setJournalStatus(long eventId, String status) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_accounting_operation_event SET journal_status=? WHERE id=? AND journal_status='PENDING'")) {
+            ps.setString(1, status);
+            ps.setLong(2, eventId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("更新业务事件制证状态失败：" + e.getMessage(), e);
+        }
+    }
+
     private OperationEvent map(ResultSet rs) throws SQLException {
         return new OperationEvent(
                 rs.getLong("id"),

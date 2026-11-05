@@ -63,4 +63,18 @@ public final class TradePeriodRepository {
                 && !date.isBefore(period.get().startDate())
                 && !date.isAfter(period.get().endDate());
     }
+
+    public void setStatus(String periodKey, String status) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_period SET status=?,updated_at=? WHERE period_key=?")) {
+            ps.setString(1, status);
+            ps.setString(2, Formatters.toDb(Formatters.now()));
+            ps.setString(3, periodKey);
+            if (ps.executeUpdate() != 1) {
+                throw new com.billing.infra.BusinessException("业务期间不存在：" + periodKey);
+            }
+        } catch (SQLException e) {
+            throw new DbException("更新业务期间状态失败：" + e.getMessage(), e);
+        }
+    }
 }

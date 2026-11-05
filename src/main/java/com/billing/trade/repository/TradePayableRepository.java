@@ -66,6 +66,26 @@ public final class TradePayableRepository {
         }
     }
 
+    public long sumOpenPayableBalance() {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT IFNULL(SUM(balance_minor),0) FROM biz_payable WHERE status IN ('OPEN','PARTIAL')");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0L;
+        } catch (SQLException e) {
+            throw new DbException("汇总应付余额失败：" + e.getMessage(), e);
+        }
+    }
+
+    public long sumUnallocatedDisbursements() {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT IFNULL(SUM(amount_minor-allocated_minor),0) FROM biz_disbursement WHERE status IN ('OPEN','PARTIAL')");
+             ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getLong(1) : 0L;
+        } catch (SQLException e) {
+            throw new DbException("汇总未分配付款失败：" + e.getMessage(), e);
+        }
+    }
+
     public List<Payable> openPayables(long partyId) {
         List<Payable> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
