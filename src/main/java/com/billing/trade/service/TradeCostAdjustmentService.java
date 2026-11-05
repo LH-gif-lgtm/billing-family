@@ -39,8 +39,7 @@ public final class TradeCostAdjustmentService {
     }
 
     public long adjust(long operatorId, long skuId, long warehouseId, TradeAmount amount,
-                       LocalDate date, String reason, String idempotencyKey) {
-        if (amount == null || amount.toMinor() == 0) {
+                       LocalDate date, String reason, String idempotencyKey) {        if (amount == null || amount.toMinor() == 0) {
             throw new BusinessException("成本调整金额不能为 0。");
         }
         if (date == null) {
@@ -74,5 +73,28 @@ public final class TradeCostAdjustmentService {
             return "costAdjustment:" + id;
         });
         return Long.parseLong(result.resultReference().substring("costAdjustment:".length()));
+    }
+
+    /**
+     * 已结账期间的成本差异更正：不改原期间，不重算历史层；在当前 OPEN 期间生成
+     * 受控差额调整，原因中保留来源期间，供审计/对账追溯。
+     */
+    public long adjustCorrection(long operatorId, long skuId, long warehouseId,
+                                 TradeAmount amount, String closedPeriod,
+                                 LocalDate correctionDate, String reason,
+                                 String idempotencyKey) {
+        if (closedPeriod == null || closedPeriod.isBlank()) {
+            throw new BusinessException("更正必须指定原结账期间。");
+        }
+        var source = periods.find(closedPeriod)
+                .orElseThrow(() -> new BusinessException("原期间不存在：" + closedPeriod));
+        if (!"CLOSED".equals(source.status())) {
+            throw new BusinessException("原期间未结账，应直接在原期间调整。");
+        }
+        if (reason == null || reason.isBlank()) {
+            throw new BusinessException("更正必须填写原因。");
+        }
+        return adjust(operatorId, skuId, warehouseId, amount, correctionDate,
+                reason + "（原期间 " + closedPeriod + "）", idempotencyKey);
     }
 }

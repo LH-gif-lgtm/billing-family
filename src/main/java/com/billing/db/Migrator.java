@@ -83,7 +83,13 @@ public final class Migrator {
                     "3899e75eaced23b7ecdadce4478a0142fa1c7c4aa0428de0d08f4418b08f0096"),
             new ScriptRef(10, "/db/migration/V10__p3_vouchers_ledger.sql",
                     "P3-C/D 会计科目、凭证、制证失败与期间关闭",
-                    "ea57b9ac29e06b3b4c5c53fdb80a01ed1e87eb2ba4ea2459dec4b367e4553879"));
+                    "ea57b9ac29e06b3b4c5c53fdb80a01ed1e87eb2ba4ea2459dec4b367e4553879"),
+            new ScriptRef(11, "/db/migration/V11__p3_voucher_lifecycle.sql",
+                    "P3-FINAL F1/F2 凭证生命周期、审批与手工凭证",
+                    "691a44e043903ef9fd142e77ae460b971a2970f69fca26541ebdab0fb575ff21"),
+            new ScriptRef(12, "/db/migration/V12__p3_cost_correction_basis.sql",
+                    "P3-FINAL F3 成本更正依据与替代成本原因",
+                    "d8a9f625f843dfa34ea313a8cca690a747c759912e990e9861addbe14cb78f14"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;

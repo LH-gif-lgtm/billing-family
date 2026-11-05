@@ -53,9 +53,9 @@ public final class H6Acceptance {
         Database db = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
         AppServices services = AppServices.create(db, paths, AppVersion.VERSION);
         IntegrityChecker.Report profile = db.integrity().quickCheck();
-        check(step(), "schema v10 / 79 tables / 8 triggers / 2 views",
-                db.schemaVersion() == 10
-                        && profile.profile().tables() == 79
+        check(step(), "schema v12 / 82 tables / 8 triggers / 2 views",
+                db.schemaVersion() == 12
+                        && profile.profile().tables() == 82
                         && profile.profile().triggers() == 8
                         && profile.profile().views() == 2);
 

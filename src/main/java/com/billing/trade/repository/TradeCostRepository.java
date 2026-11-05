@@ -394,8 +394,19 @@ public final class TradeCostRepository {
                             long amountMinor, long unitCostScaled, String algorithm,
                             int version, Long sourceDocumentId, Long sourceLineId,
                             Long sourceLayerId, String eventId) {
+        return insertEntry(documentId, documentLineId, skuId, warehouseId, direction,
+                quantityScaled, amountMinor, unitCostScaled, algorithm, version,
+                sourceDocumentId, sourceLineId, sourceLayerId, "SOURCE", null, eventId);
+    }
+
+    public long insertEntry(long documentId, long documentLineId, long skuId,
+                            long warehouseId, String direction, long quantityScaled,
+                            long amountMinor, long unitCostScaled, String algorithm,
+                            int version, Long sourceDocumentId, Long sourceLineId,
+                            Long sourceLayerId, String costBasis, String fallbackReason,
+                            String eventId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "INSERT INTO biz_cost_entry(document_id,document_line_id,sku_id,warehouse_id,direction,quantity_scaled,amount_minor,unit_cost_scaled,algorithm,algorithm_version,source_document_id,source_line_id,source_layer_id,status,business_event_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?, 'READY', ?,?)")) {
+                "INSERT INTO biz_cost_entry(document_id,document_line_id,sku_id,warehouse_id,direction,quantity_scaled,amount_minor,unit_cost_scaled,algorithm,algorithm_version,source_document_id,source_line_id,source_layer_id,cost_basis,fallback_reason,status,business_event_id,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, 'READY', ?,?)")) {
             ps.setLong(1, documentId);
             ps.setLong(2, documentLineId);
             ps.setLong(3, skuId);
@@ -409,8 +420,10 @@ public final class TradeCostRepository {
             setNullableLong(ps, 11, sourceDocumentId);
             setNullableLong(ps, 12, sourceLineId);
             setNullableLong(ps, 13, sourceLayerId);
-            ps.setString(14, eventId);
-            ps.setString(15, Formatters.toDb(Formatters.now()));
+            ps.setString(14, costBasis);
+            ps.setString(15, fallbackReason);
+            ps.setString(16, eventId);
+            ps.setString(17, Formatters.toDb(Formatters.now()));
             ps.executeUpdate();
             return lastInsertId();
         } catch (SQLException e) {
@@ -434,7 +447,7 @@ public final class TradeCostRepository {
 
     public List<Entry> entriesForDocument(long documentId) {        List<Entry> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,document_id,document_line_id,sku_id,warehouse_id,direction,quantity_scaled,amount_minor,unit_cost_scaled,algorithm,algorithm_version,source_document_id,source_line_id,source_layer_id,status,business_event_id FROM biz_cost_entry WHERE document_id=? ORDER BY id")) {
+                "SELECT id,document_id,document_line_id,sku_id,warehouse_id,direction,quantity_scaled,amount_minor,unit_cost_scaled,algorithm,algorithm_version,source_document_id,source_line_id,source_layer_id,cost_basis,fallback_reason,status,business_event_id FROM biz_cost_entry WHERE document_id=? ORDER BY id")) {
             ps.setLong(1, documentId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -466,7 +479,7 @@ public final class TradeCostRepository {
 
     public Optional<Entry> findOutEntry(long documentId, long documentLineId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,document_id,document_line_id,sku_id,warehouse_id,direction,quantity_scaled,amount_minor,unit_cost_scaled,algorithm,algorithm_version,source_document_id,source_line_id,source_layer_id,status,business_event_id FROM biz_cost_entry WHERE document_id=? AND document_line_id=? AND direction='OUT' ORDER BY id LIMIT 1")) {
+                "SELECT id,document_id,document_line_id,sku_id,warehouse_id,direction,quantity_scaled,amount_minor,unit_cost_scaled,algorithm,algorithm_version,source_document_id,source_line_id,source_layer_id,cost_basis,fallback_reason,status,business_event_id FROM biz_cost_entry WHERE document_id=? AND document_line_id=? AND direction='OUT' ORDER BY id LIMIT 1")) {
             ps.setLong(1, documentId);
             ps.setLong(2, documentLineId);
             try (ResultSet rs = ps.executeQuery()) {
@@ -525,6 +538,7 @@ public final class TradeCostRepository {
                 rs.getLong("unit_cost_scaled"), rs.getString("algorithm"),
                 rs.getInt("algorithm_version"), nullableLong(rs, "source_document_id"),
                 nullableLong(rs, "source_line_id"), nullableLong(rs, "source_layer_id"),
+                rs.getString("cost_basis"), rs.getString("fallback_reason"),
                 rs.getString("status"), rs.getString("business_event_id"));
     }
 
@@ -565,7 +579,8 @@ public final class TradeCostRepository {
                         long warehouseId, String direction, long quantityScaled,
                         long amountMinor, long unitCostScaled, String algorithm,
                         int algorithmVersion, Long sourceDocumentId, Long sourceLineId,
-                        Long sourceLayerId, String status, String businessEventId) {
+                        Long sourceLayerId, String costBasis, String fallbackReason,
+                        String status, String businessEventId) {
     }
 
     public record EntryLayer(long id, long entryId, long layerId, long quantityScaled,

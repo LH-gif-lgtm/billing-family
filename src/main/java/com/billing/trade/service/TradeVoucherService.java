@@ -10,6 +10,7 @@ import com.billing.trade.domain.TradeDocumentSubtype;
 import com.billing.trade.repository.TradeAccountRepository;
 import com.billing.trade.repository.TradeAccountingEventRepository;
 import com.billing.trade.repository.TradeAccountingOperationEventRepository;
+import com.billing.trade.repository.TradeAccountingSettingRepository;
 import com.billing.trade.repository.TradeCostRepository;
 import com.billing.trade.repository.TradeDocumentRepository;
 import com.billing.trade.repository.TradeMasterDataRepository;
@@ -45,6 +46,7 @@ public final class TradeVoucherService {
     private final TradeDocumentNumberService numbers;
     private final TxManager transactions;
     private final TradeAuthorizationService authorization;
+    private final TradeAccountingSettingRepository settings;
 
     public TradeVoucherService(TradeVoucherRepository vouchers,
                                TradeVoucherFailureRepository failures,
@@ -56,7 +58,8 @@ public final class TradeVoucherService {
                                TradeAccountingOperationEventRepository operationEvents,
                                TradeDocumentNumberService numbers,
                                TxManager transactions,
-                               TradeAuthorizationService authorization) {
+                               TradeAuthorizationService authorization,
+                               TradeAccountingSettingRepository settings) {
         this.vouchers = Objects.requireNonNull(vouchers);
         this.failures = Objects.requireNonNull(failures);
         this.accounts = Objects.requireNonNull(accounts);
@@ -68,6 +71,7 @@ public final class TradeVoucherService {
         this.numbers = Objects.requireNonNull(numbers);
         this.transactions = Objects.requireNonNull(transactions);
         this.authorization = Objects.requireNonNull(authorization);
+        this.settings = Objects.requireNonNull(settings);
     }
 
     public Result processAndPostPending(long operatorId, int limit) {
@@ -186,10 +190,13 @@ public final class TradeVoucherService {
             throw new BusinessException("凭证借贷不平衡或金额为 0。");
         }
         String no = numbers.next("VOUCHER", "PV", draft.date());
-        long voucherId = vouchers.insertVoucher(no, draft.date(),
-                Formatters.monthKey(draft.date()), "DRAFT", sourceType, sourceId, eventType,
-                draft.ruleCode(), RULE_VERSION, draft.description(), debit, credit,
-                operatorId, draft.businessEventId(), draft.reversalOfVoucherId());
+        String workflowMode = workflowMode();
+        long voucherId = vouchers.insertManualVoucher(no, draft.date(),
+                Formatters.monthKey(draft.date()), "AUTO", workflowMode, sourceType, sourceId,
+                eventType, draft.ruleCode(), RULE_VERSION, draft.description(), null, false,
+                debit, credit, operatorId, draft.businessEventId(),
+                draft.reversalOfVoucherId());
+        vouchers.insertHistory(voucherId, "NONE", "DRAFT", "CREATE", operatorId, null);
         int lineNo = 1;
         for (Line line : draft.lines()) {
             TradeAccountRepository.Account account = account(line.accountCode());
@@ -197,8 +204,16 @@ public final class TradeVoucherService {
                     line.amountMinor(), line.partyId(), line.fundAccountId(),
                     line.warehouseId(), line.description(), draft.businessEventId());
         }
-        vouchers.markPosted(voucherId, operatorId);
+        if ("DIRECT".equals(workflowMode)) {
+            vouchers.markPosted(voucherId, operatorId);
+            vouchers.insertHistory(voucherId, "DRAFT", "POSTED", "AUTO_POST", operatorId,
+                    null);
+        }
         return voucherId;
+    }
+
+    private String workflowMode() {
+        return settings.get("voucher.workflow.mode").orElse("DIRECT");
     }
 
     private int createOrPostOperation(
@@ -217,13 +232,18 @@ public final class TradeVoucherService {
             if (existing.isPresent()) {
                 TradeVoucherRepository.Voucher voucher = vouchers.findById(existing.get())
                         .orElseThrow();
-                if ("DRAFT".equals(voucher.status())) {
+                if ("DRAFT".equals(voucher.status()) && "DIRECT".equals(workflowMode())) {
                     requireBalanced(voucher);
                     vouchers.markPosted(voucher.id(), operatorId);
+                    vouchers.insertHistory(voucher.id(), "DRAFT", "POSTED", "AUTO_POST",
+                            operatorId, null);
+                    voucher = vouchers.findById(voucher.id()).orElseThrow();
                 }
-                failures.resolve(sourceType, sourceId, eventType, draft.ruleCode(),
-                        RULE_VERSION);
-                markSourceReady(voucher);
+                if ("POSTED".equals(voucher.status())) {
+                    failures.resolve(sourceType, sourceId, eventType, draft.ruleCode(),
+                            RULE_VERSION);
+                    markSourceReady(voucher);
+                }
                 return null;
             }
             long debit = draft.lines().stream().filter(l -> "DEBIT".equals(l.side()))
@@ -235,16 +255,35 @@ public final class TradeVoucherService {
             }
             long voucherId = createVoucher(draft, operatorId, sourceType, sourceId, eventType);
             TradeVoucherRepository.Voucher voucher = vouchers.findById(voucherId).orElseThrow();
-            failures.resolve(sourceType, sourceId, eventType, draft.ruleCode(), RULE_VERSION);
-            markSourceReady(voucher);
+            if ("POSTED".equals(voucher.status())) {
+                failures.resolve(sourceType, sourceId, eventType, draft.ruleCode(),
+                        RULE_VERSION);
+                markSourceReady(voucher);
+            }
             result[0] = 1;
             return null;
         });
         return (int) result[0];
     }
 
-    private void markSourceReady(TradeVoucherRepository.Voucher voucher) {
-        if ("DOCUMENT".equals(voucher.sourceType())) {
+    public void validateForPosting(long voucherId) {
+        TradeVoucherRepository.Voucher voucher = vouchers.findById(voucherId)
+                .orElseThrow(() -> new BusinessException("凭证不存在。"));
+        requireBalanced(voucher);
+    }
+
+    public void markSourceReadyForVoucher(long voucherId) {
+        TradeVoucherRepository.Voucher voucher = vouchers.findById(voucherId)
+                .orElseThrow(() -> new BusinessException("凭证不存在。"));
+        markSourceReady(voucher);
+    }
+
+    public void resolveFailureForVoucher(TradeVoucherRepository.Voucher voucher) {
+        failures.resolve(voucher.sourceType(), voucher.sourceId(), voucher.eventType(),
+                voucher.ruleCode(), voucher.ruleVersion());
+    }
+
+    private void markSourceReady(TradeVoucherRepository.Voucher voucher) {        if ("DOCUMENT".equals(voucher.sourceType())) {
             documentEvents.markJournalReady(voucher.sourceId());
         } else if ("OPERATION_EVENT".equals(voucher.sourceType())) {
             operationEvents.markJournalReady(voucher.sourceId());

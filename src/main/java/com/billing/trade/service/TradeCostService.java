@@ -293,18 +293,72 @@ public final class TradeCostService {
         var source = costs.findLayerBySource(line.skuId(), warehouseId, "PURCHASE",
                 document.sourceDocumentId(), line.sourceLineId())
                 .orElseThrow(() -> new BusinessException("采购退货来源行没有采购成本层。"));
-        if (source.remainingQuantityScaled() < line.quantityScaled()) {
-            throw new BusinessException("采购退货数量超过来源成本层剩余数量。");
+        long sourceTake = Math.min(source.remainingQuantityScaled(), line.quantityScaled());
+        long totalAmount = 0;
+        List<long[]> takes = new ArrayList<>();
+        if (sourceTake > 0) {
+            long amount = sourceTake == source.remainingQuantityScaled()
+                    ? source.remainingAmountMinor()
+                    : CostMath.allocate(source.remainingAmountMinor(),
+                            source.remainingQuantityScaled(), sourceTake);
+            costs.reduceLayer(source.id(), sourceTake, amount);
+            takes.add(new long[]{source.id(), sourceTake, amount});
+            totalAmount += amount;
         }
-        long amount = CostMath.allocate(source.remainingAmountMinor(),
-                source.remainingQuantityScaled(), line.quantityScaled());
-        costs.reduceLayer(source.id(), line.quantityScaled(), amount);
-        costs.addToPool(line.skuId(), warehouseId, -line.quantityScaled(), -amount);
-        long unitCost = CostMath.unitCostScaled(amount, line.quantityScaled());
-        costs.insertEntry(document.id(), line.id(), line.skuId(), warehouseId, "OUT",
-                line.quantityScaled(), amount, unitCost, algorithm, version,
-                document.sourceDocumentId(), line.sourceLineId(), source.id(),
+        long fallbackQty = line.quantityScaled() - sourceTake;
+        String basis = "SOURCE";
+        String fallbackReason = null;
+        if (fallbackQty > 0) {
+            if ("FIFO".equals(algorithm)) {
+                long remaining = fallbackQty;
+                for (TradeCostRepository.Layer layer : costs.openLayers(line.skuId(),
+                        warehouseId)) {
+                    if (remaining == 0) {
+                        break;
+                    }
+                    if (layer.id() == source.id()) {
+                        continue;
+                    }
+                    long take = Math.min(remaining, layer.remainingQuantityScaled());
+                    long amount = take == layer.remainingQuantityScaled()
+                            ? layer.remainingAmountMinor()
+                            : CostMath.allocate(layer.remainingAmountMinor(),
+                                    layer.remainingQuantityScaled(), take);
+                    costs.reduceLayer(layer.id(), take, amount);
+                    takes.add(new long[]{layer.id(), take, amount});
+                    totalAmount += amount;
+                    remaining -= take;
+                }
+                if (remaining > 0) {
+                    throw new BusinessException("采购退货来源层不足，且当前 FIFO 层不足以计价。");
+                }
+                basis = "CURRENT_FIFO";
+                fallbackReason = "来源采购层已被消耗，剩余数量按当前 FIFO 层成本计价。";
+            } else {
+                var pool = costs.findPool(line.skuId(), warehouseId)
+                        .orElseThrow(() -> new BusinessException("采购退货没有成本池。"));
+                if (pool.quantityScaled() < fallbackQty) {
+                    throw new BusinessException("采购退货来源层不足，且当前成本池数量不足。");
+                }
+                long amount = CostMath.allocate(pool.amountMinor(), pool.quantityScaled(),
+                        fallbackQty);
+                totalAmount += amount;
+                basis = "CURRENT_MAVG";
+                fallbackReason = "来源采购层已被消耗，剩余数量按当前移动平均成本计价。";
+            }
+        }
+        costs.addToPool(line.skuId(), warehouseId, -line.quantityScaled(), -totalAmount);
+        long unitCost = CostMath.unitCostScaled(totalAmount, line.quantityScaled());
+        long entryId = costs.insertEntry(document.id(), line.id(), line.skuId(), warehouseId,
+                "OUT", line.quantityScaled(), totalAmount, unitCost, algorithm, version,
+                document.sourceDocumentId(), line.sourceLineId(),
+                fallbackQty == 0 ? source.id() : null, basis, fallbackReason,
                 eventId.value());
+        if (fallbackQty > 0) {
+            for (long[] take : takes) {
+                costs.insertEntryLayer(entryId, take[0], take[1], take[2]);
+            }
+        }
     }
 
     // ============================ reversal ============================

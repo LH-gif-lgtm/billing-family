@@ -36,7 +36,7 @@ class IntegrityCheckerTest {
             assertTrue(report.fingerprintMatches(), "结构指纹应与迁移时记录的一致");
             assertTrue(report.foreignKeyIssues().isEmpty());
             assertTrue(report.balanceIssues().isEmpty());
-            assertEquals(79, report.profile().tables());
+            assertEquals(82, report.profile().tables());
             assertEquals(8, report.profile().triggers());
             assertEquals(2, report.profile().views());
             assertEquals(0, DbStats.balanceDiscrepancyCount(database));

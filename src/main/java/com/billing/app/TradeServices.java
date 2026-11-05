@@ -7,6 +7,7 @@ import com.billing.trade.audit.TradeAuditService;
 import com.billing.trade.repository.TradeAuditRepository;
 import com.billing.trade.repository.TradeAccountingEventRepository;
 import com.billing.trade.repository.TradeAccountingOperationEventRepository;
+import com.billing.trade.repository.TradeAccountingSettingRepository;
 import com.billing.trade.repository.TradeAccountRepository;
 import com.billing.trade.repository.TradeCostRepository;
 import com.billing.trade.repository.TradeDocumentRepository;
@@ -35,7 +36,10 @@ import com.billing.trade.service.TradeCostAdjustmentService;
 import com.billing.trade.service.TradeCostReconciliationService;
 import com.billing.trade.service.TradeVoucherService;
 import com.billing.trade.service.TradeLedgerService;
+import com.billing.trade.service.TradeAccountingPolicyService;
 import com.billing.trade.service.TradeFinancialReportService;
+import com.billing.trade.service.TradeManualVoucherService;
+import com.billing.trade.service.TradeVoucherWorkflowService;
 import com.billing.trade.service.TradeDocumentNumberService;
 import com.billing.trade.service.TradeDocumentService;
 import com.billing.trade.service.TradeFundTransferService;
@@ -95,6 +99,10 @@ public final class TradeServices {
     private final TradeVoucherService voucherService;
     private final TradeLedgerService ledgerService;
     private final TradeFinancialReportService financialReportService;
+    private final TradeAccountingSettingRepository accountingSettingRepository;
+    private final TradeVoucherWorkflowService voucherWorkflowService;
+    private final TradeManualVoucherService manualVoucherService;
+    private final TradeAccountingPolicyService accountingPolicyService;
 
     private TradeServices(TradeOperatorRepository operators,
                           TradeAuthorizationService authorization, TradeAuditService audit,
@@ -124,7 +132,11 @@ public final class TradeServices {
                           TradePeriodCloseRepository periodCloseRepository,
                           TradeVoucherService voucherService,
                           TradeLedgerService ledgerService,
-                          TradeFinancialReportService financialReportService) {
+                          TradeFinancialReportService financialReportService,
+                          TradeAccountingSettingRepository accountingSettingRepository,
+                          TradeVoucherWorkflowService voucherWorkflowService,
+                          TradeManualVoucherService manualVoucherService,
+                          TradeAccountingPolicyService accountingPolicyService) {
         this.operators = operators;
         this.authorization = authorization;
         this.audit = audit;
@@ -161,6 +173,10 @@ public final class TradeServices {
         this.voucherService = voucherService;
         this.ledgerService = ledgerService;
         this.financialReportService = financialReportService;
+        this.accountingSettingRepository = accountingSettingRepository;
+        this.voucherWorkflowService = voucherWorkflowService;
+        this.manualVoucherService = manualVoucherService;
+        this.accountingPolicyService = accountingPolicyService;
     }
 
     public static TradeServices create(Database database) {
@@ -208,10 +224,12 @@ public final class TradeServices {
                 database.connections());
         TradeCostReconciliationService costReconciliationService =
                 new TradeCostReconciliationService(costRepository);
+        TradeAccountingSettingRepository accountingSettingRepository =
+                new TradeAccountingSettingRepository(database.connections());
         TradeVoucherService voucherService = new TradeVoucherService(voucherRepository,
                 voucherFailureRepository, accountRepository, documents, costRepository,
                 masterData, accountingEventRepository, operationEventRepository, numbers,
-                database.transactions(), authorization);
+                database.transactions(), authorization, accountingSettingRepository);
         TradeLedgerService ledgerService = new TradeLedgerService(voucherRepository,
                 voucherFailureRepository, voucherService, periods, periodCloseRepository,
                 settlements, payables, new TradeFundLedgerRepository(database.connections()),
@@ -219,6 +237,15 @@ public final class TradeServices {
                 database.transactions());
         TradeFinancialReportService financialReportService = new TradeFinancialReportService(
                 ledgerService, voucherRepository, costRepository, authorization);
+        TradeVoucherWorkflowService voucherWorkflowService = new TradeVoucherWorkflowService(
+                voucherRepository, accountRepository, periods, voucherService, authorization,
+                audit, database.transactions());
+        TradeManualVoucherService manualVoucherService = new TradeManualVoucherService(
+                voucherRepository, accountRepository, periods, numbers, idempotency,
+                authorization, audit, accountingSettingRepository, voucherWorkflowService,
+                database.transactions());
+        TradeAccountingPolicyService accountingPolicyService =
+                new TradeAccountingPolicyService(accountingSettingRepository);
         TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
                 settlements, payables, refunds, orders, periods, authorization, audit, numbers,
                 idempotency, accountingEventService, costService);
@@ -257,7 +284,8 @@ public final class TradeServices {
                 operationEventService, costService, costAdjustmentService,
                 costReconciliationService, accountRepository, voucherRepository,
                 periodCloseRepository, voucherService, ledgerService,
-                financialReportService);
+                financialReportService, accountingSettingRepository, voucherWorkflowService,
+                manualVoucherService, accountingPolicyService);
     }
 
     public TradeOperatorRepository operators() {
@@ -402,5 +430,21 @@ public final class TradeServices {
 
     public TradeFinancialReportService financialReportService() {
         return financialReportService;
+    }
+
+    public TradeAccountingSettingRepository accountingSettingRepository() {
+        return accountingSettingRepository;
+    }
+
+    public TradeVoucherWorkflowService voucherWorkflowService() {
+        return voucherWorkflowService;
+    }
+
+    public TradeManualVoucherService manualVoucherService() {
+        return manualVoucherService;
+    }
+
+    public TradeAccountingPolicyService accountingPolicyService() {
+        return accountingPolicyService;
     }
 }

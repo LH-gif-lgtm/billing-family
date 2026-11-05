@@ -243,6 +243,10 @@ class TradeCostEngineTest {
         assertThrows(BusinessException.class, () -> trade.costAdjustmentService().adjust(
                 operator, skuMavg, wh1, TradeAmount.ofYuan("1.00"),
                 LocalDate.of(2026, 10, 15), "关账", key("adj-closed")));
+        trade.costAdjustmentService().adjustCorrection(operator, skuMavg, wh1,
+                TradeAmount.ofYuan("0.50"), "2026-10", DATE, "跨期成本差异更正",
+                key("adj-correction"));
+        assertPool(skuMavg, wh1, 100_000, 5_150);
     }
 
     @Test
@@ -305,6 +309,31 @@ class TradeCostEngineTest {
         assertEquals("REVERSED", entries.get(0).status());
         assertEquals(1, trade.costService().layers(skuMavg, wh1).size());
         assertEquals("POSTED", trade.documents().find(purchase).orElseThrow().status().name());
+        assertTrue(trade.costReconciliationService().reconcile().isEmpty());
+    }
+
+    @Test
+    @DisplayName("FIFO 来源层已消耗：采购退货按当前 FIFO 层受控替代计价，不建负层")
+    void fifoConsumedSourceLayerUsesControlledFallback() {
+        trade.costService().setAlgorithm(skuFifo, "FIFO", 1);
+        long purchaseA = post(TradeDocumentType.PURCHASE,
+                TradeDocumentSubtype.PURCHASE_RECEIPT, skuFifo, "5.00", "2",
+                key("fb-purchase-a"));
+        post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RECEIPT, skuFifo,
+                "7.00", "10", key("fb-purchase-b"));
+        post(TradeDocumentType.SALE, TradeDocumentSubtype.SALE, skuFifo, "10.00", "2",
+                key("fb-sale"));
+        long sourceLine = trade.documents().find(purchaseA).orElseThrow().lines().get(0).id();
+        long returned = post(TradeDocumentType.PURCHASE,
+                TradeDocumentSubtype.PURCHASE_RETURN, skuFifo, "5.00", "2",
+                key("fb-return"), purchaseA, sourceLine);
+
+        var entry = trade.costService().entriesForDocument(returned).get(0);
+        assertEquals(1_400, entry.amountMinor(), "2×当前 FIFO 层 7.00");
+        assertEquals("CURRENT_FIFO", entry.costBasis());
+        assertTrue(entry.fallbackReason() != null && !entry.fallbackReason().isBlank());
+        assertPool(skuFifo, wh1, 80_000, 5_600);
+        assertEquals(1, trade.costService().layers(skuFifo, wh1).size());
         assertTrue(trade.costReconciliationService().reconcile().isEmpty());
     }
 
