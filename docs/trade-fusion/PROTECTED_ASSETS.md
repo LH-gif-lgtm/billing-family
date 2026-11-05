@@ -121,6 +121,8 @@ P0 基线时根 `logs/` 为 29 文件；P1-V3 早期全量测试后为 31 文件
   旧原件与远程仓库；
 - F2 全量 1089 项测试、Mimosa 深度扫描 0 findings（凭据见
   `P2_R_FINAL_F2_SECURITY_REVIEW.md`）。
+- F3 全量 1096 项测试后再次复核：上述关键哈希、旧原件 112/112、根 31 个日志均未变化；
+  F3 只新增 `TradeAccountingEventRepository/Service/Test` 与文档，未触碰受保护目录。
 
 ## 6. 后续门禁
 

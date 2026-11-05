@@ -55,6 +55,7 @@ public final class TradeDocumentService {
     private final TradeAuditService audit;
     private final TradeDocumentNumberService numbers;
     private final IdempotencyService idempotency;
+    private final TradeAccountingEventService accountingEvents;
 
     public TradeDocumentService(TradeDocumentRepository documents, TradeStockRepository stock,
                                 TradeStocktakeRepository stocktakes,
@@ -64,7 +65,8 @@ public final class TradeDocumentService {
                                 TradePeriodRepository periods,
                                 TradeAuthorizationService authorization, TradeAuditService audit,
                                 TradeDocumentNumberService numbers,
-                                IdempotencyService idempotency) {
+                                IdempotencyService idempotency,
+                                TradeAccountingEventService accountingEvents) {
         this.documents = Objects.requireNonNull(documents);
         this.stock = Objects.requireNonNull(stock);
         this.stocktakes = Objects.requireNonNull(stocktakes);
@@ -77,6 +79,7 @@ public final class TradeDocumentService {
         this.audit = Objects.requireNonNull(audit);
         this.numbers = Objects.requireNonNull(numbers);
         this.idempotency = Objects.requireNonNull(idempotency);
+        this.accountingEvents = Objects.requireNonNull(accountingEvents);
     }
 
     public long createDraft(long operatorId, TradeDocumentCommands.Create command,
@@ -253,6 +256,7 @@ public final class TradeDocumentService {
                     doc.documentDate());
             documents.insertHistory(doc.id(), TradeDocumentStatus.APPROVED,
                     TradeDocumentStatus.POSTED, "POST", operatorId, null, eventId.value());
+            accountingEvents.recordPosted(doc, eventId);
             audit.recordAuditForEvent(eventId, actor, "document.post", DOMAIN,
                     doc.documentType().name(), Long.toString(doc.id()), null, null,
                     "SUCCESS", null, Map.of("documentNo", doc.documentNo(),
@@ -328,6 +332,7 @@ public final class TradeDocumentService {
                 default -> throw new BusinessException("该类型撤销尚未实现。");
             }
             stock.markPendingFailed(doc.id(), "单据已撤销：" + reason);
+            accountingEvents.recordReversal(doc, eventId, reason);
             documents.markVoided(doc.id(), doc.version(), operatorId, reason, eventId.value());
             documents.insertHistory(doc.id(), TradeDocumentStatus.POSTED,
                     TradeDocumentStatus.VOIDED, "VOID", operatorId, reason, eventId.value());

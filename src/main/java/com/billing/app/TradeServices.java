@@ -5,6 +5,7 @@ import com.billing.platform.idempotency.IdempotencyService;
 import com.billing.platform.idempotency.repository.SqliteIdempotencyStore;
 import com.billing.trade.audit.TradeAuditService;
 import com.billing.trade.repository.TradeAuditRepository;
+import com.billing.trade.repository.TradeAccountingEventRepository;
 import com.billing.trade.repository.TradeDocumentRepository;
 import com.billing.trade.repository.TradeDocumentSequenceRepository;
 import com.billing.trade.repository.TradeFundTransferRepository;
@@ -20,6 +21,7 @@ import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradeStockRepository;
 import com.billing.trade.repository.TradeStocktakeRepository;
 import com.billing.trade.security.TradeAuthorizationService;
+import com.billing.trade.service.TradeAccountingEventService;
 import com.billing.trade.service.TradeDocumentNumberService;
 import com.billing.trade.service.TradeDocumentService;
 import com.billing.trade.service.TradeFundTransferService;
@@ -68,6 +70,7 @@ public final class TradeServices {
     private final TradeOffsetService offsetService;
     private final TradeFundTransferService fundTransferService;
     private final TradeReversalService reversalService;
+    private final TradeAccountingEventService accountingEventService;
 
     private TradeServices(TradeOperatorRepository operators,
                           TradeAuthorizationService authorization, TradeAuditService audit,
@@ -86,7 +89,8 @@ public final class TradeServices {
                           TradeMasterDataService masterDataService,
                           TradeOffsetService offsetService,
                           TradeFundTransferService fundTransferService,
-                          TradeReversalService reversalService) {
+                          TradeReversalService reversalService,
+                          TradeAccountingEventService accountingEventService) {
         this.operators = operators;
         this.authorization = authorization;
         this.audit = audit;
@@ -112,6 +116,7 @@ public final class TradeServices {
         this.offsetService = offsetService;
         this.fundTransferService = fundTransferService;
         this.reversalService = reversalService;
+        this.accountingEventService = accountingEventService;
     }
 
     public static TradeServices create(Database database) {
@@ -134,9 +139,12 @@ public final class TradeServices {
                 new SqliteIdempotencyStore(database.connections()), database.transactions(), clock);
         TradeDocumentNumberService numbers = new TradeDocumentNumberService(
                 new TradeDocumentSequenceRepository(database.connections()));
+        TradeAccountingEventService accountingEventService = new TradeAccountingEventService(
+                new TradeAccountingEventRepository(database.connections()),
+                database.transactions());
         TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
                 settlements, payables, refunds, orders, periods, authorization, audit, numbers,
-                idempotency);
+                idempotency, accountingEventService);
         TradeSettlementService settlementService = new TradeSettlementService(settlements,
                 authorization, audit, numbers, idempotency, database.transactions());
         TradePayableService payableService = new TradePayableService(payables, authorization,
@@ -166,7 +174,7 @@ public final class TradeServices {
                 stocktakes, settlements, payables, refunds, orders, periods, idempotency, documentService,
                 settlementService, payableService, refundService, orderService, fulfillmentService,
                 transferService, stocktakeService, masterDataService, offsetService,
-                fundTransferService, reversalService);
+                fundTransferService, reversalService, accountingEventService);
     }
 
     public TradeOperatorRepository operators() {
@@ -267,5 +275,9 @@ public final class TradeServices {
 
     public TradeReversalService reversalService() {
         return reversalService;
+    }
+
+    public TradeAccountingEventService accountingEventService() {
+        return accountingEventService;
     }
 }

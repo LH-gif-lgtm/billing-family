@@ -8,13 +8,24 @@
 ## 1. 扫描凭据
 
 ```text
+首次深度扫描
 scanId       scan-2026-11-05T08-28-48.804Z-4b3a34117ac9
 seal         sha256:6a135736ad59aa52eabdc35422fae8630995a57535b2e8d3e35e1e83c15c14b5
 depth        deep
 findingCount 0
 packagesScanned 13
 matchedAdvisories 0
+
+提交后复核（完整同步扫描）
+scanId       scan-2026-11-05T08-32-26.807Z-dc112060c446
+seal         sha256:19832416b131d5530a2797f3d0ca61e44f1a0e1c2f4355d49416f1196e5a006d
+findingCount 0
+matchedAdvisories 0
 ```
+
+提交钩子在 2026-11-05 的提交前检查中返回 `scanner_enobufs`，未取得完整结论；因此没有把该钩子
+结果当作通过。提交后重新执行完整深度扫描，以上第二条凭据是本次结论依据。两次 0 findings
+仍只代表扫描范围，不构成“项目绝对安全”的证明。
 
 重点文件：
 
