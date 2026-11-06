@@ -1,0 +1,26 @@
+recon_id,domain,metric,reported_value,verified_value,difference,status,evidence,explanation,next_action
+REC-01,sales,已审销售单数,707,707,0,VERIFIED,SQL s_sale billstate=1,一致,无
+REC-02,sales,销售单总数,708,708,0,VERIFIED,SQL COUNT(*),含1张state=0,无
+REC-03,sales,已审销售行金额,498177.50,498177.50,0,VERIFIED,SQL s_salepart join state=1,一致,无
+REC-04,sales,销售收款,470492.50,470492.50,0,VERIFIED,a_charge/bill_money/reamount,一致,无
+REC-05,sales,历史销售差额,141195.88,0,141195.88,CORRECTED,旧报告比较COGS vs收款,141195.88不是应收；COGS=329296.62、销售额=498177.50,以新口径重报
+REC-06,sales,本期销售-收款差额,,27685.00,,BLOCKED,498177.50-470492.50,未与期初/客户余额闭合,取得客户余额
+REC-07,purchase,采购单数,541,541,0,VERIFIED,SQL p_purchase,一致,无
+REC-08,purchase,采购行金额,330478.70,330478.70,0,VERIFIED,SQL p_purchasepart,一致,无
+REC-09,purchase,采购单头金额,0,0,0,VERIFIED,SQL sumamount,旧系统未写单头,以行金额为准
+REC-10,purchase,采购应付,,330478.70,,BLOCKED,行金额-付款,无采购付款流水,取得期初/付款
+REC-11,fund,收入,470492.50,470492.50,0,VERIFIED,bill_money ioflag=1,一致,无
+REC-12,fund,支出,18865.50,18865.50,0,VERIFIED,bill_money ioflag=-1,一致,无
+REC-13,fund,净流入,,451627.00,,VERIFIED,收入-支出,一致,无
+REC-14,fund,期末资金,,UNKNOWN,,BLOCKED,B_FNAccounts.bamount=0；旧报表冲突,期初未知,盘点/旧报表确认
+REC-15,stock,净数量,118,118,0,VERIFIED,bill_goods入-出,一致,无
+REC-16,stock,净金额,1182.08,1182.08,0,VERIFIED,bill_goods入-出,一致,无
+REC-17,stock,期末总库存,,UNKNOWN,,BLOCKED,旧报表28369.44/8930冲突,期初/范围未确认,盘点
+REC-18,cost,销售成本,329296.62,329296.62,0,VERIFIED,bill_goods ioflag=-1,一致,无
+REC-19,cost,成本恒等式,0,0,0,VERIFIED,330478.70-329296.62-1182.08=0,闭合,无
+REC-20,cost,FIFO实际使用,UNKNOWN,0,,NOT_APPLICABLE,B_goods costtypeid=1全部,只有配置选项,不推断历史
+REC-21,AR,期末应收,141195.88(旧报告),27685.00(本期差),113510.88,CORRECTED/BLOCKED,销售额-收款,旧报告口径错误且期初未知,取得余额
+REC-22,AP,期末应付,9629或1185420.08(旧报表),330478.70(本期),UNKNOWN,BLOCKED,采购-付款,旧报表口径不一致,取得余额
+REC-23,opening,资金期初,0/200000/30000,UNKNOWN,,BLOCKED,B_FNAccounts/旧报表,冲突,盘点
+REC-24,opening,库存期初,0/28369.44/8930,UNKNOWN,,BLOCKED,库存文件/旧报表,冲突,盘点
+REC-25,legacy,旧复式凭证,0,0,0,VERIFIED,无凭证表/文档,旧系统无真实复式凭证,不得伪造

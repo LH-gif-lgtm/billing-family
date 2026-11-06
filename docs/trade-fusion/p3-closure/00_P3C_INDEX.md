@@ -1,0 +1,54 @@
+# P3-CLOSURE 索引导读
+
+- 执行日期：2026-11-06
+- 实际 HEAD：`e7cc7ce`（本轮未修改代码/Schema）
+- 最终结论：**BLOCKED**
+
+## 文件索引
+
+| 序号 | 文件 | 结论 |
+|---|---|---|
+| 01 | `P3C_P0_BASELINE_REPORT.md` | PASS |
+| 02 | `P3C_ACCESS_DATABASE_INVENTORY.md` | PARTIAL |
+| 03 | `P3C_ACCESS_DATA_DICTIONARY.csv` | 3,294 行；UNKNOWN 字段已标注 |
+| 04 | `P3C_LEGACY_ASSET_COVERAGE.csv` | 473 条；2 条 VERIFIED，其余 PARTIAL |
+| 05 | `P3C_GOLDEN_SAMPLE_SUMMARY.md` | PARTIAL |
+| 06 | `P3C_PURCHASE_RECONCILIATION.md` | PARTIAL |
+| 07 | `P3C_SALES_RECONCILIATION.md` | PARTIAL |
+| 08 | `P3C_FUND_RECONCILIATION.md` | PARTIAL |
+| 09 | `P3C_STOCK_RECONCILIATION.md` | PARTIAL |
+| 10 | `P3C_COST_RECONCILIATION.md` | PARTIAL |
+| 11 | `P3C_AR_AP_RECONCILIATION.md` | BLOCKED |
+| 12 | `P3C_OPENING_BALANCE_ANALYSIS.md` | BLOCKED |
+| 13 | `P3C_POLICY_SOURCE_REGISTER.csv` | 8 条来源；部分 UNVERIFIED/BLOCKED |
+| 14 | `P3C_ACCOUNTING_POLICY_RESEARCH.md` | PARTIAL/BLOCKED |
+| 15 | `P3C_TAX_POLICY_MATRIX.md` | PARTIAL/BLOCKED |
+| 16 | `P3C_CHART_OF_ACCOUNTS_PROPOSAL.md` | 候选，未确认 |
+| 17 | `P3C_FINANCIAL_STATEMENT_REVIEW.md` | PARTIAL |
+| 18 | `P3C_BUSINESS_ACCOUNTING_CONSISTENCY.md` | PARTIAL |
+| 19 | `P3C_POLICY_BLOCKER_REGISTER.csv` | 24 项阻断 |
+| 20 | `P3C_DATA_RECONCILIATION_REGISTER.csv` | 25 项差异/证据 |
+| 21 | `P3C_SECURITY_REVIEW.md` | PASS（本轮只读审计） |
+| 22 | `P3C_TEST_REPORT.md` | 1125/0/0/2；2 项 NOT_VERIFIED |
+| 23 | `P3C_CLOSURE_ACCEPTANCE.md` | BLOCKED |
+| 24 | `P3C_USER_CONFIRMATION_REQUIRED.md` | 待用户/会计/税务确认 |
+
+## 关键数字
+
+```text
+采购：541 单 / 702 行 / 18,339 数量 / 330,478.70
+销售：707 已审 + 1 非审 / 940 已审行 / 18,221 数量 / 498,177.50
+收款：469 笔 / 470,492.50
+支出：104 笔 / 18,865.50
+库存净额：118 数量 / 1,182.08 金额
+销售成本：329,296.62
+毛利：168,880.88
+采购 = 销售成本 + 期末库存：330,478.70 = 329,296.62 + 1,182.08
+```
+
+## 最终判断
+
+- 工程/测试/保护资产：通过；
+- 历史主数据：采购、销售、资金、库存、成本主链部分闭合；
+- 正式会计政策/税务核定/期初余额/应收应付/法定报表：阻断；
+- **P3-CLOSURE = BLOCKED；P3 整体未验收；不得宣称会计合规或正式迁移完成。**
