@@ -1,0 +1,13 @@
+﻿id,decision,rationale,status,owner
+D01,R4 从 ccf8d84 新建分支 feature/trade-fusion-r4-readiness,隔离本轮,DONE,工程
+D02,23 与 25 不按编码合并,75/88 客户编码语义冲突；商品 9/48 同名,LOCKED,工程/经营者
+D03,R4 staging 使用 23-/25- 前缀,保留两套身份，避免错配,DONE,工程
+D04,25 付款 0 不认定为全部未付,D+G，无法区分未录入/删除,BLOCKED,经营者
+D05,"25 应收 27,685 作为期间差额，不直接称期末应收",期初记录 0，账套关系未确认,PARTIAL,会计
+D06,AR/AP 采用客户/供应商级 FIFO 重建,旧库无核销分配表,DONE,工程
+D07,48 个 xls/apt 不挂业务单据,均为导入模板/报表版式，无 DB 引用,DONE,工程
+D08,会计制度/科目/税率不升级 CONFIRMED,无充分书面依据,BLOCKED,会计/税务
+D09,staging 备份/恢复/回滚通过,SHA/表数/行数/库存一致,DONE,工程
+D10,未执行生产迁移/未改正式发行,未获授权,LOCKED,经营者
+D11,生产回滚标记 NOT_VERIFIED,未在生产环境演练,OPEN,工程/经营者
+D12,最终准入 PRODUCTION_BLOCKED,身份/付款/核销/附件/政策未闭合,LOCKED,项目

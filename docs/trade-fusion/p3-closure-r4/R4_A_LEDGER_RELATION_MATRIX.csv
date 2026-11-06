@@ -1,0 +1,5 @@
+﻿ledger,path,period,parties,customers,suppliers,goods,warehouses,apay_rows,acctset_name,classification,relationship,evidence,confidence
+25,DATA.mdb,2025-01-01..2026-09-30,106,81,25,44,1,0,25,CURRENT_ACCOUNT,UNKNOWN_CONFLICT,date after 23; code reuse with different names/roles,HIGH_FOR_ROLE_LOW_FOR_LINEAGE
+23,DATA.mdb,2023-07-01..2024-12-31,88,62,26,48,1,6,李,HISTORICAL_ACCOUNT,UNKNOWN_CONFLICT,88 codes exist in 25; only 13 same name+role; goods 9/48 same name,HIGH_FOR_CONTENT_LOW_FOR_LINEAGE
+XGJMini,DATA\XGJMini\XGJMini.mdb,2009-12-31..2019-06-27,11,0,0,11,0,11,演示帐套,DEMO_ACCOUNT,NONE,"AccSet accname=演示帐套, delflag=1; dates 2009-2019",CONFIRMED_DEMO
+AccSet,DATA\AccSet.mdb,,0,0,0,0,0,,,ACCOUNT_INDEX_CONFIG,CONFIG_ONLY,3 rows: XGJMini/23/25,CONFIRMED

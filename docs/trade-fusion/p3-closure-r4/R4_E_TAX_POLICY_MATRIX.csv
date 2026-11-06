@@ -1,0 +1,9 @@
+﻿id,title,issuer,number,effective,expiry,subject,condition,key_rule,url,verified,applicability,billing_impact,blocker
+P01,个体工商户建账管理暂行办法,国家税务总局,总局令第17号公布，第44号修正,2007-01-01,,个体工商户,注册资金/月销售额达到复式账或简易账标准,复式账按《个体工商户会计制度（试行）》；月度报表月终后10日、年度30日,http://fgk.chinatax.gov.cn/zcfgk/c100011/c5195238/content.html,2026-11-06,VERIFIED_FRAMEWORK,决定复式/简易账与报表义务,月销售额/注册资金/省级规定未知
+P02,个体工商户会计制度（试行）,财政部,财会字〔1997〕19号（待核）,UNKNOWN,UNKNOWN,设置复式账的个体工商户,采用复式账,总分类账/明细分类账/日记账；具体科目/报表需原文,REFERENCED_BY_P01,2026-11-06,PARTIAL_REFERENCED,正式科目表依据,全文/有效版本未取得
+P03,小企业会计准则,财政部等,财会〔2011〕17号,2013-01-01,,小企业,符合小企业划型标准的企业,不自动适用于个体工商户,http://fgk.chinatax.gov.cn/zcfgk/c102416/c5203842/content.html,2026-11-06,NOT_CONFIRMED_FOR_INDIVIDUAL,不能直接作为个体户正式制度,需会计/财政部门确认
+P04,增值税法施行后增值税优惠政策衔接事项,财政部/税务总局,2026年第10号,2026-01-01,2027-12-31,小规模纳税人,月销售额10万/季30万以下；3%征收率非不动产交易,起征点；3%减按1%,http://fgk.chinatax.gov.cn/zcfgk/c102416/c5247434/content.html,2026-11-06,VERIFIED_OFFICIAL,2026-2027销项/申报配置,2025历史税率、申报周期、含税口径未知
+P05,进一步支持小微企业和个体工商户发展税费政策,财政部/税务总局,2023年第12号,2023-01-01,2027-12-31,个体工商户,年应纳税所得额不超过200万元部分,减半征收个人所得税；可叠加其他优惠,http://fgk.chinatax.gov.cn/zcfgk/c100024/c5237608/content.html,2026-11-06,VERIFIED_AMOUNT_ONLY,个税经营所得优惠,核定/查账方式与核定通知书未提供
+P06,江西省/南昌市个体工商户建账补充规定,江西省/南昌市税务局,UNKNOWN,UNKNOWN,UNKNOWN,江西省个体工商户,省级实施办法,可能调整复式/简易账标准,NOT_FOUND,2026-11-06,OPEN,可能改变建账标准,未找到官方文本
+P07,个体工商户经营所得核定征收,主管税务机关,核定通知书,UNKNOWN,UNKNOWN,该个体工商户,核定征收,定期定额/核定应税所得率等,NOT_FOUND,2026-11-06,BLOCKED,个税计算/申报,无核定通知书
+P08,发票/折扣/运费/含税口径,税务机关/合同,UNKNOWN,UNKNOWN,UNKNOWN,该个体工商户,实际开票与合同,价税分离、折扣、运费归属,NOT_FOUND,2026-11-06,BLOCKED,收入/成本/税额,无发票/合同/旧账口径

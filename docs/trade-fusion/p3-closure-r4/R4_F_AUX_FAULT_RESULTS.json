@@ -1,0 +1,5 @@
+{
+  "F01": "REJECTED:FileNotFoundError",
+  "F09": "copied=47/expected=48 missing=1",
+  "F14": "REJECTED:OperationalError"
+}

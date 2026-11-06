@@ -1,0 +1,22 @@
+{
+  "batch_id": "R3-20261106-224346",
+  "status": "FAILED",
+  "error": "INJECTED_FAILURE_AT_100",
+  "scope": [
+    "23",
+    "25"
+  ],
+  "inserted_rows": 100,
+  "target_db": "C:\\Users\\L.L\\Desktop\\billing\\target\\r4-staging\\failrun\\staging.db",
+  "table_counts": {
+    "biz_operator": 1,
+    "biz_warehouse": 1,
+    "biz_unit": 6,
+    "biz_goods": 31,
+    "biz_sku": 31,
+    "biz_sku_unit": 30
+  },
+  "status_counts": {
+    "MIGRATED": 31
+  }
+}

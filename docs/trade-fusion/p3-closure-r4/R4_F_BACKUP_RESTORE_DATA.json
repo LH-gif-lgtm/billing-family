@@ -1,0 +1,49 @@
+{
+  "source_sha": "08359f3714527160f242a9bd6719e3432d08b246d4d4a2bfccd4706329740b68",
+  "backup_sha": "08359f3714527160f242a9bd6719e3432d08b246d4d4a2bfccd4706329740b68",
+  "restore_sha": "08359f3714527160f242a9bd6719e3432d08b246d4d4a2bfccd4706329740b68",
+  "backup_matches_source": true,
+  "restore_matches_backup": true,
+  "source_stats": {
+    "integrity": "ok",
+    "tables": 82,
+    "biz_document": 2446,
+    "biz_document_line": 3404,
+    "biz_stock_ledger": 3404,
+    "biz_payment": 880,
+    "biz_disbursement": 6,
+    "biz_payable": 1085,
+    "biz_receivable": 1352,
+    "stock_qty": 1620000
+  },
+  "backup_stats": {
+    "integrity": "ok",
+    "tables": 82,
+    "biz_document": 2446,
+    "biz_document_line": 3404,
+    "biz_stock_ledger": 3404,
+    "biz_payment": 880,
+    "biz_disbursement": 6,
+    "biz_payable": 1085,
+    "biz_receivable": 1352,
+    "stock_qty": 1620000
+  },
+  "restore_stats": {
+    "integrity": "ok",
+    "tables": 82,
+    "biz_document": 2446,
+    "biz_document_line": 3404,
+    "biz_stock_ledger": 3404,
+    "biz_payment": 880,
+    "biz_disbursement": 6,
+    "biz_payable": 1085,
+    "biz_receivable": 1352,
+    "stock_qty": 1620000
+  },
+  "corrupt_backup_integrity": "row 1234 missing from index sqlite_autoindex_biz_cost_entry_1",
+  "corrupt_detected": true,
+  "fk_missing": "REJECTED:IntegrityError",
+  "negative_amount": "REJECTED:IntegrityError",
+  "source_records": 10444,
+  "duplicate_source_pk": 0
+}

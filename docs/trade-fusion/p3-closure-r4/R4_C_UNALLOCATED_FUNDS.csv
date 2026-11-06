@@ -1,0 +1,2 @@
+﻿db,type,party_id,amount,linked_document,reason
+23,CUSTOMER_OVERPAYMENT,354,225.00,,RECEIPTS_GT_SALES

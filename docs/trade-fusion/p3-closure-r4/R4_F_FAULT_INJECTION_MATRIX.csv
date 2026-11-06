@@ -1,0 +1,16 @@
+﻿id,scenario,injection,expected,observed,residual,status,evidence
+F01,迁移前备份失败,复制到不存在目录,拒绝继续,FileNotFoundError；未启动迁移,无,PASS,R4_F_BACKUP_RESTORE_REPORT.md
+F02,迁移中途进程终止,--failure-at 100（代理）,事务回滚,0 业务行；run FAILED,sidecar FAILED 记录,PARTIAL,failrun.log; R4_F_ROLLBACK_ACCEPTANCE.md
+F03,单条数据违反约束,插入负金额凭证,CHECK 拒绝,IntegrityError,无,PASS,R4_F_BACKUP_RESTORE_DATA.json
+F04,重复主键/重复导入,二次运行 ETL,0 新增,inserted_rows=0；duplicate_source_pk=0,无,PASS,R3_IDEMPOTENCY_TEST_REPORT.md
+F05,外键缺失,插入不存在 document/sku,FK 拒绝,IntegrityError,无,PASS,R4_F_BACKUP_RESTORE_DATA.json
+F06,金额精度异常,+0.01 尾差负向控制,检出,R2/R3 均检出 delta=0.01,无,PASS,R2 verify_r2.py
+F07,数量精度异常,8.5 截断为 8,检出,R3 检出 0.5000,无,PASS,R2 verify_r2.py
+F08,来源文件 SHA 改变,sidecar hash 改为 deadbeef,拒绝覆盖,SOURCE_HASH_CHANGED=1,异常登记,PASS,R3_IDEMPOTENCY_TEST_REPORT.md
+F09,附件丢失,stage 少 1 个文件,清单比对检出,47/48，缺 1,未迁移清单,PASS,R4_D_ATTACHMENT_MIGRATION_TEST.md
+F10,附件损坏,翻转最后字节,SHA 变化检出,corrupt_detected=True,隔离副本,PASS,R4_D_ATTACHMENT_MIGRATION_TEST.md
+F11,数据库锁冲突,并发第二写者,拒绝/串行,database is locked,无重复,PASS,R3_ETL_IMPLEMENTATION_REPORT.md
+F12,并发迁移,两进程同 staging,单写者,A 成功，B locked,无,PASS,R3_ETL_IMPLEMENTATION_REPORT.md
+F13,磁盘空间不足,未执行（避免影响主机）,写入失败并回滚,NOT_EXECUTED,UNKNOWN,NOT_VERIFIED,无
+F14,目标库写入失败,只读 URI 打开后 INSERT,OperationalError,attempt to write a readonly database,无,PASS,R4_F_BACKUP_RESTORE_REPORT.md
+F15,恢复过程再次失败,用损坏备份恢复,完整性检查失败,row 1234 missing from index...,保留损坏副本,PASS,R4_F_BACKUP_RESTORE_DATA.json
