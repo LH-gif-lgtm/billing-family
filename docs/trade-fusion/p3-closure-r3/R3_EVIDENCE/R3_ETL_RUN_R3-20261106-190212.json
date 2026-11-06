@@ -1,0 +1,13 @@
+{
+  "batch_id": "R3-20261106-190212",
+  "status": "FAILED",
+  "error": "cannot start a transaction within a transaction",
+  "scope": [
+    "23",
+    "25"
+  ],
+  "inserted_rows": 0,
+  "target_db": "C:\\Users\\L.L\\Desktop\\billing\\target\\r3-staging\\staging.db",
+  "table_counts": {},
+  "status_counts": {}
+}

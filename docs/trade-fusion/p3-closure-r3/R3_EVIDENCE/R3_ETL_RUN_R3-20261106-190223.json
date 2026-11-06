@@ -1,0 +1,15 @@
+{
+  "batch_id": "R3-20261106-190223",
+  "status": "FAILED",
+  "error": "(-2147352567, '发生意外。', (0, 'Microsoft Access Database Engine', \"语法错误 (操作符丢失) 在查询表达式 'p.billid=h.billid INNER JOIN B_goods g ON g.id=p.goodi' 中。\", None, 5003950, -2147217900), None)",
+  "scope": [
+    "23",
+    "25"
+  ],
+  "inserted_rows": 1,
+  "target_db": "C:\\Users\\L.L\\Desktop\\billing\\target\\r3-staging\\staging.db",
+  "table_counts": {
+    "biz_operator": 1
+  },
+  "status_counts": {}
+}

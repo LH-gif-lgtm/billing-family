@@ -1,0 +1,15 @@
+{
+  "batch_id": "R3-20261106-190822",
+  "status": "FAILED",
+  "error": "UNIQUE constraint failed: biz_fund_account.code",
+  "scope": [
+    "23",
+    "25"
+  ],
+  "inserted_rows": 0,
+  "target_db": "C:\\Users\\L.L\\Desktop\\billing\\target\\r3-staging\\staging.db",
+  "table_counts": {},
+  "status_counts": {
+    "SKIPPED_IDEMPOTENT": 137
+  }
+}

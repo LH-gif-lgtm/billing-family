@@ -1,0 +1,5 @@
+﻿account,primary_path,tables,rows,date_min,date_max,apay_rows,role,evidence,status
+25,DATA\25\25.mdb,94,12060,2025-01-01,2026-09-30,0,当前主营账套,AccSet name=25; data 2025-2026; 44 goods/106 clients,PRIMARY
+23,DATA\23\23.mdb,94,11924,2023-07-01,2024-12-31,6,独立历史账套（与25关系未确认）,AccSet name=李; 48 goods/88 clients; 88 codes exist in 25 but only 13 same name/role,UNKNOWN_RELATIONSHIP
+XGJMini,DATA\XGJMini\XGJMini.mdb,96,4826,2009-12-31,2019-06-27,11,演示账套,"AccSet accname=演示帐套, delflag=1",EXCLUDED_DEMO
+AccSet,DATA\AccSet.mdb,2,3,,,,账套索引/配置,3 rows: XGJMini/23/25,CONFIG

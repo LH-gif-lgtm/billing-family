@@ -1,0 +1,16 @@
+{
+  "batch_id": "R3-20261106-191015",
+  "status": "COMPLETED",
+  "error": "",
+  "scope": [
+    "23",
+    "25"
+  ],
+  "inserted_rows": 0,
+  "target_db": "C:\\Users\\L.L\\Desktop\\billing\\target\\r3-staging-drift\\staging.db",
+  "table_counts": {},
+  "status_counts": {
+    "SKIPPED_IDEMPOTENT": 7078,
+    "EXCEPTION": 2
+  }
+}

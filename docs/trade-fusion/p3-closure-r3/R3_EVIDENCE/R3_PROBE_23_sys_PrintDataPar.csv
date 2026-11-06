@@ -1,0 +1,4 @@
+﻿id,name,caption,sqlstr,bPublic
+1,F_pur,供应商信息,select * from Tif_Supplier,1
+2,S_sale,客户资料信息,select * from Tif_Client,1
+3,s_sale,货品资料信息,select * from B_goods_view,1

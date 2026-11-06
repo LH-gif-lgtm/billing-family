@@ -1,0 +1,4 @@
+﻿batch,db,table,pk,code,detail
+R3-20261106-193646,23,p_purchase,378,UNAPPROVED,旧单据未审核
+R3-20261106-193646,23,s_sale,638,UNAPPROVED,旧单据未审核
+R3-20261106-193646,25,s_sale,267,UNAPPROVED,旧单据未审核

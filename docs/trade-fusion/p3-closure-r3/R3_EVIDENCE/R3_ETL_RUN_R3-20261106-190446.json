@@ -1,0 +1,28 @@
+{
+  "batch_id": "R3-20261106-190446",
+  "status": "FAILED",
+  "error": "NOT NULL constraint failed: biz_payable.gross_amount_minor",
+  "scope": [
+    "23",
+    "25"
+  ],
+  "inserted_rows": 336,
+  "target_db": "C:\\Users\\L.L\\Desktop\\billing\\target\\r3-staging\\staging.db",
+  "table_counts": {
+    "biz_operator": 1,
+    "biz_warehouse": 1,
+    "biz_unit": 6,
+    "biz_goods": 48,
+    "biz_sku": 48,
+    "biz_sku_unit": 48,
+    "biz_party": 88,
+    "biz_party_role": 88,
+    "biz_fund_account": 5,
+    "biz_business_event": 1,
+    "biz_document": 1,
+    "biz_document_line": 1
+  },
+  "status_counts": {
+    "MIGRATED": 144
+  }
+}

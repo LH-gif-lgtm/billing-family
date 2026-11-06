@@ -1,0 +1,11 @@
+{
+  "purchase_line_amount": 62940770,
+  "sale_line_amount": 96384290,
+  "stock_in_amount": 62957270,
+  "stock_out_amount": 62783096,
+  "payment": 93570790,
+  "disbursement": 216450,
+  "payable_open": 62724320,
+  "receivable_open": 96384290,
+  "stock_qty": 1620000
+}

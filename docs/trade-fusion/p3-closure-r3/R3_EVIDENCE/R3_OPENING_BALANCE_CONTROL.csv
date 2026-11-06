@@ -1,0 +1,12 @@
+﻿check,expected,actual,result,detail
+23 2024-12-31 accounting equation,0.00,0.00,PASS,559.66+475683.90+0-296764.50-179479.06=0
+25 2026-09-30 accounting equation,0.00,0.00,PASS,1182.08+451627.00+27685-330478.70-150015.38=0
+23 2024 closing -> 2025 opening (IF same account),"44/559.66, AP 296764.50, fund 475683.90","25 recorded 0/0, 0, 0",CONDITIONAL_CONFLICT,only a conflict if 23 is the predecessor; relationship unconfirmed
+25 standalone equity = period profit,150015.38,150015.38,PASS,498177.50-329296.62-18865.50
+23 standalone equity,179479.06,179479.06,PASS,559.66+475683.90-296764.50
+23 AR closing,0.00,0.00,PASS,sales 465215.40 = receipts 465215.40
+25 AR closing,27685.00,27685.00,PASS,sales 498177.50 - receipts 470492.50
+23 AP closing,296764.50,296764.50,PASS,purchases 298929.00 - payments 2164.50
+25 AP closing,330478.70,330478.70,PASS,purchases 330478.70 - payments 0
+23+25 party identity by code,same code = same entity,75/88 codes differ by name/role,CONFLICT,do not merge by code
+23+25 goods identity by code,same code = same goods,only 9/48 names match,CONFLICT,do not merge by code

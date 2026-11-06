@@ -1,0 +1,39 @@
+{
+  "batch_id": "R3-20261106-190540",
+  "status": "FAILED",
+  "error": "CHECK constraint failed: quantity_scaled >= 0",
+  "scope": [
+    "23",
+    "25"
+  ],
+  "inserted_rows": 23911,
+  "target_db": "C:\\Users\\L.L\\Desktop\\billing\\target\\r3-staging\\staging.db",
+  "table_counts": {
+    "biz_operator": 1,
+    "biz_warehouse": 1,
+    "biz_unit": 6,
+    "biz_goods": 48,
+    "biz_sku": 48,
+    "biz_sku_unit": 48,
+    "biz_party": 106,
+    "biz_party_role": 106,
+    "biz_fund_account": 9,
+    "biz_business_event": 6715,
+    "biz_document": 2436,
+    "biz_document_line": 3393,
+    "biz_payable": 1085,
+    "biz_receivable": 1351,
+    "biz_stock_ledger": 3393,
+    "biz_cost_entry": 3393,
+    "biz_payment": 880,
+    "biz_fund_ledger": 880,
+    "biz_disbursement": 6,
+    "biz_disbursement_fund_ledger": 6
+  },
+  "status_counts": {
+    "MIGRATED": 10272,
+    "EXCLUDED": 28,
+    "EXCEPTION": 11,
+    "DEDUPED_MASTER": 133
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "batch_id": "R3-20261106-191216",
+  "status": "COMPLETED",
+  "error": "",
+  "scope": [
+    "23",
+    "25"
+  ],
+  "inserted_rows": 24012,
+  "target_db": "C:\\Users\\L.L\\Desktop\\billing\\target\\r3-staging\\staging.db",
+  "table_counts": {
+    "biz_operator": 1,
+    "biz_warehouse": 1,
+    "biz_unit": 6,
+    "biz_goods": 48,
+    "biz_sku": 48,
+    "biz_sku_unit": 48,
+    "biz_party": 106,
+    "biz_party_role": 106,
+    "biz_fund_account": 9,
+    "biz_business_event": 6734,
+    "biz_document": 2445,
+    "biz_document_line": 3403,
+    "biz_payable": 1085,
+    "biz_receivable": 1351,
+    "biz_stock_ledger": 3403,
+    "biz_cost_entry": 3403,
+    "biz_payment": 880,
+    "biz_fund_ledger": 880,
+    "biz_disbursement": 6,
+    "biz_disbursement_fund_ledger": 6,
+    "biz_stock_balance": 43
+  },
+  "status_counts": {
+    "MIGRATED": 10301,
+    "EXCLUDED": 9,
+    "EXCEPTION": 2,
+    "DEDUPED_MASTER": 133
+  }
+}
