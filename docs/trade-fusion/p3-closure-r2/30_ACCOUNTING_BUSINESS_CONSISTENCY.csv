@@ -1,0 +1,26 @@
+assertion_id,module,assertion,expected,actual,difference,unit,evidence,status,reason
+A01,STOCK,采购数量−销售数量=期末库存,118.0000,118.0000,0.0000,quantity,05/04,VERIFIED_DERIVED,数量主链闭合
+A02,STOCK,采购金额−销售成本=期末库存金额,1182.08,1182.08,0.00,CNY,07/08/10,VERIFIED_DERIVED,金额主链闭合
+A03,STOCK,每个SKU理论库存=快照库存,0.0000,0.0000,0.0000,quantity,04/06,VERIFIED_DERIVED,44/44无差异
+A04,STOCK,每个SKU采购−成本−库存=0,0.00,0.00,0.00,CNY,10,VERIFIED_DERIVED,44/44无差异
+A05,STOCK,库存流水行数=采购行+销售行,1642,1642,0,row,05/07/08,VERIFIED_DERIVED,状态0有效
+A06,SALES,销售收入=明细sumamount合计,498177.50,498177.50,0.00,CNY,08,VERIFIED_RAW,不得用单头reamount
+A07,SALES,销售成本=按MAVG重建成本,329296.62,329296.62,0.00,CNY,08/10,VERIFIED_DERIVED,成本引擎口径
+A08,SALES,毛利=收入−成本,168880.88,168880.88,0.00,CNY,08,VERIFIED_DERIVED,
+A09,SALES,退货成本,0.00,0.00,0.00,CNY,09,NOT_APPLICABLE,无billkind=2实际行
+A10,AR,应收差额=销售−收款,27685.00,27685.00,0.00,CNY,13,VERIFIED_DERIVED,期初为空故仅期间差额
+A11,AR,应收合计与客户明细合计一致,27685.00,27685.00,0.00,CNY,13,VERIFIED_DERIVED,81客户逐行加总
+A12,AP,应付差额=采购−付款,330478.70,330478.70,0.00,CNY,14,VERIFIED_DERIVED,付款0行
+A13,AP,应付合计与供应商明细一致,330478.70,330478.70,0.00,CNY,14,VERIFIED_DERIVED,25供应商逐行加总
+A14,FUND,资金净额=流入−流出,451627.00,451627.00,0.00,CNY,18,VERIFIED_DERIVED,4账户合计
+A15,FUND,收款=资金流入,470492.50,470492.50,0.00,CNY,15/17,VERIFIED_DERIVED,
+A16,FUND,支出=资金流出,18865.50,18865.50,0.00,CNY,15/17,VERIFIED_DERIVED,
+A17,FUND,账户期初合计,0.00,0.00,0.00,CNY,16/18,CONFLICT,B_FNAccounts为0但旧报表非零
+A18,COST,历史成本方法,FIFO/MAVG待确认,MAVG(44/44),,method,03,VERIFIED_RAW,costtypeid=1
+A19,COST,FIFO历史层,可重建,不可重建,,method,10,BLOCKED,无成本层表
+A20,VOUCHER,旧系统复式凭证存在,应存在,0,,count,23 mapping,NOT_APPLICABLE,旧系统无凭证
+A21,VOUCHER,新系统历史凭证,应由旧账导入或重建,0,,count,31,BLOCKED,不得伪造
+A22,TAX,历史含税口径可确认,应可确认,UNKNOWN,,tax,26,BLOCKED,无税额字段
+A23,ATTACH,附件与单据引用可确认,应可确认,UNKNOWN,,link,22,BLOCKED,68附件未建引用
+A24,DB,25与23可合并,不应直接合并,未合并,,scope,02,VERIFIED_DERIVED,期间/用途未知
+A25,DB,迁移零丢失已证明,应证明,未证明,,coverage,34/37,BLOCKED,附件/日志/23未覆盖

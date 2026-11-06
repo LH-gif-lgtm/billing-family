@@ -1,0 +1,2 @@
+﻿return_type,count,amount,status,reason
+PURCHASE/SALES_RETURN,0,0.00,NOT_APPLICABLE,25.mdb has no billkind=2 actual rows

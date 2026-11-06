@@ -1,0 +1,29 @@
+exception_id,module,object,exception_type,description,evidence,impact,severity,status,required_action
+E01,AR,客户余额,OPENING_MISSING,逐客户期初余额无任何旧表或经确认的基准日余额,13_AR_CUSTOMER_RECONCILIATION.csv; P3C_OPENING_BALANCE_ANALYSIS.md,AR不能闭合；迁移后应收可能失真,CRITICAL,BLOCKED,用户/会计提供基准日应收并确认
+E02,AP,供应商余额,PAYMENT_EVIDENCE_MISSING,a_pay为0行；采购330,478.70无付款记录,14_AP_SUPPLIER_RECONCILIATION.csv,应付全额挂账；无法判断真实债务,CRITICAL,BLOCKED,提供付款流水/银行回单或确认全额应付
+E03,FUND,账户期初,OPENING_MISSING,B_FNAccounts.bamount全部0；旧报表显示非零余额,18_FUND_ACCOUNT_RECONCILIATION.csv,资金账户期初与余额不可信,CRITICAL,BLOCKED,取得基准日银行/现金余额并调节
+E04,FUND,账户类型,UNKNOWN_CLASSIFICATION,4个账户类型均为UNKNOWN_NEEDS_VERIFICATION,16_FUND_ACCOUNT_MASTER.csv,现金/银行/第三方账户无法确认,MAJOR,OPEN,用户确认账户性质
+E05,STOCK,期初库存,OPENING_MISSING,stock-balance期初数量/金额全0,04_SKU_WAREHOUSE_INVENTORY.csv,库存只验证期间净变动,CRITICAL,BLOCKED,基准日盘点表
+E06,COST,成本层,NO_LEGACY_TABLE,旧系统无成本层/成本分录表,10_COST_RECONCILIATION.csv,FIFO层无法从历史重建,MAJOR,BLOCKED,确认采用MAVG或提供成本层重建依据
+E07,COST,退货成本,NOT_APPLICABLE,25无billkind=2实际退货行,09_RETURN_COST_TRACE.csv,退货成本为0不是遗漏,INFO,CLOSED,无需动作
+E08,SALES,单头金额,HEADER_AMOUNT_UNUSABLE,s_sale.reamount不作为销售额；以行金额498,177.50为准,08_SALES_COGS_TRACE.csv,若误用单头金额将重复/错计,MAJOR,MITIGATED,迁移规则禁止读取单头金额
+E09,PURCHASE,单头金额,HEADER_AMOUNT_UNUSABLE,p_purchase单头金额不可用；以行金额330,478.70为准,07_PURCHASE_COST_TRACE.csv,同上,MAJOR,MITIGATED,迁移规则禁止读取单头金额
+E10,SALES,折扣语义,UNKNOWN_FIELD,disc在明细中恒100.00000000；与实际折扣关系未证实,07/08 trace,可能影响单价/金额重算,MAJOR,OPEN,旧程序/用户确认disc含义
+E11,TAX,税额,UNKNOWN,采购/销售行无税额字段或税额为空,07/08 trace,无法确认含税/不含税,CRITICAL,BLOCKED,确认历史计价口径与税率
+E12,PARTY,客户/供应商角色,UNKNOWN_FLAG,B_Client.isclientorsup 0/1语义未证实,11/12 master,角色可能颠倒,MAJOR,OPEN,旧程序验证或用户确认
+E13,PARTY,客户名称,DUPLICATE_OR_PLACEHOLDER,存在“散客”等占位客户及手工名称,11_CUSTOMER_MASTER_AUDIT.csv,客户维度应收不可按名称合并,MAJOR,OPEN,建立唯一客户主键与占位规则
+E14,CATEGORY,商品分类,UNMAPPED,B_goods_group层级未映射到biz_goods_category,23 mapping M02,分类报表缺失,MINOR,OPEN,确认分类层级
+E15,UNIT,辅助单位,UNKNOWN_RATE_DIRECTION,otherUnitRate换算方向未验证,03_SKU_MASTER_AUDIT.csv,数量可能按错误方向换算,MAJOR,OPEN,抽样验证
+E16,STOCK,流水状态,UNKNOWN_STATUS,bill_goods.status=0为有效；其他状态语义未完全枚举,05 trace,可能漏计/重计,MAJOR,OPEN,枚举状态并验证
+E17,SETTLEMENT,核销关系,NOT_EXPOSED,旧系统未直接提供收款与销售单据核销关系,15_SETTLEMENT_TRACE.csv,账龄/单据级核销无法重建,MAJOR,BLOCKED,提供核销明细或接受余额级迁移
+E18,DB,23与25关系,UNKNOWN,23为归档账套但期间/用途未确认,02_SOURCE_DATABASE_SCOPE.md,可能漏账或重复,MAJOR,OPEN,用户确认23是否需迁移
+E19,DB,XGJMini用途,UNKNOWN,演示库含96表/4,826行,02_SOURCE_DATABASE_SCOPE.md,误迁移将污染真实账,MAJOR,OPEN,确认排除
+E20,ATTACHMENT,附件引用,NOT_LINKED,68个附件未与单据/凭证建立引用,22_ATTACHMENT_REFERENCE_REGISTER.csv,凭证附件链缺失,MAJOR,BLOCKED,建立附件-单据映射
+E21,OPERATOR,操作员,IDENTITY_UNKNOWN,旧操作员与Billing用户无映射,23 mapping M33,审计责任人无法还原,MAJOR,OPEN,用户确认映射或标注历史未知
+E22,AUDIT,历史日志,SEMANTICS_UNKNOWN,o_sysLog字段/时间语义未确认,23 mapping M34,无法还原审批轨迹,MAJOR,OPEN,只读分析日志结构
+E23,POLICY,会计制度,NOT_CONFIRMED,个体工商户是否适用小企业会计准则无书面确认,25_ACCOUNTING_POLICY_MATRIX.md,科目/报表口径未定,CRITICAL,BLOCKED,会计/税务书面确认
+E24,TAX,VAT身份/税率,NOT_CONFIRMED,历史纳税人身份、征收率、含税口径未知,26_TAX_POLICY_BLOCKERS.md,收入/税额不可确认,CRITICAL,BLOCKED,税务资料
+E25,REPORT,法定报表,BLOCKED,无凭证/总账/期初，资产负债表与利润表不能出具,28_STATUTORY_REPORT_BLOCKERS.md,不能宣称合规报表,CRITICAL,BLOCKED,完成期初与凭证重建
+E26,BILLING,历史凭证,NOT_FABRICATED,旧系统无复式凭证；R2不生成历史凭证,31_INVARIANT_AUDIT.csv,迁移后只能从业务事实重新过账,INFO,ACCEPTED,明确“重建”而非“导入原凭证”
+E27,MIGRATION,零丢失,NOT_PROVEN,附件/日志/操作员/23账套未全覆盖,34_MIGRATION_ACCEPTANCE_GATE.md,不能宣称零丢失,CRITICAL,BLOCKED,补齐范围与验收样本
+E28,TEST,全量回归,NOT_RUN_IN_R2,本轮未重新执行完整Maven套件,32_RECONCILIATION_TEST_REPORT.md,工程回归需最终执行,MAJOR,PENDING,最终验收前运行mvn clean verify

@@ -1,0 +1,33 @@
+exception_id,category,object,description,expected,actual,difference,evidence_file,severity,status,owner,required_action
+X01,OPENING,库存期初,基准日库存期初未提供,应有数量/金额,0/空,UNKNOWN,04_SKU_WAREHOUSE_INVENTORY.csv,CRITICAL,BLOCKED,用户/会计,提供盘点表
+X02,OPENING,客户应收期初,81客户期初全空,应有逐客户余额,空,UNKNOWN,13_AR_CUSTOMER_RECONCILIATION.csv,CRITICAL,BLOCKED,用户/会计,提供对账单
+X03,OPENING,供应商应付期初,25供应商期初全空,应有逐供应商余额,空,UNKNOWN,14_AP_SUPPLIER_RECONCILIATION.csv,CRITICAL,BLOCKED,用户/会计,提供对账单
+X04,OPENING,资金期初,4账户bamount均为0,应有银行/现金余额,0.00,UNKNOWN,16/18,CRITICAL,BLOCKED,用户/出纳,提供银行对账单
+X05,AR,期间应收差额,销售−收款,27,685.00,27,685.00,0.00,13,MAJOR,PARTIAL,会计,确认是否为期末应收
+X06,AP,期间应付差额,采购−付款,330,478.70,330,478.70,0.00,14,CRITICAL,BLOCKED,用户/会计,提供付款证据
+X07,FUND,资金账户类型,4账户类型未知,应为现金/银行/第三方,UNKNOWN,UNKNOWN,16,MAJOR,OPEN,用户,确认账户性质
+X08,FUND,资金净额,流入−流出,451,627.00,451,627.00,0.00,18,PASS,VERIFIED,审计,仅期间数
+X09,COST,成本方法,FIFO/MAVG,应确认,MAVG 44/44,,03,MAJOR,OPEN,会计,确认MAVG
+X10,COST,FIFO层,历史层不存在,应可追溯,无表,UNKNOWN,10,MAJOR,BLOCKED,会计,确认不重建FIFO
+X11,SALES,单头金额,s_sale.reamount不可用,应等于行合计,不等于,差值未逐单量化,08,MAJOR,MITIGATED,开发,迁移禁用单头
+X12,PURCHASE,单头金额,p_purchase单头不可用,应等于行合计,不等于,差值未逐单量化,07,MAJOR,MITIGATED,开发,迁移禁用单头
+X13,SALES,折扣字段,disc恒100,语义未知,100.00000000,UNKNOWN,07/08,MAJOR,OPEN,旧程序/用户,确认disc
+X14,TAX,含税口径,无税额字段,应可判定,UNKNOWN,UNKNOWN,26,CRITICAL,BLOCKED,税务,提供发票/申报表
+X15,TAX,历史税率,无,应可计算,UNKNOWN,UNKNOWN,26,CRITICAL,BLOCKED,税务,提供2025政策
+X16,PARTY,客户角色,isclientorsup语义,应明确,0/1,UNKNOWN,11/12,MAJOR,OPEN,旧程序/用户,确认
+X17,PARTY,占位客户,散客等,应可识别,存在,UNKNOWN,11,MAJOR,OPEN,用户,确认占位规则
+X18,DISCOUNT,行金额与单价×数量,可能不等,应可解释,存在差异,未量化,07/08,MAJOR,OPEN,旧程序,确认折扣/尾差
+X19,RETURN,退货,25无实际退货,应为0,0,0.00,09,INFO,CLOSED,审计,无需动作
+X20,PAYMENT,付款,0行,应有付款,0,UNKNOWN,14/15,CRITICAL,BLOCKED,用户,提供付款流水
+X21,SETTLEMENT,核销,无逐笔核销,应可追溯,UNKNOWN,UNKNOWN,15,MAJOR,BLOCKED,会计,提供核销明细
+X22,ATTACH,附件引用,68个未链接,应可追溯,0/68,UNKNOWN,22,MAJOR,BLOCKED,用户,建立映射
+X23,OPERATOR,操作员映射,无,应可追溯,UNKNOWN,UNKNOWN,23 M33,MAJOR,OPEN,用户,确认映射
+X24,AUDIT,旧日志,语义未知,应可追溯,UNKNOWN,UNKNOWN,23 M34,MAJOR,OPEN,只读分析
+X25,DB,23账套,用途未确认,应明确,UNKNOWN,UNKNOWN,02,MAJOR,OPEN,用户,确认是否迁移
+X26,DB,XGJMini,演示库,应排除,未混入,0,02,MAJOR,OPEN,用户,书面确认排除
+X27,SCHEMA,25 vs 23,同结构不同数据,应解释,12,060 vs 11,924,136行,02/19,MAJOR,OPEN,用户,确认期间
+X28,ATTACH,附件总数,原始附件68,应完整,68,0,22,MAJOR,PARTIAL,审计,确认是否有遗漏
+X29,BACKUP,19 MJP,未恢复测试,应可恢复,未测试,UNKNOWN,21,MAJOR,NOT_VERIFIED,运维,恢复演练
+X30,POLICY,会计制度,未确认,应有书面依据,NOT_CONFIRMED,UNKNOWN,25,CRITICAL,BLOCKED,会计/税务,书面确认
+X31,REPORT,法定报表,不可出具,应可出具,BLOCKED,UNKNOWN,28,CRITICAL,BLOCKED,会计,完成期初/凭证/科目
+X32,MIGRATION,零丢失,未证明,应可证明,NOT_PROVEN,UNKNOWN,34/35,CRITICAL,BLOCKED,项目组,关闭全部门禁
