@@ -1,9 +1,12 @@
 # P3C-P7 安全与数据保护复核
 
 - 日期：2026-11-06
-- 扫描（本轮最终）：
-- `scan-2026-11-06T04-14-47.897Z-a99f553027a6`，seal `sha256:729e9245fec5201e2f7264b7161bda2c9cb61e3b1c97cef36fe9d5722d6bccc8`，findings 0，依赖受影响包 0；
-- 前一次复核 `scan-2026-11-06T04-11-40.411Z-2aa23b3de9e9`，seal `sha256:2013edea72b512382910292b9a67f5d05fc0eab3618c9e1d79d9bdadeeab4e01`，findings 0。
+- 扫描（本轮最终，提交后复核）：
+- `scan-2026-11-06T04-16-45.174Z-717d837e42d1`，seal `sha256:9f8779e8724d3c0a6a937f93f36da887cf599e3625c3c77e20d7a519a808917b`，findings 0，依赖受影响包 0；
+- `scan-2026-11-06T04-14-47.897Z-a99f553027a6`，seal `sha256:729e9245fec5201e2f7264b7161bda2c9cb61e3b1c97cef36fe9d5722d6bccc8`，findings 0；
+- `scan-2026-11-06T04-11-40.411Z-2aa23b3de9e9`，seal `sha256:2013edea72b512382910292b9a67f5d05fc0eab3618c9e1d79d9bdadeeab4e01`，findings 0。
+
+提交钩子返回 `scanner_enobufs`，未把钩子结果当作通过；以上为独立完整扫描。
 - 结论：**PASS（本轮只读审计）**；0 findings 不等于项目绝对安全。
 
 ## 1. 受保护资产
