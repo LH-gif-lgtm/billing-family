@@ -3,6 +3,9 @@
 - 日期：2026-11-07
 - 分支：`feature/trade-fusion-p4-r1-closure`
 - 起始 HEAD：`107160eef0eb469ac38143088ee5faf51cd522d6`
+- 实现提交：`284382d feat(p4): complete procurement management UI`
+- 测试提交：`cce7713 test(p4): add procurement lifecycle and GUI e2e coverage`
+- 文档提交：`ba57270 docs(p4): record procurement closure acceptance`
 - Schema：V13 / 82 表（未升级）
 - 全量回归：`1143 / 0 / 0 / 3`，BUILD SUCCESS，4:46
 - GUI E2E：1/1 PASS，61.75 s，45 张截图
