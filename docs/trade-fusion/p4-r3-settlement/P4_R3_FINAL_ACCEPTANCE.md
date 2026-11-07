@@ -5,6 +5,7 @@
 - 起始 HEAD：`b6197d07d6573ae8c45cb4a404f80da0022ad65c`
 - 实现提交：`c3dfc01 feat(p4): add settlement center and supplier payments`
 - 测试提交：`27f7866 test(p4): add supplier payment and settlement performance coverage`
+- 文档提交：`93c5c9d docs(p4): record settlement center acceptance`
 - Schema：V13 / 82 表（未升级）
 - 全量回归：`1155 / 0 / 0 / 5`，BUILD SUCCESS，5:05
 - 付款/结算 GUI：1/1 PASS，35.52 s
