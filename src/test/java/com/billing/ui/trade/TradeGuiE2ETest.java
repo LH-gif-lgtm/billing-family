@@ -585,6 +585,173 @@ class TradeGuiE2ETest {
         close(detail);
     }
 
+    @Test
+    @DisplayName("供应商付款 GUI：应付中心→付款→多单核销→付款流水→往来/对账")
+    void supplierPaymentClosureThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+
+        Path home = Files.createTempDirectory("billing-payment-gui-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identity = authentication.identities().get(0).id();
+        authentication.initializeCredential(identity, "PIN", "135790".toCharArray());
+        AccessContext session = authentication.authenticate(identity,
+                "135790".toCharArray());
+        services.securitySession().switchTo(session);
+        TradeServices trade = TradeServices.create(database);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+
+        Stage stage = openShell();
+        navigateToTrade(stage);
+        bindCurrentIdentity(stage, trade, session);
+        createMasterDataThroughGui(stage, trade);
+        long op = trade.operators().findByIdentityId(session.identityId()).orElseThrow().id();
+        trade.masterDataService().createFundAccount("operator:" + op, "PAY-CASH",
+                "付款现金", "CASH", false);
+        long ap1 = seedPayable(trade, op, "1000.00");
+        long ap2 = seedPayable(trade, op, "500.00");
+        clickButton(stage, "刷新");
+        Thread.sleep(1200);
+
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "应付");
+        assertEquals(2, trade.payableService().countPayables(op, null, null, null, null, null));
+        assertEquals(2, countRows(stage, "往来资金", "应付"));
+        cleanSnapshot(stage, out.resolve("r3-01-ap-center.png"));
+        selectFirstRow(stage, "往来资金", "应付");
+        clickInTab(stage, "往来资金", "应付", "详情/核销历史");
+        Window apDetail = awaitWindow("应付详情");
+        snapshot(apDetail, out.resolve("r3-01b-ap-detail.png"));
+        close(apDetail);
+
+        createPayment(stage, trade, op, out, "800.00", "第一次付款");
+        allocatePayable(stage, trade, "800.00", out.resolve("r3-03-allocate-1.png"));
+        assertEquals(20_000L, trade.payables().findPayable(ap1).orElseThrow().balanceMinor());
+
+        createPayment(stage, trade, op, out, "500.00", "第二次付款");
+        allocatePayable(stage, trade, "200.00", out.resolve("r3-04-allocate-2.png"));
+        allocatePayable(stage, trade, "300.00", out.resolve("r3-05-allocate-3.png"));
+        assertEquals(0L, trade.payables().findPayable(ap1).orElseThrow().balanceMinor());
+        assertEquals(20_000L, trade.payables().findPayable(ap2).orElseThrow().balanceMinor());
+        assertEquals(20_000L, trade.payables().sumOpenPayableBalance());
+        assertEquals(0L, trade.payables().sumUnallocatedDisbursements());
+        assertEquals(-130_000L, trade.fundLedger().netForAccount(
+                trade.masterData().findFundAccountByCode("PAY-CASH").orElseThrow().id()));
+
+        createPayment(stage, trade, op, out, "100.00", "预付款");
+        assertEquals(10_000L, trade.payables().sumUnallocatedDisbursements());
+
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "资金流水");
+        selectCombo(stage, "#fundFlowTypeFilter", 2);
+        clickInTab(stage, "往来资金", "资金流水", "查询");
+        Thread.sleep(2000);
+        cleanSnapshot(stage, out.resolve("r3-06-fund-flow.png"), "往来资金", "资金流水");
+        selectFirstRow(stage, "往来资金", "付款/核销");
+        clickInTab(stage, "往来资金", "付款/核销", "详情");
+        Window paymentDetail = awaitWindow("付款详情");
+        snapshot(paymentDetail, out.resolve("r3-05b-payment-detail.png"));
+        close(paymentDetail);
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "资金账户");
+        cleanSnapshot(stage, out.resolve("r3-06b-fund-accounts.png"));
+
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "往来中心");
+        selectCombo(stage, "#partyCenterFilter", 0);
+        Thread.sleep(500);
+        cleanSnapshot(stage, out.resolve("r3-07-party-center.png"));
+
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "对账");
+        cleanSnapshot(stage, out.resolve("r3-08-reconciliation.png"));
+
+        assertEquals(3, trade.payableService().countDisbursements(op, null, null,
+                null, null, null));
+        assertEquals(10_000L, trade.payables().sumUnallocatedDisbursements());
+        settlementVisualMatrix(stage, out);
+        database.close();
+        System.out.println("P4-R3 payment GUI E2E 截图输出：" + out);
+    }
+
+    private static void settlementVisualMatrix(Stage stage, Path out) throws Exception {
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "应付");
+        matrixShot(stage, out.resolve("r3-visual-1280x720-light.png"), 1280, 720, false, 1.0);
+        matrixShot(stage, out.resolve("r3-visual-1366x768-light.png"), 1366, 768, false, 1.0);
+        matrixShot(stage, out.resolve("r3-visual-1440x900-light.png"), 1440, 900, false, 1.0);
+        matrixShot(stage, out.resolve("r3-visual-1600x900-light.png"), 1600, 900, false, 1.0);
+        matrixShot(stage, out.resolve("r3-visual-1920x1080-light.png"), 1920, 1080, false, 1.0);
+        matrixShot(stage, out.resolve("r3-visual-1440x900-dark.png"), 1440, 900, true, 1.0);
+        matrixShot(stage, out.resolve("r3-visual-1280x720-scale150.png"), 1280, 720, false, 1.5);
+        fxRun(() -> {
+            stage.getScene().getStylesheets().set(0,
+                    TradeGuiE2ETest.class.getResource("/css/theme-light.css").toExternalForm());
+            stage.getScene().getRoot().setStyle("");
+            stage.setWidth(1440);
+            stage.setHeight(900);
+        });
+    }
+
+    private static long seedPayable(TradeServices trade, long operator, String amount)
+            throws Exception {
+        long supplier = trade.masterData().findPartyByCode("SUP01").orElseThrow().id();
+        long warehouse = trade.masterData().findWarehouseByCode("WH01").orElseThrow().id();
+        long sku = trade.masterData().findSkuByCode("SKU-A").orElseThrow().id();
+        long unit = trade.masterData().findUnitByCode("PCS").orElseThrow().id();
+        String key = "PAYABLE-SEED-" + java.util.UUID.randomUUID();
+        long doc = trade.documentService().createDraft(operator,
+                new TradeDocumentCommands.Create(TradeDocumentType.PURCHASE,
+                        TradeDocumentSubtype.PURCHASE_RECEIPT, LocalDate.now(), supplier,
+                        warehouse, null, "付款 E2E 备货",
+                        List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                                Quantity.of("1"), UnitPrice.of(amount), 0, "商品", null))),
+                key + "-create");
+        trade.documentService().submit(doc, operator, key + "-submit");
+        trade.documentService().approve(doc, operator, key + "-approve");
+        trade.documentService().post(doc, operator, key + "-post");
+        return trade.payables().findPayableByDocument(doc).orElseThrow().id();
+    }
+
+    private static void createPayment(Stage stage, TradeServices trade, long operator,
+                                      Path out, String amount, String note) throws Exception {
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "付款/核销");
+        clickButton(stage, "新增付款");
+        Window payment = awaitWindow("新增供应商付款");
+        selectCombo(payment, "#paymentSupplier", 0);
+        selectCombo(payment, "#paymentAccount", 0);
+        setText(payment, "paymentAmount", amount);
+        setText(payment, "paymentNote", note);
+        snapshot(payment, out.resolve("r3-02-payment-" + amount.replace(".", "_") + ".png"));
+        ok(payment);
+        waitFor(() -> trade.payableService().countDisbursements(operator, null,
+                null, null, null, null) > 0, 10_000, "付款未登记");
+    }
+
+    private static void allocatePayable(Stage stage, TradeServices trade, String amount,
+                                        Path shot) throws Exception {
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "付款/核销");
+        selectFirstRow(stage, "往来资金", "付款/核销");
+        clickInTab(stage, "往来资金", "付款/核销", "核销应付");
+        Window allocation = awaitWindow("付款核销 ·");
+        setText(allocation, "payableAllocationAmount", amount);
+        snapshot(allocation, shot);
+        ok(allocation);
+        Thread.sleep(300);
+    }
+
     // =====================================================================
     // 业务 GUI 操作
     // =====================================================================
@@ -910,12 +1077,30 @@ class TradeGuiE2ETest {
 
     private static void selectInner(Stage stage, String tabText) {
         fxRun(() -> {
-            TabPane pane = findSmallestTabPane(stage.getScene().getRoot(), tabText);
+            TabPane outer = largestTabPane(stage.getScene().getRoot());
+            Parent scope = stage.getScene().getRoot();
+            if (outer != null && outer.getSelectionModel().getSelectedItem() != null
+                    && outer.getSelectionModel().getSelectedItem().getContent() instanceof Parent p) {
+                scope = p;
+            }
+            TabPane pane = findSmallestTabPane(scope, tabText);
             if (pane == null) throw new IllegalStateException("找不到内层 TabPane：" + tabText);
             Tab tab = pane.getTabs().stream().filter(t -> tabText.equals(t.getText()))
                     .findFirst().orElseThrow();
             pane.getSelectionModel().select(tab);
         });
+    }
+
+    private static TabPane largestTabPane(Parent root) {
+        TabPane result = null;
+        for (Node node : root.lookupAll(".tab-pane")) {
+            if (node instanceof TabPane pane) {
+                if (result == null || pane.getTabs().size() > result.getTabs().size()) {
+                    result = pane;
+                }
+            }
+        }
+        return result;
     }
 
     private static TabPane findSmallestTabPane(Parent root, String tabText) {
