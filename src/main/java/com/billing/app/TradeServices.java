@@ -255,10 +255,10 @@ public final class TradeServices {
                 settlements, payables, refunds, orders, periods, authorization, audit, numbers,
                 idempotency, accountingEventService, costService);
         TradeSettlementService settlementService = new TradeSettlementService(settlements,
-                authorization, audit, numbers, idempotency, database.transactions(),
-                operationEventService);
-        TradePayableService payableService = new TradePayableService(payables, authorization,
-                audit, numbers, idempotency, operationEventService);
+                masterData, authorization, audit, numbers, idempotency,
+                database.transactions(), operationEventService);
+        TradePayableService payableService = new TradePayableService(payables, masterData,
+                authorization, audit, numbers, idempotency, operationEventService);
         TradeRefundService refundService = new TradeRefundService(refunds, authorization,
                 audit, idempotency, operationEventService);
         TradeOrderService orderService = new TradeOrderService(orders, masterData,

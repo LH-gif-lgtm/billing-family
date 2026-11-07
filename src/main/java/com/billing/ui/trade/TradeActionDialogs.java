@@ -12,6 +12,7 @@ import com.billing.trade.domain.Unit;
 import com.billing.trade.domain.UnitPrice;
 import com.billing.trade.domain.Warehouse;
 import com.billing.trade.repository.TradeOrderRepository;
+import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.security.TradeIdentityService;
 import com.billing.trade.service.TradeDocumentCommands;
@@ -523,6 +524,161 @@ public final class TradeActionDialogs {
                 title("核销分配"),
                 table(allocations, "应收来源出库单", "核销金额", "已冲回"));
         Dialog<ButtonType> dialog = detailDialog("收款详情 · " + payment.paymentNo());
+        dialog.getDialogPane().setContent(box);
+        dialog.showAndWait();
+    }
+
+    public static void newPayment(TradeServices trade, TradeIdentityService identity,
+                                  Runnable done) {
+        List<Party> suppliers = trade.masterData().listPartiesByRole("SUPPLIER");
+        List<com.billing.trade.domain.FundAccount> accounts = trade.masterData().fundAccounts()
+                .stream().filter(a -> "ACTIVE".equals(a.status())).toList();
+        if (suppliers.isEmpty() || accounts.isEmpty()) {
+            ToastCenter.show("请先创建有效的供应商和资金账户。");
+            return;
+        }
+        Dialog<ButtonType> dialog = dialog("新增供应商付款");
+        ComboBox<Party> supplier = combo(suppliers, p -> p.code() + " " + p.name());
+        supplier.setId("paymentSupplier");
+        supplier.getSelectionModel().selectFirst();
+        ComboBox<com.billing.trade.domain.FundAccount> account = combo(accounts,
+                a -> a.code() + " " + a.name() + " / " + a.accountType());
+        account.setId("paymentAccount");
+        account.getSelectionModel().selectFirst();
+        TextField amount = new TextField("0.00"); amount.setId("paymentAmount");
+        DatePicker date = new DatePicker(LocalDate.now()); date.setId("paymentDate");
+        TextField note = new TextField(); note.setId("paymentNote");
+        form(dialog, "供应商", supplier, "资金账户", account, "付款金额", amount,
+                "付款日期", date, "付款备注", note);
+        if (!ok(dialog)) return;
+        try {
+            trade.payableService().recordDisbursement(operator(identity),
+                    supplier.getValue().id(), account.getValue().id(),
+                    TradeAmount.ofYuan(amount.getText()), date.getValue(), note.getText(),
+                    "P4-UI-DS-" + UUID.randomUUID());
+            success("付款已登记。", done);
+        } catch (RuntimeException e) {
+            fail("新增供应商付款失败", e);
+        }
+    }
+
+    public static void allocatePayable(TradeServices trade, TradeIdentityService identity,
+                                       TradePayableRepository.Disbursement payment,
+                                       Runnable done) {
+        if (payment == null) { ToastCenter.show("请选择付款单。"); return; }
+        List<TradePayableRepository.Payable> payables;
+        try {
+            payables = trade.payableService().openPayables(operator(identity),
+                    payment.partyId());
+        } catch (RuntimeException e) {
+            fail("读取应付失败", e);
+            return;
+        }
+        if (payables.isEmpty()) {
+            ToastCenter.show("该供应商没有未核销应付。");
+            return;
+        }
+        Dialog<ButtonType> dialog = dialog("付款核销 · " + payment.disbursementNo());
+        ComboBox<TradePayableRepository.Payable> payable = combo(payables,
+                p -> orderNoForDocument(trade, p.documentId()) + " · 未付 "
+                        + money(p.balanceMinor()));
+        payable.setId("payableAllocationTarget");
+        payable.getSelectionModel().selectFirst();
+        TextField amount = new TextField(money(payment.amountMinor()
+                - payment.allocatedMinor()).replace("¥", "").replace(",", ""));
+        amount.setId("payableAllocationAmount");
+        Label info = new Label("付款金额 " + money(payment.amountMinor())
+                + "　已分配 " + money(payment.allocatedMinor())
+                + "　未分配 " + money(payment.amountMinor() - payment.allocatedMinor()));
+        form(dialog, "应付", payable, "本次核销", amount, "说明", info);
+        if (!ok(dialog)) return;
+        try {
+            trade.payableService().allocate(operator(identity), payment.id(),
+                    payable.getValue().id(), TradeAmount.ofYuan(amount.getText()),
+                    "P4-UI-APALLOC-" + UUID.randomUUID());
+            success("应付核销完成。", done);
+        } catch (RuntimeException e) {
+            fail("应付核销失败", e);
+        }
+    }
+
+    public static void payableDetail(TradeServices trade, TradePayableRepository.Payable payable) {
+        if (payable == null) { ToastCenter.show("请选择应付。"); return; }
+        Map<Long, Party> parties = partyMap(trade);
+        List<Row> allocations = new ArrayList<>();
+        for (TradePayableRepository.PayableAllocation allocation
+                : trade.payables().allocationsForPayable(payable.id())) {
+            TradePayableRepository.Disbursement payment =
+                    trade.payables().findDisbursement(allocation.disbursementId()).orElse(null);
+            allocations.add(new Row(payment == null
+                            ? Long.toString(allocation.disbursementId())
+                            : payment.disbursementNo(),
+                    money(allocation.amountMinor()), money(allocation.reversedMinor())));
+        }
+        VBox box = new VBox(12,
+                infoGrid(new String[][]{
+                        {"供应商", nameOf(parties.get(payable.partyId()))},
+                        {"来源采购订单", orderNoForDocument(trade, payable.documentId())},
+                        {"来源入库单", documentNo(trade, payable.documentId())},
+                        {"应付原额", money(payable.originalAmountMinor())},
+                        {"已付款", money(payable.paidMinor())},
+                        {"已退货", money(payable.returnedMinor())},
+                        {"已抵销", money(payable.offsetMinor())},
+                        {"未付金额", money(payable.balanceMinor())},
+                        {"到期日", payable.dueDate() == null ? "" : payable.dueDate().toString()},
+                        {"状态", payableStatusLabel(payable.status())}}),
+                title("付款核销历史"),
+                table(allocations, "付款单号", "核销金额", "已冲回"));
+        Dialog<ButtonType> dialog = detailDialog("应付详情 · #" + payable.id());
+        dialog.getDialogPane().setContent(box);
+        dialog.showAndWait();
+    }
+
+    public static void disbursementDetail(TradeServices trade,
+                                          TradePayableRepository.Disbursement payment) {
+        if (payment == null) { ToastCenter.show("请选择付款单。"); return; }
+        Map<Long, Party> parties = partyMap(trade);
+        Map<Long, String> operators = operatorMap(trade);
+        Map<Long, com.billing.trade.domain.FundAccount> accounts = new HashMap<>();
+        for (var account : trade.masterData().fundAccounts()) {
+            accounts.put(account.id(), account);
+        }
+        List<Row> allocations = new ArrayList<>();
+        for (TradePayableRepository.PayableAllocation allocation
+                : trade.payables().allocations(payment.id())) {
+            TradePayableRepository.Payable payable =
+                    trade.payables().findPayable(allocation.payableId()).orElse(null);
+            allocations.add(new Row(payable == null
+                            ? Long.toString(allocation.payableId())
+                            : orderNoForDocument(trade, payable.documentId()),
+                    money(allocation.amountMinor()), money(allocation.reversedMinor())));
+        }
+        String note = "";
+        for (TradeAuditEvent event : trade.audit().history("DISBURSEMENT",
+                Long.toString(payment.id()))) {
+            if (event.changeSummary() != null && event.changeSummary().contains("\"note\"")) {
+                note = receiptNote(event.changeSummary());
+            }
+        }
+        VBox box = new VBox(12,
+                infoGrid(new String[][]{
+                        {"付款单号", payment.disbursementNo()},
+                        {"供应商", nameOf(parties.get(payment.partyId()))},
+                        {"资金账户", accounts.containsKey(payment.fundAccountId())
+                                ? accounts.get(payment.fundAccountId()).code() + " "
+                                        + accounts.get(payment.fundAccountId()).name()
+                                : Long.toString(payment.fundAccountId())},
+                        {"付款日期", payment.paymentDate().toString()},
+                        {"付款金额", money(payment.amountMinor())},
+                        {"已分配", money(payment.allocatedMinor())},
+                        {"未分配", money(payment.amountMinor() - payment.allocatedMinor())},
+                        {"状态", payableStatusLabel(payment.status())},
+                        {"操作员", operators.getOrDefault(payment.operatorId(),
+                                Long.toString(payment.operatorId()))},
+                        {"付款备注", note}}),
+                title("应付核销分配"),
+                table(allocations, "采购订单", "核销金额", "已冲回"));
+        Dialog<ButtonType> dialog = detailDialog("付款详情 · " + payment.disbursementNo());
         dialog.getDialogPane().setContent(box);
         dialog.showAndWait();
     }

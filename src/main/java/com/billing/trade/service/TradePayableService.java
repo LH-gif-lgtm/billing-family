@@ -8,6 +8,7 @@ import com.billing.platform.idempotency.IdempotencyResult;
 import com.billing.platform.idempotency.IdempotencyService;
 import com.billing.trade.audit.TradeAuditService;
 import com.billing.trade.domain.TradeAmount;
+import com.billing.trade.repository.TradeMasterDataRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.security.TradeAuthorizationService;
 import com.billing.trade.security.TradeModule;
@@ -21,6 +22,7 @@ import java.util.Objects;
 public final class TradePayableService {
 
     private final TradePayableRepository payables;
+    private final TradeMasterDataRepository master;
     private final TradeAuthorizationService authorization;
     private final TradeAuditService audit;
     private final TradeDocumentNumberService numbers;
@@ -28,11 +30,13 @@ public final class TradePayableService {
     private final TradeAccountingOperationEventService operationEvents;
 
     public TradePayableService(TradePayableRepository payables,
+                               TradeMasterDataRepository master,
                                TradeAuthorizationService authorization,
                                TradeAuditService audit, TradeDocumentNumberService numbers,
                                IdempotencyService idempotency,
                                TradeAccountingOperationEventService operationEvents) {
         this.payables = Objects.requireNonNull(payables);
+        this.master = Objects.requireNonNull(master);
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
         this.numbers = Objects.requireNonNull(numbers);
@@ -43,17 +47,41 @@ public final class TradePayableService {
     public long recordDisbursement(long operatorId, long partyId, long fundAccountId,
                                    TradeAmount amount, LocalDate paymentDate,
                                    String idempotencyKey) {
+        return recordDisbursement(operatorId, partyId, fundAccountId, amount, paymentDate,
+                null, idempotencyKey);
+    }
+
+    public long recordDisbursement(long operatorId, long partyId, long fundAccountId,
+                                   TradeAmount amount, LocalDate paymentDate, String note,
+                                   String idempotencyKey) {
         Objects.requireNonNull(amount);
         if (!amount.isPositive()) {
             throw new BusinessException("付款金额必须大于 0。");
         }
+        if (paymentDate == null) {
+            throw new BusinessException("付款日期不能为空。");
+        }
+        String normalizedNote = note == null ? null : note.strip();
+        if (normalizedNote != null && normalizedNote.length() > 500) {
+            throw new BusinessException("付款备注不能超过 500 个字符。");
+        }
+        master.findPartyById(partyId)
+                .filter(p -> "ACTIVE".equals(p.status()))
+                .orElseThrow(() -> new BusinessException("供应商不存在或已停用。"));
+        if (!master.partyRoles(partyId).contains("SUPPLIER")) {
+            throw new BusinessException("往来单位没有供应商角色，不能登记付款。");
+        }
+        master.findFundAccountById(fundAccountId)
+                .filter(a -> "ACTIVE".equals(a.status()))
+                .orElseThrow(() -> new BusinessException("付款资金账户不存在或已停用。"));
         authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
                 TradeOperation.CREATE);
         IdempotencyRequest request = IdempotencyRequest.of(
                 IdempotencyKey.of("trade.disbursement.create", idempotencyKey),
                 "disbursement.create",
                 "party=" + partyId + ";fund=" + fundAccountId + ";amount=" + amount.toMinor()
-                        + ";date=" + paymentDate);
+                        + ";date=" + paymentDate + ";note="
+                        + (normalizedNote == null ? "" : normalizedNote));
         IdempotencyResult result = idempotency.execute(request, () -> {
             String actor = "operator:" + operatorId;
             String no = numbers.next("DISBURSEMENT", "DS", paymentDate);
@@ -69,10 +97,68 @@ public final class TradePayableService {
             audit.recordAuditForEvent(eventId, actor, "disbursement.create",
                     "trade.receivable_payable", "DISBURSEMENT", Long.toString(id),
                     null, null, "SUCCESS", null,
-                    Map.of("disbursementNo", no, "amountMinor", amount.toMinor()));
+                    Map.of("disbursementNo", no, "amountMinor", amount.toMinor(),
+                            "note", normalizedNote == null ? "" : normalizedNote));
             return "disbursement:" + id;
         });
         return Long.parseLong(result.resultReference().substring("disbursement:".length()));
+    }
+
+    public List<TradePayableRepository.Payable> payables(long operatorId, Long partyId,
+                                                          String orderNo, String status,
+                                                          LocalDate from, LocalDate to,
+                                                          int offset, int limit) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return payables.searchPayables(partyId, orderNo, status, from, to, offset, limit);
+    }
+
+    public long countPayables(long operatorId, Long partyId, String orderNo, String status,
+                              LocalDate from, LocalDate to) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return payables.countPayables(partyId, orderNo, status, from, to);
+    }
+
+    public List<TradePayableRepository.Disbursement> disbursements(long operatorId,
+                                                                   Long partyId,
+                                                                   Long fundAccountId,
+                                                                   String status,
+                                                                   LocalDate from,
+                                                                   LocalDate to,
+                                                                   int offset, int limit) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return payables.searchDisbursements(partyId, fundAccountId, status, from, to,
+                offset, limit);
+    }
+
+    public long countDisbursements(long operatorId, Long partyId, Long fundAccountId,
+                                   String status, LocalDate from, LocalDate to) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return payables.countDisbursements(partyId, fundAccountId, status, from, to);
+    }
+
+    public TradePayableRepository.Payable payable(long operatorId, long payableId) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return payables.findPayable(payableId)
+                .orElseThrow(() -> new BusinessException("应付不存在。"));
+    }
+
+    public List<TradePayableRepository.PayableAllocation> allocationsForPayable(
+            long operatorId, long payableId) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return payables.allocationsForPayable(payableId);
+    }
+
+    public List<TradePayableRepository.PayableAllocation> allocationsForDisbursement(
+            long operatorId, long disbursementId) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return payables.allocations(disbursementId);
     }
 
     public void allocate(long operatorId, long disbursementId, long payableId,

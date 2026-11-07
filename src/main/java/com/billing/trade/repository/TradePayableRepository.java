@@ -82,6 +82,142 @@ public final class TradePayableRepository {
         }
     }
 
+    public List<Payable> searchPayables(Long partyId, String orderNo, String status,
+                                        LocalDate from, LocalDate to, int offset, int limit) {
+        List<Payable> result = new ArrayList<>();
+        String search = orderNo == null || orderNo.isBlank() ? null : orderNo.strip();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT p.id,p.document_id,p.party_id,p.gross_amount_minor,p.original_amount_minor,p.paid_minor,p.returned_minor,p.offset_minor,p.balance_minor,p.status,p.due_date,p.created_at,p.updated_at FROM biz_payable p INNER JOIN biz_document d ON d.id=p.document_id LEFT JOIN biz_order o ON o.id=d.order_id WHERE (? IS NULL OR p.party_id=?) AND (? IS NULL OR o.order_no LIKE '%' || ? || '%') AND (? IS NULL OR p.status=?) AND (? IS NULL OR substr(p.created_at,1,10)>=?) AND (? IS NULL OR substr(p.created_at,1,10)<=?) ORDER BY p.id DESC LIMIT ? OFFSET ?")) {
+            bindPayableFilters(ps, partyId, search, status, from, to);
+            ps.setInt(11, Math.max(1, limit));
+            ps.setInt(12, Math.max(0, offset));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(mapPayable(rs));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("搜索应付失败：" + e.getMessage(), e);
+        }
+    }
+
+    public long countPayables(Long partyId, String orderNo, String status,
+                              LocalDate from, LocalDate to) {
+        String search = orderNo == null || orderNo.isBlank() ? null : orderNo.strip();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT COUNT(*) FROM biz_payable p INNER JOIN biz_document d ON d.id=p.document_id LEFT JOIN biz_order o ON o.id=d.order_id WHERE (? IS NULL OR p.party_id=?) AND (? IS NULL OR o.order_no LIKE '%' || ? || '%') AND (? IS NULL OR p.status=?) AND (? IS NULL OR substr(p.created_at,1,10)>=?) AND (? IS NULL OR substr(p.created_at,1,10)<=?)")) {
+            bindPayableFilters(ps, partyId, search, status, from, to);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("统计应付失败：" + e.getMessage(), e);
+        }
+    }
+
+    private static void bindPayableFilters(PreparedStatement ps, Long partyId, String orderNo,
+                                           String status, LocalDate from, LocalDate to)
+            throws SQLException {
+        setNullableLong(ps, 1, partyId);
+        setNullableLong(ps, 2, partyId);
+        ps.setString(3, orderNo);
+        ps.setString(4, orderNo);
+        ps.setString(5, status);
+        ps.setString(6, status);
+        ps.setString(7, from == null ? null : Formatters.toDb(from));
+        ps.setString(8, from == null ? null : Formatters.toDb(from));
+        ps.setString(9, to == null ? null : Formatters.toDb(to));
+        ps.setString(10, to == null ? null : Formatters.toDb(to));
+    }
+
+    public List<PayableAllocation> allocationsForPayable(long payableId) {
+        List<PayableAllocation> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,disbursement_id,payable_id,amount_minor,reversed_minor FROM biz_payable_allocation WHERE payable_id=? ORDER BY id")) {
+            ps.setLong(1, payableId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new PayableAllocation(rs.getLong(1), rs.getLong(2),
+                            rs.getLong(3), rs.getLong(4), rs.getLong(5)));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("读取应付核销历史失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<Disbursement> searchDisbursements(Long partyId, Long fundAccountId,
+                                                   String status, LocalDate from,
+                                                   LocalDate to, int offset, int limit) {
+        List<Disbursement> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,disbursement_no,party_id,fund_account_id,amount_minor,allocated_minor,status,payment_date,operator_id,business_event_id,created_at,updated_at FROM biz_disbursement WHERE (? IS NULL OR party_id=?) AND (? IS NULL OR fund_account_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR payment_date>=?) AND (? IS NULL OR payment_date<=?) ORDER BY id DESC LIMIT ? OFFSET ?")) {
+            bindDisbursementFilters(ps, partyId, fundAccountId, status, from, to);
+            ps.setInt(11, Math.max(1, limit));
+            ps.setInt(12, Math.max(0, offset));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(mapDisbursement(rs));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("搜索供应商付款失败：" + e.getMessage(), e);
+        }
+    }
+
+    public long countDisbursements(Long partyId, Long fundAccountId, String status,
+                                   LocalDate from, LocalDate to) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT COUNT(*) FROM biz_disbursement WHERE (? IS NULL OR party_id=?) AND (? IS NULL OR fund_account_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR payment_date>=?) AND (? IS NULL OR payment_date<=?)")) {
+            bindDisbursementFilters(ps, partyId, fundAccountId, status, from, to);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("统计供应商付款失败：" + e.getMessage(), e);
+        }
+    }
+
+    private static void bindDisbursementFilters(PreparedStatement ps, Long partyId,
+                                                 Long fundAccountId, String status,
+                                                 LocalDate from, LocalDate to)
+            throws SQLException {
+        setNullableLong(ps, 1, partyId);
+        setNullableLong(ps, 2, partyId);
+        setNullableLong(ps, 3, fundAccountId);
+        setNullableLong(ps, 4, fundAccountId);
+        ps.setString(5, status);
+        ps.setString(6, status);
+        ps.setString(7, from == null ? null : Formatters.toDb(from));
+        ps.setString(8, from == null ? null : Formatters.toDb(from));
+        ps.setString(9, to == null ? null : Formatters.toDb(to));
+        ps.setString(10, to == null ? null : Formatters.toDb(to));
+    }
+
+    private static void setNullableLong(PreparedStatement ps, int index, Long value)
+            throws SQLException {
+        if (value == null) {
+            ps.setNull(index, java.sql.Types.INTEGER);
+        } else {
+            ps.setLong(index, value);
+        }
+    }
+
+    public PayableTotals payableTotals() {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT IFNULL(SUM(original_amount_minor),0),IFNULL(SUM(paid_minor),0),IFNULL(SUM(returned_minor),0),IFNULL(SUM(offset_minor),0),IFNULL(SUM(balance_minor),0) FROM biz_payable")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? new PayableTotals(rs.getLong(1), rs.getLong(2),
+                        rs.getLong(3), rs.getLong(4), rs.getLong(5)) : new PayableTotals(0, 0, 0, 0, 0);
+            }
+        } catch (SQLException e) {
+            throw new DbException("汇总应付对账失败：" + e.getMessage(), e);
+        }
+    }
+
     public long sumOpenPayableBalance() {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT IFNULL(SUM(balance_minor),0) FROM biz_payable WHERE status IN ('OPEN','PARTIAL')");
@@ -428,6 +564,10 @@ public final class TradePayableRepository {
     private static LocalDateTime parseTime(String text) {
         return Formatters.parseDateTime(text)
                 .orElseThrow(() -> new DbException("应付时间格式非法：" + text));
+    }
+
+    public record PayableTotals(long originalMinor, long paidMinor, long returnedMinor,
+                                long offsetMinor, long balanceMinor) {
     }
 
     public record Payable(long id, long documentId, long partyId, long grossAmountMinor,

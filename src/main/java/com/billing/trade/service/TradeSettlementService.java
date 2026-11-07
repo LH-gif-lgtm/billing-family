@@ -8,6 +8,7 @@ import com.billing.platform.idempotency.IdempotencyResult;
 import com.billing.platform.idempotency.IdempotencyService;
 import com.billing.trade.audit.TradeAuditService;
 import com.billing.trade.domain.TradeAmount;
+import com.billing.trade.repository.TradeMasterDataRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.security.TradeAuthorizationService;
 import com.billing.trade.security.TradeModule;
@@ -26,6 +27,7 @@ import java.util.Objects;
 public final class TradeSettlementService {
 
     private final TradeSettlementRepository settlements;
+    private final TradeMasterDataRepository master;
     private final TradeAuthorizationService authorization;
     private final TradeAuditService audit;
     private final TradeDocumentNumberService numbers;
@@ -34,6 +36,7 @@ public final class TradeSettlementService {
     private final TradeAccountingOperationEventService operationEvents;
 
     public TradeSettlementService(TradeSettlementRepository settlements,
+                                  TradeMasterDataRepository master,
                                   TradeAuthorizationService authorization,
                                   TradeAuditService audit,
                                   TradeDocumentNumberService numbers,
@@ -41,6 +44,7 @@ public final class TradeSettlementService {
                                   TxManager transactions,
                                   TradeAccountingOperationEventService operationEvents) {
         this.settlements = Objects.requireNonNull(settlements);
+        this.master = Objects.requireNonNull(master);
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
         this.numbers = Objects.requireNonNull(numbers);
@@ -69,6 +73,15 @@ public final class TradeSettlementService {
         if (normalizedNote != null && normalizedNote.length() > 500) {
             throw new com.billing.infra.BusinessException("收款备注不能超过 500 个字符。");
         }
+        master.findPartyById(partyId)
+                .filter(p -> "ACTIVE".equals(p.status()))
+                .orElseThrow(() -> new com.billing.infra.BusinessException("客户不存在或已停用。"));
+        if (!master.partyRoles(partyId).contains("CUSTOMER")) {
+            throw new com.billing.infra.BusinessException("往来单位没有客户角色，不能登记收款。");
+        }
+        master.findFundAccountById(fundAccountId)
+                .filter(a -> "ACTIVE".equals(a.status()))
+                .orElseThrow(() -> new com.billing.infra.BusinessException("收款资金账户不存在或已停用。"));
         authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
                 TradeOperation.CREATE);
         IdempotencyRequest request = IdempotencyRequest.of(
@@ -124,6 +137,52 @@ public final class TradeSettlementService {
                 TradeOperation.BROWSE);
         return settlements.findReceivable(receivableId)
                 .orElseThrow(() -> new com.billing.infra.BusinessException("应收不存在。"));
+    }
+
+    public List<TradeSettlementRepository.Receivable> searchReceivables(long operatorId,
+                                                                         Long partyId,
+                                                                         String orderNo,
+                                                                         String status,
+                                                                         java.time.LocalDate from,
+                                                                         java.time.LocalDate to,
+                                                                         Long minBalance,
+                                                                         Long maxBalance,
+                                                                         int offset, int limit) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.searchReceivables(partyId, orderNo, status, from, to,
+                minBalance, maxBalance, offset, limit);
+    }
+
+    public long countReceivables(long operatorId, Long partyId, String orderNo,
+                                 String status, java.time.LocalDate from,
+                                 java.time.LocalDate to, Long minBalance,
+                                 Long maxBalance) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.countReceivables(partyId, orderNo, status, from, to,
+                minBalance, maxBalance);
+    }
+
+    public List<TradeSettlementRepository.Payment> searchPayments(long operatorId,
+                                                                   Long partyId,
+                                                                   Long fundAccountId,
+                                                                   String status,
+                                                                   java.time.LocalDate from,
+                                                                   java.time.LocalDate to,
+                                                                   int offset, int limit) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.searchPayments(partyId, fundAccountId, status, from, to,
+                offset, limit);
+    }
+
+    public long countPayments(long operatorId, Long partyId, Long fundAccountId,
+                              String status, java.time.LocalDate from,
+                              java.time.LocalDate to) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.countPayments(partyId, fundAccountId, status, from, to);
     }
 
     public List<TradeSettlementRepository.Allocation> allocationsForReceivable(
