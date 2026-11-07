@@ -44,6 +44,7 @@ class TradeOrderTransferTest {
     private Database database;
     private TradeServices trade;
     private long operator;
+    private long approver;
     private long supplier;
     private long customer;
     private long wh1;
@@ -56,10 +57,13 @@ class TradeOrderTransferTest {
         database = TempDb.freshDatabase(temp);
         trade = TradeServices.create(database);
         operator = trade.operators().insert("OP1", "验收操作员", null);
-        for (TradeModule module : List.of(TradeModule.MASTER_DATA, TradeModule.PURCHASE,
-                TradeModule.SALES, TradeModule.INVENTORY, TradeModule.RECEIVABLE_PAYABLE)) {
-            for (TradeOperation op : TradeOperation.values()) {
-                trade.operators().grant(operator, module, op, true);
+        approver = trade.operators().insert("OP2", "验收审核员", null);
+        for (long granted : List.of(operator, approver)) {
+            for (TradeModule module : List.of(TradeModule.MASTER_DATA, TradeModule.PURCHASE,
+                    TradeModule.SALES, TradeModule.INVENTORY, TradeModule.RECEIVABLE_PAYABLE)) {
+                for (TradeOperation op : TradeOperation.values()) {
+                    trade.operators().grant(granted, module, op, true);
+                }
             }
         }
         trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
@@ -89,7 +93,7 @@ class TradeOrderTransferTest {
     void purchaseOrderPartialReceipts() {
         long order = trade.orderService().create(operator, order(true, supplier, "10", "5.00"),
                 key("po"));
-        trade.orderService().approve(order, operator);
+        approve(order);
         assertEquals(0, trade.stock().balance(sku, wh1), "订单审核不能直接入库");
         long line = trade.orderService().lines(order).get(0).id();
 
@@ -122,7 +126,7 @@ class TradeOrderTransferTest {
         receivePurchase("10");
         long order = trade.orderService().create(operator, order(false, customer, "5", "10.00"),
                 key("so"));
-        trade.orderService().approve(order, operator);
+        approve(order);
         long line = trade.orderService().lines(order).get(0).id();
 
         trade.fulfillmentService().ship(order, operator, DATE,
@@ -146,7 +150,7 @@ class TradeOrderTransferTest {
     void closePartiallyReceivedOrder() {
         long order = trade.orderService().create(operator, order(true, supplier, "5", "5.00"),
                 key("close-po"));
-        trade.orderService().approve(order, operator);
+        approve(order);
         long line = trade.orderService().lines(order).get(0).id();
         trade.fulfillmentService().receive(order, operator, DATE,
                 List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("2"))),
@@ -248,6 +252,11 @@ class TradeOrderTransferTest {
         assertEquals(30_000, trade.stock().balance(sku, wh1));
         trade.documentService().voidPosted(issue, operator, "领料错误", key + "-void");
         assertEquals(50_000, trade.stock().balance(sku, wh1));
+    }
+
+    private void approve(long order) {
+        trade.orderService().submit(order, operator);
+        trade.orderService().approve(order, approver, "同意");
     }
 
     private void receivePurchase(String quantity) {

@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.billing.db.Database;
-import com.billing.db.DbException;
+import com.billing.infra.BusinessException;
 import com.billing.support.TempDb;
 import com.billing.trade.audit.TradeAuditService;
 import com.billing.trade.repository.TradeAuditRepository;
@@ -66,7 +66,7 @@ class TradeMasterDataServiceTest {
         service.createWarehouse("identity:1", "WH01", "主仓", null, false);
         assertEquals(1, auditRepository.countAudit());
 
-        assertThrows(DbException.class, () -> service.createWarehouse("identity:1",
+        assertThrows(BusinessException.class, () -> service.createWarehouse("identity:1",
                 "WH01", "重复仓", null, false));
         assertEquals(1, auditRepository.countEvents(), "失败创建不能留下业务事件");
         assertEquals(1, auditRepository.countAudit(), "失败创建不能留下审计");

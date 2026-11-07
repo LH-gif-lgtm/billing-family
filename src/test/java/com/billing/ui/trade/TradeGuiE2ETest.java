@@ -1,0 +1,943 @@
+package com.billing.ui.trade;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.billing.app.AppConfig;
+import com.billing.app.AppContext;
+import com.billing.app.AppServices;
+import com.billing.app.AppVersion;
+import com.billing.app.TradeServices;
+import com.billing.db.Database;
+import com.billing.domain.FamilyRole;
+import com.billing.infra.Messages;
+import com.billing.security.AccessContext;
+import com.billing.support.TempDb;
+import com.billing.trade.domain.BusinessPeriod;
+import com.billing.trade.repository.TradeOrderRepository;
+import com.billing.trade.service.TradeOrderService;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
+import javafx.application.Platform;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.PasswordField;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
+import javafx.stage.Stage;
+import javafx.stage.Window;
+import org.junit.jupiter.api.Assumptions;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+/**
+ * P4-R1-CLOSURE-R2 真实 JavaFX GUI E2E（手动启用）。
+ *
+ * <p>启用方式：
+ * <pre>
+ *   BILLING_P4_R2_GUI_DIR=docs/trade-fusion/p4-r1-closure-r2/screenshots \
+ *   mvn -q -Dtest=TradeGuiE2ETest test
+ * </pre>
+ *
+ * <p>使用隔离临时账本和两个真实 Billing 登录身份；通过登录窗口、主窗口、TabPane、
+ * 按钮与 DialogPane 控件完成操作，截图来自真实 Stage/Window 的 Scene 渲染。
+ */
+class TradeGuiE2ETest {
+
+    private static final String OUTPUT_ENV = "BILLING_P4_R2_GUI_DIR";
+
+    @Test
+    @DisplayName("双身份采购闭环：建资料→草稿→提交→自审拒绝→B审核→三次收货→库存/成本/应付")
+    void twoIdentityPurchaseClosureThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+
+        Path home = Files.createTempDirectory("billing-p4r2-gui-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+
+        var authentication = services.authenticationService();
+        long identityA = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityA, "PIN", "135790".toCharArray());
+        AccessContext bootstrapA = authentication.authenticate(identityA,
+                "135790".toCharArray());
+        services.securitySession().switchTo(bootstrapA);
+        long identityB = services.familyCollaborationService().createMember(bootstrapA,
+                "审核人B", FamilyRole.ADMIN);
+        authentication.initializeCredential(identityB, "PIN", "246813".toCharArray());
+
+        TradeServices trade = TradeServices.create(database);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", java.time.LocalDate.of(2026, 11, 1),
+                java.time.LocalDate.of(2026, 11, 30), "OPEN"));
+        AccessContext sessionA = loginThroughUi("我", "135790", out.resolve("12-login-a.png"));
+        services.securitySession().switchTo(sessionA);
+        Stage stageA = openShell();
+        navigateToTrade(stageA);
+        bindCurrentIdentity(stageA, trade, sessionA);
+        cleanSnapshot(stageA, out.resolve("01-workbench-a.png"));
+
+        createMasterDataThroughGui(stageA, trade);
+        cleanSnapshot(stageA, out.resolve("02-goods-management.png"), "基础资料", "商品");
+        cleanSnapshot(stageA, out.resolve("04-supplier-management.png"), "基础资料", "供应商/客户");
+        cleanSnapshot(stageA, out.resolve("05-warehouse-management.png"), "基础资料", "仓库");
+        cleanSnapshot(stageA, out.resolve("06-unit-management.png"), "基础资料", "计量单位");
+
+        selectOuter(stageA, "采购");
+        long orderId = createPurchaseThroughGui(stageA, trade);
+        cleanSnapshot(stageA, out.resolve("07-purchase-list.png"));
+        filterPurchaseThroughGui(stageA, trade, orderId, out);
+        editDraftThroughGui(stageA, trade, orderId, out);
+        submitThroughGui(stageA, trade, orderId);
+        cleanSnapshot(stageA, out.resolve("10-approval-a.png"), "采购审核", null);
+        selfApproveRejectedThroughGui(stageA, trade, orderId, out);
+        snapshot(stageA, out.resolve("11-self-approve-rejected.png"));
+        showOrderDetail(stageA, out.resolve("08-order-detail.png"));
+
+        // 关闭 A 的窗口，使用真实登录窗口登录 B，再打开新的主窗口。
+        fxRun(stageA::close);
+        AccessContext sessionB = loginThroughUi("审核人B", "246813",
+                out.resolve("12-login-b.png"));
+        services.securitySession().switchTo(sessionB);
+        Stage stageB = openShell();
+        navigateToTrade(stageB);
+        bindCurrentIdentity(stageB, trade, sessionB);
+        cleanSnapshot(stageB, out.resolve("01-workbench-b.png"));
+
+        approveAsB(stageB, trade, orderId, out);
+        selectOuter(stageB, "采购");
+        cleanSnapshot(stageB, out.resolve("12-b-approved.png"));
+        receiveThreeTimes(stageB, trade, orderId, out);
+        cleanSnapshot(stageB, out.resolve("20-final-order.png"), "采购", null);
+        showOrderDetail(stageB, out.resolve("20-final-order-detail.png"));
+        cleanSnapshot(stageB, out.resolve("17-inventory.png"), "库存", "库存");
+        cleanSnapshot(stageB, out.resolve("18-cost.png"), "库存", "成本");
+        cleanSnapshot(stageB, out.resolve("19-payable.png"), "库存", "应付");
+
+        disableAndEnableGoods(stageB, trade, out);
+        visualMatrix(stageB, out);
+
+        TradeOrderRepository.Order completed = trade.orderService().require(orderId);
+        assertEquals("COMPLETED", completed.status());
+        assertEquals(sessionB.identityId(), trade.operators()
+                .findById(completed.approvedBy()).orElseThrow().identityId());
+        assertEquals(sessionA.identityId(), trade.operators()
+                .findById(completed.submittedBy()).orElseThrow().identityId());
+        assertEquals(100_000L, trade.stock().balance(skuId(trade, "SKU-A"), warehouseId(trade)));
+        assertEquals(200_000L, trade.stock().balance(skuId(trade, "SKU-B"), warehouseId(trade)));
+        assertEquals(19_000L, trade.payables().sumOpenPayableBalance());
+        assertEquals(3, trade.payables().listAll(10).size());
+        assertEquals(6, trade.orders().fulfillments(orderId).size());
+        assertEquals(6, trade.costService().recentEntries(20).size());
+
+        fxRun(stageB::close);
+        database.close();
+        System.out.println("P4-R2 GUI E2E 截图输出：" + out);
+    }
+
+    private static void disableAndEnableGoods(Stage stage, TradeServices trade, Path out)
+            throws Exception {
+        long goodsId = trade.masterData().findGoodsByCode("SKU-A").orElseThrow().id();
+        selectFirstRow(stage, "基础资料", "商品");
+        clickInTab(stage, "基础资料", "商品", "启用/停用");
+        Window disable = awaitWindow("停用商品");
+        snapshot(disable, out.resolve("21-goods-disable-confirm.png"));
+        ok(disable);
+        waitFor(() -> "INACTIVE".equals(trade.masterData().findGoodsById(goodsId)
+                .orElseThrow().status()), 10_000, "商品停用未生效");
+        cleanSnapshot(stage, out.resolve("21-goods-disabled.png"), "基础资料", "商品");
+
+        selectFirstRow(stage, "基础资料", "商品");
+        clickInTab(stage, "基础资料", "商品", "启用/停用");
+        Window enable = awaitWindow("启用商品");
+        ok(enable);
+        waitFor(() -> "ACTIVE".equals(trade.masterData().findGoodsById(goodsId)
+                .orElseThrow().status()), 10_000, "商品启用未生效");
+    }
+
+    private static void visualMatrix(Stage stage, Path out) throws Exception {
+        selectOuter(stage, "工作台");
+        matrixShot(stage, out.resolve("visual-1280x720-light.png"), 1280, 720, false, 1.0);
+        matrixShot(stage, out.resolve("visual-1366x768-light.png"), 1366, 768, false, 1.0);
+        matrixShot(stage, out.resolve("visual-1440x900-light.png"), 1440, 900, false, 1.0);
+        matrixShot(stage, out.resolve("visual-1600x900-light.png"), 1600, 900, false, 1.0);
+        matrixShot(stage, out.resolve("visual-1920x1080-light.png"), 1920, 1080, false, 1.0);
+        matrixShot(stage, out.resolve("visual-1440x900-dark.png"), 1440, 900, true, 1.0);
+        matrixShot(stage, out.resolve("visual-1280x720-dark.png"), 1280, 720, true, 1.0);
+        matrixShot(stage, out.resolve("visual-1280x720-scale125.png"), 1280, 720, false, 1.25);
+        matrixShot(stage, out.resolve("visual-1280x720-scale150.png"), 1280, 720, false, 1.5);
+        fxRun(() -> {
+            stage.getScene().getStylesheets().set(0,
+                    TradeGuiE2ETest.class.getResource("/css/theme-light.css").toExternalForm());
+            stage.getScene().getRoot().setStyle("");
+            stage.setWidth(1440);
+            stage.setHeight(900);
+        });
+    }
+
+    private static void matrixShot(Stage stage, Path target, int width, int height,
+                                   boolean dark, double scale) throws Exception {
+        fxRun(() -> {
+            stage.getScene().getStylesheets().set(0, TradeGuiE2ETest.class.getResource(
+                    dark ? "/css/theme-dark.css" : "/css/theme-light.css").toExternalForm());
+            stage.getScene().getRoot().setStyle(scale == 1.0 ? ""
+                    : String.format(java.util.Locale.ROOT, "-fx-font-size: %.1fpx;", 14.0 * scale));
+            stage.setWidth(width);
+            stage.setHeight(height);
+        });
+        Thread.sleep(700);
+        snapshot(stage, target);
+    }
+
+    // =====================================================================
+    // 业务 GUI 操作
+    // =====================================================================
+
+    private static void createMasterDataThroughGui(Stage stage, TradeServices trade)
+            throws Exception {
+        selectOuter(stage, "基础资料");
+        selectInner(stage, "计量单位");
+        clickButton(stage, "新增单位");
+        Window unit = awaitWindow("新增计量单位");
+        setText(unit, "unitCode", "PCS");
+        setText(unit, "unitName", "件");
+        setText(unit, "unitDecimals", "0");
+        snapshot(unit, output(unit, "03-unit-new.png"));
+        ok(unit);
+        selectFirstRow(stage, "基础资料", "计量单位");
+        clickInTab(stage, "基础资料", "计量单位", "编辑");
+        Window unitEdit = awaitWindow("编辑计量单位");
+        setText(unitEdit, "unitName", "件（已改）");
+        snapshot(unitEdit, output(unitEdit, "06-unit-edit.png"));
+        ok(unitEdit);
+        waitFor(() -> trade.masterData().findUnitByCode("PCS").orElseThrow()
+                .name().contains("已改"), 10_000, "单位编辑未保存");
+
+        selectOuter(stage, "基础资料");
+        selectInner(stage, "商品");
+        createGoods(stage, "SKU-A", "商品A", "规格A");
+        createGoods(stage, "SKU-B", "商品B", "规格B");
+        selectFirstRow(stage, "基础资料", "商品");
+        clickInTab(stage, "基础资料", "商品", "编辑");
+        Window goodsEdit = awaitWindow("编辑商品");
+        snapshot(goodsEdit, output(goodsEdit, "03-goods-edit.png"));
+        cancel(goodsEdit);
+        selectFirstRow(stage, "基础资料", "商品");
+        clickInTab(stage, "基础资料", "商品", "详情");
+        Window goodsDetail = awaitWindow("商品详情");
+        snapshot(goodsDetail, output(goodsDetail, "03-goods-detail.png"));
+        close(goodsDetail);
+
+        selectOuter(stage, "基础资料");
+        selectInner(stage, "供应商/客户");
+        clickButton(stage, "新增供应商/客户");
+        Window party = awaitWindow("新增往来单位");
+        setText(party, "partyCode", "SUP01");
+        setText(party, "partyName", "演示供应商");
+        setText(party, "partyContact", "张三");
+        setText(party, "partyPhone", "13800000000");
+        setText(party, "partyAddress", "本地演示地址");
+        selectFirstCombo(party);
+        snapshot(party, output(party, "04-supplier-new.png"));
+        ok(party);
+        selectFirstRow(stage, "基础资料", "供应商/客户");
+        clickInTab(stage, "基础资料", "供应商/客户", "详情/历史采购");
+        Window partyDetail = awaitWindow("往来单位详情");
+        snapshot(partyDetail, output(partyDetail, "04-supplier-detail.png"));
+        close(partyDetail);
+
+        selectOuter(stage, "基础资料");
+        selectInner(stage, "仓库");
+        clickButton(stage, "新增仓库");
+        Window warehouse = awaitWindow("新增仓库");
+        setText(warehouse, "warehouseCode", "WH01");
+        setText(warehouse, "warehouseName", "主仓");
+        setText(warehouse, "warehouseAddress", "一号库");
+        snapshot(warehouse, output(warehouse, "05-warehouse-new.png"));
+        ok(warehouse);
+        selectFirstRow(stage, "基础资料", "仓库");
+        clickInTab(stage, "基础资料", "仓库", "详情");
+        Window warehouseDetail = awaitWindow("仓库详情");
+        snapshot(warehouseDetail, output(warehouseDetail, "05-warehouse-detail.png"));
+        close(warehouseDetail);
+        assertTrue(trade.masterData().findGoodsByCode("SKU-A").isPresent());
+        assertTrue(trade.masterData().findPartyByCode("SUP01").isPresent());
+        assertTrue(trade.masterData().findWarehouseByCode("WH01").isPresent());
+    }
+
+    private static void createGoods(Stage stage, String code, String name, String spec)
+            throws Exception {
+        selectOuter(stage, "基础资料");
+        selectInner(stage, "商品");
+        clickButton(stage, "新增商品");
+        Window goods = awaitWindow("新增商品与 SKU");
+        setText(goods, "goodsCode", code);
+        setText(goods, "goodsName", name);
+        setText(goods, "goodsSpec", spec);
+        setText(goods, "goodsBarcode", "");
+        selectFirstCombo(goods);
+        if ("SKU-A".equals(code)) {
+            snapshot(goods, output(goods, "02-goods-new.png"));
+        }
+        ok(goods);
+    }
+
+    private static long createPurchaseThroughGui(Stage stage, TradeServices trade)
+            throws Exception {
+        selectOuter(stage, "采购");
+        clickButton(stage, "新建采购订单");
+        Window purchase = awaitWindow("新建采购订单");
+        selectCombo(purchase, "#purchaseSupplier", 0);
+        selectCombo(purchase, "#purchaseWarehouse", 0);
+        clickWindowButton(purchase, "添加明细");
+        setText(purchase, "purchaseNote", "演示采购订单");
+        setLineRows(purchase, List.of("9", "20"), List.of("5.00", "7.00"));
+        selectLineSkus(purchase, List.of(0, 1));
+        snapshot(purchase, output(purchase, "07-purchase-new.png"));
+        ok(purchase);
+        waitFor(() -> trade.orders().countSearch("PURCHASE", null, null, null,
+                null, null, null, null) == 1, 10_000, "采购订单未创建");
+        return trade.orders().search("PURCHASE", null, null, null, null, null,
+                null, null, 0, 1).get(0).id();
+    }
+
+    private static void filterPurchaseThroughGui(Stage stage, TradeServices trade, long orderId,
+                                                 Path out) throws Exception {
+        String orderNo = trade.orderService().require(orderId).orderNo();
+        setText(stage, "purchaseNoFilter", orderNo);
+        clickInTab(stage, "采购", null, "查询");
+        Thread.sleep(700);
+        assertEquals(1, countRows(stage, "采购", null), "订单编号筛选应只返回一张订单");
+        snapshot(stage, out.resolve("07b-purchase-filter.png"));
+        setText(stage, "purchaseNoFilter", "");
+        clickInTab(stage, "采购", null, "查询");
+        Thread.sleep(500);
+        assertEquals(1, countRows(stage, "采购", null));
+    }
+
+    private static int countRows(Stage stage, String outerTab, String innerTab) {
+        Parent content = tabContent(stage, outerTab, innerTab);
+        return fxGet(() -> {
+            TableView<?> table = (TableView<?>) content.lookup(".table-view");
+            return table == null ? -1 : table.getItems().size();
+        });
+    }
+
+    private static void editDraftThroughGui(Stage stage, TradeServices trade, long orderId,
+                                            Path out) throws Exception {
+        selectOuter(stage, "采购");
+        selectFirstRow(stage, "采购", null);
+        clickInTab(stage, "采购", null, "编辑草稿");
+        Window edit = awaitWindow("编辑采购订单草稿");
+        setLineRows(edit, List.of("10", "20"), List.of("5.00", "7.00"));
+        snapshot(edit, out.resolve("09-purchase-edit.png"));
+        ok(edit);
+        waitFor(() -> trade.orderService().lines(orderId).get(0).orderedQuantityScaled() == 100_000L,
+                10_000, "草稿明细未保存");
+        assertEquals(19_000L, trade.orderService().require(orderId).totalAmountMinor());
+    }
+
+    private static void submitThroughGui(Stage stage, TradeServices trade, long orderId)
+            throws Exception {
+        selectOuter(stage, "采购");
+        selectFirstRow(stage, "采购", null);
+        clickInTab(stage, "采购", null, "提交审核");
+        waitFor(() -> trade.orderService().require(orderId).submittedBy() != null,
+                10_000, "订单未提交");
+    }
+
+    private static void selfApproveRejectedThroughGui(Stage stage, TradeServices trade,
+                                                      long orderId, Path out) throws Exception {
+        selectOuter(stage, "采购审核");
+        selectFirstRow(stage, "采购审核", null);
+        clickInTab(stage, "采购审核", null, "审核通过");
+        Window note = awaitWindow("审核采购订单");
+        setFirstTextField(note, "A 自审");
+        ok(note);
+        Thread.sleep(900);
+        assertEquals("DRAFT", trade.orderService().require(orderId).status(),
+                "A 不能审核自己提交的订单");
+        assertNotNull(trade.orderService().require(orderId).submittedBy());
+        snapshot(stage, out.resolve("11-self-approve-rejected.png"));
+    }
+
+    private static void approveAsB(Stage stage, TradeServices trade, long orderId, Path out)
+            throws Exception {
+        selectOuter(stage, "采购审核");
+        snapshot(stage, out.resolve("12-approval-b.png"));
+        selectFirstRow(stage, "采购审核", null);
+        clickInTab(stage, "采购审核", null, "审核通过");
+        Window note = awaitWindow("审核采购订单");
+        setFirstTextField(note, "B 复核通过");
+        ok(note);
+        waitFor(() -> "APPROVED".equals(trade.orderService().require(orderId).status()),
+                10_000, "B 审核未生效");
+    }
+
+    private static void receiveThreeTimes(Stage stage, TradeServices trade, long orderId, Path out)
+            throws Exception {
+        String[][] quantities = {{"3", "5"}, {"4", "10"}, {"3", "5"}};
+        for (int i = 0; i < quantities.length; i++) {
+            selectOuter(stage, "采购入库");
+            selectFirstRow(stage, "采购入库", null);
+            clickInTab(stage, "采购入库", null, "分批入库");
+            Window receive = awaitWindow("采购入库 ·");
+            setReceiveRows(receive, quantities[i][0], quantities[i][1]);
+            snapshot(receive, out.resolve(String.format("1%d-receipt-%d.png", i + 4, i + 1)));
+            ok(receive);
+            String expected = i < 2 ? "PARTIAL" : "COMPLETED";
+            waitFor(() -> expected.equals(trade.orderService().require(orderId).status()),
+                    10_000, "第 " + (i + 1) + " 次收货后订单状态不正确");
+        }
+    }
+
+    private static void showOrderDetail(Stage stage, Path target) throws Exception {
+        selectOuter(stage, "采购");
+        selectFirstRow(stage, "采购", null);
+        clickInTab(stage, "采购", null, "详情");
+        Window detail = awaitWindow("采购订单详情");
+        snapshot(detail, target);
+        close(detail);
+    }
+
+    // =====================================================================
+    // 登录与主窗口
+    // =====================================================================
+
+    private static AccessContext loginThroughUi(String memberName, String pin, Path screenshot)
+            throws Exception {
+        AtomicReference<Optional<AccessContext>> result = new AtomicReference<>();
+        Platform.runLater(() -> result.set(
+                com.billing.ui.security.MemberLoginDialog.show(null)));
+        Window login = awaitWindow("家庭成员登录");
+        Thread.sleep(400);
+        snapshot(login, screenshot);
+        fxRun(() -> {
+            ToggleButton member = findToggle(login.getScene().getRoot(), memberName);
+            if (member == null) {
+                throw new IllegalStateException("登录窗口找不到成员：" + memberName);
+            }
+            if (!member.isSelected()) {
+                member.fire();
+            }
+            Button next = findButton(login.getScene().getRoot(), "下一步");
+            if (next == null) {
+                throw new IllegalStateException("登录窗口找不到下一步按钮");
+            }
+            next.fire();
+        });
+        awaitFx(() -> {
+            Window window = awaitWindowNow("家庭成员登录");
+            if (window == null) return false;
+            Node field = window.getScene().lookup("#secretField");
+            return field != null && effectivelyVisible(field);
+        }, 10_000, "登录 PIN 步骤未出现");
+        fxRun(() -> {
+            Window window = awaitWindowNow("家庭成员登录");
+            PasswordField field = (PasswordField) window.getScene().lookup("#secretField");
+            field.setText(pin);
+            Button button = (Button) window.getScene().lookup("#btnLogin");
+            button.fire();
+        });
+        try {
+            waitFor(() -> result.get() != null, 20_000, "登录窗口未返回结果");
+        } catch (AssertionError failure) {
+            Window window = awaitWindowNow("家庭成员登录");
+            String error = fxGet(() -> {
+                Node node = window == null || window.getScene() == null
+                        ? null : window.getScene().lookup("#errorLabel");
+                return node instanceof javafx.scene.control.Label label ? label.getText() : "（无错误标签）";
+            });
+            if (window != null) snapshot(window, screenshot.resolveSibling(
+                    screenshot.getFileName().toString().replace(".png", "-failure.png")));
+            throw new AssertionError(failure.getMessage() + "；登录错误：" + error, failure);
+        }
+        return result.get().orElseThrow(() -> new IllegalStateException("登录被取消"));
+    }
+
+    private static Stage openShell() {
+        return fxGet(() -> {
+            try {
+                FXMLLoader loader = new FXMLLoader(
+                        TradeGuiE2ETest.class.getResource("/fxml/shell.fxml"));
+                Parent root = loader.load();
+                Scene scene = new Scene(root, 1440, 900);
+                scene.getStylesheets().addAll(
+                        TradeGuiE2ETest.class.getResource("/css/theme-light.css").toExternalForm(),
+                        TradeGuiE2ETest.class.getResource("/css/base.css").toExternalForm());
+                Stage stage = new Stage();
+                stage.setScene(scene);
+                stage.setTitle(Messages.App.WINDOW_TITLE);
+                stage.show();
+                stage.toFront();
+                return stage;
+            } catch (Exception failure) {
+                throw new IllegalStateException("主窗口加载失败", failure);
+            }
+        });
+    }
+
+    private static void navigateToTrade(Stage stage) throws Exception {
+        fxRun(() -> {
+            ToggleButton nav = findToggle(stage.getScene().getRoot(), "商贸经营");
+            if (nav == null) throw new IllegalStateException("导航中找不到商贸经营");
+            nav.fire();
+        });
+        awaitFx(() -> findTabPane(stage.getScene().getRoot(), "基础资料") != null,
+                10_000, "商贸工作台未加载");
+        Thread.sleep(500);
+    }
+
+    private static void bindCurrentIdentity(Stage stage, TradeServices trade,
+                                            AccessContext context) throws Exception {
+        clickButton(stage, "绑定当前身份");
+        waitFor(() -> trade.operators().findByIdentityId(context.identityId()).isPresent(),
+                10_000, "商贸操作员未绑定");
+    }
+
+    // =====================================================================
+    // UI 选择与截图
+    // =====================================================================
+
+    private static void selectOuter(Stage stage, String tabText) {
+        fxRun(() -> {
+            TabPane pane = findTabPane(stage.getScene().getRoot(), "基础资料");
+            if (pane == null) {
+                pane = findTabPane(stage.getScene().getRoot(), "采购");
+            }
+            if (pane == null) throw new IllegalStateException("找不到商贸 TabPane");
+            Tab tab = pane.getTabs().stream().filter(t -> tabText.equals(t.getText()))
+                    .findFirst().orElseThrow();
+            pane.getSelectionModel().select(tab);
+        });
+    }
+
+    private static void selectInner(Stage stage, String tabText) {
+        fxRun(() -> {
+            TabPane pane = findSmallestTabPane(stage.getScene().getRoot(), tabText);
+            if (pane == null) throw new IllegalStateException("找不到内层 TabPane：" + tabText);
+            Tab tab = pane.getTabs().stream().filter(t -> tabText.equals(t.getText()))
+                    .findFirst().orElseThrow();
+            pane.getSelectionModel().select(tab);
+        });
+    }
+
+    private static TabPane findSmallestTabPane(Parent root, String tabText) {
+        TabPane result = null;
+        for (Node node : root.lookupAll(".tab-pane")) {
+            if (node instanceof TabPane pane && pane.getTabs().stream()
+                    .anyMatch(tab -> tabText.equals(tab.getText()))) {
+                if (result == null || pane.getTabs().size() < result.getTabs().size()) {
+                    result = pane;
+                }
+            }
+        }
+        return result;
+    }
+
+    private static Parent tabContent(Stage stage, String outerTab, String innerTab) {
+        selectOuter(stage, outerTab);
+        if (innerTab != null) {
+            selectInner(stage, innerTab);
+        }
+        return fxGet(() -> {
+            TabPane outer = findTabPane(stage.getScene().getRoot(), outerTab);
+            if (outer == null) outer = findTabPane(stage.getScene().getRoot(), "基础资料");
+            if (outer == null) throw new IllegalStateException("找不到外层 TabPane：" + outerTab);
+            Tab requested = outer.getTabs().stream()
+                    .filter(t -> outerTab.equals(t.getText())).findFirst().orElseThrow();
+            outer.getSelectionModel().select(requested);
+            Node content = requested.getContent();
+            if (innerTab != null && content instanceof Parent parent) {
+                TabPane inner = findTabPane(parent, innerTab);
+                if (inner != null) {
+                    Tab tab = inner.getTabs().stream().filter(t -> innerTab.equals(t.getText()))
+                            .findFirst().orElseThrow();
+                    inner.getSelectionModel().select(tab);
+                    content = tab.getContent();
+                }
+            }
+            if (!(content instanceof Parent parent)) {
+                throw new IllegalStateException("页签内容不是 Parent：" + outerTab + "/" + innerTab);
+            }
+            return parent;
+        });
+    }
+
+    private static void selectFirstRow(Stage stage, String outerTab, String innerTab) {
+        Parent content = tabContent(stage, outerTab, innerTab);
+        fxRun(() -> {
+            TableView<?> table = (TableView<?>) content.lookup(".table-view");
+            if (table == null) throw new IllegalStateException("当前页找不到表格");
+            table.getSelectionModel().selectFirst();
+        });
+    }
+
+    private static void clickInTab(Stage stage, String outerTab, String innerTab, String text) {
+        Parent content = tabContent(stage, outerTab, innerTab);
+        Button button = fxGet(() -> findButton(content, text));
+        if (button == null) throw new IllegalStateException("找不到按钮：" + text);
+        Platform.runLater(button::fire);
+    }
+
+    private static void snapshot(Stage stage, Path target) throws Exception {
+        snapshot((Window) stage, target);
+    }
+
+    private static void cleanSnapshot(Stage stage, Path target) throws Exception {
+        Thread.sleep(2800);
+        snapshot(stage, target);
+    }
+
+    private static void cleanSnapshot(Stage stage, Path target, String outerTab, String innerTab)
+            throws Exception {
+        selectOuter(stage, outerTab);
+        if (innerTab != null) {
+            selectInner(stage, innerTab);
+        }
+        Thread.sleep(2800);
+        snapshot(stage, target);
+    }
+
+    private static void snapshot(Window window, Path target) throws Exception {
+        Files.createDirectories(target.getParent());
+        fxRun(() -> {
+            try {
+                WritableImage image = window.getScene().snapshot(null);
+                writePng(image, target);
+            } catch (Exception failure) {
+                throw new IllegalStateException("截图失败：" + target, failure);
+            }
+        });
+    }
+
+    private static void snapshot(Stage stage, Path target, String outerTab, String innerTab)
+            throws Exception {
+        selectOuter(stage, outerTab);
+        if (innerTab != null) {
+            selectInner(stage, innerTab);
+        }
+        Thread.sleep(350);
+        snapshot(stage, target);
+    }
+
+    private static void writePng(WritableImage image, Path target) throws Exception {
+        int width = (int) image.getWidth();
+        int height = (int) image.getHeight();
+        int[] pixels = new int[width * height];
+        image.getPixelReader().getPixels(0, 0, width, height,
+                PixelFormat.getIntArgbInstance(), pixels, 0, width);
+        BufferedImage buffered = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        buffered.setRGB(0, 0, width, height, pixels, 0, width);
+        javax.imageio.ImageIO.write(buffered, "png", target.toFile());
+    }
+
+    // =====================================================================
+    // 控件操作
+    // =====================================================================
+
+    private static void clickButton(Stage stage, String text) {
+        Button button = fxGet(() -> findButton(stage.getScene().getRoot(), text));
+        if (button == null) throw new IllegalStateException("找不到按钮：" + text);
+        Platform.runLater(button::fire);
+    }
+
+    private static void clickWindowButton(Window window, String text) {
+        Button button = fxGet(() -> findButton(window.getScene().getRoot(), text));
+        if (button == null) throw new IllegalStateException("对话框找不到按钮：" + text);
+        fxRun(button::fire);
+    }
+
+    private static void setText(Window window, String id, String value) {
+        fxRun(() -> {
+            TextField field = (TextField) window.getScene().lookup("#" + id);
+            if (field == null) throw new IllegalStateException("找不到输入框：" + id);
+            field.setText(value);
+        });
+    }
+
+    private static void setFirstTextField(Window window, String value) {
+        fxRun(() -> {
+            TextField field = window.getScene().getRoot().lookupAll(".text-field").stream()
+                    .filter(TextField.class::isInstance).map(TextField.class::cast)
+                    .findFirst().orElseThrow();
+            field.setText(value);
+        });
+    }
+
+    private static void selectCombo(Window window, String selector, int index) {
+        fxRun(() -> {
+            ComboBox<?> combo = (ComboBox<?>) window.getScene().lookup(selector);
+            if (combo == null) throw new IllegalStateException("找不到下拉框：" + selector);
+            combo.getSelectionModel().select(index);
+        });
+    }
+
+    private static void selectFirstCombo(Window window) {
+        fxRun(() -> {
+            ComboBox<?> combo = window.getScene().getRoot().lookupAll(".combo-box").stream()
+                    .filter(ComboBox.class::isInstance).map(ComboBox.class::cast)
+                    .findFirst().orElseThrow();
+            if (!combo.getItems().isEmpty()) {
+                combo.getSelectionModel().selectFirst();
+            }
+        });
+    }
+
+    private static void setLineRows(Window window, List<String> quantities, List<String> prices) {
+        fxRun(() -> {
+            Parent root = window.getScene().getRoot();
+            root.applyCss();
+            root.layout();
+            List<TextField> qty = sortedFields(root, ".purchase-line-qty");
+            List<TextField> price = sortedFields(root, ".purchase-line-price");
+            for (int i = 0; i < quantities.size(); i++) {
+                qty.get(i).setText(quantities.get(i));
+                price.get(i).setText(prices.get(i));
+            }
+        });
+    }
+
+    private static void selectLineSkus(Window window, List<Integer> indices) {
+        fxRun(() -> {
+            Parent root = window.getScene().getRoot();
+            root.applyCss();
+            root.layout();
+            List<ComboBox<?>> combos = new ArrayList<>();
+            for (Node node : root.lookupAll(".purchase-line-sku")) {
+                if (node instanceof ComboBox<?> combo) {
+                    combos.add(combo);
+                }
+            }
+            combos.sort(Comparator.comparingDouble(TradeGuiE2ETest::sceneY));
+            for (int i = 0; i < indices.size(); i++) {
+                combos.get(i).getSelectionModel().select(indices.get(i));
+            }
+        });
+    }
+
+    private static void setReceiveRows(Window window, String a, String b) {
+        fxRun(() -> {
+            Parent root = window.getScene().getRoot();
+            root.applyCss();
+            root.layout();
+            List<TextField> fields = sortedFields(root, ".receive-qty");
+            fields.get(0).setText(a);
+            fields.get(1).setText(b);
+        });
+    }
+
+    private static List<TextField> sortedFields(Parent root, String selector) {
+        return root.lookupAll(selector).stream().filter(TextField.class::isInstance)
+                .map(TextField.class::cast)
+                .sorted(Comparator.comparingDouble(TradeGuiE2ETest::sceneY))
+                .toList();
+    }
+
+    private static double sceneY(Node node) {
+        return node.localToScene(node.getBoundsInLocal()).getMinY();
+    }
+
+    private static void ok(Window window) throws Exception {
+        DialogPane pane = (DialogPane) window.getScene().getRoot();
+        Button button = (Button) pane.lookupButton(ButtonType.OK);
+        if (button == null) button = findButton(pane, "确定");
+        if (button == null) throw new IllegalStateException("对话框没有确定按钮");
+        Button target = button;
+        fxRun(target::fire);
+        awaitClosed(window.getScene().getWindow() == null ? "" : title(window));
+    }
+
+    private static void cancel(Window window) throws Exception {
+        DialogPane pane = (DialogPane) window.getScene().getRoot();
+        Button button = (Button) pane.lookupButton(ButtonType.CANCEL);
+        if (button == null) button = findButton(pane, "取消");
+        Button target = button;
+        fxRun(target::fire);
+        awaitClosed(title(window));
+    }
+
+    private static void close(Window window) throws Exception {
+        DialogPane pane = (DialogPane) window.getScene().getRoot();
+        Button button = (Button) pane.lookupButton(ButtonType.CLOSE);
+        if (button == null) button = findButton(pane, "关闭");
+        Button target = button;
+        fxRun(target::fire);
+        awaitClosed(title(window));
+    }
+
+    private static boolean effectivelyVisible(Node node) {
+        Node current = node;
+        while (current != null) {
+            if (!current.isVisible()) return false;
+            current = current.getParent();
+        }
+        return node.getScene() != null;
+    }
+
+    private static Button findButton(Parent root, String text) {
+        for (Node node : root.lookupAll(".button")) {
+            if (node instanceof Button button && text.equals(button.getText())) {
+                return button;
+            }
+        }
+        return null;
+    }
+
+    private static ToggleButton findToggle(Parent root, String text) {
+        for (Node node : root.lookupAll(".toggle-button")) {
+            if (node instanceof ToggleButton toggle && toggle.getText() != null
+                    && toggle.getText().contains(text)) {
+                return toggle;
+            }
+        }
+        return null;
+    }
+
+    private static TabPane findTabPane(Parent root, String tabText) {
+        for (Node node : root.lookupAll(".tab-pane")) {
+            if (node instanceof TabPane pane && pane.getTabs().stream()
+                    .anyMatch(tab -> tabText.equals(tab.getText()))) {
+                return pane;
+            }
+        }
+        return null;
+    }
+
+    private static String title(Window window) {
+        return window instanceof Stage stage && stage.getTitle() != null
+                ? stage.getTitle() : "";
+    }
+
+    private static Path output(Window window, String name) {
+        // 截图目录由调用方传入；对话框截图统一放在当前目录。
+        return Path.of(System.getenv(OUTPUT_ENV)).toAbsolutePath().resolve(name);
+    }
+
+    // =====================================================================
+    // 等待与线程
+    // =====================================================================
+
+    private static Window awaitWindow(String titlePrefix) throws Exception {
+        return awaitWindow(titlePrefix, 15_000);
+    }
+
+    private static Window awaitWindow(String titlePrefix, long timeoutMillis) throws Exception {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        while (System.currentTimeMillis() < deadline) {
+            Window window = awaitWindowNow(titlePrefix);
+            if (window != null) return window;
+            Thread.sleep(100);
+        }
+        throw new IllegalStateException("等待窗口超时：" + titlePrefix);
+    }
+
+    private static Window awaitWindowNow(String titlePrefix) {
+        return fxGet(() -> Window.getWindows().stream()
+                .filter(Window::isShowing)
+                .filter(window -> title(window).startsWith(titlePrefix))
+                .findFirst().orElse(null));
+    }
+
+    private static void awaitClosed(String title) throws Exception {
+        waitFor(() -> fxGet(() -> Window.getWindows().stream().filter(Window::isShowing)
+                .noneMatch(window -> title(window).equals(title))), 10_000, "窗口未关闭：" + title);
+    }
+
+    private static void awaitFx(BooleanSupplier condition, long timeoutMillis, String message)
+            throws Exception {
+        waitFor(() -> fxGet(condition::getAsBoolean), timeoutMillis, message);
+    }
+
+    private static void waitFor(BooleanSupplier condition, long timeoutMillis, String message)
+            throws Exception {
+        long deadline = System.currentTimeMillis() + timeoutMillis;
+        while (System.currentTimeMillis() < deadline) {
+            if (condition.getAsBoolean()) return;
+            Thread.sleep(100);
+        }
+        throw new AssertionError(message);
+    }
+
+    private static void startToolkit() {
+        try {
+            Platform.startup(() -> { });
+        } catch (IllegalStateException alreadyStarted) {
+            // 已在其他测试中启动
+        }
+    }
+
+    private static void fxRun(Runnable action) {
+        fxGet(() -> {
+            action.run();
+            return null;
+        });
+    }
+
+    private static <T> T fxGet(Supplier<T> supplier) {
+        if (Platform.isFxApplicationThread()) {
+            return supplier.get();
+        }
+        AtomicReference<T> result = new AtomicReference<>();
+        AtomicReference<Throwable> failure = new AtomicReference<>();
+        CountDownLatch done = new CountDownLatch(1);
+        Platform.runLater(() -> {
+            try {
+                result.set(supplier.get());
+            } catch (Throwable error) {
+                failure.set(error);
+            } finally {
+                done.countDown();
+            }
+        });
+        try {
+            if (!done.await(15, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("FX 操作超时");
+            }
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("FX 操作被中断", interrupted);
+        }
+        if (failure.get() != null) {
+            throw new IllegalStateException("FX 操作失败", failure.get());
+        }
+        return result.get();
+    }
+
+    private static long skuId(TradeServices trade, String code) {
+        return trade.masterData().findSkuByCode(code).orElseThrow().id();
+    }
+
+    private static long warehouseId(TradeServices trade) {
+        return trade.masterData().findWarehouseByCode("WH01").orElseThrow().id();
+    }
+}
