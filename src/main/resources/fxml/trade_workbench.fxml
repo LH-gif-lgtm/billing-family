@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx"
+           xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.billing.ui.trade.TradeWorkbenchController"
+           styleClass="page-root, trade-root">
+    <ScrollPane fitToWidth="true" styleClass="page-scroll">
+        <VBox styleClass="page-pane, page-pane-flat" spacing="18">
+            <HBox alignment="CENTER_LEFT" spacing="12">
+                <VBox spacing="3" HBox.hgrow="ALWAYS">
+                    <Label text="商贸经营" styleClass="page-title"/>
+                    <Label text="商品、采购、销售、库存、往来、资金与会计的本地工作台"
+                           styleClass="page-subtitle"/>
+                    <Label fx:id="statusLabel" text="正在读取本地商贸数据…"
+                           styleClass="page-body" wrapText="true"/>
+                </VBox>
+                <Button fx:id="refreshButton" text="刷新" styleClass="secondary-button"/>
+            </HBox>
+
+            <HBox fx:id="statPane" spacing="12"/>
+
+            <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" styleClass="trade-tabs">
+                <Tab fx:id="workbenchTab" text="工作台"/>
+                <Tab fx:id="masterTab" text="基础资料"/>
+                <Tab fx:id="purchaseTab" text="采购"/>
+                <Tab fx:id="salesTab" text="销售"/>
+                <Tab fx:id="inventoryTab" text="库存"/>
+                <Tab fx:id="fundTab" text="往来资金"/>
+                <Tab fx:id="accountingTab" text="会计"/>
+            </TabPane>
+
+            <Label text="说明：本页为 P4 只读工作台，所有数字来自本地 SQLite 的真实商贸服务与仓储；写操作尚未在 P4 页面开放。"
+                   styleClass="page-body" wrapText="true"/>
+        </VBox>
+    </ScrollPane>
+</StackPane>

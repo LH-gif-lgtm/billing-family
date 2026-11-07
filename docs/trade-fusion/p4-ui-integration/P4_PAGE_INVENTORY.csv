@@ -1,0 +1,8 @@
+﻿page_id,nav_item,fxml,tabs,backend,coverage,write_actions,status
+P4-1,TRADE / 工作台,trade_workbench.fxml,工作台,orders.listRecent/stock.balances/settlements/payables,stat cards + recent orders,NONE,IMPLEMENTED_READONLY
+P4-2,TRADE / 基础资料,trade_workbench.fxml,基础资料,masterData.listGoods/listParties/listUnits,goods/parties read-only tables,NONE,PARTIAL_READONLY
+P4-3,TRADE / 采购,trade_workbench.fxml,采购,orders.listRecent filtered PURCHASE,order list read-only,NONE,PARTIAL_READONLY
+P4-4,TRADE / 销售,trade_workbench.fxml,销售,orders.listRecent filtered SALES,order list read-only,NONE,PARTIAL_READONLY
+P4-5,TRADE / 库存,trade_workbench.fxml,库存,stock.balances,balance table,NONE,PARTIAL_READONLY
+P4-6,TRADE / 往来资金,trade_workbench.fxml,往来资金,settlements/payables/fundAccounts,AR/AP totals + fund accounts,NONE,PARTIAL_READONLY
+P4-7,TRADE / 会计,trade_workbench.fxml,会计,voucherRepository.findByStatus,posted vouchers,NONE,PARTIAL_READONLY

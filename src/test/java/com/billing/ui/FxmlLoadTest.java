@@ -46,7 +46,7 @@ class FxmlLoadTest {
     private static final List<NavItem> IMPLEMENTED = List.of(NavItem.DASHBOARD, NavItem.ACCOUNT,
             NavItem.CATEGORY, NavItem.MEMBER, NavItem.NEW_TXN, NavItem.TXN, NavItem.BUDGET,
             NavItem.RECURRING, NavItem.INTELLIGENCE, NavItem.REPORT, NavItem.IMPORT,
-            NavItem.SECURITY, NavItem.SETTINGS, NavItem.FAMILY, NavItem.PROFILE);
+            NavItem.SECURITY, NavItem.SETTINGS, NavItem.FAMILY, NavItem.PROFILE, NavItem.TRADE);
 
     private static boolean toolkitAvailable;
 

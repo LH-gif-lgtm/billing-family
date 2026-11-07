@@ -26,7 +26,8 @@ public enum NavItem {
     IMPORT("数据导入", "Excel / CSV 导入向导：解析 → 校验 → 预览 → 备份 → 事务导入", 12, "/fxml/import.fxml", "import", NavGroup.ANALYSIS),
     PROFILE("个人中心", "查看当前身份、切换家庭成员并安全退出登录", 3, "/fxml/profile.fxml", "member", NavGroup.SYSTEM),
     SECURITY("数据安全", "备份、恢复、数据库检查、余额体检与数据修复", 13, "/fxml/security.fxml", "security", NavGroup.SYSTEM),
-    SETTINGS("设置", "数据管理（位置/备份/恢复）、显示主题、备份策略、操作日志", 15, "/fxml/settings.fxml", "settings", NavGroup.SYSTEM);
+    SETTINGS("设置", "数据管理（位置/备份/恢复）、显示主题、备份策略、操作日志", 15, "/fxml/settings.fxml", "settings", NavGroup.SYSTEM),
+    TRADE("商贸经营", "商品、采购、销售、库存、往来、资金与会计的本地工作台", 17, "/fxml/trade_workbench.fxml", "txn", NavGroup.TRADE);
 
     /**
      * 侧边栏分组（V2）。
@@ -38,7 +39,8 @@ public enum NavItem {
 
         DAILY("日常"),
         ANALYSIS("分析"),
-        SYSTEM("系统");
+        SYSTEM("系统"),
+        TRADE("商贸");
 
         private final String label;
 

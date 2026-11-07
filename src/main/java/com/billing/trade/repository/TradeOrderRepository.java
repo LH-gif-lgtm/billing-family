@@ -83,6 +83,21 @@ public final class TradeOrderRepository {
         }
     }
 
+    public List<Order> listRecent(int limit) {
+        List<Order> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement("SELECT id,order_no,order_type,party_id,warehouse_id,status,order_date,total_amount_minor,operator_id FROM biz_order ORDER BY order_date DESC,id DESC LIMIT ?")) {
+            ps.setInt(1, Math.max(1, limit));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(mapOrder(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DbException("列出订单失败：" + e.getMessage(), e);
+        }
+        return result;
+    }
+
     public List<OrderLine> lines(long orderId) {
         List<OrderLine> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(

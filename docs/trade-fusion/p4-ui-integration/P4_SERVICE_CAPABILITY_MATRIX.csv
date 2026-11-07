@@ -1,0 +1,19 @@
+﻿id,capability,service,method,input,return,transaction,permission,exception,tests,page,status
+S01,商品列表,TradeMasterDataRepository,listGoods(),none,List<Goods>,read-only,UI read（无商贸操作员）,DbException,FxmlLoadTest,商贸经营/基础资料,IMPLEMENTED_READONLY
+S02,SKU列表,TradeMasterDataRepository,listSkus(),none,List<Sku>,read-only,UI read,DbException,compile,基础资料,IMPLEMENTED_READONLY
+S03,客户/供应商列表,TradeMasterDataRepository,listParties(),none,List<Party>,read-only,UI read,DbException,FxmlLoadTest,基础资料,IMPLEMENTED_READONLY
+S04,单位列表,TradeMasterDataRepository,listUnits(),none,List<Unit>,read-only,UI read,DbException,compile,基础资料,IMPLEMENTED_READONLY
+S05,仓库列表,TradeMasterDataRepository,listWarehouses(),none,List<Warehouse>,read-only,UI read,DbException,existing,基础资料/库存,AVAILABLE
+S06,资金账户,TradeMasterDataRepository,fundAccounts(),none,List<FundAccount>,read-only,UI read,DbException,FxmlLoadTest,往来资金,IMPLEMENTED_READONLY
+S07,订单列表,TradeOrderRepository,listRecent(limit),limit,List<Order>,read-only,UI read,DbException,FxmlLoadTest,采购/销售/工作台,IMPLEMENTED_READONLY
+S08,订单创建,TradeOrderService,"create(operatorId,Create,idempotencyKey)",operator/party/warehouse/date/lines,long orderId,TX+idempotency,TradeModule CREATE,BusinessException/AccessDenied,existing,采购/销售（未接）,SERVICE_ONLY
+S09,订单审核,TradeOrderService,"approve(orderId,operatorId)",order/operator,void,TX,APPROVE,BusinessException,existing,采购/销售（未接）,SERVICE_ONLY
+S10,采购入库/销售出库,TradeOrderFulfillmentService,receive/ship(...),order/date/lines,documentId,TX+idempotency,POST,BusinessException,existing,采购/销售（未接）,SERVICE_ONLY
+S11,库存余额,TradeStockRepository,balances(),none,List<StockBalance>,read-only,UI read,DbException,FxmlLoadTest,库存,IMPLEMENTED_READONLY
+S12,应收未核销,TradeSettlementRepository,sumOpenReceivableBalance(),none,long minor,read-only,UI read,DbException,FxmlLoadTest,往来资金,IMPLEMENTED_READONLY
+S13,应付未核销,TradePayableRepository,sumOpenPayableBalance(),none,long minor,read-only,UI read,DbException,FxmlLoadTest,往来资金,IMPLEMENTED_READONLY
+S14,已过账凭证,TradeVoucherRepository,"findByStatus('POSTED',50)",status/limit,List<Voucher>,read-only,UI read,DbException,FxmlLoadTest,会计,IMPLEMENTED_READONLY
+S15,凭证工作流,TradeVoucherWorkflowService,submit/approve/post/reverse,voucher/operator/reason,void,TX+auth,凭证权限,BusinessException,existing,会计（未接）,SERVICE_ONLY
+S16,财务报表,TradeFinancialReportService,trialBalance/incomeStatement/balanceSheet/cashFlow,operator/period/date,records,read-only,REPORT,AccessDenied,existing,会计/报表（未接）,SERVICE_ONLY
+S17,手工凭证,TradeManualVoucherService,create/submit/approve/post,lines/reason/operator,long,TX+auth,控制科目授权,BusinessException,existing,会计（未接）,SERVICE_ONLY
+S18,盘点/调拨,TradeStocktakeService/TradeStockTransferService,create/post,lines/warehouse,long,TX,INVENTORY,BusinessException,existing,库存（未接）,SERVICE_ONLY

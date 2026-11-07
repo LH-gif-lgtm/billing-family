@@ -435,6 +435,76 @@ public final class TradeMasterDataRepository {
     }
 
     // =====================================================================
+    // 只读列表（P4 UI）
+    // =====================================================================
+
+    public List<Goods> listGoods() {
+        List<Goods> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement("SELECT id,code,name,goods_type,base_unit_id,tax_rate_bp,status,remark FROM biz_goods ORDER BY code")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Goods(rs.getLong("id"), rs.getString("code"),
+                            rs.getString("name"), rs.getString("goods_type"),
+                            rs.getLong("base_unit_id"), rs.getInt("tax_rate_bp"),
+                            rs.getString("status"), rs.getString("remark")));
+                }
+            }
+        } catch (SQLException e) {
+            throw fail("列出商品", e);
+        }
+        return result;
+    }
+
+    public List<Sku> listSkus() {
+        List<Sku> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement("SELECT id,goods_id,sku_code,spec,base_unit_id,status FROM biz_sku ORDER BY sku_code")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Sku(rs.getLong("id"), rs.getLong("goods_id"),
+                            rs.getString("sku_code"), rs.getString("spec"),
+                            rs.getLong("base_unit_id"), rs.getString("status")));
+                }
+            }
+        } catch (SQLException e) {
+            throw fail("列出SKU", e);
+        }
+        return result;
+    }
+
+    public List<Party> listParties() {
+        List<Party> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement("SELECT id,code,name,contact,phone,address,tax_no,status FROM biz_party ORDER BY code")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Party(rs.getLong("id"), rs.getString("code"),
+                            rs.getString("name"), rs.getString("contact"),
+                            rs.getString("phone"), rs.getString("address"),
+                            rs.getString("tax_no"), rs.getString("status")));
+                }
+            }
+        } catch (SQLException e) {
+            throw fail("列出往来单位", e);
+        }
+        return result;
+    }
+
+    public List<Unit> listUnits() {
+        List<Unit> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement("SELECT id,code,name,decimal_places,status FROM biz_unit ORDER BY code")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Unit(rs.getLong("id"), rs.getString("code"),
+                            rs.getString("name"), rs.getInt("decimal_places"),
+                            rs.getString("status")));
+                }
+            }
+        } catch (SQLException e) {
+            throw fail("列出单位", e);
+        }
+        return result;
+    }
+
+    // =====================================================================
     // 内部工具
     // =====================================================================
 

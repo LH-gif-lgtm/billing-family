@@ -1,0 +1,15 @@
+﻿area,check,expected,actual,status,evidence
+导航,商贸经营入口,可见/可点击,NavItem.TRADE + FXML,PASS,FxmlLoadTest/ShellUiTest
+工作台,页面加载,无异常,FXML loaded,PASS,FxmlLoadTest
+工作台,真实统计,来自仓储,goods/parties/orders/stock/AR/AP,PASS,controller
+基础资料,列表显示,商品/往来单位,read-only tables,PARTIAL,controller
+采购,订单列表,采购订单,read-only list,PARTIAL,controller
+销售,订单列表,销售订单,read-only list,PARTIAL,controller
+库存,余额列表,SKU/仓库/数量,read-only list,PARTIAL,controller
+往来资金,AR/AP/账户,汇总+账户,read-only,PARTIAL,controller
+会计,凭证列表,POSTED 凭证,read-only,PARTIAL,controller
+写操作,新建/编辑/审核/入库/出库/收付款/凭证,GUI 可用,NOT IMPLEMENTED,BLOCKED,P4 reports
+E2E,采购→销售→收款,GUI 闭环,未执行,NOT_VERIFIED,P4_E2E
+视觉,截图基线,10 张截图,未采集,NOT_VERIFIED,P4_VISUAL_QA
+性能,1k/10k 数据,测量,未测量,NOT_VERIFIED,P4_PERFORMANCE
+DPI,125%/150%,正常,未测试,NOT_VERIFIED,P4_VISUAL_QA
