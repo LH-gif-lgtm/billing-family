@@ -919,13 +919,24 @@ class TradeGuiE2ETest {
     private static void returnVisualMatrix(Stage stage, Path out) throws Exception {
         selectOuter(stage, "退货退款");
         selectInner(stage, "采购退货");
-        matrixShot(stage, out.resolve("r4-visual-1280x720-light.png"), 1280, 720, false, 1.0);
-        matrixShot(stage, out.resolve("r4-visual-1366x768-light.png"), 1366, 768, false, 1.0);
-        matrixShot(stage, out.resolve("r4-visual-1440x900-light.png"), 1440, 900, false, 1.0);
-        matrixShot(stage, out.resolve("r4-visual-1600x900-light.png"), 1600, 900, false, 1.0);
-        matrixShot(stage, out.resolve("r4-visual-1920x1080-light.png"), 1920, 1080, false, 1.0);
-        matrixShot(stage, out.resolve("r4-visual-1440x900-dark.png"), 1440, 900, true, 1.0);
-        matrixShot(stage, out.resolve("r4-visual-1280x720-scale150.png"), 1280, 720, false, 1.5);
+        int[][] sizes = {{1280, 720}, {1366, 768}, {1440, 900}, {1600, 900}, {1920, 1080}};
+        for (int[] size : sizes) {
+            matrixShot(stage, out.resolve("r4-visual-" + size[0] + "x" + size[1]
+                    + "-light.png"), size[0], size[1], false, 1.0);
+        }
+        for (int[] size : sizes) {
+            matrixShot(stage, out.resolve("r4-visual-" + size[0] + "x" + size[1]
+                    + "-dark.png"), size[0], size[1], true, 1.0);
+        }
+        for (double scale : new double[]{1.25, 1.5}) {
+            String suffix = scale == 1.25 ? "scale125" : "scale150";
+            matrixShot(stage, out.resolve("r4-visual-1280x720-light-" + suffix + ".png"),
+                    1280, 720, false, scale);
+            matrixShot(stage, out.resolve("r4-visual-1920x1080-light-" + suffix + ".png"),
+                    1920, 1080, false, scale);
+            matrixShot(stage, out.resolve("r4-visual-1440x900-dark-" + suffix + ".png"),
+                    1440, 900, true, scale);
+        }
         fxRun(() -> {
             stage.getScene().getStylesheets().set(0,
                     TradeGuiE2ETest.class.getResource("/css/theme-light.css").toExternalForm());
