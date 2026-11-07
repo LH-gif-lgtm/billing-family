@@ -51,9 +51,23 @@ public final class TradeSettlementService {
 
     public long recordReceipt(long operatorId, long partyId, long fundAccountId,
                               TradeAmount amount, LocalDate paymentDate, String idempotencyKey) {
+        return recordReceipt(operatorId, partyId, fundAccountId, amount, paymentDate,
+                null, idempotencyKey);
+    }
+
+    public long recordReceipt(long operatorId, long partyId, long fundAccountId,
+                              TradeAmount amount, LocalDate paymentDate, String note,
+                              String idempotencyKey) {
         Objects.requireNonNull(amount);
         if (!amount.isPositive()) {
             throw new com.billing.infra.BusinessException("收款金额必须大于 0。");
+        }
+        if (paymentDate == null) {
+            throw new com.billing.infra.BusinessException("收款日期不能为空。");
+        }
+        String normalizedNote = note == null ? null : note.strip();
+        if (normalizedNote != null && normalizedNote.length() > 500) {
+            throw new com.billing.infra.BusinessException("收款备注不能超过 500 个字符。");
         }
         authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
                 TradeOperation.CREATE);
@@ -61,7 +75,8 @@ public final class TradeSettlementService {
                 IdempotencyKey.of("trade.payment.create", idempotencyKey),
                 "payment.create",
                 "party=" + partyId + ";fund=" + fundAccountId + ";amount=" + amount.toMinor()
-                        + ";date=" + paymentDate);
+                        + ";date=" + paymentDate + ";note="
+                        + (normalizedNote == null ? "" : normalizedNote));
         IdempotencyResult result = idempotency.execute(request, () -> {
             String actor = "operator:" + operatorId;
             String paymentNo = numbers.next("PAYMENT", "RC", paymentDate);
@@ -78,10 +93,44 @@ public final class TradeSettlementService {
             audit.recordAuditForEvent(eventId, actor, "payment.create",
                     "trade.receivable_payable", "PAYMENT", Long.toString(paymentId),
                     null, null, "SUCCESS", null,
-                    Map.of("paymentNo", paymentNo, "amountMinor", amount.toMinor()));
+                    Map.of("paymentNo", paymentNo, "amountMinor", amount.toMinor(),
+                            "note", normalizedNote == null ? "" : normalizedNote));
             return "payment:" + paymentId;
         });
         return Long.parseLong(result.resultReference().substring("payment:".length()));
+    }
+
+    public List<TradeSettlementRepository.Receivable> receivables(long operatorId, Long partyId,
+                                                                   String status,
+                                                                   java.time.LocalDate from,
+                                                                   java.time.LocalDate to,
+                                                                   int limit) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.listReceivables(partyId, status, from, to, limit);
+    }
+
+    public List<TradeSettlementRepository.Payment> payments(long operatorId, Long partyId,
+                                                             java.time.LocalDate from,
+                                                             java.time.LocalDate to,
+                                                             int limit) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.listPayments(partyId, from, to, limit);
+    }
+
+    public TradeSettlementRepository.Receivable receivable(long operatorId, long receivableId) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.findReceivable(receivableId)
+                .orElseThrow(() -> new com.billing.infra.BusinessException("应收不存在。"));
+    }
+
+    public List<TradeSettlementRepository.Allocation> allocationsForReceivable(
+            long operatorId, long receivableId) {
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE);
+        return settlements.allocationsForReceivable(receivableId);
     }
 
     /** 一笔收款核销一张应收；多次调用可核销多张，核销额受收款余额与应收余额双约束。 */

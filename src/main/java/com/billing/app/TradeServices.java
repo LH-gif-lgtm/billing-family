@@ -71,6 +71,7 @@ public final class TradeServices {
     private final TradeStockRepository stock;
     private final TradeStocktakeRepository stocktakes;
     private final TradeSettlementRepository settlements;
+    private final TradeFundLedgerRepository fundLedger;
     private final TradePayableRepository payables;
     private final TradeRefundRepository refunds;
     private final TradeOrderRepository orders;
@@ -109,6 +110,7 @@ public final class TradeServices {
                           TradeMasterDataRepository masterData, TradeDocumentRepository documents,
                           TradeStockRepository stock, TradeStocktakeRepository stocktakes,
                           TradeSettlementRepository settlements,
+                          TradeFundLedgerRepository fundLedger,
                           TradePayableRepository payables, TradeRefundRepository refunds,
                           TradeOrderRepository orders, TradePeriodRepository periods,
                           IdempotencyService idempotency, TradeDocumentService documentService,
@@ -145,6 +147,7 @@ public final class TradeServices {
         this.stock = stock;
         this.stocktakes = stocktakes;
         this.settlements = settlements;
+        this.fundLedger = fundLedger;
         this.payables = payables;
         this.refunds = refunds;
         this.orders = orders;
@@ -230,9 +233,11 @@ public final class TradeServices {
                 voucherFailureRepository, accountRepository, documents, costRepository,
                 masterData, accountingEventRepository, operationEventRepository, numbers,
                 database.transactions(), authorization, accountingSettingRepository);
+        TradeFundLedgerRepository fundLedgerRepository =
+                new TradeFundLedgerRepository(database.connections());
         TradeLedgerService ledgerService = new TradeLedgerService(voucherRepository,
                 voucherFailureRepository, voucherService, periods, periodCloseRepository,
-                settlements, payables, new TradeFundLedgerRepository(database.connections()),
+                settlements, payables, fundLedgerRepository,
                 masterData, costReconciliationService, authorization, audit,
                 database.transactions());
         TradeFinancialReportService financialReportService = new TradeFinancialReportService(
@@ -278,7 +283,8 @@ public final class TradeServices {
                 refunds, periods, authorization, audit, numbers, idempotency,
                 operationEventService);
         return new TradeServices(operators, authorization, audit, masterData, documents, stock,
-                stocktakes, settlements, payables, refunds, orders, periods, idempotency, documentService,
+                stocktakes, settlements, fundLedgerRepository, payables, refunds, orders, periods,
+                idempotency, documentService,
                 settlementService, payableService, refundService, orderService, fulfillmentService,
                 transferService, stocktakeService, masterDataService, offsetService,
                 fundTransferService, reversalService, accountingEventService,
@@ -323,6 +329,10 @@ public final class TradeServices {
 
     public TradeSettlementRepository settlements() {
         return settlements;
+    }
+
+    public TradeFundLedgerRepository fundLedger() {
+        return fundLedger;
     }
 
     public TradePayableRepository payables() {

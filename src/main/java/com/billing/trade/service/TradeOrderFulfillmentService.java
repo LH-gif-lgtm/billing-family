@@ -65,6 +65,11 @@ public final class TradeOrderFulfillmentService {
         return fulfill(orderId, operatorId, date, lines, null, idempotencyKey, false);
     }
 
+    public long ship(long orderId, long operatorId, LocalDate date,
+                     List<FulfillLine> lines, String remark, String idempotencyKey) {
+        return fulfill(orderId, operatorId, date, lines, remark, idempotencyKey, false);
+    }
+
     private long fulfill(long orderId, long operatorId, LocalDate date,
                          List<FulfillLine> lines, String remark, String idempotencyKey,
                          boolean purchase) {

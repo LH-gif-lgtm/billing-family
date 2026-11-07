@@ -22,6 +22,8 @@
                            styleClass="page-subtitle"/>
                     <Label fx:id="statusLabel" text="正在读取本地商贸数据…"
                            styleClass="page-body" wrapText="true"/>
+                    <Label text="TEST_POLICY_V1 / TEST · 销售、应收、收款与成本数据仅用于测试和管理口径，不构成正式会计或税务声明。"
+                           styleClass="page-body" wrapText="true"/>
                 </VBox>
                 <Button fx:id="bindButton" text="绑定当前身份" styleClass="secondary-button"/>
                 <Button fx:id="refreshButton" text="刷新" styleClass="secondary-button"/>

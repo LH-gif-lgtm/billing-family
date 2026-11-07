@@ -15,6 +15,7 @@ import com.billing.trade.domain.UnitPrice;
 import com.billing.trade.domain.Warehouse;
 import com.billing.trade.repository.TradeCostRepository;
 import com.billing.trade.repository.TradeOrderRepository;
+import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradeStockRepository;
 import com.billing.trade.repository.TradeVoucherRepository;
@@ -92,6 +93,23 @@ public final class TradeWorkbenchController implements PageController {
     private final DatePicker purchaseTo = new DatePicker();
     private int purchasePage;
 
+    private final TextField salesNoFilter = new TextField();
+    private final ComboBox<Party> salesCustomerFilter = new ComboBox<>();
+    private final ComboBox<String> salesStatusFilter = new ComboBox<>();
+    private final DatePicker salesFrom = new DatePicker();
+    private final DatePicker salesTo = new DatePicker();
+    private int salesPage;
+
+    private final TextField arOrderFilter = new TextField();
+    private final ComboBox<Party> arCustomerFilter = new ComboBox<>();
+    private final ComboBox<String> arStatusFilter = new ComboBox<>();
+    private final DatePicker arFrom = new DatePicker();
+    private final DatePicker arTo = new DatePicker();
+
+    private final ComboBox<Party> receiptCustomerFilter = new ComboBox<>();
+    private final DatePicker receiptFrom = new DatePicker();
+    private final DatePicker receiptTo = new DatePicker();
+
     @FXML
     private void initialize() {
         purchaseNoFilter.setId("purchaseNoFilter");
@@ -112,6 +130,51 @@ public final class TradeWorkbenchController implements PageController {
         });
         purchaseFrom.setPromptText("起始日期");
         purchaseTo.setPromptText("截止日期");
+        salesNoFilter.setId("salesNoFilter");
+        salesNoFilter.setPromptText("销售订单编号");
+        salesCustomerFilter.setId("salesCustomerFilter");
+        salesCustomerFilter.setConverter(new StringConverter<>() {
+            @Override public String toString(Party value) {
+                return value == null ? "全部客户" : value.code() + " " + value.name();
+            }
+            @Override public Party fromString(String value) { return null; }
+        });
+        salesStatusFilter.setId("salesStatusFilter");
+        salesStatusFilter.setConverter(new StringConverter<>() {
+            @Override public String toString(String value) {
+                return value == null || "全部".equals(value) ? "全部状态" : statusLabel(value);
+            }
+            @Override public String fromString(String value) { return null; }
+        });
+        salesFrom.setPromptText("起始日期");
+        salesTo.setPromptText("截止日期");
+        arOrderFilter.setId("arOrderFilter");
+        arOrderFilter.setPromptText("销售订单号");
+        arCustomerFilter.setId("arCustomerFilter");
+        arCustomerFilter.setConverter(new StringConverter<>() {
+            @Override public String toString(Party value) {
+                return value == null ? "全部客户" : value.code() + " " + value.name();
+            }
+            @Override public Party fromString(String value) { return null; }
+        });
+        arStatusFilter.setId("arStatusFilter");
+        arStatusFilter.setConverter(new StringConverter<>() {
+            @Override public String toString(String value) {
+                return value == null || "全部".equals(value) ? "全部状态" : arStatusLabel(value);
+            }
+            @Override public String fromString(String value) { return null; }
+        });
+        arFrom.setPromptText("起始日期");
+        arTo.setPromptText("截止日期");
+        receiptCustomerFilter.setId("receiptCustomerFilter");
+        receiptCustomerFilter.setConverter(new StringConverter<>() {
+            @Override public String toString(Party value) {
+                return value == null ? "全部客户" : value.code() + " " + value.name();
+            }
+            @Override public Party fromString(String value) { return null; }
+        });
+        receiptFrom.setPromptText("起始日期");
+        receiptTo.setPromptText("截止日期");
         refreshButton.setOnAction(event -> reload());
         bindButton.setOnAction(event -> bindCurrentIdentity());
     }
@@ -165,12 +228,11 @@ public final class TradeWorkbenchController implements PageController {
         workbenchTab.setContent(workbench(orders, parties));
         masterTab.setContent(masterView(goods, skus, parties, units, warehouses));
         purchaseTab.setContent(purchaseView(parties));
-        approvalTab.setContent(approvalView(parties));
-        receivingTab.setContent(receivingView(parties));
-        salesTab.setContent(orderReadOnlyView(orders.stream()
-                .filter(o -> "SALES".equals(o.orderType())).toList(), parties));
+        approvalTab.setContent(approvalView("PURCHASE", parties, true));
+        receivingTab.setContent(receivingView("PURCHASE", parties, true));
+        salesTab.setContent(salesView(parties));
         inventoryTab.setContent(inventoryView(goods, skus, parties, warehouses));
-        fundTab.setContent(fundView(accounts, ar, ap));
+        fundTab.setContent(fundView(accounts, ar, ap, parties));
         accountingTab.setContent(accounting());
     }
 
@@ -515,7 +577,7 @@ public final class TradeWorkbenchController implements PageController {
         List<TradeOrderRepository.Order> orders = trade.orders().search("PURCHASE", no,
                 party == null ? null : party.id(), "全部".equals(status) ? null : status,
                 from, to, null, null, purchasePage * PAGE_SIZE, PAGE_SIZE);
-        TableView<TradeOrderRepository.Order> table = orderTable(orders, allParties, true);
+        TableView<TradeOrderRepository.Order> table = orderTable(orders, allParties, true, "供应商");
         Button create = primary("新建采购订单", e -> TradeActionDialogs.newPurchase(trade, identity,
                 this::reload));
         Button edit = button("编辑草稿", e -> {
@@ -581,15 +643,139 @@ public final class TradeWorkbenchController implements PageController {
         return box;
     }
 
-    private VBox approvalView(List<Party> parties) {
-        List<TradeOrderRepository.Order> pending = trade.orders().pendingApproval("PURCHASE");
-        TableView<TradeOrderRepository.Order> table = orderTable(pending, parties, false);
+    private VBox salesView(List<Party> allParties) {
+        TabPane pane = new TabPane(
+                new Tab("销售订单", salesOrdersView(allParties)),
+                new Tab("销售审核", approvalView("SALES", allParties, false)),
+                new Tab("销售出库", receivingView("SALES", allParties, false)));
+        pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        pane.setPrefHeight(620);
+        pane.setMinHeight(480);
+        VBox box = new VBox(8, new Label("销售订单、独立审核与分批出库；应收在出库过账时形成。"), pane);
+        VBox.setVgrow(pane, Priority.ALWAYS);
+        return box;
+    }
+
+    private VBox salesOrdersView(List<Party> allParties) {
+        List<Party> customers = allParties.stream()
+                .filter(p -> "ACTIVE".equals(p.status()))
+                .filter(p -> trade.masterData().partyRoles(p.id()).contains("CUSTOMER"))
+                .toList();
+        Long selectedCustomerId = salesCustomerFilter.getValue() == null
+                ? null : salesCustomerFilter.getValue().id();
+        List<Party> choices = new ArrayList<>();
+        choices.add(null);
+        choices.addAll(customers);
+        salesCustomerFilter.getItems().setAll(choices);
+        if (selectedCustomerId == null) {
+            salesCustomerFilter.getSelectionModel().select(null);
+        } else {
+            customers.stream().filter(p -> p.id() == selectedCustomerId).findFirst()
+                    .ifPresentOrElse(salesCustomerFilter.getSelectionModel()::select,
+                            () -> salesCustomerFilter.getSelectionModel().select(null));
+        }
+        List<String> statuses = List.of("全部", "DRAFT", "APPROVED", "PARTIAL",
+                "COMPLETED", "CANCELLED", "CLOSED");
+        String selectedStatus = salesStatusFilter.getValue();
+        salesStatusFilter.getItems().setAll(statuses);
+        salesStatusFilter.getSelectionModel().select(
+                selectedStatus == null || !statuses.contains(selectedStatus)
+                        ? "全部" : selectedStatus);
+        Party customer = salesCustomerFilter.getValue();
+        String status = salesStatusFilter.getValue();
+        String no = salesNoFilter.getText();
+        LocalDate from = salesFrom.getValue();
+        LocalDate to = salesTo.getValue();
+        long total = trade.orders().countSearch("SALES", no,
+                customer == null ? null : customer.id(),
+                "全部".equals(status) ? null : status, from, to, null, null);
+        int pages = Math.max(1, (int) ((total + PAGE_SIZE - 1) / PAGE_SIZE));
+        if (salesPage >= pages) salesPage = pages - 1;
+        if (salesPage < 0) salesPage = 0;
+        List<TradeOrderRepository.Order> orders = trade.orders().search("SALES", no,
+                customer == null ? null : customer.id(),
+                "全部".equals(status) ? null : status, from, to, null, null,
+                salesPage * PAGE_SIZE, PAGE_SIZE);
+        TableView<TradeOrderRepository.Order> table = orderTable(orders, allParties, true, "客户");
+        Button create = primary("新建销售订单", e -> TradeActionDialogs.newSale(trade, identity,
+                this::reload));
+        Button edit = button("编辑草稿", e -> {
+            TradeOrderRepository.Order selected = table.getSelectionModel().getSelectedItem();
+            if (selected == null) { ToastCenter.show("请选择销售订单。"); return; }
+            TradeActionDialogs.editSale(trade, identity, selected, this::reload);
+        });
+        Button detail = button("详情", e -> {
+            TradeOrderRepository.Order selected = table.getSelectionModel().getSelectedItem();
+            if (selected == null) { ToastCenter.show("请选择销售订单。"); return; }
+            TradeActionDialogs.saleDetail(trade, selected);
+        });
+        Button submit = button("提交审核", e -> {
+            TradeOrderRepository.Order selected = table.getSelectionModel().getSelectedItem();
+            if (selected == null) { ToastCenter.show("请选择销售订单。"); return; }
+            TradeActionDialogs.submit(trade, identity, selected, this::reload);
+        });
+        Button search = primary("查询", e -> {
+            salesPage = 0;
+            salesTab.setContent(salesView(allParties));
+        });
+        Button reset = button("重置", e -> {
+            salesNoFilter.clear();
+            salesCustomerFilter.getSelectionModel().select(null);
+            salesStatusFilter.getSelectionModel().select("全部");
+            salesFrom.setValue(null);
+            salesTo.setValue(null);
+            salesPage = 0;
+            salesTab.setContent(salesView(allParties));
+        });
+        Button previous = button("上一页", e -> {
+            salesPage = Math.max(0, salesPage - 1);
+            salesTab.setContent(salesView(allParties));
+        });
+        Button next = button("下一页", e -> {
+            salesPage = Math.min(pages - 1, salesPage + 1);
+            salesTab.setContent(salesView(allParties));
+        });
+        previous.setDisable(salesPage <= 0);
+        next.setDisable(salesPage >= pages - 1);
+        Label page = new Label(String.format("第 %d / %d 页 · 共 %d 张",
+                salesPage + 1, pages, total));
+        HBox dateRange = new HBox(6, salesFrom, new Label("至"), salesTo);
+        FlowPane filters = new FlowPane(8, 8, new Label("单号"), salesNoFilter,
+                new Label("客户"), salesCustomerFilter,
+                new Label("状态"), salesStatusFilter,
+                new Label("日期"), dateRange, search, reset);
+        FlowPane actions = new FlowPane(8, 8, create, edit, detail, submit,
+                previous, next, page);
+        VBox box = new VBox(10, filters, actions, table);
+        box.getStyleClass().add("card");
+        VBox.setVgrow(table, Priority.ALWAYS);
+        table.setRowFactory(view -> {
+            javafx.scene.control.TableRow<TradeOrderRepository.Order> row =
+                    new javafx.scene.control.TableRow<>();
+            row.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !row.isEmpty()) {
+                    TradeActionDialogs.saleDetail(trade, row.getItem());
+                }
+            });
+            return row;
+        });
+        return box;
+    }
+
+    private VBox approvalView(String orderType, List<Party> parties, boolean purchase) {
+        List<TradeOrderRepository.Order> pending = trade.orders().pendingApproval(orderType);
+        TableView<TradeOrderRepository.Order> table = orderTable(pending, parties, false,
+                purchase ? "供应商" : "客户");
         Map<Long, String> operatorNames = operatorNames();
         table.getColumns().add(column("提交时间", o -> o.submittedAt() == null ? "" : o.submittedAt()));
         Button detail = button("查看详情", e -> {
             TradeOrderRepository.Order selected = table.getSelectionModel().getSelectedItem();
             if (selected == null) { ToastCenter.show("请选择待审核订单。"); return; }
-            TradeActionDialogs.orderDetail(trade, selected);
+            if (purchase) {
+                TradeActionDialogs.orderDetail(trade, selected);
+            } else {
+                TradeActionDialogs.saleDetail(trade, selected);
+            }
         });
         Button approve = primary("审核通过", e -> {
             TradeOrderRepository.Order selected = table.getSelectionModel().getSelectedItem();
@@ -612,10 +798,12 @@ public final class TradeWorkbenchController implements PageController {
         return box;
     }
 
-    private VBox receivingView(List<Party> parties) {
-        List<TradeOrderRepository.Order> approved = trade.orders().search("PURCHASE", null,
+    private VBox receivingView(String orderType, List<Party> parties, boolean purchase) {
+        String label = purchase ? "采购" : "销售";
+        String action = purchase ? "入库" : "出库";
+        List<TradeOrderRepository.Order> approved = trade.orders().search(orderType, null,
                 null, "APPROVED", null, null, null, null, 0, 200);
-        List<TradeOrderRepository.Order> partial = trade.orders().search("PURCHASE", null,
+        List<TradeOrderRepository.Order> partial = trade.orders().search(orderType, null,
                 null, "PARTIAL", null, null, null, null, 0, 200);
         Map<Long, TradeOrderRepository.Order> distinct = new LinkedHashMap<>();
         approved.forEach(o -> distinct.put(o.id(), o));
@@ -625,21 +813,31 @@ public final class TradeWorkbenchController implements PageController {
             int byDate = b.orderDate().compareTo(a.orderDate());
             return byDate != 0 ? byDate : Long.compare(b.id(), a.id());
         });
-        TableView<TradeOrderRepository.Order> table = orderTable(rows, parties, true);
+        TableView<TradeOrderRepository.Order> table = orderTable(rows, parties, true,
+                purchase ? "供应商" : "客户");
         table.getColumns().add(column("明细行数", o -> Integer.toString(
                 trade.orderService().lines(o.id()).size())));
         Button detail = button("查看详情", e -> {
             TradeOrderRepository.Order selected = table.getSelectionModel().getSelectedItem();
-            if (selected == null) { ToastCenter.show("请选择采购订单。"); return; }
-            TradeActionDialogs.orderDetail(trade, selected);
+            if (selected == null) { ToastCenter.show("请选择" + label + "订单。"); return; }
+            if (purchase) {
+                TradeActionDialogs.orderDetail(trade, selected);
+            } else {
+                TradeActionDialogs.saleDetail(trade, selected);
+            }
         });
-        Button receive = primary("分批入库", e -> {
+        Button receive = primary("分批" + action, e -> {
             TradeOrderRepository.Order selected = table.getSelectionModel().getSelectedItem();
-            if (selected == null) { ToastCenter.show("请选择采购订单。"); return; }
-            TradeActionDialogs.receive(trade, identity, selected, this::reload);
+            if (selected == null) { ToastCenter.show("请选择" + label + "订单。"); return; }
+            if (purchase) {
+                TradeActionDialogs.receive(trade, identity, selected, this::reload);
+            } else {
+                TradeActionDialogs.ship(trade, identity, selected, this::reload);
+            }
         });
-        Label hint = new Label("只列出已审核或部分履约的采购订单；每次入库生成独立入库单，"
-                + "过账后库存、成本与应付同步更新。");
+        Label hint = new Label("只列出已审核或部分履约的" + label + "订单；每次" + action
+                + "生成独立" + action + "单，过账后库存、成本与"
+                + (purchase ? "应付" : "应收") + "同步更新。");
         hint.getStyleClass().add("page-body");
         VBox box = new VBox(10, hint, new HBox(8, detail, receive), table);
         box.getStyleClass().add("card");
@@ -647,7 +845,7 @@ public final class TradeWorkbenchController implements PageController {
     }
 
     private VBox orderReadOnlyView(List<TradeOrderRepository.Order> orders, List<Party> parties) {
-        TableView<TradeOrderRepository.Order> table = orderTable(orders, parties, true);
+        TableView<TradeOrderRepository.Order> table = orderTable(orders, parties, true, "往来单位");
         Label hint = new Label("销售订单在本轮只读展示；销售出库、收款与退款不在 P4-R1-CLOSURE-R2 范围内。");
         hint.getStyleClass().add("page-body");
         VBox box = new VBox(10, hint, table);
@@ -657,7 +855,8 @@ public final class TradeWorkbenchController implements PageController {
 
     private TableView<TradeOrderRepository.Order> orderTable(List<TradeOrderRepository.Order> orders,
                                                               List<Party> parties,
-                                                              boolean includeAmount) {
+                                                              boolean includeAmount,
+                                                              String partyHeader) {
         Map<Long, Party> partyMap = new HashMap<>();
         for (Party p : parties) partyMap.put(p.id(), p);
         Map<Long, String> operators = operatorNames();
@@ -665,7 +864,7 @@ public final class TradeWorkbenchController implements PageController {
                 FXCollections.observableArrayList(orders));
         table.getColumns().add(column("单号", TradeOrderRepository.Order::orderNo));
         table.getColumns().add(column("日期", o -> o.orderDate().toString()));
-        table.getColumns().add(column("供应商", o -> {
+        table.getColumns().add(column(partyHeader, o -> {
             Party p = partyMap.get(o.partyId());
             return p == null ? Long.toString(o.partyId()) : p.code() + " " + p.name();
         }));
@@ -809,8 +1008,202 @@ public final class TradeWorkbenchController implements PageController {
         return new VBox(10, summary, box);
     }
 
-    private VBox fundView(List<FundAccount> accounts, long ar, long ap) {
-        return fund(accounts, ar, ap);
+    private VBox fundView(List<FundAccount> accounts, long ar, long ap, List<Party> parties) {
+        TabPane pane = new TabPane();
+        pane.getTabs().addAll(
+                receivableTab(parties),
+                receiptTab(parties),
+                fundAccountTab(accounts),
+                payableTab(parties.stream().collect(java.util.stream.Collectors.toMap(
+                        Party::id, p -> p))));
+        pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        pane.setPrefHeight(610);
+        Label summary = new Label("应收未核销 " + money(ar) + "　应付未核销 " + money(ap)
+                + "　未分配收款 " + money(trade.settlements().sumUnallocatedReceipts()));
+        summary.getStyleClass().add("page-body");
+        VBox box = new VBox(8, summary, pane);
+        VBox.setVgrow(pane, Priority.ALWAYS);
+        return box;
+    }
+
+    private Tab receivableTab(List<Party> parties) {
+        arCustomerFilter.getItems().setAll(customerChoices(parties));
+        if (arCustomerFilter.getValue() == null) {
+            arCustomerFilter.getSelectionModel().select(null);
+        }
+        List<String> arStatuses = List.of("全部", "OPEN", "PARTIAL", "CLOSED", "VOID");
+        String arSelected = arStatusFilter.getValue();
+        arStatusFilter.getItems().setAll(arStatuses);
+        arStatusFilter.getSelectionModel().select(
+                arSelected == null || !arStatuses.contains(arSelected) ? "全部" : arSelected);
+        TableView<TradeSettlementRepository.Receivable> table = new TableView<>();
+        Map<Long, Party> partiesById = new HashMap<>();
+        for (Party party : parties) {
+            partiesById.put(party.id(), party);
+        }
+        table.getColumns().add(column("客户", r -> nameOf(partiesById.get(r.partyId()))));
+        table.getColumns().add(column("来源出库单", r -> documentNo(r.documentId())));
+        table.getColumns().add(column("来源销售订单", r -> orderNoForDocument(r.documentId())));
+        table.getColumns().add(column("应收金额", r -> money(r.originalAmountMinor())));
+        table.getColumns().add(column("已收款", r -> money(r.receivedMinor())));
+        table.getColumns().add(column("已退回", r -> money(r.returnedMinor())));
+        table.getColumns().add(column("已核销抵销", r -> money(r.offsetMinor())));
+        table.getColumns().add(column("未收金额", r -> money(r.balanceMinor())));
+        table.getColumns().add(column("到期日", r -> r.dueDate() == null ? "" : r.dueDate().toString()));
+        table.getColumns().add(column("状态", r -> arStatusLabel(r.status())));
+        table.setItems(FXCollections.observableArrayList(receivableRows(parties)));
+        prepare(table, "暂无应收。应收在销售出库过账时生成。");
+        table.setPrefHeight(430);
+        Button detail = button("查看详情", e -> {
+            TradeSettlementRepository.Receivable selected =
+                    table.getSelectionModel().getSelectedItem();
+            if (selected == null) { ToastCenter.show("请选择应收。"); return; }
+            TradeActionDialogs.receivableDetail(trade, selected);
+        });
+        Button refresh = primary("刷新", e -> refreshFund(parties));
+        Label hint = new Label("应收生成时点：销售出库单过账成功时，按出库单金额生成应收；"
+                + "订单创建/审核本身不生成应收。");
+        hint.getStyleClass().add("page-body");
+        HBox dateRange = new HBox(6, arFrom, new Label("至"), arTo);
+        FlowPane filters = new FlowPane(8, 8, new Label("订单"), arOrderFilter,
+                new Label("客户"), arCustomerFilter,
+                new Label("状态"), arStatusFilter, new Label("日期"), dateRange, refresh);
+        VBox box = new VBox(8, hint, filters, new HBox(8, detail), table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+        return new Tab("应收", box);
+    }
+
+    private List<TradeSettlementRepository.Receivable> receivableRows(List<Party> parties) {
+        Long op = operatorId();
+        if (op == null) return List.of();
+        Party customer = arCustomerFilter.getValue();
+        String status = arStatusFilter.getValue();
+        String orderNeedle = arOrderFilter.getText();
+        return trade.settlementService().receivables(op,
+                customer == null ? null : customer.id(),
+                "全部".equals(status) ? null : status,
+                arFrom.getValue(), arTo.getValue(), 500).stream()
+                .filter(r -> contains(orderNoForDocument(r.documentId()), orderNeedle))
+                .toList();
+    }
+
+    private Tab receiptTab(List<Party> parties) {
+        receiptCustomerFilter.getItems().setAll(customerChoices(parties));
+        if (receiptCustomerFilter.getValue() == null) {
+            receiptCustomerFilter.getSelectionModel().select(null);
+        }
+        TableView<TradeSettlementRepository.Payment> table = new TableView<>();
+        Map<Long, Party> partiesById = new HashMap<>();
+        for (Party party : parties) {
+            partiesById.put(party.id(), party);
+        }
+        Map<Long, com.billing.trade.domain.FundAccount> accounts = new HashMap<>();
+        for (var account : trade.masterData().fundAccounts()) {
+            accounts.put(account.id(), account);
+        }
+        table.getColumns().add(column("收款单号", TradeSettlementRepository.Payment::paymentNo));
+        table.getColumns().add(column("客户", p -> nameOf(partiesById.get(p.partyId()))));
+        table.getColumns().add(column("资金账户", p -> {
+            var account = accounts.get(p.fundAccountId());
+            return account == null ? Long.toString(p.fundAccountId())
+                    : account.code() + " " + account.name();
+        }));
+        table.getColumns().add(column("收款方式", p -> {
+            var account = accounts.get(p.fundAccountId());
+            return account == null ? "" : account.accountType();
+        }));
+        table.getColumns().add(column("日期", p -> p.paymentDate().toString()));
+        table.getColumns().add(column("收款金额", p -> money(p.amountMinor())));
+        table.getColumns().add(column("已分配", p -> money(p.allocatedMinor())));
+        table.getColumns().add(column("未分配", p -> money(p.amountMinor() - p.allocatedMinor())));
+        table.getColumns().add(column("状态", p -> paymentStatusLabel(p.status())));
+        table.setItems(FXCollections.observableArrayList(paymentRows()));
+        prepare(table, "暂无收款。");
+        table.setPrefHeight(430);
+        Button create = primary("新增收款", e -> TradeActionDialogs.newReceipt(trade, identity,
+                () -> refreshFund(parties)));
+        Button allocate = button("核销", e -> {
+            TradeSettlementRepository.Payment selected =
+                    table.getSelectionModel().getSelectedItem();
+            if (selected == null) { ToastCenter.show("请选择收款单。"); return; }
+            TradeActionDialogs.allocate(trade, identity, selected,
+                    () -> refreshFund(parties));
+        });
+        Button detail = button("详情", e -> {
+            TradeSettlementRepository.Payment selected =
+                    table.getSelectionModel().getSelectedItem();
+            if (selected == null) { ToastCenter.show("请选择收款单。"); return; }
+            TradeActionDialogs.paymentDetail(trade, selected);
+        });
+        HBox dateRange = new HBox(6, receiptFrom, new Label("至"), receiptTo);
+        FlowPane filters = new FlowPane(8, 8, new Label("客户"), receiptCustomerFilter,
+                new Label("日期"), dateRange, primary("查询", e -> refreshFund(parties)));
+        VBox box = new VBox(8, filters, new HBox(8, create, allocate, detail), table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+        return new Tab("收款/核销", box);
+    }
+
+    private List<TradeSettlementRepository.Payment> paymentRows() {
+        Long op = operatorId();
+        if (op == null) return List.of();
+        Party customer = receiptCustomerFilter.getValue();
+        return trade.settlementService().payments(op,
+                customer == null ? null : customer.id(),
+                receiptFrom.getValue(), receiptTo.getValue(), 500);
+    }
+
+    private Tab fundAccountTab(List<FundAccount> accounts) {
+        TableView<FundAccount> table = new TableView<>();
+        table.getColumns().add(column("编码", FundAccount::code));
+        table.getColumns().add(column("名称", FundAccount::name));
+        table.getColumns().add(column("类型", FundAccount::accountType));
+        table.getColumns().add(column("币种", FundAccount::currency));
+        table.getColumns().add(column("净额", a -> money(trade.fundLedger().netForAccount(a.id()))));
+        table.getColumns().add(column("状态", a -> statusLabel(a.status())));
+        table.setItems(FXCollections.observableArrayList(accounts));
+        prepare(table, "暂无资金账户。");
+        Button create = primary("新增资金账户", e -> TradeActionDialogs.newFundAccount(
+                trade, identity, this::reload));
+        VBox box = new VBox(8, new Label("资金账户净额来自收款/付款/退款/转账/冲正流水合计。"),
+                new HBox(8, create), table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+        return new Tab("资金账户", box);
+    }
+
+    private void refreshFund(List<Party> parties) {
+        // 收款/核销会同时改变应收余额、资金净额与顶部统计，必须刷新整个工作台，
+        // 不能只替换“往来资金”页签内容而留下过期的统计卡片。
+        reload();
+    }
+
+    private String arStatusLabel(String status) {
+        return switch (status) {
+            case "OPEN" -> "未收";
+            case "PARTIAL" -> "部分收款";
+            case "CLOSED" -> "已结清";
+            case "VOID" -> "已作废";
+            default -> status;
+        };
+    }
+
+    private String paymentStatusLabel(String status) {
+        return switch (status) {
+            case "OPEN" -> "未核销";
+            case "PARTIAL" -> "部分核销";
+            case "ALLOCATED" -> "已核销";
+            case "VOID" -> "已作废";
+            default -> status;
+        };
+    }
+
+    private List<Party> customerChoices(List<Party> parties) {
+        List<Party> result = new ArrayList<>();
+        result.add(null);
+        result.addAll(parties.stream()
+                .filter(p -> "ACTIVE".equals(p.status()))
+                .filter(p -> trade.masterData().partyRoles(p.id()).contains("CUSTOMER"))
+                .toList());
+        return result;
     }
 
     private VBox accounting() {
@@ -921,6 +1314,10 @@ public final class TradeWorkbenchController implements PageController {
         return contains(u.code(), unitSearch) || contains(u.name(), unitSearch);
     }
 
+    private String nameOf(Party party) {
+        return party == null ? "" : party.code() + " " + party.name();
+    }
+
     private static boolean contains(String value, String needle) {
         return needle == null || needle.isBlank()
                 || (value != null && value.toLowerCase(java.util.Locale.ROOT)
@@ -935,6 +1332,12 @@ public final class TradeWorkbenchController implements PageController {
 
     private String warehouseLabel(Warehouse warehouse) {
         return warehouse == null ? "" : warehouse.code() + " " + warehouse.name();
+    }
+
+    private String orderNoForDocument(long documentId) {
+        Long orderId = trade.documents().orderId(documentId);
+        if (orderId == null) return "";
+        return trade.orderService().require(orderId).orderNo();
     }
 
     private String documentNo(long documentId) {

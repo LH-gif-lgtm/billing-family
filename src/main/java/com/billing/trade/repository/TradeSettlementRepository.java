@@ -66,6 +66,79 @@ public final class TradeSettlementRepository {
         }
     }
 
+    public List<Receivable> listReceivables(Long partyId, String status, LocalDate from,
+                                             LocalDate to, int limit) {
+        List<Receivable> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,document_id,party_id,gross_amount_minor,original_amount_minor,received_minor,returned_minor,offset_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_receivable WHERE (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR substr(created_at,1,10)>=?) AND (? IS NULL OR substr(created_at,1,10)<=?) ORDER BY id DESC LIMIT ?")) {
+            setNullableLong(ps, 1, partyId);
+            setNullableLong(ps, 2, partyId);
+            ps.setString(3, status);
+            ps.setString(4, status);
+            ps.setString(5, from == null ? null : Formatters.toDb(from));
+            ps.setString(6, from == null ? null : Formatters.toDb(from));
+            ps.setString(7, to == null ? null : Formatters.toDb(to));
+            ps.setString(8, to == null ? null : Formatters.toDb(to));
+            ps.setInt(9, Math.max(1, limit));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(mapReceivable(rs));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("列出应收失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<Payment> listPayments(Long partyId, LocalDate from, LocalDate to, int limit) {
+        List<Payment> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,payment_no,party_id,fund_account_id,amount_minor,allocated_minor,status,payment_date,operator_id,business_event_id,created_at,updated_at FROM biz_payment WHERE (? IS NULL OR party_id=?) AND (? IS NULL OR payment_date>=?) AND (? IS NULL OR payment_date<=?) ORDER BY id DESC LIMIT ?")) {
+            setNullableLong(ps, 1, partyId);
+            setNullableLong(ps, 2, partyId);
+            ps.setString(3, from == null ? null : Formatters.toDb(from));
+            ps.setString(4, from == null ? null : Formatters.toDb(from));
+            ps.setString(5, to == null ? null : Formatters.toDb(to));
+            ps.setString(6, to == null ? null : Formatters.toDb(to));
+            ps.setInt(7, Math.max(1, limit));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(mapPayment(rs));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("列出收款失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<Allocation> allocationsForReceivable(long receivableId) {
+        List<Allocation> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,payment_id,receivable_id,amount_minor,reversed_minor FROM biz_settlement_allocation WHERE receivable_id=? ORDER BY id")) {
+            ps.setLong(1, receivableId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Allocation(rs.getLong(1), rs.getLong(2), rs.getLong(3),
+                            rs.getLong(4), rs.getLong(5)));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("读取应收核销历史失败：" + e.getMessage(), e);
+        }
+    }
+
+    private static void setNullableLong(PreparedStatement ps, int index, Long value)
+            throws SQLException {
+        if (value == null) {
+            ps.setNull(index, java.sql.Types.INTEGER);
+        } else {
+            ps.setLong(index, value);
+        }
+    }
+
     public long sumOpenReceivableBalance() {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT IFNULL(SUM(balance_minor),0) FROM biz_receivable WHERE status IN ('OPEN','PARTIAL')");

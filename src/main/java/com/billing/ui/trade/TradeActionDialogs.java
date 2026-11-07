@@ -7,10 +7,12 @@ import com.billing.trade.domain.Goods;
 import com.billing.trade.domain.Party;
 import com.billing.trade.domain.Quantity;
 import com.billing.trade.domain.Sku;
+import com.billing.trade.domain.TradeAmount;
 import com.billing.trade.domain.Unit;
 import com.billing.trade.domain.UnitPrice;
 import com.billing.trade.domain.Warehouse;
 import com.billing.trade.repository.TradeOrderRepository;
+import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.security.TradeIdentityService;
 import com.billing.trade.service.TradeDocumentCommands;
 import com.billing.trade.service.TradeOrderFulfillmentService;
@@ -214,6 +216,7 @@ public final class TradeActionDialogs {
         TextField address = new TextField(); address.setId("partyAddress");
         ComboBox<String> role = new ComboBox<>(
                 FXCollections.observableArrayList("SUPPLIER", "CUSTOMER", "BOTH"));
+        role.setId("partyRole");
         role.getSelectionModel().selectFirst();
         form(dialog, "编码", code, "名称", name, "角色", role,
                 "联系人", contact, "电话", phone, "地址", address);
@@ -261,6 +264,12 @@ public final class TradeActionDialogs {
             history.add(new Row(order.orderNo(), order.orderDate().toString(),
                     money(order.totalAmountMinor()), statusLabel(order.status())));
         }
+        List<Row> salesHistory = new ArrayList<>();
+        for (TradeOrderRepository.Order order : trade.orders().search("SALES", null,
+                party.id(), null, null, null, null, null, 0, 10)) {
+            salesHistory.add(new Row(order.orderNo(), order.orderDate().toString(),
+                    money(order.totalAmountMinor()), statusLabel(order.status())));
+        }
         Dialog<ButtonType> dialog = detailDialog("往来单位详情 · " + party.code());
         VBox box = new VBox(12,
                 infoGrid(new String[][]{
@@ -271,7 +280,9 @@ public final class TradeActionDialogs {
                         {"地址", party.address() == null ? "" : party.address()},
                         {"状态", statusLabel(party.status())}}),
                 title("最近采购订单"),
-                table(history, "单号", "日期", "金额", "状态"));
+                table(history, "单号", "日期", "金额", "状态"),
+                title("最近销售订单"),
+                table(salesHistory, "单号", "日期", "金额", "状态"));
         dialog.getDialogPane().setContent(box);
         dialog.showAndWait();
     }
@@ -341,28 +352,222 @@ public final class TradeActionDialogs {
                         toggle(warehouse.status())), done);
     }
 
+    public static void newFundAccount(TradeServices trade, TradeIdentityService identity,
+                                       Runnable done) {
+        Dialog<ButtonType> dialog = dialog("新增资金账户");
+        TextField code = new TextField(); code.setId("fundCode");
+        TextField name = new TextField(); name.setId("fundName");
+        ComboBox<String> type = new ComboBox<>(FXCollections.observableArrayList(
+                "CASH", "BANK", "WECHAT", "ALIPAY", "OTHER"));
+        type.setId("fundType");
+        type.getSelectionModel().selectFirst();
+        form(dialog, "编码", code, "名称", name, "类型", type);
+        if (!ok(dialog)) return;
+        try {
+            trade.masterDataService().createFundAccount(actor(identity), code.getText(),
+                    name.getText(), type.getValue(), false);
+            success("资金账户已创建。", done);
+        } catch (RuntimeException e) {
+            fail("新增资金账户失败", e);
+        }
+    }
+
+    public static void newReceipt(TradeServices trade, TradeIdentityService identity,
+                                  Runnable done) {
+        List<Party> customers = trade.masterData().listPartiesByRole("CUSTOMER");
+        List<com.billing.trade.domain.FundAccount> accounts = trade.masterData().fundAccounts()
+                .stream().filter(a -> "ACTIVE".equals(a.status())).toList();
+        if (customers.isEmpty() || accounts.isEmpty()) {
+            ToastCenter.show("请先创建有效的客户和资金账户。");
+            return;
+        }
+        Dialog<ButtonType> dialog = dialog("新增收款");
+        ComboBox<Party> customer = combo(customers, p -> p.code() + " " + p.name());
+        customer.setId("receiptCustomer");
+        customer.getSelectionModel().selectFirst();
+        ComboBox<com.billing.trade.domain.FundAccount> account = combo(accounts,
+                a -> a.code() + " " + a.name());
+        account.setId("receiptAccount");
+        account.getSelectionModel().selectFirst();
+        TextField amount = new TextField("0.00"); amount.setId("receiptAmount");
+        DatePicker date = new DatePicker(LocalDate.now()); date.setId("receiptDate");
+        TextField note = new TextField(); note.setId("receiptNote");
+        form(dialog, "客户", customer, "资金账户/收款方式", account, "收款金额", amount,
+                "收款日期", date, "收款备注", note);
+        if (!ok(dialog)) return;
+        try {
+            trade.settlementService().recordReceipt(operator(identity),
+                    customer.getValue().id(), account.getValue().id(),
+                    TradeAmount.ofYuan(amount.getText()), date.getValue(), note.getText(),
+                    "P4-UI-RC-" + UUID.randomUUID());
+            success("收款已登记。", done);
+        } catch (RuntimeException e) {
+            fail("新增收款失败", e);
+        }
+    }
+
+    public static void allocate(TradeServices trade, TradeIdentityService identity,
+                                TradeSettlementRepository.Payment payment, Runnable done) {
+        if (payment == null) { ToastCenter.show("请选择收款单。"); return; }
+        List<TradeSettlementRepository.Receivable> receivables;
+        try {
+            receivables = trade.settlementService().openReceivables(operator(identity),
+                    payment.partyId());
+        } catch (RuntimeException e) {
+            fail("读取应收失败", e);
+            return;
+        }
+        if (receivables.isEmpty()) {
+            ToastCenter.show("该客户没有未核销应收。");
+            return;
+        }
+        Dialog<ButtonType> dialog = dialog("收款核销 · " + payment.paymentNo());
+        ComboBox<TradeSettlementRepository.Receivable> receivable = combo(receivables,
+                r -> documentNo(trade, r.documentId()) + " · 未收 " + money(r.balanceMinor()));
+        receivable.setId("allocationReceivable");
+        receivable.getSelectionModel().selectFirst();
+        TextField amount = new TextField(money(payment.amountMinor()
+                - payment.allocatedMinor()).replace("¥", "").replace(",", ""));
+        amount.setId("allocationAmount");
+        Label info = new Label("收款金额 " + money(payment.amountMinor())
+                + "　已分配 " + money(payment.allocatedMinor())
+                + "　未分配 " + money(payment.amountMinor() - payment.allocatedMinor()));
+        form(dialog, "应收", receivable, "本次核销", amount, "说明", info);
+        if (!ok(dialog)) return;
+        try {
+            trade.settlementService().allocate(operator(identity), payment.id(),
+                    receivable.getValue().id(), TradeAmount.ofYuan(amount.getText()),
+                    "P4-UI-ALLOC-" + UUID.randomUUID());
+            success("核销完成。", done);
+        } catch (RuntimeException e) {
+            fail("核销失败", e);
+        }
+    }
+
+    public static void receivableDetail(TradeServices trade,
+                                        TradeSettlementRepository.Receivable receivable) {
+        if (receivable == null) { ToastCenter.show("请选择应收。"); return; }
+        Map<Long, Party> parties = partyMap(trade);
+        Dialog<ButtonType> dialog = detailDialog("应收详情 · #" + receivable.id());
+        List<Row> allocations = new ArrayList<>();
+        for (TradeSettlementRepository.Allocation allocation
+                : trade.settlements().allocationsForReceivable(receivable.id())) {
+            TradeSettlementRepository.Payment payment =
+                    trade.settlements().findPayment(allocation.paymentId()).orElse(null);
+            allocations.add(new Row(payment == null ? Long.toString(allocation.paymentId())
+                            : payment.paymentNo(),
+                    money(allocation.amountMinor()), money(allocation.reversedMinor())));
+        }
+        VBox box = new VBox(12,
+                infoGrid(new String[][]{
+                        {"客户", nameOf(parties.get(receivable.partyId()))},
+                        {"来源出库单", documentNo(trade, receivable.documentId())},
+                        {"来源销售订单", orderNoForDocument(trade, receivable.documentId())},
+                        {"应收金额", money(receivable.originalAmountMinor())},
+                        {"已收款", money(receivable.receivedMinor())},
+                        {"已退回", money(receivable.returnedMinor())},
+                        {"已核销抵销", money(receivable.offsetMinor())},
+                        {"未收金额", money(receivable.balanceMinor())},
+                        {"到期日", receivable.dueDate() == null ? "" : receivable.dueDate().toString()},
+                        {"状态", payableStatusLabel(receivable.status())}}),
+                title("核销历史"),
+                table(allocations, "收款单号", "核销金额", "已冲回"));
+        dialog.getDialogPane().setContent(box);
+        dialog.showAndWait();
+    }
+
+    public static void paymentDetail(TradeServices trade,
+                                     TradeSettlementRepository.Payment payment) {
+        if (payment == null) { ToastCenter.show("请选择收款单。"); return; }
+        Map<Long, Party> parties = partyMap(trade);
+        Map<Long, String> operators = operatorMap(trade);
+        Map<Long, com.billing.trade.domain.FundAccount> accounts = new HashMap<>();
+        for (var account : trade.masterData().fundAccounts()) {
+            accounts.put(account.id(), account);
+        }
+        List<Row> allocations = new ArrayList<>();
+        for (TradeSettlementRepository.Allocation allocation : trade.settlements()
+                .allocations(payment.id())) {
+            TradeSettlementRepository.Receivable receivable =
+                    trade.settlements().findReceivable(allocation.receivableId()).orElse(null);
+            allocations.add(new Row(receivable == null
+                            ? Long.toString(allocation.receivableId())
+                            : documentNo(trade, receivable.documentId()),
+                    money(allocation.amountMinor()), money(allocation.reversedMinor())));
+        }
+        String note = "";
+        for (TradeAuditEvent event : trade.audit().history("PAYMENT",
+                Long.toString(payment.id()))) {
+            if (event.changeSummary() != null && event.changeSummary().contains("\"note\"")) {
+                note = receiptNote(event.changeSummary());
+            }
+        }
+        VBox box = new VBox(12,
+                infoGrid(new String[][]{
+                        {"收款单号", payment.paymentNo()},
+                        {"客户", nameOf(parties.get(payment.partyId()))},
+                        {"资金账户", accounts.containsKey(payment.fundAccountId())
+                                ? accounts.get(payment.fundAccountId()).code() + " "
+                                        + accounts.get(payment.fundAccountId()).name()
+                                : Long.toString(payment.fundAccountId())},
+                        {"收款方式", accounts.containsKey(payment.fundAccountId())
+                                ? accounts.get(payment.fundAccountId()).accountType() : ""},
+                        {"收款日期", payment.paymentDate().toString()},
+                        {"收款金额", money(payment.amountMinor())},
+                        {"已分配", money(payment.allocatedMinor())},
+                        {"未分配", money(payment.amountMinor() - payment.allocatedMinor())},
+                        {"状态", payableStatusLabel(payment.status())},
+                        {"操作员", operators.getOrDefault(payment.operatorId(),
+                                Long.toString(payment.operatorId()))},
+                        {"收款备注", note}}),
+                title("核销分配"),
+                table(allocations, "应收来源出库单", "核销金额", "已冲回"));
+        Dialog<ButtonType> dialog = detailDialog("收款详情 · " + payment.paymentNo());
+        dialog.getDialogPane().setContent(box);
+        dialog.showAndWait();
+    }
+
     // =====================================================================
     // 采购订单
     // =====================================================================
 
     public static void newPurchase(TradeServices trade, TradeIdentityService identity,
                                    Runnable done) {
-        purchaseEditor(trade, identity, null, done);
+        orderEditor(trade, identity, null, true, done);
     }
 
     public static void editPurchase(TradeServices trade, TradeIdentityService identity,
                                     TradeOrderRepository.Order order, Runnable done) {
-        if (order == null) { ToastCenter.show("请选择采购订单。"); return; }
-        if (!"DRAFT".equals(order.status()) || order.submittedBy() != null) {
-            ToastCenter.show("只有未提交草稿可以编辑。");
-            return;
-        }
-        purchaseEditor(trade, identity, order, done);
+        editOrder(trade, identity, order, true, done);
     }
 
-    private static void purchaseEditor(TradeServices trade, TradeIdentityService identity,
-                                       TradeOrderRepository.Order existing, Runnable done) {
-        List<Party> suppliers = trade.masterData().listPartiesByRole("SUPPLIER");
+    public static void newSale(TradeServices trade, TradeIdentityService identity, Runnable done) {
+        orderEditor(trade, identity, null, false, done);
+    }
+
+    public static void editSale(TradeServices trade, TradeIdentityService identity,
+                                TradeOrderRepository.Order order, Runnable done) {
+        editOrder(trade, identity, order, false, done);
+    }
+
+    private static void editOrder(TradeServices trade, TradeIdentityService identity,
+                                  TradeOrderRepository.Order order, boolean purchase,
+                                  Runnable done) {
+        String label = purchase ? "采购订单" : "销售订单";
+        if (order == null) { ToastCenter.show("请选择" + label + "。"); return; }
+        if (!"DRAFT".equals(order.status()) || order.submittedBy() != null) {
+            ToastCenter.show("只有未提交" + label + "草稿可以编辑。");
+            return;
+        }
+        orderEditor(trade, identity, order, purchase, done);
+    }
+
+    private static void orderEditor(TradeServices trade, TradeIdentityService identity,
+                                    TradeOrderRepository.Order existing, boolean purchase,
+                                    Runnable done) {
+        String label = purchase ? "采购" : "销售";
+        String partyRole = purchase ? "SUPPLIER" : "CUSTOMER";
+        List<Party> counterparties = trade.masterData().listPartiesByRole(partyRole);
         List<Warehouse> warehouses = trade.masterData().listWarehouses().stream()
                 .filter(w -> "ACTIVE".equals(w.status())).toList();
         Map<Long, Goods> goodsById = new HashMap<>();
@@ -375,26 +580,28 @@ public final class TradeActionDialogs {
                     Goods goods = goodsById.get(s.goodsId());
                     return goods != null && "ACTIVE".equals(goods.status());
                 }).toList();
-        if (suppliers.isEmpty() || warehouses.isEmpty() || skus.isEmpty()) {
-            ToastCenter.show("请先创建有效的供应商、仓库和商品/SKU。");
+        if (counterparties.isEmpty() || warehouses.isEmpty() || skus.isEmpty()) {
+            ToastCenter.show("请先创建有效的" + (purchase ? "供应商" : "客户")
+                    + "、仓库和商品/SKU。");
             return;
         }
-        Dialog<ButtonType> dialog = dialog(existing == null ? "新建采购订单" : "编辑采购订单草稿");
+        Dialog<ButtonType> dialog = dialog(existing == null
+                ? "新建" + label + "订单" : "编辑" + label + "订单草稿");
         dialog.getDialogPane().setPrefWidth(980);
-        ComboBox<Party> supplier = combo(suppliers, p -> p.code() + " " + p.name());
-        supplier.setId("purchaseSupplier");
+        ComboBox<Party> counterparty = combo(counterparties, p -> p.code() + " " + p.name());
+        counterparty.setId(purchase ? "purchaseSupplier" : "saleCustomer");
         ComboBox<Warehouse> warehouse = combo(warehouses, w -> w.code() + " " + w.name());
-        warehouse.setId("purchaseWarehouse");
+        warehouse.setId(purchase ? "purchaseWarehouse" : "saleWarehouse");
         DatePicker date = new DatePicker(existing == null ? LocalDate.now() : existing.orderDate());
-        date.setId("purchaseDate");
-        TextField note = new TextField(); note.setId("purchaseNote");
+        date.setId(purchase ? "purchaseDate" : "saleDate");
+        TextField note = new TextField(); note.setId(purchase ? "purchaseNote" : "saleNote");
         if (existing != null) {
-            suppliers.stream().filter(p -> p.id() == existing.partyId())
-                    .findFirst().ifPresent(supplier.getSelectionModel()::select);
+            counterparties.stream().filter(p -> p.id() == existing.partyId())
+                    .findFirst().ifPresent(counterparty.getSelectionModel()::select);
             warehouses.stream().filter(w -> w.id() == existing.warehouseId())
                     .findFirst().ifPresent(warehouse.getSelectionModel()::select);
         } else {
-            supplier.getSelectionModel().selectFirst();
+            counterparty.getSelectionModel().selectFirst();
             warehouse.getSelectionModel().selectFirst();
         }
         VBox lines = new VBox(6);
@@ -418,8 +625,9 @@ public final class TradeActionDialogs {
             }
         }
         VBox content = new VBox(10,
-                formOnly("供应商", supplier, "仓库", warehouse, "日期", date, "备注", note),
-                new Label("采购明细"), lines, add);
+                formOnly(purchase ? "供应商" : "客户", counterparty, "仓库", warehouse,
+                        "日期", date, "行备注", note),
+                new Label(label + "明细"), lines, add);
         dialog.getDialogPane().setContent(content);
         if (!ok(dialog)) return;
         try {
@@ -441,26 +649,27 @@ public final class TradeActionDialogs {
                 ToastCenter.show("采购订单至少需要一行有效明细。");
                 return;
             }
-            TradeOrderService.Create command = new TradeOrderService.Create(true,
-                    supplier.getValue().id(), warehouse.getValue().id(),
+            TradeOrderService.Create command = new TradeOrderService.Create(purchase,
+                    counterparty.getValue().id(), warehouse.getValue().id(),
                     date.getValue(), request);
             if (existing == null) {
                 trade.orderService().create(operator(identity), command,
                         "P4-UI-" + UUID.randomUUID());
-                success("采购订单草稿已创建。", done);
+                success(label + "订单草稿已创建。", done);
             } else {
                 trade.orderService().updateDraft(existing.id(), operator(identity), command,
                         "P4-UI-EDIT-" + UUID.randomUUID());
-                success("采购订单草稿已保存。", done);
+                success(label + "订单草稿已保存。", done);
             }
         } catch (RuntimeException e) {
-            fail(existing == null ? "新建采购订单失败" : "保存采购订单失败", e);
+            fail(existing == null ? "新建" + label + "订单失败"
+                    : "保存" + label + "订单失败", e);
         }
     }
 
     public static void submit(TradeServices trade, TradeIdentityService identity,
                               TradeOrderRepository.Order order, Runnable done) {
-        if (order == null) { ToastCenter.show("请选择采购订单。"); return; }
+        if (order == null) { ToastCenter.show("请选择订单。"); return; }
         try {
             trade.orderService().submit(order.id(), operator(identity));
             success("订单已提交审核。", done);
@@ -472,8 +681,9 @@ public final class TradeActionDialogs {
     public static void approve(TradeServices trade, TradeIdentityService identity,
                                TradeOrderRepository.Order order, Runnable done) {
         if (order == null) { ToastCenter.show("请选择采购订单。"); return; }
+        String label = "SALES".equals(order.orderType()) ? "销售" : "采购";
         TextInputDialog note = new TextInputDialog("同意");
-        note.setTitle("审核采购订单");
+        note.setTitle("审核" + label + "订单");
         note.setHeaderText("审核意见（审核人不能与制单人/提交人相同）");
         note.setContentText("审核意见");
         String text = note.showAndWait().orElse("");
@@ -488,8 +698,9 @@ public final class TradeActionDialogs {
     public static void returnOrder(TradeServices trade, TradeIdentityService identity,
                                   TradeOrderRepository.Order order, Runnable done) {
         if (order == null) { ToastCenter.show("请选择采购订单。"); return; }
+        String label = "SALES".equals(order.orderType()) ? "销售" : "采购";
         TextInputDialog reason = new TextInputDialog();
-        reason.setTitle("退回采购订单");
+        reason.setTitle("退回" + label + "订单");
         reason.setHeaderText("退回修改（退回人不能与制单人/提交人相同）");
         reason.setContentText("退回原因");
         String text = reason.showAndWait().orElse("");
@@ -503,12 +714,25 @@ public final class TradeActionDialogs {
 
     public static void receive(TradeServices trade, TradeIdentityService identity,
                                TradeOrderRepository.Order order, Runnable done) {
-        if (order == null) { ToastCenter.show("请选择采购订单。"); return; }
+        fulfillmentDialog(trade, identity, order, true, done);
+    }
+
+    public static void ship(TradeServices trade, TradeIdentityService identity,
+                            TradeOrderRepository.Order order, Runnable done) {
+        fulfillmentDialog(trade, identity, order, false, done);
+    }
+
+    private static void fulfillmentDialog(TradeServices trade, TradeIdentityService identity,
+                                          TradeOrderRepository.Order order, boolean purchase,
+                                          Runnable done) {
+        String label = purchase ? "采购" : "销售";
+        String actionLabel = purchase ? "入库" : "出库";
+        if (order == null) { ToastCenter.show("请选择" + label + "订单。"); return; }
         List<TradeOrderRepository.OrderLine> lines = trade.orderService().lines(order.id());
         if (lines.isEmpty()) { ToastCenter.show("订单没有明细。"); return; }
         Map<Long, Sku> skus = skuMap(trade);
         Map<Long, Warehouse> warehouses = warehouseMap(trade);
-        Dialog<ButtonType> dialog = dialog("采购入库 · " + order.orderNo());
+        Dialog<ButtonType> dialog = dialog(label + actionLabel + " · " + order.orderNo());
         dialog.getDialogPane().setPrefWidth(820);
         VBox box = new VBox(8);
         List<TextField> inputs = new ArrayList<>();
@@ -518,17 +742,18 @@ public final class TradeActionDialogs {
         for (TradeOrderRepository.OrderLine line : lines) {
             TextField qty = new TextField(qty(line.remainingScaled()));
             qty.getStyleClass().add("receive-qty");
-            qty.setPromptText("本次收货数量");
+            qty.setPromptText("本次" + actionLabel + "数量");
             inputs.add(qty);
             String skuText = nameOfSku(skus.get(line.skuId()));
             box.getChildren().add(new HBox(8,
-                    new Label(String.format("行%d %s 订购 %s 已收 %s 剩余 %s",
+                    new Label(String.format("行%d %s 订购 %s 已" + (purchase ? "收" : "出")
+                                    + " %s 剩余 %s",
                             line.lineNo(), skuText, qty(line.orderedQuantityScaled()),
                             qty(line.fulfilledQuantityScaled()), qty(line.remainingScaled()))),
                     qty));
         }
         TextField note = new TextField();
-        box.getChildren().add(formOnly("收货备注", note));
+        box.getChildren().add(formOnly(actionLabel + "备注", note));
         dialog.getDialogPane().setContent(box);
         if (!ok(dialog)) return;
         try {
@@ -540,15 +765,19 @@ public final class TradeActionDialogs {
                         Quantity.of(value)));
             }
             if (request.isEmpty()) {
-                ToastCenter.show("本次收货数量不能全部为空/为零。");
+                ToastCenter.show("本次" + actionLabel + "数量不能全部为空/为零。");
                 return;
             }
-            long documentId = trade.fulfillmentService().receive(order.id(), operator(identity),
-                    LocalDate.now(), request, note.getText(),
-                    "P4-UI-RCV-" + UUID.randomUUID());
-            success("入库完成，入库单 ID " + documentId + "。", done);
+            long documentId = purchase
+                    ? trade.fulfillmentService().receive(order.id(), operator(identity),
+                            LocalDate.now(), request, note.getText(),
+                            "P4-UI-RCV-" + UUID.randomUUID())
+                    : trade.fulfillmentService().ship(order.id(), operator(identity),
+                            LocalDate.now(), request, note.getText(),
+                            "P4-UI-SHIP-" + UUID.randomUUID());
+            success(actionLabel + "完成，" + actionLabel + "单 ID " + documentId + "。", done);
         } catch (RuntimeException e) {
-            fail("入库失败", e);
+            fail(actionLabel + "失败", e);
         }
     }
 
@@ -557,14 +786,24 @@ public final class TradeActionDialogs {
     // =====================================================================
 
     public static void orderDetail(TradeServices trade, TradeOrderRepository.Order order) {
-        if (order == null) { ToastCenter.show("请选择采购订单。"); return; }
+        orderDetail(trade, order, true);
+    }
+
+    public static void saleDetail(TradeServices trade, TradeOrderRepository.Order order) {
+        orderDetail(trade, order, false);
+    }
+
+    private static void orderDetail(TradeServices trade, TradeOrderRepository.Order order,
+                                    boolean purchase) {
+        String label = purchase ? "采购" : "销售";
+        if (order == null) { ToastCenter.show("请选择" + label + "订单。"); return; }
         Map<Long, Party> parties = partyMap(trade);
         Map<Long, Warehouse> warehouses = warehouseMap(trade);
         Map<Long, Sku> skus = skuMap(trade);
         Map<Long, String> operators = operatorMap(trade);
-        Dialog<ButtonType> dialog = detailDialog("采购订单详情 · " + order.orderNo());
+        Dialog<ButtonType> dialog = detailDialog(label + "订单详情 · " + order.orderNo());
         dialog.getDialogPane().setPrefWidth(1080);
-        dialog.getDialogPane().setPrefHeight(760);
+        dialog.getDialogPane().setPrefHeight(780);
         List<Row> lineRows = new ArrayList<>();
         for (TradeOrderRepository.OrderLine line : trade.orderService().lines(order.id())) {
             lineRows.add(new Row(Integer.toString(line.lineNo()),
@@ -580,12 +819,41 @@ public final class TradeActionDialogs {
             byDocument.computeIfAbsent(fulfillment.documentId(), key -> new ArrayList<>())
                     .add(fulfillment);
         }
+        long arOriginal = 0;
+        long arReceived = 0;
+        long arBalance = 0;
+        List<Row> arRows = new ArrayList<>();
+        List<Row> paymentRows = new ArrayList<>();
         for (List<TradeOrderRepository.Fulfillment> group : byDocument.values()) {
             TradeOrderRepository.Fulfillment first = group.get(0);
             long total = group.stream().mapToLong(
                     TradeOrderRepository.Fulfillment::quantityScaled).sum();
             receiveRows.add(new Row(first.documentNo(), first.documentDate().toString(),
                     statusLabel(first.documentStatus()), qty(total)));
+            if (!purchase) {
+                var receivable = trade.settlements().findReceivableByDocument(first.documentId());
+                if (receivable.isPresent()) {
+                    var ar = receivable.get();
+                    arOriginal += ar.originalAmountMinor();
+                    arReceived += ar.receivedMinor();
+                    arBalance += ar.balanceMinor();
+                    arRows.add(new Row(first.documentNo(), money(ar.originalAmountMinor()),
+                            money(ar.receivedMinor()), money(ar.balanceMinor()),
+                            payableStatusLabel(ar.status())));
+                    for (var allocation : trade.settlements()
+                            .allocationsForReceivable(ar.id())) {
+                        var payment = trade.settlements().findPayment(allocation.paymentId())
+                                .orElse(null);
+                        if (payment != null) {
+                            paymentRows.add(new Row(payment.paymentNo(),
+                                    payment.paymentDate().toString(),
+                                    money(allocation.amountMinor()),
+                                    money(payment.allocatedMinor()),
+                                    payableStatusLabel(payment.status())));
+                        }
+                    }
+                }
+            }
         }
         List<Row> historyRows = new ArrayList<>();
         for (TradeAuditEvent event : trade.orderService().history(order.id())) {
@@ -595,34 +863,47 @@ public final class TradeActionDialogs {
                     event.reason() == null ? "" : event.reason(),
                     event.changeSummary() == null ? "" : limit(event.changeSummary(), 160)));
         }
-        VBox box = new VBox(12,
-                infoGrid(new String[][]{
-                        {"订单编号", order.orderNo()},
-                        {"供应商", nameOf(parties.get(order.partyId()))},
-                        {"仓库", nameOf(warehouses.get(order.warehouseId()))},
-                        {"订单日期", order.orderDate().toString()},
-                        {"状态", statusLabel(order.status())},
-                        {"制单人", operators.getOrDefault(order.operatorId(),
-                                Long.toString(order.operatorId()))},
-                        {"提交人", order.submittedBy() == null ? ""
-                                : operators.getOrDefault(order.submittedBy(),
-                                        Long.toString(order.submittedBy()))},
-                        {"提交时间", order.submittedAt() == null ? "" : order.submittedAt()},
-                        {"审核人", order.approvedBy() == null ? ""
-                                : operators.getOrDefault(order.approvedBy(),
-                                        Long.toString(order.approvedBy()))},
-                        {"审核时间", order.approvedAt() == null ? "" : order.approvedAt()},
-                        {"审核意见", order.approvalNote() == null ? "" : order.approvalNote()},
-                        {"订单总额", money(order.totalAmountMinor())}}),
-                title("商品明细"),
-                table(lineRows, "行", "商品/SKU", "订购", "已收", "剩余", "单价", "金额"),
-                title("收货历史"),
-                table(receiveRows, "入库单号", "日期", "单据状态", "收货数量"),
-                title("提交/审核/退回历史"),
-                table(historyRows, "时间", "操作员", "动作", "结果", "原因", "摘要"));
+        List<Node> blocks = new ArrayList<>();
+        blocks.add(infoGrid(new String[][]{
+                {"订单编号", order.orderNo()},
+                {purchase ? "供应商" : "客户", nameOf(parties.get(order.partyId()))},
+                {"仓库", nameOf(warehouses.get(order.warehouseId()))},
+                {"订单日期", order.orderDate().toString()},
+                {"状态", statusLabel(order.status())},
+                {"制单人", operators.getOrDefault(order.operatorId(),
+                        Long.toString(order.operatorId()))},
+                {"提交人", order.submittedBy() == null ? ""
+                        : operators.getOrDefault(order.submittedBy(),
+                                Long.toString(order.submittedBy()))},
+                {"提交时间", order.submittedAt() == null ? "" : order.submittedAt()},
+                {"审核人", order.approvedBy() == null ? ""
+                        : operators.getOrDefault(order.approvedBy(),
+                                Long.toString(order.approvedBy()))},
+                {"审核时间", order.approvedAt() == null ? "" : order.approvedAt()},
+                {"审核意见", order.approvalNote() == null ? "" : order.approvalNote()},
+                {"订单总额", money(order.totalAmountMinor())},
+                {"应收/已收/未收", purchase ? "不适用"
+                        : money(arOriginal) + " / " + money(arReceived) + " / "
+                                + money(arBalance)}}));
+        blocks.add(title("商品明细"));
+        blocks.add(table(lineRows, "行", "商品/SKU", "订购",
+                purchase ? "已收" : "已出", "剩余", "单价", "金额"));
+        blocks.add(title(purchase ? "收货历史" : "出库历史"));
+        blocks.add(table(receiveRows, purchase ? "入库单号" : "出库单号", "日期",
+                "单据状态", purchase ? "收货数量" : "出库数量"));
+        if (!purchase) {
+            blocks.add(title("应收明细"));
+            blocks.add(table(arRows, "出库单号", "应收金额", "已收", "未收", "状态"));
+            blocks.add(title("收款历史"));
+            blocks.add(table(paymentRows, "收款单号", "日期", "本次核销", "已核销", "状态"));
+        }
+        blocks.add(title("提交/审核/退回历史"));
+        blocks.add(table(historyRows, "时间", "操作员", "动作", "结果", "原因", "摘要"));
+        VBox box = new VBox(12);
+        box.getChildren().addAll(blocks);
         ScrollPane scroll = new ScrollPane(box);
         scroll.setFitToWidth(true);
-        scroll.setPrefViewportHeight(660);
+        scroll.setPrefViewportHeight(680);
         dialog.getDialogPane().setContent(scroll);
         dialog.showAndWait();
     }
@@ -825,6 +1106,27 @@ public final class TradeActionDialogs {
         };
     }
 
+    private static String receiptNote(String summary) {
+        int index = summary.indexOf("\"note\":\"");
+        if (index < 0) return summary;
+        int start = index + "\"note\":\"".length();
+        int end = summary.indexOf('"', start);
+        if (end < 0) return summary;
+        return summary.substring(start, end).replace("\\\"", "\"");
+    }
+
+    private static String orderNoForDocument(TradeServices trade, long documentId) {
+        Long orderId = trade.documents().orderId(documentId);
+        if (orderId == null) return "";
+        return trade.orderService().require(orderId).orderNo();
+    }
+
+    private static String documentNo(TradeServices trade, long documentId) {
+        return trade.documents().find(documentId)
+                .map(com.billing.trade.domain.TradeDocument::documentNo)
+                .orElse(Long.toString(documentId));
+    }
+
     private static String nameOf(Party party) {
         return party == null ? "" : party.code() + " " + party.name();
     }
@@ -836,6 +1138,17 @@ public final class TradeActionDialogs {
     private static String nameOfSku(Sku sku) {
         return sku == null ? "" : sku.skuCode()
                 + (sku.spec() == null || sku.spec().isBlank() ? "" : " / " + sku.spec());
+    }
+
+    private static String payableStatusLabel(String status) {
+        return switch (status) {
+            case "OPEN" -> "未收/未付";
+            case "PARTIAL" -> "部分";
+            case "CLOSED" -> "已结清";
+            case "VOID" -> "已作废";
+            case "ALLOCATED" -> "已核销";
+            default -> status;
+        };
     }
 
     private static String statusLabel(String status) {
