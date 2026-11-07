@@ -2,6 +2,7 @@ package com.billing.ui.trade;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.billing.app.AppConfig;
@@ -11,11 +12,13 @@ import com.billing.app.AppVersion;
 import com.billing.app.TradeServices;
 import com.billing.db.Database;
 import com.billing.domain.FamilyRole;
+import com.billing.infra.BusinessException;
 import com.billing.infra.Messages;
 import com.billing.security.AccessContext;
 import com.billing.support.TempDb;
 import com.billing.trade.domain.BusinessPeriod;
 import com.billing.trade.domain.Quantity;
+import com.billing.trade.domain.TradeAmount;
 import com.billing.trade.domain.TradeDocumentSubtype;
 import com.billing.trade.domain.TradeDocumentType;
 import com.billing.trade.domain.TradeAmount;
@@ -750,6 +753,336 @@ class TradeGuiE2ETest {
         snapshot(allocation, shot);
         ok(allocation);
         Thread.sleep(300);
+    }
+
+    @Test
+    @DisplayName("采购/销售退货 GUI、双身份审核、供应商/客户退款与冲正")
+    void returnRefundClosureThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+
+        Path home = Files.createTempDirectory("billing-return-gui-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identityA = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityA, "PIN", "135790".toCharArray());
+        AccessContext bootstrapA = authentication.authenticate(identityA,
+                "135790".toCharArray());
+        services.securitySession().switchTo(bootstrapA);
+        long identityB = services.familyCollaborationService().createMember(bootstrapA,
+                "退货审核B", FamilyRole.ADMIN);
+        authentication.initializeCredential(identityB, "PIN", "246813".toCharArray());
+
+        TradeServices trade = TradeServices.create(database);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+        AccessContext sessionA = loginThroughUi("我", "135790", out.resolve("r4-login-a.png"));
+        services.securitySession().switchTo(sessionA);
+        Stage stageA = openShell();
+        navigateToTrade(stageA);
+        bindCurrentIdentity(stageA, trade, sessionA);
+        long opA = trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id();
+        seedReturnMasters(trade);
+        long purchase = seedPurchaseDoc(trade, opA, "20", "5.00");
+        long sale = seedSaleDoc(trade, opA, "10", "10.00");
+        seedPaymentAndReceipt(trade, opA, purchase, sale);
+
+        createReturnThroughGui(stageA, trade, true, out, "3.00");
+        submitReturnThroughGui(stageA, trade, true);
+        assertThrows(BusinessException.class, () -> trade.returnService().approve(
+                trade.returnService().searchReturns(opA, true, null, "SUBMITTED", null, null,
+                        0, 1).get(0).id(), opA, "self"));
+        createReturnThroughGui(stageA, trade, false, out, "3.00");
+        submitReturnThroughGui(stageA, trade, false);
+
+        fxRun(stageA::close);
+        AccessContext sessionB = loginThroughUi("退货审核B", "246813",
+                out.resolve("r4-login-b.png"));
+        services.securitySession().switchTo(sessionB);
+        Stage stageB = openShell();
+        navigateToTrade(stageB);
+        bindCurrentIdentity(stageB, trade, sessionB);
+        approvePostReturnThroughGui(stageB, trade, true, out);
+        approvePostReturnThroughGui(stageB, trade, false, out);
+
+        assertEquals(100_000L, trade.stock().balance(
+                trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id(),
+                trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id()));
+        var payables = trade.payableService().payables(opA, null, null, null,
+                null, null, 0, 10);
+        assertEquals(1, payables.size());
+        assertEquals(8_500L, payables.get(0).originalAmountMinor());
+        var receivables = trade.settlementService().searchReceivables(opA, null, null,
+                null, null, null, null, null, 0, 10);
+        assertEquals(1, receivables.size());
+        assertEquals(7_000L, receivables.get(0).originalAmountMinor());
+
+        selectOuter(stageB, "退货退款");
+        selectInner(stageB, "退款");
+        cleanSnapshot(stageB, out.resolve("r4-refund-center.png"), "退货退款", "退款");
+        executeRefundThroughGui(stageB, trade, 1, "10.00", "供应商部分退款", out);
+        executeRefundThroughGui(stageB, trade, 0, "30.00", "客户退款", out);
+        selectOuter(stageB, "退货退款");
+        selectInner(stageB, "退款");
+        selectRow(stageB, "退货退款", "退款", 0);
+        clickInTab(stageB, "退货退款", "退款", "冲正退款");
+        Window reverse = awaitWindow("冲正退款");
+        setFirstTextField(reverse, "客户退款冲正");
+        ok(reverse);
+        Thread.sleep(500);
+
+        var refunds = trade.refundService().refunds(opA, null, null, null, null, null, 0, 10);
+        assertEquals(2, refunds.size());
+        assertEquals(1, refunds.stream().filter(r -> "SUPPLIER".equals(r.refundType())).count());
+        assertEquals(1, refunds.stream().filter(r -> "CUSTOMER".equals(r.refundType())).count());
+        assertEquals(500L, refunds.stream().filter(r -> "SUPPLIER".equals(r.refundType()))
+                .findFirst().orElseThrow().amountMinor()
+                - refunds.stream().filter(r -> "SUPPLIER".equals(r.refundType()))
+                        .findFirst().orElseThrow().refundedMinor());
+        assertEquals("PENDING", refunds.stream().filter(r -> "CUSTOMER".equals(r.refundType()))
+                .findFirst().orElseThrow().status());
+        snapshot(stageB, out.resolve("r4-refund-reversed.png"), "退货退款", "退款");
+
+        selectOuter(stageB, "退货退款");
+        selectInner(stageB, "采购退货");
+        selectRow(stageB, "退货退款", "采购退货", 0);
+        clickInTab(stageB, "退货退款", "采购退货", "详情");
+        Window purchaseDetail = awaitWindow("采购退货详情");
+        snapshot(purchaseDetail, out.resolve("r4-purchase-return-detail.png"));
+        close(purchaseDetail);
+        selectOuter(stageB, "退货退款");
+        selectInner(stageB, "销售退货");
+        selectRow(stageB, "退货退款", "销售退货", 0);
+        clickInTab(stageB, "退货退款", "销售退货", "详情");
+        Window saleDetail = awaitWindow("销售退货详情");
+        snapshot(saleDetail, out.resolve("r4-sales-return-detail.png"));
+        close(saleDetail);
+
+        selectOuter(stageB, "库存");
+        selectInner(stageB, "库存");
+        cleanSnapshot(stageB, out.resolve("r4-inventory.png"));
+        selectOuter(stageB, "库存");
+        selectInner(stageB, "成本");
+        cleanSnapshot(stageB, out.resolve("r4-cost.png"));
+        selectOuter(stageB, "往来资金");
+        selectInner(stageB, "对账");
+        cleanSnapshot(stageB, out.resolve("r4-reconciliation.png"));
+        returnVisualMatrix(stageB, out);
+
+        fxRun(stageB::close);
+        AccessContext reloginA = loginThroughUi("我", "135790", out.resolve("r4-relogin-a.png"));
+        services.securitySession().switchTo(reloginA);
+        Stage stageC = openShell();
+        navigateToTrade(stageC);
+        selectOuter(stageC, "退货退款");
+        selectInner(stageC, "采购退货");
+        Thread.sleep(500);
+        snapshot(stageC, out.resolve("r4-return-persisted.png"));
+        selectOuter(stageC, "退货退款");
+        selectInner(stageC, "销售退货");
+        selectRow(stageC, "退货退款", "销售退货", 0);
+        clickInTab(stageC, "退货退款", "销售退货", "冲正");
+        Window reverseReturn = awaitWindow("冲正退货单");
+        setFirstTextField(reverseReturn, "销售退货录错");
+        ok(reverseReturn);
+        Thread.sleep(700);
+        cleanSnapshot(stageC, out.resolve("r4-sales-return-reversed.png"),
+                "退货退款", "销售退货");
+        fxRun(stageC::close);
+
+        assertEquals("POSTED", trade.returnService().searchReturns(opA, true, null,
+                "POSTED", null, null, 0, 1).get(0).status().name());
+        assertEquals("VOIDED", trade.returnService().searchReturns(opA, false, null,
+                "VOIDED", null, null, 0, 1).get(0).status().name());
+        var saleAr = trade.settlements().findReceivableByDocument(sale).orElseThrow();
+        assertEquals(10_000L, saleAr.originalAmountMinor());
+        assertEquals(10_000L, saleAr.receivedMinor());
+        assertEquals(0L, saleAr.returnedMinor());
+        assertEquals(70_000L, trade.stock().balance(
+                trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id(),
+                trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id()));
+        assertEquals("CANCELLED", trade.refundService().refunds(opA, null, "CUSTOMER",
+                null, null, null, 0, 1).get(0).status());
+        assertEquals(1_000L, trade.fundLedger().netAll());
+        database.close();
+        System.out.println("P4-R4 return/refund GUI E2E 截图输出：" + out);
+    }
+
+    private static void returnVisualMatrix(Stage stage, Path out) throws Exception {
+        selectOuter(stage, "退货退款");
+        selectInner(stage, "采购退货");
+        matrixShot(stage, out.resolve("r4-visual-1280x720-light.png"), 1280, 720, false, 1.0);
+        matrixShot(stage, out.resolve("r4-visual-1366x768-light.png"), 1366, 768, false, 1.0);
+        matrixShot(stage, out.resolve("r4-visual-1440x900-light.png"), 1440, 900, false, 1.0);
+        matrixShot(stage, out.resolve("r4-visual-1600x900-light.png"), 1600, 900, false, 1.0);
+        matrixShot(stage, out.resolve("r4-visual-1920x1080-light.png"), 1920, 1080, false, 1.0);
+        matrixShot(stage, out.resolve("r4-visual-1440x900-dark.png"), 1440, 900, true, 1.0);
+        matrixShot(stage, out.resolve("r4-visual-1280x720-scale150.png"), 1280, 720, false, 1.5);
+        fxRun(() -> {
+            stage.getScene().getStylesheets().set(0,
+                    TradeGuiE2ETest.class.getResource("/css/theme-light.css").toExternalForm());
+            stage.getScene().getRoot().setStyle("");
+            stage.setWidth(1440);
+            stage.setHeight(900);
+        });
+    }
+
+    private static void seedReturnMasters(TradeServices trade) {
+        long unit = trade.masterData().insertUnit(new com.billing.trade.domain.Unit(
+                0, "PCS", "个", 0, "ACTIVE"));
+        long warehouse = trade.masterData().insertWarehouse(new com.billing.trade.domain.Warehouse(
+                0, "RET-WH", "退货主仓", null, null, null, false, "ACTIVE"));
+        long supplier = trade.masterData().insertParty(new com.billing.trade.domain.Party(
+                0, "RET-SUP", "退货供应商", null, null, null, null, "ACTIVE"));
+        trade.masterData().addPartyRole(supplier, "SUPPLIER");
+        long customer = trade.masterData().insertParty(new com.billing.trade.domain.Party(
+                0, "RET-CUS", "退货客户", null, null, null, null, "ACTIVE"));
+        trade.masterData().addPartyRole(customer, "CUSTOMER");
+        long goods = trade.masterData().insertGoods(new com.billing.trade.domain.Goods(
+                0, "RET-GOODS", "退货商品", "GOODS", unit, 0, "ACTIVE", null));
+        long sku = trade.masterData().insertSku(new com.billing.trade.domain.Sku(
+                0, goods, "RET-SKU", null, unit, "ACTIVE"));
+        trade.masterData().insertSkuUnit(sku, unit, 1, 1, true);
+        trade.masterData().insertFundAccount(new com.billing.trade.domain.FundAccount(
+                0, "RET-CASH", "退货现金", "CASH", "CNY", false, "ACTIVE", null));
+    }
+
+    private static long seedPurchaseDoc(TradeServices trade, long operator, String quantity,
+                                        String price) {
+        long supplier = trade.masterData().findPartyByCode("RET-SUP").orElseThrow().id();
+        long warehouse = trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id();
+        long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+        long unit = trade.masterData().findUnitByCode("PCS").orElseThrow().id();
+        String key = "RET-PUR-" + java.util.UUID.randomUUID();
+        long doc = trade.documentService().createDraft(operator,
+                new TradeDocumentCommands.Create(TradeDocumentType.PURCHASE,
+                        TradeDocumentSubtype.PURCHASE_RECEIPT, LocalDate.now(), supplier,
+                        warehouse, null, "退货测试入库",
+                        List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                                Quantity.of(quantity), UnitPrice.of(price), 0, "商品", null))),
+                key + "-c");
+        trade.documentService().submit(doc, operator, key + "-s");
+        trade.documentService().approve(doc, operator, key + "-a");
+        trade.documentService().post(doc, operator, key + "-p");
+        return doc;
+    }
+
+    private static long seedSaleDoc(TradeServices trade, long operator, String quantity,
+                                    String price) {
+        long customer = trade.masterData().findPartyByCode("RET-CUS").orElseThrow().id();
+        long warehouse = trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id();
+        long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+        long unit = trade.masterData().findUnitByCode("PCS").orElseThrow().id();
+        String key = "RET-SALE-" + java.util.UUID.randomUUID();
+        long doc = trade.documentService().createDraft(operator,
+                new TradeDocumentCommands.Create(TradeDocumentType.SALE,
+                        TradeDocumentSubtype.SALE, LocalDate.now(), customer,
+                        warehouse, null, "退货测试出库",
+                        List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                                Quantity.of(quantity), UnitPrice.of(price), 0, "商品", null))),
+                key + "-c");
+        trade.documentService().submit(doc, operator, key + "-s");
+        trade.documentService().approve(doc, operator, key + "-a");
+        trade.documentService().post(doc, operator, key + "-p");
+        return doc;
+    }
+
+    private static void seedPaymentAndReceipt(TradeServices trade, long operator,
+                                              long purchase, long sale) {
+        long supplier = trade.masterData().findPartyByCode("RET-SUP").orElseThrow().id();
+        long customer = trade.masterData().findPartyByCode("RET-CUS").orElseThrow().id();
+        long fund = trade.masterData().findFundAccountByCode("RET-CASH").orElseThrow().id();
+        long payable = trade.payables().findPayableByDocument(purchase).orElseThrow().id();
+        long payablePayment = trade.payableService().recordDisbursement(operator, supplier,
+                fund, TradeAmount.ofYuan("100.00"), LocalDate.now(), null,
+                "RET-DS-" + java.util.UUID.randomUUID());
+        trade.payableService().allocate(operator, payablePayment, payable,
+                TradeAmount.ofYuan("100.00"), "RET-DS-ALLOC-" + java.util.UUID.randomUUID());
+        long receivable = trade.settlements().findReceivableByDocument(sale).orElseThrow().id();
+        long receipt = trade.settlementService().recordReceipt(operator, customer, fund,
+                TradeAmount.ofYuan("100.00"), LocalDate.now(), null,
+                "RET-RC-" + java.util.UUID.randomUUID());
+        trade.settlementService().allocate(operator, receipt, receivable,
+                TradeAmount.ofYuan("100.00"), "RET-RC-ALLOC-" + java.util.UUID.randomUUID());
+    }
+
+    private static void createReturnThroughGui(Stage stage, TradeServices trade, boolean purchase,
+                                               Path out, String quantity) throws Exception {
+        selectOuter(stage, "退货退款");
+        selectInner(stage, purchase ? "采购退货" : "销售退货");
+        clickButton(stage, "新建" + (purchase ? "采购" : "销售") + "退货");
+        Window dialog = awaitWindow(purchase ? "新建采购退货" : "新建销售退货");
+        setText(dialog, "returnReason", purchase ? "采购部分退货" : "销售部分退货");
+        List<TextField> qty = sortedFields(dialog.getScene().getRoot(), ".return-qty");
+        qty.get(0).setText(quantity);
+        snapshot(dialog, out.resolve(purchase ? "r4-purchase-return-new.png"
+                : "r4-sales-return-new.png"));
+        ok(dialog);
+        selectOuter(stage, "退货退款");
+        selectInner(stage, purchase ? "采购退货" : "销售退货");
+        Thread.sleep(400);
+        assertEquals(1, countRows(stage, "退货退款", purchase ? "采购退货" : "销售退货"));
+        cleanSnapshot(stage, out.resolve(purchase ? "r4-purchase-return-list.png"
+                : "r4-sales-return-list.png"));
+    }
+
+    private static void submitReturnThroughGui(Stage stage, TradeServices trade,
+                                               boolean purchase) throws Exception {
+        selectRow(stage, "退货退款", purchase ? "采购退货" : "销售退货", 0);
+        clickInTab(stage, "退货退款", purchase ? "采购退货" : "销售退货", "提交");
+        Thread.sleep(500);
+    }
+
+    private static void approvePostReturnThroughGui(Stage stage, TradeServices trade,
+                                                    boolean purchase, Path out) throws Exception {
+        selectOuter(stage, "退货退款");
+        selectInner(stage, purchase ? "采购退货" : "销售退货");
+        selectRow(stage, "退货退款", purchase ? "采购退货" : "销售退货", 0);
+        clickInTab(stage, "退货退款", purchase ? "采购退货" : "销售退货", "审核");
+        Thread.sleep(700);
+        selectOuter(stage, "退货退款");
+        selectInner(stage, purchase ? "采购退货" : "销售退货");
+        selectRow(stage, "退货退款", purchase ? "采购退货" : "销售退货", 0);
+        clickInTab(stage, "退货退款", purchase ? "采购退货" : "销售退货", "过账");
+        Thread.sleep(3200);
+        selectOuter(stage, "退货退款");
+        selectInner(stage, purchase ? "采购退货" : "销售退货");
+        snapshot(stage, out.resolve(purchase ? "r4-purchase-return-posted.png"
+                : "r4-sales-return-posted.png"));
+    }
+
+    private static void executeRefundThroughGui(Stage stage, TradeServices trade, int row,
+                                                String amount, String reason, Path out)
+            throws Exception {
+        selectOuter(stage, "退货退款");
+        selectInner(stage, "退款");
+        selectRow(stage, "退货退款", "退款", row);
+        clickInTab(stage, "退货退款", "退款", "执行退款");
+        Window dialog = awaitWindow("执行");
+        setText(dialog, "refundAmount", amount);
+        setText(dialog, "refundReason", reason);
+        snapshot(dialog, out.resolve("r4-refund-" + row + ".png"));
+        ok(dialog);
+        Thread.sleep(500);
+    }
+
+    private static void selectRow(Stage stage, String outerTab, String innerTab, int index) {
+        Parent content = tabContent(stage, outerTab, innerTab);
+        fxRun(() -> {
+            TableView<?> table = (TableView<?>) content.lookup(".table-view");
+            if (table == null || table.getItems().size() <= index) {
+                throw new IllegalStateException("表格行不足：" + index);
+            }
+            table.getSelectionModel().select(index);
+        });
     }
 
     // =====================================================================

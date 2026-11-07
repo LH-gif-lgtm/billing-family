@@ -225,6 +225,21 @@ class ReceiptAllocationTest {
         assertEquals(0L, trade.settlements().findReceivable(ar).orElseThrow().balanceMinor());
     }
 
+    @Test
+    @DisplayName("收款列表数据库分页：25 笔，偏移 20 只返回剩余 5 笔")
+    void receiptListUsesDatabasePagination() {
+        for (int i = 0; i < 25; i++) {
+            trade.settlementService().recordReceipt(creator, customerId, fundAccountId,
+                    TradeAmount.ofYuan("1.00"), DATE, "分页收款 " + i, key("page-" + i));
+        }
+        assertEquals(25L, trade.settlementService().countPayments(creator, customerId,
+                null, null, null, null));
+        assertEquals(20, trade.settlementService().searchPayments(creator, customerId,
+                null, null, null, null, 0, 20).size());
+        assertEquals(5, trade.settlementService().searchPayments(creator, customerId,
+                null, null, null, null, 20, 20).size());
+    }
+
     private void seedPurchase(String qtyA, String priceA, String qtyB, String priceB) {
         String k = key("seed");
         long doc = trade.documentService().createDraft(creator,
