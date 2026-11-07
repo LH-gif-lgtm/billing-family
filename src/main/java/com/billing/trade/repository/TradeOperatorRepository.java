@@ -54,6 +54,33 @@ public final class TradeOperatorRepository {
         }
     }
 
+    public Optional<TradeOperator> findByIdentityId(long identityId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,code,name,identity_id,status FROM biz_operator WHERE identity_id=? LIMIT 1")) {
+            ps.setLong(1, identityId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取商贸操作员绑定失败：" + e.getMessage(), e);
+        }
+    }
+
+    public java.util.List<TradeOperator> listAll() {
+        java.util.List<TradeOperator> result = new java.util.ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,code,name,identity_id,status FROM biz_operator ORDER BY code")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(map(rs));
+                }
+            }
+        } catch (SQLException e) {
+            throw new DbException("列出商贸操作员失败：" + e.getMessage(), e);
+        }
+        return result;
+    }
+
     public Optional<TradeOperator> findByCode(String code) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT id,code,name,identity_id,status FROM biz_operator WHERE code=?")) {

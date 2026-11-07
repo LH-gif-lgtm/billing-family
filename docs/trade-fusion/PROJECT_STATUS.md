@@ -228,3 +228,13 @@ TradeValueTypesTest            8/8  PASS
 4. P3 成本引擎（移动加权/FIFO）与正式会计凭证/总账/期间；
 5. 用 25 库对账基线做 staging ETL；
 6. 商贸 UI/报表设计器/迁移导入。
+
+## P4-R1 更新（2026-11-07）
+
+- 分支：`feature/trade-fusion-p4-ui`
+- 身份绑定：`TradeIdentityService` + 工作台“绑定当前身份”按钮
+- 基础资料：单位/商品/SKU/供应商/资金账户创建服务
+- 新增测试：6（身份 4 + 主数据 2）
+- 全量：1131 / 0 / 0 / 2
+- 未完成：基础资料写表单、采购订单/审核/入库 UI、GUI E2E
+- P4-R1 状态：PARTIAL / PURCHASE GUI BLOCKED

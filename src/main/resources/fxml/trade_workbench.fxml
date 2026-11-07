@@ -23,6 +23,7 @@
                     <Label fx:id="statusLabel" text="正在读取本地商贸数据…"
                            styleClass="page-body" wrapText="true"/>
                 </VBox>
+                <Button fx:id="bindButton" text="绑定当前身份" styleClass="secondary-button"/>
                 <Button fx:id="refreshButton" text="刷新" styleClass="secondary-button"/>
             </HBox>
 

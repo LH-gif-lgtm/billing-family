@@ -10,6 +10,8 @@ import com.billing.trade.domain.Quantity;
 import com.billing.trade.domain.Unit;
 import com.billing.trade.repository.TradeOrderRepository;
 import com.billing.trade.repository.TradeVoucherRepository;
+import com.billing.trade.security.TradeAccessDeniedException;
+import com.billing.trade.security.TradeIdentityService;
 import com.billing.ui.PageController;
 import com.billing.ui.ToastCenter;
 import java.util.ArrayList;
@@ -39,6 +41,7 @@ public final class TradeWorkbenchController implements PageController {
 
     @FXML private Label statusLabel;
     @FXML private Button refreshButton;
+    @FXML private Button bindButton;
     @FXML private HBox statPane;
     @FXML private TabPane tabs;
     @FXML private Tab workbenchTab;
@@ -50,11 +53,13 @@ public final class TradeWorkbenchController implements PageController {
     @FXML private Tab accountingTab;
 
     private TradeServices trade;
+    private TradeIdentityService identity;
     private boolean loadedOnce;
 
     @FXML
     private void initialize() {
         refreshButton.setOnAction(event -> reload());
+        bindButton.setOnAction(event -> bindCurrentIdentity());
     }
 
     @Override
@@ -66,6 +71,9 @@ public final class TradeWorkbenchController implements PageController {
         try {
             if (trade == null) {
                 trade = TradeServices.create(AppContext.current().database());
+                identity = new TradeIdentityService(trade.operators(), trade.authorization(),
+                        AppContext.current().database().transactions(), trade.audit(),
+                        AppContext.current().services().securitySession()::requireCurrent);
             }
             render();
             statusLabel.setText("本地数据已刷新 · " + java.time.LocalDateTime.now()
@@ -90,6 +98,16 @@ public final class TradeWorkbenchController implements PageController {
         long ar = trade.settlements().sumOpenReceivableBalance();
         long ap = trade.payables().sumOpenPayableBalance();
 
+        boolean bound;
+        try {
+            identity.currentOperator();
+            bound = true;
+            bindButton.setText("商贸身份已绑定");
+        } catch (TradeAccessDeniedException denied) {
+            bound = false;
+            bindButton.setText("绑定当前身份");
+        }
+        bindButton.setDisable(bound);
         renderStats(goods.size(), parties.size(), purchases.size(), sales.size(),
                 stockQty, ar, ap);
         workbenchTab.setContent(workbench(orders, goods, parties));
@@ -111,6 +129,25 @@ public final class TradeWorkbenchController implements PageController {
                 stat("库存数量", qty(stockQty), "全部仓库合计"),
                 stat("应收余额", money(ar), "未核销"),
                 stat("应付余额", money(ap), "未核销"));
+    }
+
+    private void bindCurrentIdentity() {
+        try {
+            if (trade == null) {
+                trade = TradeServices.create(AppContext.current().database());
+                identity = new TradeIdentityService(trade.operators(), trade.authorization(),
+                        AppContext.current().database().transactions(), trade.audit(),
+                        AppContext.current().services().securitySession()::requireCurrent);
+            }
+            var context = AppContext.current().services().securitySession().requireCurrent();
+            identity.bindCurrent("TRADE-" + context.identityId(),
+                    "商贸用户 " + context.memberId(), true);
+            ToastCenter.show("当前 Billing 身份已绑定为商贸管理员（测试/本地管理）。");
+            reload();
+        } catch (RuntimeException failure) {
+            ToastCenter.show("绑定失败：" + rootMessage(failure));
+            statusLabel.setText("绑定失败：" + rootMessage(failure));
+        }
     }
 
     private VBox stat(String title, String value, String hint) {
