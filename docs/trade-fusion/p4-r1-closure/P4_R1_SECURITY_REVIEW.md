@@ -1,6 +1,6 @@
 # P4_R1_SECURITY_REVIEW
 
-- Mimosa：`scan-2026-11-07T09-40-50.948Z-7ee0b74a7b08`，seal `sha256:19f9af84961e6b00fda0f0d06001340a43fbb08e0cf3dc2ed030ca9fa915d54b`，findings 0
+- Mimosa：`scan-2026-11-07T09-48-05.313Z-d32680f83ac9`，seal `sha256:99137ef128b0ebda94af4531c7b2a9419fb86db3118c08e1e80ac8b18ccfb98c`，findings 0
 
 ## 已修复
 

@@ -165,11 +165,9 @@ public final class TradeOrderRepository {
                 }
             }
         } catch (SQLException e) {
-            throw new DbException("读取订单审核信息失败：" + e.getMessage(), e);
+            throw new DbException("读取订单审核信息失败", e);
         }
-        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "UPDATE biz_order SET status='APPROVED',approved_by=?,approved_at=?,approval_note=?,updated_at=? "
-                        + "WHERE id=? AND status='DRAFT'")) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement("UPDATE biz_order SET status='APPROVED',approved_by=?,approved_at=?,approval_note=?,updated_at=? WHERE id=? AND status='DRAFT'")) {
             String now = Formatters.toDb(Formatters.now());
             ps.setLong(1, operatorId);
             ps.setString(2, now);
