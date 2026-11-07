@@ -5,7 +5,7 @@
 - 起始 HEAD：`fb4e10628bccc04553ecc45a03dba392f713c790`
 - 实现提交：`5c4b5d6 feat(p4): close merged refunds and quality workflow`
 - 测试提交：`6a96a8e test(p4): cover merged refunds quality and closure GUI`
-- 文档提交：待文档提交后由 git log 确认
+- 文档提交：`6740131 docs(p4): record R4 closure acceptance`
 - Schema：V14 / 87 表（V13→V14 只追加）
 - 全量回归：`1178 / 0 / 0 / 9`，BUILD SUCCESS，5:05
 - 7 个 GUI 方法：全部单独执行通过
