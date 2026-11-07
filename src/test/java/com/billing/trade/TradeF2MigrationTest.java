@@ -50,7 +50,7 @@ class TradeF2MigrationTest {
         }
 
         try (Database v7 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(13, v7.schemaVersion());
+            assertEquals(14, v7.schemaVersion());
             try (PreparedStatement ps = v7.connections().writeConnection().prepareStatement(
                     "SELECT gross_amount_minor,original_amount_minor,returned_minor,offset_minor,balance_minor FROM biz_receivable");
                  ResultSet rs = ps.executeQuery()) {
