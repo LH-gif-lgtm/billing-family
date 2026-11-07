@@ -94,6 +94,18 @@ public final class TradeOrderService {
         return Long.parseLong(result.resultReference().substring("order:".length()));
     }
 
+    public void submit(long orderId, long operatorId) {
+        TradeOrderRepository.Order order = require(orderId);
+        authorization.require(operatorId, module(order), TradeOperation.EDIT);
+        orders.submit(orderId, operatorId);
+    }
+
+    public void approve(long orderId, long operatorId, String note) {
+        TradeOrderRepository.Order order = require(orderId);
+        authorization.require(operatorId, module(order), TradeOperation.AUDIT);
+        orders.approve(orderId, operatorId, note);
+    }
+
     public void approve(long orderId, long operatorId) {
         TradeOrderRepository.Order order = require(orderId);
         authorization.require(operatorId, module(order), TradeOperation.AUDIT);

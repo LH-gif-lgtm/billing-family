@@ -238,3 +238,11 @@ TradeValueTypesTest            8/8  PASS
 - 全量：1131 / 0 / 0 / 2
 - 未完成：基础资料写表单、采购订单/审核/入库 UI、GUI E2E
 - P4-R1 状态：PARTIAL / PURCHASE GUI BLOCKED
+
+## P4-R1-CLOSURE 更新（2026-11-07）
+
+- V13：identity 唯一索引 + 订单提交/审核留痕
+- 审核职责分离：服务层测试通过
+- 全量：1132 / 0 / 0 / 2
+- 基础资料/采购/入库 GUI：未实现
+- P4-R1-CLOSURE：PARTIAL / PURCHASE GUI BLOCKED

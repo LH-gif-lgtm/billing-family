@@ -73,7 +73,7 @@ public final class TradeOrderRepository {
 
     public Optional<Order> find(long orderId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,order_no,order_type,party_id,warehouse_id,status,order_date,total_amount_minor,operator_id FROM biz_order WHERE id=?")) {
+                "SELECT id,order_no,order_type,party_id,warehouse_id,status,order_date,total_amount_minor,operator_id,submitted_by,approved_by,approved_at FROM biz_order WHERE id=?")) {
             ps.setLong(1, orderId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? Optional.of(mapOrder(rs)) : Optional.empty();
@@ -85,7 +85,7 @@ public final class TradeOrderRepository {
 
     public List<Order> listRecent(int limit) {
         List<Order> result = new ArrayList<>();
-        try (PreparedStatement ps = connections.writeConnection().prepareStatement("SELECT id,order_no,order_type,party_id,warehouse_id,status,order_date,total_amount_minor,operator_id FROM biz_order ORDER BY order_date DESC,id DESC LIMIT ?")) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement("SELECT id,order_no,order_type,party_id,warehouse_id,status,order_date,total_amount_minor,operator_id,submitted_by,approved_by,approved_at FROM biz_order ORDER BY order_date DESC,id DESC LIMIT ?")) {
             ps.setInt(1, Math.max(1, limit));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -123,6 +123,68 @@ public final class TradeOrderRepository {
             }
         } catch (SQLException e) {
             throw new DbException("读取订单行失败：" + e.getMessage(), e);
+        }
+    }
+
+    public void submit(long orderId, long operatorId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_order SET submitted_by=?,submitted_at=?,updated_at=? "
+                        + "WHERE id=? AND status='DRAFT' AND submitted_by IS NULL")) {
+            String now = Formatters.toDb(Formatters.now());
+            ps.setLong(1, operatorId);
+            ps.setString(2, now);
+            ps.setString(3, now);
+            ps.setLong(4, orderId);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("订单当前状态不允许提交。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("提交订单失败：" + e.getMessage(), e);
+        }
+    }
+
+    public void approve(long orderId, long operatorId, String note) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT operator_id,submitted_by,status FROM biz_order WHERE id=?")) {
+            ps.setLong(1, orderId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    throw new BusinessException("订单不存在。");
+                }
+                long creator = rs.getLong("operator_id");
+                long submitted = rs.getLong("submitted_by");
+                String status = rs.getString("status");
+                if (!"DRAFT".equals(status)) {
+                    throw new BusinessException("只有草稿订单可以审核。");
+                }
+                if (rs.wasNull() || submitted == 0) {
+                    throw new BusinessException("订单尚未提交审核。");
+                }
+                if (operatorId == creator || operatorId == submitted) {
+                    throw new BusinessException("审核人不能与制单人或提交人相同。");
+                }
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取订单审核信息失败：" + e.getMessage(), e);
+        }
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_order SET status='APPROVED',approved_by=?,approved_at=?,approval_note=?,updated_at=? "
+                        + "WHERE id=? AND status='DRAFT'")) {
+            String now = Formatters.toDb(Formatters.now());
+            ps.setLong(1, operatorId);
+            ps.setString(2, now);
+            if (note == null) {
+                ps.setNull(3, java.sql.Types.VARCHAR);
+            } else {
+                ps.setString(3, note);
+            }
+            ps.setString(4, now);
+            ps.setLong(5, orderId);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("订单审核失败。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("审核订单失败：" + e.getMessage(), e);
         }
     }
 
@@ -222,10 +284,15 @@ public final class TradeOrderRepository {
     }
 
     private Order mapOrder(ResultSet rs) throws SQLException {
+        long submitted = rs.getLong("submitted_by");
+        Long submittedBy = rs.wasNull() ? null : submitted;
+        long approved = rs.getLong("approved_by");
+        Long approvedBy = rs.wasNull() ? null : approved;
         return new Order(rs.getLong("id"), rs.getString("order_no"), rs.getString("order_type"),
                 rs.getLong("party_id"), rs.getLong("warehouse_id"), rs.getString("status"),
                 Formatters.parseDate(rs.getString("order_date")).orElseThrow(),
-                rs.getLong("total_amount_minor"), rs.getLong("operator_id"));
+                rs.getLong("total_amount_minor"), rs.getLong("operator_id"),
+                submittedBy, approvedBy, rs.getString("approved_at"));
     }
 
     private OrderLine mapLine(ResultSet rs) throws SQLException {
@@ -247,7 +314,8 @@ public final class TradeOrderRepository {
 
     public record Order(long id, String orderNo, String orderType, long partyId,
                         long warehouseId, String status, LocalDate orderDate,
-                        long totalAmountMinor, long operatorId) {
+                        long totalAmountMinor, long operatorId, Long submittedBy,
+                        Long approvedBy, String approvedAt) {
     }
 
     public record OrderLine(long id, long orderId, int lineNo, long skuId, long unitId,

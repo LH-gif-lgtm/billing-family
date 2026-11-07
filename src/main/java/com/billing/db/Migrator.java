@@ -89,7 +89,10 @@ public final class Migrator {
                     "691a44e043903ef9fd142e77ae460b971a2970f69fca26541ebdab0fb575ff21"),
             new ScriptRef(12, "/db/migration/V12__p3_cost_correction_basis.sql",
                     "P3-FINAL F3 成本更正依据与替代成本原因",
-                    "d8a9f625f843dfa34ea313a8cca690a747c759912e990e9861addbe14cb78f14"));
+                    "d8a9f625f843dfa34ea313a8cca690a747c759912e990e9861addbe14cb78f14"),
+            new ScriptRef(13, "/db/migration/V13__p4_identity_approval.sql",
+                    "P4-R1 商贸身份唯一绑定与订单提交/审核留痕",
+                    "80f6b6d5d7abc454b1a8fbf076bba31d6823c7eab1ed5b8b39e43ffae89432e0"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;
