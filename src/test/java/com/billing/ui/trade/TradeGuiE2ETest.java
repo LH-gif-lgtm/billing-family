@@ -15,11 +15,18 @@ import com.billing.infra.Messages;
 import com.billing.security.AccessContext;
 import com.billing.support.TempDb;
 import com.billing.trade.domain.BusinessPeriod;
+import com.billing.trade.domain.Quantity;
+import com.billing.trade.domain.TradeDocumentSubtype;
+import com.billing.trade.domain.TradeDocumentType;
+import com.billing.trade.domain.TradeAmount;
+import com.billing.trade.domain.UnitPrice;
 import com.billing.trade.repository.TradeOrderRepository;
+import com.billing.trade.service.TradeDocumentCommands;
 import com.billing.trade.service.TradeOrderService;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -216,6 +223,366 @@ class TradeGuiE2ETest {
         });
         Thread.sleep(700);
         snapshot(stage, target);
+    }
+
+    @Test
+    @DisplayName("双身份销售闭环：客户订单→审核→三次出库→应收→两次收款→多应收核销→持久化")
+    void twoIdentitySalesClosureThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+
+        Path home = Files.createTempDirectory("billing-sales-gui-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identityA = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityA, "PIN", "135790".toCharArray());
+        AccessContext bootstrapA = authentication.authenticate(identityA,
+                "135790".toCharArray());
+        services.securitySession().switchTo(bootstrapA);
+        long identityB = services.familyCollaborationService().createMember(bootstrapA,
+                "销售审核B", FamilyRole.ADMIN);
+        authentication.initializeCredential(identityB, "PIN", "246813".toCharArray());
+
+        TradeServices trade = TradeServices.create(database);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+
+        AccessContext sessionA = loginThroughUi("我", "135790", out.resolve("s00-login-a.png"));
+        services.securitySession().switchTo(sessionA);
+        Stage stageA = openShell();
+        navigateToTrade(stageA);
+        bindCurrentIdentity(stageA, trade, sessionA);
+        createSalesMasterData(stageA, trade);
+        cleanSnapshot(stageA, out.resolve("s00-goods-management.png"), "基础资料", "商品");
+        cleanSnapshot(stageA, out.resolve("s00-customer-management.png"), "基础资料", "供应商/客户");
+        cleanSnapshot(stageA, out.resolve("s00-warehouse-management.png"), "基础资料", "仓库");
+        cleanSnapshot(stageA, out.resolve("s00-unit-management.png"), "基础资料", "计量单位");
+        cleanSnapshot(stageA, out.resolve("s00-fund-account.png"), "往来资金", "资金账户");
+        seedSalesInventory(trade, sessionA, identityB);
+        long orderId = createSalesOrderThroughGui(stageA, trade, out);
+        cleanSnapshot(stageA, out.resolve("s01-sales-list.png"), "销售", "销售订单");
+        filterSalesThroughGui(stageA, trade, orderId, out);
+        editSalesDraft(stageA, trade, orderId, out);
+        submitSales(stageA, trade, orderId);
+        selfApproveSalesRejected(stageA, trade, orderId, out);
+
+        fxRun(stageA::close);
+        AccessContext sessionB = loginThroughUi("销售审核B", "246813",
+                out.resolve("s00-login-b.png"));
+        services.securitySession().switchTo(sessionB);
+        Stage stageB = openShell();
+        navigateToTrade(stageB);
+        bindCurrentIdentity(stageB, trade, sessionB);
+        approveSalesAsB(stageB, trade, orderId, out);
+        shipSalesThreeTimes(stageB, trade, orderId, out);
+        snapshot(stageB, out.resolve("s10-sales-completed.png"), "销售", "销售订单");
+        showSalesDetail(stageB, out.resolve("s11-sales-order-detail.png"));
+        snapshot(stageB, out.resolve("s12-inventory.png"), "库存", "库存");
+        snapshot(stageB, out.resolve("s13-cost.png"), "库存", "成本");
+        reviewArAndReceipts(stageB, trade, orderId, out);
+        showSalesDetail(stageB, out.resolve("s20-final-sales-order.png"));
+        selectOuter(stageB, "基础资料");
+        selectInner(stageB, "供应商/客户");
+        selectFirstRow(stageB, "基础资料", "供应商/客户");
+        clickInTab(stageB, "基础资料", "供应商/客户", "详情/历史采购");
+        Window customerDetail = awaitWindow("往来单位详情");
+        snapshot(customerDetail, out.resolve("s20b-customer-sales-history.png"));
+        close(customerDetail);
+        salesVisualMatrix(stageB, out);
+
+        fxRun(stageB::close);
+        AccessContext reloginA = loginThroughUi("我", "135790", out.resolve("s21-relogin-a.png"));
+        services.securitySession().switchTo(reloginA);
+        Stage stageC = openShell();
+        navigateToTrade(stageC);
+        selectOuter(stageC, "销售");
+        selectInner(stageC, "销售订单");
+        Thread.sleep(500);
+        assertEquals("COMPLETED", trade.orderService().require(orderId).status());
+        assertEquals(0L, trade.settlements().sumOpenReceivableBalance());
+        snapshot(stageC, out.resolve("s22-persisted-sales.png"));
+        fxRun(stageC::close);
+
+        var completed = trade.orderService().require(orderId);
+        assertEquals(sessionA.identityId(), trade.operators()
+                .findById(completed.submittedBy()).orElseThrow().identityId());
+        assertEquals(sessionB.identityId(), trade.operators()
+                .findById(completed.approvedBy()).orElseThrow().identityId());
+        assertEquals(100_000L, trade.stock().balance(
+                trade.masterData().findSkuByCode("SKU-A").orElseThrow().id(),
+                trade.masterData().findWarehouseByCode("WH01").orElseThrow().id()));
+        assertEquals(100_000L, trade.stock().balance(
+                trade.masterData().findSkuByCode("SKU-B").orElseThrow().id(),
+                trade.masterData().findWarehouseByCode("WH01").orElseThrow().id()));
+        assertEquals(0L, trade.settlements().sumOpenReceivableBalance());
+        assertEquals(34_000L, trade.fundLedger().netForAccount(
+                trade.masterData().findFundAccountByCode("RC-CASH").orElseThrow().id()));
+        assertEquals(2, trade.settlements().listPayments(null, null, null, 10).size());
+        assertEquals(6, trade.orders().fulfillments(orderId).size());
+        assertEquals(8, trade.costService().recentEntries(30).size());
+        database.close();
+        System.out.println("P4-R2 sales GUI E2E 截图输出：" + out);
+    }
+
+    private static void createSalesMasterData(Stage stage, TradeServices trade) throws Exception {
+        createMasterDataThroughGui(stage, trade);
+        selectOuter(stage, "基础资料");
+        selectInner(stage, "供应商/客户");
+        clickButton(stage, "新增供应商/客户");
+        Window customer = awaitWindow("新增往来单位");
+        setText(customer, "partyCode", "CUST01");
+        setText(customer, "partyName", "演示销售客户");
+        setText(customer, "partyContact", "李四");
+        setText(customer, "partyPhone", "13900000000");
+        setText(customer, "partyAddress", "销售客户地址");
+        selectCombo(customer, "#partyRole", 2);
+        ok(customer);
+
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "资金账户");
+        clickButton(stage, "新增资金账户");
+        Window fund = awaitWindow("新增资金账户");
+        setText(fund, "fundCode", "RC-CASH");
+        setText(fund, "fundName", "销售收款现金");
+        selectCombo(fund, "#fundType", 0);
+        ok(fund);
+        assertTrue(trade.masterData().findPartyByCode("CUST01").isPresent());
+        assertTrue(trade.masterData().findFundAccountByCode("RC-CASH").isPresent());
+    }
+
+    private static void seedSalesInventory(TradeServices trade, AccessContext sessionA,
+                                           long identityB) throws Exception {
+        long opA = trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id();
+        long opB = opA;
+        long supplier = trade.masterData().findPartyByCode("SUP01").orElseThrow().id();
+        long warehouse = trade.masterData().findWarehouseByCode("WH01").orElseThrow().id();
+        long skuA = trade.masterData().findSkuByCode("SKU-A").orElseThrow().id();
+        long skuB = trade.masterData().findSkuByCode("SKU-B").orElseThrow().id();
+        long unit = trade.masterData().findUnitByCode("PCS").orElseThrow().id();
+        String key = "SALES-SEED-" + java.util.UUID.randomUUID();
+        long doc = trade.documentService().createDraft(opA,
+                new TradeDocumentCommands.Create(TradeDocumentType.PURCHASE,
+                        TradeDocumentSubtype.PURCHASE_RECEIPT, LocalDate.now(),
+                        supplier, warehouse, null, "销售测试备货",
+                        List.of(new TradeDocumentCommands.Line(skuA, unit, 1, 1,
+                                        Quantity.of("20"), UnitPrice.of("5.00"), 0, "A", null),
+                                new TradeDocumentCommands.Line(skuB, unit, 1, 1,
+                                        Quantity.of("30"), UnitPrice.of("7.00"), 0, "B", null))),
+                key + "-create");
+        trade.documentService().submit(doc, opA, key + "-submit");
+        trade.documentService().approve(doc, opB, key + "-approve");
+        trade.documentService().post(doc, opA, key + "-post");
+    }
+
+    private static long createSalesOrderThroughGui(Stage stage, TradeServices trade, Path out)
+            throws Exception {
+        selectOuter(stage, "销售");
+        selectInner(stage, "销售订单");
+        clickButton(stage, "新建销售订单");
+        Window order = awaitWindow("新建销售订单");
+        selectCombo(order, "#saleCustomer", 0);
+        selectCombo(order, "#saleWarehouse", 0);
+        clickWindowButton(order, "添加明细");
+        setText(order, "saleNote", "销售演示订单");
+        setLineRows(order, List.of("9", "20"), List.of("10.00", "12.00"));
+        selectLineSkus(order, List.of(0, 1));
+        snapshot(order, out.resolve("s01-sales-new.png"));
+        ok(order);
+        waitFor(() -> trade.orders().countSearch("SALES", null, null, null,
+                null, null, null, null) == 1, 10_000, "销售订单未创建");
+        return trade.orders().search("SALES", null, null, null, null, null,
+                null, null, 0, 1).get(0).id();
+    }
+
+    private static void filterSalesThroughGui(Stage stage, TradeServices trade, long orderId,
+                                              Path out) throws Exception {
+        String no = trade.orderService().require(orderId).orderNo();
+        setText(stage, "salesNoFilter", no);
+        clickInTab(stage, "销售", "销售订单", "查询");
+        Thread.sleep(700);
+        assertEquals(1, countRows(stage, "销售", "销售订单"));
+        snapshot(stage, out.resolve("s01b-sales-filter.png"));
+        setText(stage, "salesNoFilter", "");
+        clickInTab(stage, "销售", "销售订单", "查询");
+        Thread.sleep(500);
+        assertEquals(1, countRows(stage, "销售", "销售订单"));
+    }
+
+    private static void editSalesDraft(Stage stage, TradeServices trade, long orderId, Path out)
+            throws Exception {
+        selectOuter(stage, "销售");
+        selectInner(stage, "销售订单");
+        selectFirstRow(stage, "销售", "销售订单");
+        clickInTab(stage, "销售", "销售订单", "编辑草稿");
+        Window edit = awaitWindow("编辑销售订单草稿");
+        setLineRows(edit, List.of("10", "20"), List.of("10.00", "12.00"));
+        snapshot(edit, out.resolve("s02-sales-edit.png"));
+        ok(edit);
+        waitFor(() -> trade.orderService().lines(orderId).get(0).orderedQuantityScaled()
+                == 100_000L, 10_000, "销售草稿未保存");
+        assertEquals(34_000L, trade.orderService().require(orderId).totalAmountMinor());
+    }
+
+    private static void submitSales(Stage stage, TradeServices trade, long orderId)
+            throws Exception {
+        selectOuter(stage, "销售");
+        selectInner(stage, "销售订单");
+        selectFirstRow(stage, "销售", "销售订单");
+        clickInTab(stage, "销售", "销售订单", "提交审核");
+        waitFor(() -> trade.orderService().require(orderId).submittedBy() != null,
+                10_000, "销售订单未提交");
+    }
+
+    private static void selfApproveSalesRejected(Stage stage, TradeServices trade, long orderId,
+                                                 Path out) throws Exception {
+        selectOuter(stage, "销售");
+        selectInner(stage, "销售审核");
+        selectFirstRow(stage, "销售", "销售审核");
+        clickInTab(stage, "销售", "销售审核", "审核通过");
+        Window note = awaitWindow("审核销售订单");
+        setFirstTextField(note, "A 自审销售");
+        ok(note);
+        Thread.sleep(900);
+        assertEquals("DRAFT", trade.orderService().require(orderId).status());
+        snapshot(stage, out.resolve("s03-sales-self-reject.png"));
+    }
+
+    private static void approveSalesAsB(Stage stage, TradeServices trade, long orderId, Path out)
+            throws Exception {
+        selectOuter(stage, "销售");
+        selectInner(stage, "销售审核");
+        cleanSnapshot(stage, out.resolve("s04-sales-approval-b.png"));
+        selectFirstRow(stage, "销售", "销售审核");
+        clickInTab(stage, "销售", "销售审核", "审核通过");
+        Window note = awaitWindow("审核销售订单");
+        setFirstTextField(note, "B 销售复核通过");
+        ok(note);
+        waitFor(() -> "APPROVED".equals(trade.orderService().require(orderId).status()),
+                10_000, "B 销售审核未生效");
+    }
+
+    private static void shipSalesThreeTimes(Stage stage, TradeServices trade, long orderId,
+                                            Path out) throws Exception {
+        String[][] quantities = {{"3", "5"}, {"4", "10"}, {"3", "5"}};
+        for (int i = 0; i < quantities.length; i++) {
+            selectOuter(stage, "销售");
+            selectInner(stage, "销售出库");
+            selectFirstRow(stage, "销售", "销售出库");
+            clickInTab(stage, "销售", "销售出库", "分批出库");
+            Window ship = awaitWindow("销售出库 ·");
+            setReceiveRows(ship, quantities[i][0], quantities[i][1]);
+            snapshot(ship, out.resolve(String.format("s0%d-sales-ship-%d.png", 5 + i, i + 1)));
+            ok(ship);
+            String expected = i < 2 ? "PARTIAL" : "COMPLETED";
+            waitFor(() -> expected.equals(trade.orderService().require(orderId).status()),
+                    10_000, "第 " + (i + 1) + " 次销售出库后状态不正确");
+        }
+    }
+
+    private static void reviewArAndReceipts(Stage stage, TradeServices trade, long orderId,
+                                            Path out) throws Exception {
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "应收");
+        cleanSnapshot(stage, out.resolve("s12-ar.png"));
+        assertEquals(3, countRows(stage, "往来资金", "应收"));
+        assertEquals(34_000L, trade.settlements().sumOpenReceivableBalance());
+
+        selectInner(stage, "收款/核销");
+        clickButton(stage, "新增收款");
+        Window receipt1 = awaitWindow("新增收款");
+        selectCombo(receipt1, "#receiptCustomer", 0);
+        selectCombo(receipt1, "#receiptAccount", 0);
+        setText(receipt1, "receiptAmount", "200.00");
+        setText(receipt1, "receiptNote", "第一笔销售收款");
+        snapshot(receipt1, out.resolve("s13-receipt-1.png"));
+        ok(receipt1);
+        waitFor(() -> trade.settlements().listPayments(null, null, null, 10).size() == 1,
+                10_000, "第一笔收款未登记");
+
+        allocate(stage, trade, "90.00", out.resolve("s14-allocation-1.png"));
+        allocate(stage, trade, "110.00", out.resolve("s15-allocation-2.png"));
+        assertEquals(14_000L, trade.settlements().sumOpenReceivableBalance());
+
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "收款/核销");
+        clickButton(stage, "新增收款");
+        Window receipt2 = awaitWindow("新增收款");
+        selectCombo(receipt2, "#receiptCustomer", 0);
+        selectCombo(receipt2, "#receiptAccount", 0);
+        setText(receipt2, "receiptAmount", "140.00");
+        setText(receipt2, "receiptNote", "第二笔销售收款");
+        ok(receipt2);
+        waitFor(() -> trade.settlements().listPayments(null, null, null, 10).size() == 2,
+                10_000, "第二笔收款未登记");
+        allocate(stage, trade, "50.00", out.resolve("s16-allocation-3.png"));
+        allocate(stage, trade, "90.00", out.resolve("s17-allocation-4.png"));
+        assertEquals(0L, trade.settlements().sumOpenReceivableBalance());
+        assertEquals(0L, trade.settlements().sumUnallocatedReceipts());
+        cleanSnapshot(stage, out.resolve("s18-receipts-closed.png"), "往来资金", "收款/核销");
+        selectInner(stage, "应收");
+        cleanSnapshot(stage, out.resolve("s19-ar-closed.png"));
+        selectFirstRow(stage, "往来资金", "应收");
+        clickInTab(stage, "往来资金", "应收", "查看详情");
+        Window arDetail = awaitWindow("应收详情");
+        snapshot(arDetail, out.resolve("s19b-ar-detail.png"));
+        close(arDetail);
+        selectInner(stage, "收款/核销");
+        selectFirstRow(stage, "往来资金", "收款/核销");
+        clickInTab(stage, "往来资金", "收款/核销", "详情");
+        Window paymentDetail = awaitWindow("收款详情");
+        snapshot(paymentDetail, out.resolve("s19c-payment-detail.png"));
+        close(paymentDetail);
+    }
+
+    private static void allocate(Stage stage, TradeServices trade, String amount, Path shot)
+            throws Exception {
+        selectOuter(stage, "往来资金");
+        selectInner(stage, "收款/核销");
+        selectFirstRow(stage, "往来资金", "收款/核销");
+        clickInTab(stage, "往来资金", "收款/核销", "核销");
+        Window allocation = awaitWindow("收款核销 ·");
+        setText(allocation, "allocationAmount", amount);
+        snapshot(allocation, shot);
+        ok(allocation);
+        Thread.sleep(300);
+    }
+
+    private static void salesVisualMatrix(Stage stage, Path out) throws Exception {
+        selectOuter(stage, "销售");
+        selectInner(stage, "销售订单");
+        matrixShot(stage, out.resolve("sales-visual-1280x720-light.png"), 1280, 720, false, 1.0);
+        matrixShot(stage, out.resolve("sales-visual-1366x768-light.png"), 1366, 768, false, 1.0);
+        matrixShot(stage, out.resolve("sales-visual-1440x900-light.png"), 1440, 900, false, 1.0);
+        matrixShot(stage, out.resolve("sales-visual-1600x900-light.png"), 1600, 900, false, 1.0);
+        matrixShot(stage, out.resolve("sales-visual-1920x1080-light.png"), 1920, 1080, false, 1.0);
+        matrixShot(stage, out.resolve("sales-visual-1440x900-dark.png"), 1440, 900, true, 1.0);
+        matrixShot(stage, out.resolve("sales-visual-1280x720-scale125.png"), 1280, 720, false, 1.25);
+        matrixShot(stage, out.resolve("sales-visual-1280x720-scale150.png"), 1280, 720, false, 1.5);
+        fxRun(() -> {
+            stage.getScene().getStylesheets().set(0,
+                    TradeGuiE2ETest.class.getResource("/css/theme-light.css").toExternalForm());
+            stage.getScene().getRoot().setStyle("");
+            stage.setWidth(1440);
+            stage.setHeight(900);
+        });
+    }
+
+    private static void showSalesDetail(Stage stage, Path target) throws Exception {
+        selectOuter(stage, "销售");
+        selectInner(stage, "销售订单");
+        selectFirstRow(stage, "销售", "销售订单");
+        clickInTab(stage, "销售", "销售订单", "详情");
+        Window detail = awaitWindow("销售订单详情");
+        snapshot(detail, target);
+        close(detail);
     }
 
     // =====================================================================
