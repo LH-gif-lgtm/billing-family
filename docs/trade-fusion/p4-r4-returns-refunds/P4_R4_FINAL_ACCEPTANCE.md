@@ -6,6 +6,7 @@
 - 实现提交：`970c9fb feat(p4): add return center, quality disposition, and refunds`
 - 测试提交：`04d2549 test(p4): cover return refund lifecycle and real GUI`
 - 视觉矩阵提交：`af4e680 test(p4): expand return visual acceptance matrix`
+- 文档提交：`19b70e5 docs(p4): record returns and refunds acceptance`
 - Schema：V13 / 82 表（未升级）
 - 全量回归：`1164 / 0 / 0 / 6`，BUILD SUCCESS，4:32
 - R4 GUI E2E：1/1 PASS，59.99 s
@@ -103,4 +104,4 @@ P4-R4-RETURNS-REFUNDS：PARTIAL
 
 ## 6. 文档提交
 
-本文档所在提交见 `git log -- docs/trade-fusion/p4-r4-returns-refunds`。后续如补充最终提交哈希，以 Git 历史为准。
+本文档所在文档提交：`19b70e5 docs(p4): record returns and refunds acceptance`。收尾提交见 `git log`。
