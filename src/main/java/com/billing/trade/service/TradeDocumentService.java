@@ -287,8 +287,10 @@ public final class TradeDocumentService {
                 throw new BusinessException("单据日期所在业务期间已关闭，禁止撤销。");
             }
             if (doc.documentType() == TradeDocumentType.SALE
-                    && doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN) {
-                throw new BusinessException("销售退货撤销需退款/冲销流程，当前未实现。");
+                    && doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN
+                    && refunds.findByReturnDocument(doc.id())
+                            .filter(refund -> refund.refundedMinor() > 0).isPresent()) {
+                throw new BusinessException("客户退款已执行，需先冲正退款才能撤销退货。");
             }
             String actor = actor(operatorId);
             BusinessEventId eventId = audit.beginEvent(actor, "document.void", DOMAIN,
@@ -323,11 +325,34 @@ public final class TradeDocumentService {
                     }
                 }
                 case SALE -> {
-                    if (settlements.findReceivableByDocument(doc.id()).isEmpty()) {
-                        throw new BusinessException("销售单据缺少应收记录，拒绝撤销。");
+                    if (doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN) {
+                        TradeDocument source = requireSource(doc);
+                        TradeSettlementRepository.Receivable ar = settlements
+                                .findReceivableByDocument(source.id())
+                                .orElseThrow(() -> new BusinessException(
+                                        "销售退货来源没有应收记录，拒绝撤销。"));
+                        var refund = refunds.findByReturnDocument(doc.id());
+                        long receivedRestore = 0;
+                        if (refund.isPresent()) {
+                            if (refund.get().refundedMinor() > 0) {
+                                throw new BusinessException(
+                                        "客户退款已执行，需先冲正退款才能撤销退货。");
+                            }
+                            receivedRestore = refund.get().amountMinor();
+                        }
+                        reverseStock(doc, "OUT", eventId);
+                        if (refund.isPresent()) {
+                            refunds.cancelPendingForReturn(doc.id());
+                        }
+                        settlements.restoreReceivableForReturn(ar.id(),
+                                doc.totalAmountMinor(), receivedRestore);
+                    } else {
+                        if (settlements.findReceivableByDocument(doc.id()).isEmpty()) {
+                            throw new BusinessException("销售单据缺少应收记录，拒绝撤销。");
+                        }
+                        settlements.voidReceivable(doc.id());
+                        reverseStock(doc, "IN", eventId);
                     }
-                    settlements.voidReceivable(doc.id());
-                    reverseStock(doc, "IN", eventId);
                 }
                 case TRANSFER -> reverseTransfer(doc, eventId);
                 case OTHER_RECEIPT -> reverseStock(doc, "OUT", eventId);

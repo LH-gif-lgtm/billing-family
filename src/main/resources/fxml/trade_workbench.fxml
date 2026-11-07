@@ -38,6 +38,7 @@
                 <Tab fx:id="approvalTab" text="采购审核"/>
                 <Tab fx:id="receivingTab" text="采购入库"/>
                 <Tab fx:id="salesTab" text="销售"/>
+                <Tab fx:id="returnsTab" text="退货退款"/>
                 <Tab fx:id="inventoryTab" text="库存"/>
                 <Tab fx:id="fundTab" text="往来资金"/>
                 <Tab fx:id="accountingTab" text="会计"/>

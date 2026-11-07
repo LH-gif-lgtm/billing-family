@@ -7,7 +7,10 @@ import com.billing.infra.Formatters;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 
 /** 销售退货退款义务与退款资金流水。退款与退货分开记账。 */
@@ -64,6 +67,56 @@ public final class TradeRefundRepository {
         }
     }
 
+    public List<Refund> searchRefunds(Long partyId, String refundType, String status,
+                                      LocalDate from, LocalDate to, int offset, int limit) {
+        List<Refund> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,return_document_id,party_id,amount_minor,refunded_minor,status,fund_account_id,operator_id,business_event_id,refund_direction,refund_type,created_at,updated_at FROM biz_refund WHERE (? IS NULL OR party_id=?) AND (? IS NULL OR refund_type=?) AND (? IS NULL OR status=?) AND (? IS NULL OR substr(created_at,1,10)>=?) AND (? IS NULL OR substr(created_at,1,10)<=?) ORDER BY id DESC LIMIT ? OFFSET ?")) {
+            setNullableLong(ps, 1, partyId);
+            setNullableLong(ps, 2, partyId);
+            ps.setString(3, refundType); ps.setString(4, refundType);
+            ps.setString(5, status); ps.setString(6, status);
+            ps.setString(7, from == null ? null : Formatters.toDb(from));
+            ps.setString(8, from == null ? null : Formatters.toDb(from));
+            ps.setString(9, to == null ? null : Formatters.toDb(to));
+            ps.setString(10, to == null ? null : Formatters.toDb(to));
+            ps.setInt(11, Math.max(1, limit));
+            ps.setInt(12, Math.max(0, offset));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(map(rs));
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("查询退款失败：" + e.getMessage(), e);
+        }
+    }
+
+    public long countRefunds(Long partyId, String refundType, String status,
+                             LocalDate from, LocalDate to) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT COUNT(*) FROM biz_refund WHERE (? IS NULL OR party_id=?) AND (? IS NULL OR refund_type=?) AND (? IS NULL OR status=?) AND (? IS NULL OR substr(created_at,1,10)>=?) AND (? IS NULL OR substr(created_at,1,10)<=?)")) {
+            setNullableLong(ps, 1, partyId);
+            setNullableLong(ps, 2, partyId);
+            ps.setString(3, refundType); ps.setString(4, refundType);
+            ps.setString(5, status); ps.setString(6, status);
+            ps.setString(7, from == null ? null : Formatters.toDb(from));
+            ps.setString(8, from == null ? null : Formatters.toDb(from));
+            ps.setString(9, to == null ? null : Formatters.toDb(to));
+            ps.setString(10, to == null ? null : Formatters.toDb(to));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("统计退款失败：" + e.getMessage(), e);
+        }
+    }
+
+    private static void setNullableLong(PreparedStatement ps, int index, Long value)
+            throws SQLException {
+        if (value == null) ps.setNull(index, java.sql.Types.INTEGER);
+        else ps.setLong(index, value);
+    }
+
     public Optional<Refund> findByReturnDocument(long returnDocumentId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT id,return_document_id,party_id,amount_minor,refunded_minor,status,fund_account_id,operator_id,business_event_id,refund_direction,refund_type,created_at,updated_at FROM biz_refund WHERE return_document_id=?")) {
@@ -107,6 +160,12 @@ public final class TradeRefundRepository {
 
     public long insertFundLedger(long fundAccountId, long amountMinor, long refundId,
                                  String eventId, String direction) {
+        return insertFundLedger(fundAccountId, amountMinor, refundId, eventId, direction,
+                LocalDate.now());
+    }
+
+    public long insertFundLedger(long fundAccountId, long amountMinor, long refundId,
+                                 String eventId, String direction, LocalDate refundDate) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "INSERT INTO biz_refund_fund_ledger(fund_account_id,amount_minor,refund_id,business_event_id,direction,created_at) VALUES(?,?,?,?,?,?)")) {
             ps.setLong(1, fundAccountId);
@@ -114,7 +173,7 @@ public final class TradeRefundRepository {
             ps.setLong(3, refundId);
             ps.setString(4, eventId);
             ps.setString(5, direction);
-            ps.setString(6, Formatters.toDb(Formatters.now()));
+            ps.setString(6, Formatters.toDb(refundDate.atStartOfDay()));
             ps.executeUpdate();
             return lastInsertId();
         } catch (SQLException e) {

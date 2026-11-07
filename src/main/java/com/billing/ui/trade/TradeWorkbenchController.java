@@ -12,9 +12,11 @@ import com.billing.trade.domain.Quantity;
 import com.billing.trade.domain.Sku;
 import com.billing.trade.domain.Unit;
 import com.billing.trade.domain.UnitPrice;
+import com.billing.trade.domain.TradeDocument;
 import com.billing.trade.domain.Warehouse;
 import com.billing.trade.repository.TradeCostRepository;
 import com.billing.trade.repository.TradeOrderRepository;
+import com.billing.trade.repository.TradeRefundRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradeStockRepository;
@@ -75,6 +77,7 @@ public final class TradeWorkbenchController implements PageController {
     @FXML private Tab approvalTab;
     @FXML private Tab receivingTab;
     @FXML private Tab salesTab;
+    @FXML private Tab returnsTab;
     @FXML private Tab inventoryTab;
     @FXML private Tab fundTab;
     @FXML private Tab accountingTab;
@@ -326,6 +329,7 @@ public final class TradeWorkbenchController implements PageController {
         approvalTab.setContent(approvalView("PURCHASE", parties, true));
         receivingTab.setContent(receivingView("PURCHASE", parties, true));
         salesTab.setContent(salesView(parties));
+        returnsTab.setContent(returnCenterView(parties));
         inventoryTab.setContent(inventoryView(goods, skus, parties, warehouses));
         fundTab.setContent(fundView(accounts, ar, ap, parties));
         accountingTab.setContent(accounting());
@@ -1253,9 +1257,31 @@ public final class TradeWorkbenchController implements PageController {
         table.getColumns().add(column("已分配", p -> money(p.allocatedMinor())));
         table.getColumns().add(column("未分配", p -> money(p.amountMinor() - p.allocatedMinor())));
         table.getColumns().add(column("状态", p -> paymentStatusLabel(p.status())));
-        table.setItems(FXCollections.observableArrayList(paymentRows()));
+        ComboBox<String> statusFilter = new ComboBox<>(FXCollections.observableArrayList(
+                "全部", "OPEN", "PARTIAL", "ALLOCATED", "VOID"));
+        statusFilter.setConverter(new StringConverter<>() {
+            @Override public String toString(String value) {
+                return value == null || "全部".equals(value) ? "全部状态" : paymentStatusLabel(value);
+            }
+            @Override public String fromString(String value) { return null; }
+        });
+        statusFilter.getSelectionModel().select("全部");
+        int[] page = {0};
+        Runnable refresh = () -> {
+            Long op = operatorId();
+            if (op == null) { table.getItems().clear(); return; }
+            Party customer = receiptCustomerFilter.getValue();
+            String status = statusFilter.getValue();
+            table.setItems(FXCollections.observableArrayList(
+                    trade.settlementService().searchPayments(op,
+                            customer == null ? null : customer.id(), null,
+                            "全部".equals(status) ? null : status,
+                            receiptFrom.getValue(), receiptTo.getValue(),
+                            page[0] * PAGE_SIZE, PAGE_SIZE)));
+        };
+        refresh.run();
         prepare(table, "暂无收款。");
-        table.setPrefHeight(430);
+        table.setPrefHeight(390);
         Button create = primary("新增收款", e -> TradeActionDialogs.newReceipt(trade, identity,
                 () -> refreshFund(parties)));
         Button allocate = button("核销", e -> {
@@ -1271,21 +1297,34 @@ public final class TradeWorkbenchController implements PageController {
             if (selected == null) { ToastCenter.show("请选择收款单。"); return; }
             TradeActionDialogs.paymentDetail(trade, selected);
         });
+        Button query = primary("查询", e -> { page[0] = 0; refresh.run(); });
+        Button previous = button("上一页", e -> { page[0] = Math.max(0, page[0] - 1); refresh.run(); });
+        Button next = button("下一页", e -> { page[0]++; refresh.run(); });
+        Label pageLabel = new Label();
+        Runnable updatePage = () -> {
+            Long op = operatorId();
+            Party customer = receiptCustomerFilter.getValue();
+            String status = statusFilter.getValue();
+            long total = op == null ? 0 : trade.settlementService().countPayments(op,
+                    customer == null ? null : customer.id(), null,
+                    "全部".equals(status) ? null : status,
+                    receiptFrom.getValue(), receiptTo.getValue());
+            int pages = Math.max(1, (int) ((total + PAGE_SIZE - 1) / PAGE_SIZE));
+            pageLabel.setText("第 " + (page[0] + 1) + " / " + pages + " 页 · 共 " + total + " 张");
+            previous.setDisable(page[0] <= 0);
+            next.setDisable(page[0] >= pages - 1);
+        };
+        query.setOnAction(e -> { page[0] = 0; refresh.run(); updatePage.run(); });
+        previous.setOnAction(e -> { page[0] = Math.max(0, page[0] - 1); refresh.run(); updatePage.run(); });
+        next.setOnAction(e -> { page[0]++; refresh.run(); updatePage.run(); });
+        updatePage.run();
         HBox dateRange = new HBox(6, receiptFrom, new Label("至"), receiptTo);
         FlowPane filters = new FlowPane(8, 8, new Label("客户"), receiptCustomerFilter,
-                new Label("日期"), dateRange, primary("查询", e -> refreshFund(parties)));
-        VBox box = new VBox(8, filters, new HBox(8, create, allocate, detail), table);
+                new Label("状态"), statusFilter, new Label("日期"), dateRange, query);
+        FlowPane actions = new FlowPane(8, 8, create, allocate, detail, previous, next, pageLabel);
+        VBox box = new VBox(8, filters, actions, table);
         VBox.setVgrow(table, Priority.ALWAYS);
         return new Tab("收款/核销", box);
-    }
-
-    private List<TradeSettlementRepository.Payment> paymentRows() {
-        Long op = operatorId();
-        if (op == null) return List.of();
-        Party customer = receiptCustomerFilter.getValue();
-        return trade.settlementService().payments(op,
-                customer == null ? null : customer.id(),
-                receiptFrom.getValue(), receiptTo.getValue(), 500);
     }
 
     private Tab payableCenterTab(List<Party> parties) {
@@ -1694,6 +1733,213 @@ public final class TradeWorkbenchController implements PageController {
         return new Tab("对账", box);
     }
 
+    private VBox returnCenterView(List<Party> parties) {
+        TabPane pane = new TabPane();
+        pane.getTabs().addAll(returnTab(parties, true), returnTab(parties, false),
+                refundTab(parties));
+        pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        pane.setPrefHeight(610);
+        Label hint = new Label("退货必须关联已过账来源单据；退货审核人不能是制单人/提交人；"
+                + "退款义务与实际资金流分开。TEST_POLICY_V1 / TEST。");
+        hint.getStyleClass().add("page-body");
+        VBox box = new VBox(8, hint, pane);
+        VBox.setVgrow(pane, Priority.ALWAYS);
+        return box;
+    }
+
+    private Tab returnTab(List<Party> parties, boolean purchase) {
+        String label = purchase ? "采购退货" : "销售退货";
+        TableView<TradeDocument> table = new TableView<>();
+        Map<Long, Party> partiesById = new HashMap<>();
+        for (Party party : parties) partiesById.put(party.id(), party);
+        table.getColumns().add(column("退货单号", TradeDocument::documentNo));
+        table.getColumns().add(column("日期", d -> d.documentDate().toString()));
+        table.getColumns().add(column(purchase ? "供应商" : "客户",
+                d -> nameOf(partiesById.get(d.partyId()))));
+        table.getColumns().add(column("来源单据", d -> d.sourceDocumentId() == null ? ""
+                : documentNo(d.sourceDocumentId())));
+        table.getColumns().add(moneyColumn("金额", d -> money(d.totalAmountMinor())));
+        table.getColumns().add(column("状态", d -> statusLabel(d.status().name())));
+        table.getColumns().add(column("原因", d -> d.remark() == null ? "" : d.remark()));
+        prepare(table, "暂无" + label + "单。");
+        table.setPrefHeight(380);
+        ComboBox<Party> partyFilter = new ComboBox<>();
+        partyFilter.setConverter(new StringConverter<>() {
+            @Override public String toString(Party value) {
+                return value == null ? "全部" + (purchase ? "供应商" : "客户")
+                        : value.code() + " " + value.name();
+            }
+            @Override public Party fromString(String value) { return null; }
+        });
+        List<Party> choices = new ArrayList<>();
+        choices.add(null);
+        choices.addAll(parties.stream()
+                .filter(p -> "ACTIVE".equals(p.status()))
+                .filter(p -> trade.masterData().partyRoles(p.id())
+                        .contains(purchase ? "SUPPLIER" : "CUSTOMER"))
+                .toList());
+        partyFilter.getItems().setAll(choices);
+        partyFilter.getSelectionModel().select(null);
+        ComboBox<String> statusFilter = new ComboBox<>(FXCollections.observableArrayList(
+                "全部", "DRAFT", "SUBMITTED", "APPROVED", "POSTED", "VOIDED"));
+        statusFilter.setConverter(new StringConverter<>() {
+            @Override public String toString(String value) {
+                return value == null || "全部".equals(value) ? "全部状态" : statusLabel(value);
+            }
+            @Override public String fromString(String value) { return null; }
+        });
+        statusFilter.getSelectionModel().select("全部");
+        DatePicker from = new DatePicker();
+        DatePicker to = new DatePicker();
+        int[] page = {0};
+        Runnable refresh = () -> {
+            Long op = operatorId();
+            if (op == null) { table.getItems().clear(); return; }
+            Party party = partyFilter.getValue();
+            String status = statusFilter.getValue();
+            long total = trade.returnService().countReturns(op, purchase,
+                    party == null ? null : party.id(),
+                    "全部".equals(status) ? null : status, from.getValue(), to.getValue());
+            int pages = Math.max(1, (int) ((total + PAGE_SIZE - 1) / PAGE_SIZE));
+            if (page[0] >= pages) page[0] = pages - 1;
+            if (page[0] < 0) page[0] = 0;
+            table.setItems(FXCollections.observableArrayList(
+                    trade.returnService().searchReturns(op, purchase,
+                            party == null ? null : party.id(),
+                            "全部".equals(status) ? null : status,
+                            from.getValue(), to.getValue(), page[0] * PAGE_SIZE, PAGE_SIZE)));
+        };
+        refresh.run();
+        Button create = primary("新建" + label, e -> TradeActionDialogs.newReturn(
+                trade, identity, purchase, this::reload));
+        Button detail = button("详情", e -> {
+            TradeDocument selected = table.getSelectionModel().getSelectedItem();
+            if (selected == null) { ToastCenter.show("请选择" + label + "单。"); return; }
+            TradeActionDialogs.returnDetail(trade, selected, purchase);
+        });
+        Button submit = button("提交", e -> {
+            TradeDocument selected = table.getSelectionModel().getSelectedItem();
+            TradeActionDialogs.submitReturn(trade, identity, selected, this::reload);
+        });
+        Button approve = button("审核", e -> {
+            TradeDocument selected = table.getSelectionModel().getSelectedItem();
+            TradeActionDialogs.approveReturn(trade, identity, selected, this::reload);
+        });
+        Button post = primary("过账", e -> {
+            TradeDocument selected = table.getSelectionModel().getSelectedItem();
+            TradeActionDialogs.postReturn(trade, identity, selected, this::reload);
+        });
+        Button voidIt = button("冲正", e -> {
+            TradeDocument selected = table.getSelectionModel().getSelectedItem();
+            TradeActionDialogs.voidReturn(trade, identity, selected, this::reload);
+        });
+        Button query = primary("查询", e -> { page[0] = 0; refresh.run(); });
+        Button previous = button("上一页", e -> { page[0] = Math.max(0, page[0] - 1); refresh.run(); });
+        Button next = button("下一页", e -> { page[0]++; refresh.run(); });
+        Label pageLabel = new Label();
+        Runnable updatePage = () -> {
+            Long op = operatorId();
+            Party party = partyFilter.getValue();
+            String status = statusFilter.getValue();
+            long total = op == null ? 0 : trade.returnService().countReturns(op, purchase,
+                    party == null ? null : party.id(),
+                    "全部".equals(status) ? null : status, from.getValue(), to.getValue());
+            int pages = Math.max(1, (int) ((total + PAGE_SIZE - 1) / PAGE_SIZE));
+            pageLabel.setText("第 " + (page[0] + 1) + " / " + pages + " 页 · 共 " + total + " 张");
+            previous.setDisable(page[0] <= 0);
+            next.setDisable(page[0] >= pages - 1);
+        };
+        Button finalQuery = query;
+        Runnable combined = () -> { refresh.run(); updatePage.run(); };
+        query.setOnAction(e -> { page[0] = 0; combined.run(); });
+        previous.setOnAction(e -> { page[0] = Math.max(0, page[0] - 1); combined.run(); });
+        next.setOnAction(e -> { page[0]++; combined.run(); });
+        updatePage.run();
+        HBox dateRange = new HBox(6, from, new Label("至"), to);
+        FlowPane filters = new FlowPane(8, 8, new Label("往来单位"), partyFilter,
+                new Label("状态"), statusFilter, new Label("日期"), dateRange, query);
+        FlowPane actions = new FlowPane(8, 8, create, detail, submit, approve, post, voidIt,
+                previous, next, pageLabel);
+        VBox box = new VBox(8, filters, actions, table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+        return new Tab(label, box);
+    }
+
+    private Tab refundTab(List<Party> parties) {
+        TableView<TradeRefundRepository.Refund> table = new TableView<>();
+        Map<Long, Party> partiesById = new HashMap<>();
+        for (Party party : parties) partiesById.put(party.id(), party);
+        table.getColumns().add(column("退款类型", r -> "SUPPLIER".equals(r.refundType())
+                ? "供应商退款" : "客户退款"));
+        table.getColumns().add(column("资金方向",
+                r -> "IN".equals(r.refundDirection()) ? "流入" : "流出"));
+        table.getColumns().add(column("往来单位", r -> nameOf(partiesById.get(r.partyId()))));
+        table.getColumns().add(column("来源退货单", r -> documentNo(r.returnDocumentId())));
+        table.getColumns().add(moneyColumn("退款义务", r -> money(r.amountMinor())));
+        table.getColumns().add(moneyColumn("已退款", r -> money(r.refundedMinor())));
+        table.getColumns().add(moneyColumn("未退款",
+                r -> money(r.amountMinor() - r.refundedMinor())));
+        table.getColumns().add(column("状态", r -> refundStatusLabel(r.status())));
+        prepare(table, "暂无退款义务。采购/销售退货形成多收/多付时才会产生。");
+        table.setPrefHeight(390);
+        ComboBox<String> typeFilter = new ComboBox<>(FXCollections.observableArrayList(
+                "全部", "SUPPLIER", "CUSTOMER"));
+        typeFilter.setConverter(new StringConverter<>() {
+            @Override public String toString(String value) {
+                return value == null || "全部".equals(value) ? "全部类型"
+                        : "SUPPLIER".equals(value) ? "供应商退款" : "客户退款";
+            }
+            @Override public String fromString(String value) { return null; }
+        });
+        typeFilter.getSelectionModel().select("全部");
+        ComboBox<String> statusFilter = new ComboBox<>(FXCollections.observableArrayList(
+                "全部", "PENDING", "PARTIAL", "POSTED", "CANCELLED"));
+        statusFilter.setConverter(new StringConverter<>() {
+            @Override public String toString(String value) {
+                return value == null || "全部".equals(value) ? "全部状态" : statusLabel(value);
+            }
+            @Override public String fromString(String value) { return null; }
+        });
+        statusFilter.getSelectionModel().select("全部");
+        DatePicker from = new DatePicker();
+        DatePicker to = new DatePicker();
+        int[] page = {0};
+        Runnable refresh = () -> {
+            Long op = operatorId();
+            if (op == null) { table.getItems().clear(); return; }
+            String type = typeFilter.getValue();
+            String status = statusFilter.getValue();
+            table.setItems(FXCollections.observableArrayList(
+                    trade.refundService().refunds(op, null,
+                            "全部".equals(type) ? null : type,
+                            "全部".equals(status) ? null : status,
+                            from.getValue(), to.getValue(), page[0] * PAGE_SIZE, PAGE_SIZE)));
+        };
+        refresh.run();
+        Button execute = primary("执行退款", e -> {
+            TradeRefundRepository.Refund selected = table.getSelectionModel().getSelectedItem();
+            TradeActionDialogs.executeRefund(trade, identity, selected, this::reload);
+        });
+        Button detail = button("详情", e -> {
+            TradeRefundRepository.Refund selected = table.getSelectionModel().getSelectedItem();
+            TradeActionDialogs.refundDetail(trade, selected);
+        });
+        Button reverse = button("冲正退款", e -> {
+            TradeRefundRepository.Refund selected = table.getSelectionModel().getSelectedItem();
+            TradeActionDialogs.reverseRefund(trade, identity, selected, this::reload);
+        });
+        Button query = primary("查询", e -> { page[0] = 0; refresh.run(); });
+        Button previous = button("上一页", e -> { page[0] = Math.max(0, page[0] - 1); refresh.run(); });
+        Button next = button("下一页", e -> { page[0]++; refresh.run(); });
+        HBox dateRange = new HBox(6, from, new Label("至"), to);
+        FlowPane filters = new FlowPane(8, 8, new Label("类型"), typeFilter,
+                new Label("状态"), statusFilter, new Label("日期"), dateRange, query);
+        FlowPane actions = new FlowPane(8, 8, execute, detail, reverse, previous, next);
+        VBox box = new VBox(8, filters, actions, table);
+        VBox.setVgrow(table, Priority.ALWAYS);
+        return new Tab("退款", box);
+    }
+
     private Tab fundAccountTab(List<FundAccount> accounts) {
         TableView<FundAccount> table = new TableView<>();
         table.getColumns().add(column("编码", FundAccount::code));
@@ -1735,6 +1981,16 @@ public final class TradeWorkbenchController implements PageController {
             case "PARTIAL" -> "部分收款";
             case "CLOSED" -> "已结清";
             case "VOID" -> "已作废";
+            default -> status;
+        };
+    }
+
+    private String refundStatusLabel(String status) {
+        return switch (status) {
+            case "PENDING" -> "待退款";
+            case "PARTIAL" -> "部分退款";
+            case "POSTED" -> "已退款";
+            case "CANCELLED" -> "已取消";
             default -> status;
         };
     }
@@ -1807,6 +2063,13 @@ public final class TradeWorkbenchController implements PageController {
     private static <T> TableColumn<T, String> column(String title, Function<T, String> value) {
         TableColumn<T, String> column = new TableColumn<>(title);
         column.setCellValueFactory(data -> new ReadOnlyStringWrapper(value.apply(data.getValue())));
+        return column;
+    }
+
+    private static <T> TableColumn<T, String> moneyColumn(String title,
+                                                          Function<T, String> value) {
+        TableColumn<T, String> column = column(title, value);
+        column.setStyle("-fx-alignment: CENTER-RIGHT;");
         return column;
     }
 

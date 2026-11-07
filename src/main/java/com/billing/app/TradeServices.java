@@ -47,6 +47,7 @@ import com.billing.trade.service.TradeMasterDataService;
 import com.billing.trade.service.TradeOffsetService;
 import com.billing.trade.service.TradeOrderFulfillmentService;
 import com.billing.trade.service.TradeOrderService;
+import com.billing.trade.service.TradeReturnService;
 import com.billing.trade.service.TradePayableService;
 import com.billing.trade.service.TradeRefundService;
 import com.billing.trade.service.TradeReversalService;
@@ -83,6 +84,7 @@ public final class TradeServices {
     private final TradeRefundService refundService;
     private final TradeOrderService orderService;
     private final TradeOrderFulfillmentService fulfillmentService;
+    private final TradeReturnService returnService;
     private final TradeStockTransferService transferService;
     private final TradeStocktakeService stocktakeService;
     private final TradeMasterDataService masterDataService;
@@ -118,6 +120,7 @@ public final class TradeServices {
                           TradePayableService payableService, TradeRefundService refundService,
                           TradeOrderService orderService,
                           TradeOrderFulfillmentService fulfillmentService,
+                          TradeReturnService returnService,
                           TradeStockTransferService transferService,
                           TradeStocktakeService stocktakeService,
                           TradeMasterDataService masterDataService,
@@ -159,6 +162,7 @@ public final class TradeServices {
         this.refundService = refundService;
         this.orderService = orderService;
         this.fulfillmentService = fulfillmentService;
+        this.returnService = returnService;
         this.transferService = transferService;
         this.stocktakeService = stocktakeService;
         this.masterDataService = masterDataService;
@@ -259,13 +263,15 @@ public final class TradeServices {
                 database.transactions(), operationEventService);
         TradePayableService payableService = new TradePayableService(payables, masterData,
                 authorization, audit, numbers, idempotency, operationEventService);
-        TradeRefundService refundService = new TradeRefundService(refunds, authorization,
-                audit, idempotency, operationEventService);
+        TradeRefundService refundService = new TradeRefundService(refunds, masterData,
+                authorization, audit, idempotency, operationEventService);
         TradeOrderService orderService = new TradeOrderService(orders, masterData,
                 authorization, audit, numbers, idempotency, database.transactions());
         TradeOrderFulfillmentService fulfillmentService = new TradeOrderFulfillmentService(
                 orders, masterData, documents, documentService, idempotency,
                 database.transactions());
+        TradeReturnService returnService = new TradeReturnService(documents, masterData,
+                documentService, authorization);
         TradeStockTransferService transferService = new TradeStockTransferService(
                 documentService, documents, idempotency, database.transactions());
         TradeStocktakeService stocktakeService = new TradeStocktakeService(stocktakes, stock,
@@ -286,7 +292,7 @@ public final class TradeServices {
                 stocktakes, settlements, fundLedgerRepository, payables, refunds, orders, periods,
                 idempotency, documentService,
                 settlementService, payableService, refundService, orderService, fulfillmentService,
-                transferService, stocktakeService, masterDataService, offsetService,
+                returnService, transferService, stocktakeService, masterDataService, offsetService,
                 fundTransferService, reversalService, accountingEventService,
                 operationEventService, costService, costAdjustmentService,
                 costReconciliationService, accountRepository, voucherRepository,
@@ -353,6 +359,10 @@ public final class TradeServices {
 
     public TradeOrderFulfillmentService fulfillmentService() {
         return fulfillmentService;
+    }
+
+    public TradeReturnService returnService() {
+        return returnService;
     }
 
     public TradeStockTransferService transferService() {

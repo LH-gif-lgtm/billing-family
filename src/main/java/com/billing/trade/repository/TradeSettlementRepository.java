@@ -368,6 +368,32 @@ public final class TradeSettlementRepository {
         }
     }
 
+    /** 销售退货撤销：恢复原应收金额与已收金额，冲减累计退货额。 */
+    public void restoreReceivableForReturn(long receivableId, long amountMinor,
+                                           long receivedRestoreMinor) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_receivable SET original_amount_minor=original_amount_minor+?,returned_minor=returned_minor-?,received_minor=received_minor+?,balance_minor=balance_minor+?-?,status=CASE WHEN balance_minor+?-?=0 THEN 'CLOSED' WHEN received_minor+?=0 THEN 'OPEN' ELSE 'PARTIAL' END,updated_at=? WHERE id=? AND returned_minor>=? AND received_minor+?<=original_amount_minor+? AND status IN ('CLOSED','OPEN','PARTIAL')")) {
+            ps.setLong(1, amountMinor);
+            ps.setLong(2, amountMinor);
+            ps.setLong(3, receivedRestoreMinor);
+            ps.setLong(4, amountMinor);
+            ps.setLong(5, receivedRestoreMinor);
+            ps.setLong(6, amountMinor);
+            ps.setLong(7, receivedRestoreMinor);
+            ps.setLong(8, receivedRestoreMinor);
+            ps.setString(9, Formatters.toDb(Formatters.now()));
+            ps.setLong(10, receivableId);
+            ps.setLong(11, amountMinor);
+            ps.setLong(12, receivedRestoreMinor);
+            ps.setLong(13, amountMinor);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("应收状态不允许恢复。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("恢复应收失败：" + e.getMessage(), e);
+        }
+    }
+
     /** 应收/应付抵销：累计抵销额并减少余额，不写资金流水；原额基数仍保留。 */
     public void applyOffset(long receivableId, long amountMinor) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(

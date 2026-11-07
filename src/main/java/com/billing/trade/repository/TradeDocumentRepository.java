@@ -9,6 +9,7 @@ import com.billing.trade.domain.TradeDocumentLine;
 import com.billing.trade.domain.TradeDocumentStatus;
 import com.billing.trade.domain.TradeDocumentSubtype;
 import com.billing.trade.domain.TradeDocumentType;
+import java.time.LocalDate;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -344,6 +345,80 @@ public final class TradeDocumentRepository {
     }
 
     /** 退货行已过账数量（按 source_line_id 汇总）。 */
+    public List<TradeDocument> searchReturns(TradeDocumentSubtype subtype, Long partyId,
+                                              String status, LocalDate from, LocalDate to,
+                                              int offset, int limit) {
+        List<TradeDocument> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,document_no,document_type,document_subtype,status,document_date,posting_date,party_id,warehouse_id,currency,total_amount_minor,total_quantity_scaled,operator_id,source_document_id,business_event_id,remark,posted_at,posted_by,voided_at,voided_by,void_reason,version,created_at,updated_at FROM biz_document WHERE document_subtype=? AND (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR document_date>=?) AND (? IS NULL OR document_date<=?) ORDER BY id DESC LIMIT ? OFFSET ?")) {
+            ps.setString(1, subtype.name());
+            if (partyId == null) { ps.setNull(2, java.sql.Types.INTEGER); ps.setNull(3, java.sql.Types.INTEGER); }
+            else { ps.setLong(2, partyId); ps.setLong(3, partyId); }
+            ps.setString(4, status); ps.setString(5, status);
+            ps.setString(6, from == null ? null : Formatters.toDb(from));
+            ps.setString(7, from == null ? null : Formatters.toDb(from));
+            ps.setString(8, to == null ? null : Formatters.toDb(to));
+            ps.setString(9, to == null ? null : Formatters.toDb(to));
+            ps.setInt(10, Math.max(1, limit));
+            ps.setInt(11, Math.max(0, offset));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(mapHeader(rs));
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("查询退货单失败：" + e.getMessage(), e);
+        }
+    }
+
+    public long countReturns(TradeDocumentSubtype subtype, Long partyId, String status,
+                             LocalDate from, LocalDate to) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT COUNT(*) FROM biz_document WHERE document_subtype=? AND (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR document_date>=?) AND (? IS NULL OR document_date<=?)")) {
+            ps.setString(1, subtype.name());
+            if (partyId == null) { ps.setNull(2, java.sql.Types.INTEGER); ps.setNull(3, java.sql.Types.INTEGER); }
+            else { ps.setLong(2, partyId); ps.setLong(3, partyId); }
+            ps.setString(4, status); ps.setString(5, status);
+            ps.setString(6, from == null ? null : Formatters.toDb(from));
+            ps.setString(7, from == null ? null : Formatters.toDb(from));
+            ps.setString(8, to == null ? null : Formatters.toDb(to));
+            ps.setString(9, to == null ? null : Formatters.toDb(to));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("统计退货单失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<TradeDocument> listPosted(TradeDocumentType type, int limit) {
+        List<TradeDocument> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,document_no,document_type,document_subtype,status,document_date,posting_date,party_id,warehouse_id,currency,total_amount_minor,total_quantity_scaled,operator_id,source_document_id,business_event_id,remark,posted_at,posted_by,voided_at,voided_by,void_reason,version,created_at,updated_at FROM biz_document WHERE document_type=? AND status='POSTED' ORDER BY id DESC LIMIT ?")) {
+            ps.setString(1, type.name());
+            ps.setInt(2, Math.max(1, limit));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(mapHeader(rs));
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("列出已过账单据失败：" + e.getMessage(), e);
+        }
+    }
+
+    public Long submittedOperator(long documentId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT operator_id FROM biz_document_status_history WHERE document_id=? AND action='submit' ORDER BY id DESC LIMIT 1")) {
+            ps.setLong(1, documentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                long value = rs.getLong(1);
+                return rs.wasNull() ? null : value;
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取单据提交人失败：" + e.getMessage(), e);
+        }
+    }
+
     public long postedReturnedQuantity(long sourceLineId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT IFNULL(SUM(dl.quantity_scaled),0) FROM biz_document_line dl JOIN biz_document d ON d.id=dl.document_id JOIN biz_document_link l ON l.from_document_id=d.id AND l.link_type='RETURN_OF' WHERE dl.source_line_id=? AND d.status='POSTED'")) {
