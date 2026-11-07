@@ -5,6 +5,7 @@
 - 起始 HEAD：`9fd3f39a8696e1ed2b1e45a2335c306d72d09ffc`
 - 实现提交：`63ff8e9 feat(p4): add sales order fulfillment and receivable UI`
 - 测试提交：`ed48517 test(p4): add sales and receivable lifecycle GUI coverage`
+- 文档提交：`b01a0aa docs(p4): record sales vertical slice acceptance`
 - Schema：V13 / 82 表（未升级）
 - 全量回归：`1150 / 0 / 0 / 4`，BUILD SUCCESS，5:02
 - 销售 GUI E2E：1/1 PASS，58.21 s
