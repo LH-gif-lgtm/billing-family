@@ -35,6 +35,10 @@ public final class TradeAuditService {
         this.clock = Objects.requireNonNull(clock);
     }
 
+    public java.util.List<TradeAuditEvent> history(String objectType, String objectId) {
+        return repository.findAuditsForObject(objectType, objectId);
+    }
+
     public BusinessEventId recordSuccess(String actor, String action, String domain,
                                          String objectType, String objectId, String requestId,
                                          String traceId, Map<String, ?> changes) {

@@ -256,10 +256,11 @@ public final class TradeServices {
                 audit, numbers, idempotency, operationEventService);
         TradeRefundService refundService = new TradeRefundService(refunds, authorization,
                 audit, idempotency, operationEventService);
-        TradeOrderService orderService = new TradeOrderService(orders, authorization, audit,
-                numbers, idempotency);
+        TradeOrderService orderService = new TradeOrderService(orders, masterData,
+                authorization, audit, numbers, idempotency, database.transactions());
         TradeOrderFulfillmentService fulfillmentService = new TradeOrderFulfillmentService(
-                orders, documents, documentService, idempotency, database.transactions());
+                orders, masterData, documents, documentService, idempotency,
+                database.transactions());
         TradeStockTransferService transferService = new TradeStockTransferService(
                 documentService, documents, idempotency, database.transactions());
         TradeStocktakeService stocktakeService = new TradeStocktakeService(stocktakes, stock,

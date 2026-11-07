@@ -145,6 +145,23 @@ public final class TradeAuditRepository {
         }
     }
 
+    public List<TradeAuditEvent> findAuditsForObject(String objectType, String objectId) {
+        List<TradeAuditEvent> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,business_event_id,actor,action,domain,object_type,object_id,result,reason,request_id,trace_id,change_summary,created_at FROM biz_audit_event WHERE object_type=? AND object_id=? ORDER BY id")) {
+            ps.setString(1, objectType);
+            ps.setString(2, objectId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(mapAudit(rs));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("查询对象审计历史失败：" + e.getMessage(), e);
+        }
+    }
+
     public long countAudit() {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT COUNT(*) FROM biz_audit_event");

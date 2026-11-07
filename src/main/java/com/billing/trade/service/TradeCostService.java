@@ -44,6 +44,14 @@ public final class TradeCostService {
         return costs.openLayers(skuId, warehouseId);
     }
 
+    public java.util.List<TradeCostRepository.Pool> poolList() {
+        return costs.allPools();
+    }
+
+    public java.util.List<TradeCostRepository.Entry> recentEntries(int limit) {
+        return costs.recentEntries(limit);
+    }
+
     public void setAlgorithm(long skuId, String algorithm, int version) {
         if (!"MOVING_AVERAGE".equals(algorithm) && !"FIFO".equals(algorithm)) {
             throw new BusinessException("成本算法只能是 MOVING_AVERAGE 或 FIFO。");

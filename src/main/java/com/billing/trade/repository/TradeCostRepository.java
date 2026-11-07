@@ -445,6 +445,31 @@ public final class TradeCostRepository {
         }
     }
 
+    public List<Entry> recentEntries(int limit) {
+        List<Entry> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,document_id,document_line_id,sku_id,warehouse_id,direction,quantity_scaled,amount_minor,unit_cost_scaled,algorithm,algorithm_version,source_document_id,source_line_id,source_layer_id,cost_basis,fallback_reason,status,business_event_id FROM biz_cost_entry ORDER BY id DESC LIMIT ?")) {
+            ps.setInt(1, Math.max(1, limit));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Entry(rs.getLong("id"), rs.getLong("document_id"),
+                            rs.getLong("document_line_id"), rs.getLong("sku_id"),
+                            rs.getLong("warehouse_id"), rs.getString("direction"),
+                            rs.getLong("quantity_scaled"), rs.getLong("amount_minor"),
+                            rs.getLong("unit_cost_scaled"), rs.getString("algorithm"),
+                            rs.getInt("algorithm_version"), nullableLong(rs, "source_document_id"),
+                            nullableLong(rs, "source_line_id"),
+                            nullableLong(rs, "source_layer_id"), rs.getString("cost_basis"),
+                            rs.getString("fallback_reason"), rs.getString("status"),
+                            rs.getString("business_event_id")));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("读取最近成本分录失败：" + e.getMessage(), e);
+        }
+    }
+
     public List<Entry> entriesForDocument(long documentId) {        List<Entry> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT id,document_id,document_line_id,sku_id,warehouse_id,direction,quantity_scaled,amount_minor,unit_cost_scaled,algorithm,algorithm_version,source_document_id,source_line_id,source_layer_id,cost_basis,fallback_reason,status,business_event_id FROM biz_cost_entry WHERE document_id=? ORDER BY id")) {

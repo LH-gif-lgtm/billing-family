@@ -220,6 +220,40 @@ public final class TradeStockRepository {
         }
     }
 
+    public long totalInbound(long skuId, long warehouseId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT IFNULL(SUM(quantity_scaled),0) FROM biz_stock_ledger WHERE sku_id=? AND warehouse_id=? AND direction='IN'")) {
+            ps.setLong(1, skuId);
+            ps.setLong(2, warehouseId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("汇总累计入库失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<LedgerRow> ledger(long skuId, long warehouseId, int limit) {
+        List<LedgerRow> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT l.id,l.document_id,d.document_no,d.document_date,l.direction,l.quantity_scaled,o.order_no,l.created_at FROM biz_stock_ledger l INNER JOIN biz_document d ON d.id=l.document_id LEFT JOIN biz_order o ON o.id=d.order_id WHERE l.sku_id=? AND l.warehouse_id=? ORDER BY l.id DESC LIMIT ?")) {
+            ps.setLong(1, skuId);
+            ps.setLong(2, warehouseId);
+            ps.setInt(3, Math.max(1, limit));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new LedgerRow(rs.getLong("id"), rs.getLong("document_id"),
+                            rs.getString("document_no"), rs.getString("document_date"),
+                            rs.getString("direction"), rs.getLong("quantity_scaled"),
+                            rs.getString("order_no"), rs.getString("created_at")));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("读取库存流水失败：" + e.getMessage(), e);
+        }
+    }
+
     public long ledgerCount(long documentId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT COUNT(*) FROM biz_stock_ledger WHERE document_id=?")) {
@@ -233,5 +267,10 @@ public final class TradeStockRepository {
     }
 
     public record StockBalance(long skuId, long warehouseId, long quantityScaled) {
+    }
+
+    public record LedgerRow(long id, long documentId, String documentNo, String documentDate,
+                            String direction, long quantityScaled, String orderNo,
+                            String createdAt) {
     }
 }

@@ -66,6 +66,22 @@ public final class TradePayableRepository {
         }
     }
 
+    public List<Payable> listAll(int limit) {
+        List<Payable> result = new java.util.ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,document_id,party_id,gross_amount_minor,original_amount_minor,paid_minor,returned_minor,offset_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_payable ORDER BY id DESC LIMIT ?")) {
+            ps.setInt(1, Math.max(1, limit));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(mapPayable(rs));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("列出应付失败：" + e.getMessage(), e);
+        }
+    }
+
     public long sumOpenPayableBalance() {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT IFNULL(SUM(balance_minor),0) FROM biz_payable WHERE status IN ('OPEN','PARTIAL')");

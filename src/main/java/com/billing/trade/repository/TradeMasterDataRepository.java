@@ -523,6 +523,231 @@ public final class TradeMasterDataRepository {
     }
 
     // =====================================================================
+    // 按 ID 读取与编辑（P4-R1-CLOSURE-R2）
+    // =====================================================================
+
+    public Optional<Goods> findGoodsById(long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,code,name,goods_type,base_unit_id,tax_rate_bp,status,remark FROM biz_goods WHERE id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(new Goods(rs.getLong("id"), rs.getString("code"),
+                        rs.getString("name"), rs.getString("goods_type"),
+                        rs.getLong("base_unit_id"), rs.getInt("tax_rate_bp"),
+                        rs.getString("status"), rs.getString("remark"))) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw fail("读取商品", e);
+        }
+    }
+
+    public List<Sku> listSkusByGoods(long goodsId) {
+        List<Sku> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,goods_id,sku_code,spec,base_unit_id,status FROM biz_sku WHERE goods_id=? ORDER BY sku_code")) {
+            ps.setLong(1, goodsId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Sku(rs.getLong("id"), rs.getLong("goods_id"),
+                            rs.getString("sku_code"), rs.getString("spec"),
+                            rs.getLong("base_unit_id"), rs.getString("status")));
+                }
+            }
+            return result;
+        } catch (SQLException e) {
+            throw fail("列出商品 SKU", e);
+        }
+    }
+
+    public Optional<Sku> findSkuById(long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,goods_id,sku_code,spec,base_unit_id,status FROM biz_sku WHERE id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(new Sku(rs.getLong("id"), rs.getLong("goods_id"),
+                        rs.getString("sku_code"), rs.getString("spec"),
+                        rs.getLong("base_unit_id"), rs.getString("status"))) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw fail("读取 SKU", e);
+        }
+    }
+
+    public Optional<Party> findPartyById(long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,code,name,contact,phone,address,tax_no,status FROM biz_party WHERE id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(new Party(rs.getLong("id"), rs.getString("code"),
+                        rs.getString("name"), rs.getString("contact"), rs.getString("phone"),
+                        rs.getString("address"), rs.getString("tax_no"),
+                        rs.getString("status"))) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw fail("读取往来单位", e);
+        }
+    }
+
+    public Optional<Unit> findUnitById(long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,code,name,decimal_places,status FROM biz_unit WHERE id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(new Unit(rs.getLong("id"), rs.getString("code"),
+                        rs.getString("name"), rs.getInt("decimal_places"),
+                        rs.getString("status"))) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw fail("读取计量单位", e);
+        }
+    }
+
+    public Optional<Warehouse> findWarehouseById(long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,code,name,address,manager,phone,is_default,status FROM biz_warehouse WHERE id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapWarehouse(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw fail("读取仓库", e);
+        }
+    }
+
+    public void updateGoods(long id, String code, String name, int taxRateBp, String remark) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_goods SET code=?,name=?,tax_rate_bp=?,remark=?,updated_at=? WHERE id=?")) {
+            ps.setString(1, code);
+            ps.setString(2, name);
+            ps.setInt(3, taxRateBp);
+            setNullable(ps, 4, remark);
+            ps.setString(5, now());
+            ps.setLong(6, id);
+            if (ps.executeUpdate() != 1) {
+                throw new com.billing.infra.BusinessException("商品不存在或已被删除。");
+            }
+        } catch (SQLException e) {
+            throw fail("修改商品", e);
+        }
+    }
+
+    public void updateSku(long id, String skuCode, String spec) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_sku SET sku_code=?,spec=?,updated_at=? WHERE id=?")) {
+            ps.setString(1, skuCode);
+            setNullable(ps, 2, spec);
+            ps.setString(3, now());
+            ps.setLong(4, id);
+            if (ps.executeUpdate() != 1) {
+                throw new com.billing.infra.BusinessException("SKU 不存在或已被删除。");
+            }
+        } catch (SQLException e) {
+            throw fail("修改 SKU", e);
+        }
+    }
+
+    public void updateParty(long id, String code, String name, String contact, String phone,
+                            String address, String taxNo) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_party SET code=?,name=?,contact=?,phone=?,address=?,tax_no=?,updated_at=? WHERE id=?")) {
+            ps.setString(1, code);
+            ps.setString(2, name);
+            setNullable(ps, 3, contact);
+            setNullable(ps, 4, phone);
+            setNullable(ps, 5, address);
+            setNullable(ps, 6, taxNo);
+            ps.setString(7, now());
+            ps.setLong(8, id);
+            if (ps.executeUpdate() != 1) {
+                throw new com.billing.infra.BusinessException("往来单位不存在或已被删除。");
+            }
+        } catch (SQLException e) {
+            throw fail("修改往来单位", e);
+        }
+    }
+
+    public void updateUnit(long id, String code, String name, int decimalPlaces) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_unit SET code=?,name=?,decimal_places=?,updated_at=? WHERE id=?")) {
+            ps.setString(1, code);
+            ps.setString(2, name);
+            ps.setInt(3, decimalPlaces);
+            ps.setString(4, now());
+            ps.setLong(5, id);
+            if (ps.executeUpdate() != 1) {
+                throw new com.billing.infra.BusinessException("计量单位不存在或已被删除。");
+            }
+        } catch (SQLException e) {
+            throw fail("修改计量单位", e);
+        }
+    }
+
+    public void updateWarehouse(long id, String code, String name, String address,
+                                String manager, String phone) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_warehouse SET code=?,name=?,address=?,manager=?,phone=?,updated_at=? WHERE id=?")) {
+            ps.setString(1, code);
+            ps.setString(2, name);
+            setNullable(ps, 3, address);
+            setNullable(ps, 4, manager);
+            setNullable(ps, 5, phone);
+            ps.setString(6, now());
+            ps.setLong(7, id);
+            if (ps.executeUpdate() != 1) {
+                throw new com.billing.infra.BusinessException("仓库不存在或已被删除。");
+            }
+        } catch (SQLException e) {
+            throw fail("修改仓库", e);
+        }
+    }
+
+    public void setGoodsStatus(long id, String status) {
+        updateStatus("UPDATE biz_goods SET status=?,updated_at=? WHERE id=?", id, status, "商品");
+    }
+
+    public void setSkuStatus(long id, String status) {
+        updateStatus("UPDATE biz_sku SET status=?,updated_at=? WHERE id=?", id, status, "SKU");
+    }
+
+    public void setPartyStatus(long id, String status) {
+        updateStatus("UPDATE biz_party SET status=?,updated_at=? WHERE id=?", id, status, "往来单位");
+    }
+
+    public void setUnitStatus(long id, String status) {
+        updateStatus("UPDATE biz_unit SET status=?,updated_at=? WHERE id=?", id, status, "计量单位");
+    }
+
+    public void setWarehouseStatus(long id, String status) {
+        updateStatus("UPDATE biz_warehouse SET status=?,updated_at=? WHERE id=?", id, status, "仓库");
+    }
+
+    /** 商品停用后，其 SKU 仍保留历史身份，但新采购不可再选择。 */
+    public void setSkusStatusByGoods(long goodsId, String status) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_sku SET status=?,updated_at=? WHERE goods_id=?")) {
+            ps.setString(1, status);
+            ps.setString(2, now());
+            ps.setLong(3, goodsId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw fail("批量更新 SKU 状态", e);
+        }
+    }
+
+    private void updateStatus(String sql, long id, String status, String label) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(sql)) {
+            ps.setString(1, status);
+            ps.setString(2, now());
+            ps.setLong(3, id);
+            if (ps.executeUpdate() != 1) {
+                throw new com.billing.infra.BusinessException(label + "不存在或已被删除。");
+            }
+        } catch (SQLException e) {
+            throw fail("更新" + label + "状态", e);
+        }
+    }
+
+    // =====================================================================
     // 内部工具
     // =====================================================================
 
