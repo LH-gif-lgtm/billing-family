@@ -1,0 +1,11 @@
+﻿id,scenario,method,result,evidence
+B01,备份成功,文件复制 staging.db,PASS,SHA 57e16aba...
+B02,备份校验,SHA/表数/行数,PASS,backup/result.json
+B03,备份被篡改,翻转字节,PASS（integrity_check 检出）,R4_F_BACKUP_RESTORE_DATA.json
+B04,备份过程崩溃,真实进程 kill,PARTIAL（kill 后主库完整，未验证备份中途）,R5_CRASH_TEST_REPORT.md
+B05,数据库迁移失败,failure-at 100,PASS（0 业务行）,failrun-r5.log
+B06,恢复成功,复制回 staging,PASS,恢复 SHA/行数一致
+B07,恢复过程中失败,损坏备份/截断,PASS（拒绝/校验失败）,R5_D_STORAGE_DATA.json
+B08,恢复后再次启动,SQLite 打开/完整性,PASS,integrity ok
+B09,恢复后重新迁移,fresh 重跑,"PASS（24,361）",crash retry
+B10,WAL 主文件单独复制,copy .db only,FAIL（丢 1 条已提交记录）,R5_WAL_RECOVERY_REPORT.md

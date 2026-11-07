@@ -1,0 +1,20 @@
+﻿dimension,status,evidence
+工程基线,PASS,1125/0/0/2；364 资产
+来源完整保全,PASS,"10,444=10,437+7+0"
+目标血缘,PASS,"24,361 行，19,988 直接 + 4,373 派生"
+账套身份,BLOCKED,23/25 UNKNOWN/CONFLICT
+付款证据,BLOCKED,25 a_pay 0；D+G
+应收应付,PARTIAL,"FIFO 候选；25 AR 27,685；AP 330,478.70"
+期初,BLOCKED,25 记录 0；23 独立
+附件,BLOCKED,0 业务附件
+会计政策,BLOCKED,0 CONFIRMED
+税务政策,BLOCKED,2025/核定缺
+staging 迁移,PASS,"24,361；幂等；回滚"
+真实进程终止,PASS,kill 后 0 行，integrity ok
+磁盘满,PARTIAL,SQLITE_FULL PASS；FS 满 NOT_VERIFIED
+WAL,PASS,主文件复制丢记录，backup API 正确
+备份恢复,PASS,SHA/行数一致
+切换后新交易,PARTIAL,简单重放 PASS；未产品化
+Windows SID/ACL,NOT_VERIFIED,无第二用户
+符号链接,NOT_VERIFIED,WinError 1314
+生产授权,NO,未授权

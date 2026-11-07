@@ -1,0 +1,12 @@
+{
+  "sqlite_full": {
+    "inserted_before_error": 8,
+    "error": "OperationalError:database or disk is full"
+  },
+  "wal": {
+    "main_only_has_row": 0,
+    "backup_api_has_row": 1,
+    "main_only_integrity": "ok"
+  },
+  "truncated": "FAILED:DatabaseError"
+}

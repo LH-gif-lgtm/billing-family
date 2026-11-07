@@ -1,0 +1,13 @@
+{
+  "post_cutover_count": 1,
+  "after_restore_count": 0,
+  "after_replay_count": 1,
+  "integrity": "ok",
+  "export": {
+    "sku": 3,
+    "warehouse": 1,
+    "qty": 10000,
+    "event_id": "347a4083-ceae-5e46-8cd5-a69f7a623858",
+    "document_no": "R5-CUT-0001"
+  }
+}

@@ -1,0 +1,18 @@
+﻿fault_id,failure_point,fault_type,real_or_simulated,affected_resource,expected_result,actual_result,database_integrity,business_integrity,recovery_result,idempotent_retry,evidence_path,acceptance_status
+F01,进程终止,真实 kill,REAL,staging DB,未提交事务回滚,0 业务行，integrity ok,PASS,PASS,"fresh 重跑 24,361",PASS,R5_CRASH_TEST_REPORT.md,PASS
+F02,磁盘/页满,SQLITE_FULL,SIMULATED,测试库,写入失败,database or disk is full,PASS,N/A,rollback,N/A,R5_DISK_FULL_TEST_REPORT.md,PASS
+F03,WAL 主文件复制,不一致备份,REAL,WAL 副本,检出丢记录,main_only 0，backup_api 1,PASS,FAIL,使用 backup API,N/A,R5_WAL_RECOVERY_REPORT.md,PASS_DETECTED
+F04,数据库截断,损坏,REAL,测试副本,拒绝/完整性失败,DatabaseError,FAIL_DETECTED,N/A,拒绝使用,N/A,R5_D_STORAGE_DATA.json,PASS
+F05,备份恢复,文件恢复,REAL,staging,SHA/行数一致,57e16aba... 一致,PASS,PASS,成功,N/A,R5_BACKUP_RESTORE_MATRIX.csv,PASS
+F06,备份损坏,篡改/截断,REAL,备份副本,integrity 检出,检出,FAIL_DETECTED,N/A,拒绝恢复,N/A,R4_F_BACKUP_RESTORE_DATA.json,PASS
+F07,来源 hash 变化,数据漂移,REAL,sidecar,拒绝覆盖,SOURCE_HASH_CHANGED,PASS,PASS,异常登记,PASS,R3_IDEMPOTENCY_TEST_REPORT.md,PASS
+F08,重复导入,幂等,REAL,staging,0 新增,"0 新增/7,110 跳过",PASS,PASS,N/A,PASS,idempotent-r5.log,PASS
+F09,外键缺失,约束,REAL,测试库,拒绝,IntegrityError,PASS,PASS,rollback,N/A,../p3-closure-r4/R4_F_BACKUP_RESTORE_DATA.json,PASS
+F10,负金额,CHECK,REAL,测试库,拒绝,IntegrityError,PASS,PASS,rollback,N/A,../p3-closure-r4/R4_F_BACKUP_RESTORE_DATA.json,PASS
+F11,来源文件 SHA 改变,来源篡改,REAL,source hash,拒绝,SOURCE_HASH_CHANGED,PASS,PASS,异常登记,PASS,R3_IDEMPOTENCY_TEST_REPORT.md,PASS
+F12,附件缺失/损坏,文件,REAL,附件副本,检出,47/48；损坏 SHA 变化,N/A,N/A,48/48 重拷,PASS,../p3-closure-r4/R4_D_ATTACHMENT_MIGRATION_TEST.md,PASS
+F13,并发写,锁,REAL,staging,拒绝/串行,database is locked,PASS,PASS,单写者,PASS,R3_ETL_IMPLEMENTATION_REPORT.md,PASS
+F14,断电/OS 崩溃,系统故障,NOT_TESTED,主机,恢复,未执行,UNKNOWN,UNKNOWN,NOT_VERIFIED,UNKNOWN,无,NOT_VERIFIED
+F15,真实文件系统满盘,OS/FS,NOT_TESTED,文件系统,失败并恢复,未执行,UNKNOWN,UNKNOWN,NOT_VERIFIED,UNKNOWN,R5_DISK_FULL_TEST_REPORT.md,NOT_VERIFIED
+F16,恢复后再次失败,二次恢复,REAL,损坏备份,拒绝,截断/损坏检出,FAIL_DETECTED,N/A,拒绝使用,N/A,R5_D_STORAGE_DATA.json,PASS
+F17,目标只读写入,写保护,REAL,测试库,拒绝,readonly database,PASS,N/A,rollback,N/A,../p3-closure-r4/R5_EVIDENCE/faults_r4.py,PASS

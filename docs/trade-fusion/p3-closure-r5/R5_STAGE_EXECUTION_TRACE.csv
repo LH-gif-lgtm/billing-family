@@ -1,0 +1,11 @@
+﻿phase,start,end,input_fingerprint,output_fingerprint,records,differences,status,evidence,timing_status
+01_source_freeze,2026-11-07 16:25:35,2026-11-07 16:25:35,R5_PROTECTED_ASSET_BASELINE 364,,10444,0,OBSERVED,batch R3-20261107-162535,BATCH_START
+02_source_hash,,,"10,444 source hashes",,10444,0,OBSERVED,staging_audit.source_record,NOT_PER_PHASE
+03_backup,,,staging.db,57e16aba...,2446,0,OBSERVED,target/r5-rehearsal/backup/result.json,POST_RUN
+04_target_check,,,V12 82 tables,82 tables,82,0,OBSERVED,staging db,NOT_PER_PHASE
+05_master_data,,,92 goods/194 parties/2 warehouses,same,288,0,OBSERVED,staging table counts,NOT_PER_PHASE
+06_business_import,,,"10,437 source rows","2,446 docs/3,404 lines",3404,0,OBSERVED,staging table counts,NOT_PER_PHASE
+07_archive,,,7 excluded,R5_SEVEN_EXCLUDED_ARCHIVE.jsonl,7,0,OBSERVED,archive SHA b851c15f...,POST_RUN
+08_derived,,,"4,373 derived",events/balances/units,4373,0,OBSERVED,R5_TARGET_LINEAGE.csv,POST_RUN
+09_reconcile,,,"10,444","10,437+7",10444,0,OBSERVED,R5_SOURCE_DISPOSITION.csv,POST_RUN
+10_report,2026-11-07 16:25:58,2026-11-07 16:25:58,staging DB,"24,361",24361,0,COMPLETED,R3_ETL_RUN_R3-20261107-162535.json,DB_MTIME

@@ -1,0 +1,8 @@
+﻿scenario,new_transactions,action,result,risk,approval
+无新交易恢复,0,恢复 pre-cutover,PASS,低,无需额外
+有新采购单,1,导出+恢复+重放,PASS（模拟）,中,人工
+有新销售单,未测,需重放库存/成本/应收,NOT_VERIFIED,高,人工
+有新收款/付款,未测,需重放资金/核销,NOT_VERIFIED,高,人工
+有新凭证,未测,需重放会计事件,NOT_VERIFIED,高,会计
+跨库家庭账本变更,未测,需跨库协调,NOT_APPLICABLE（无桥接）,高,人工
+重放冲突,未测,冲突检测/人工,NOT_IMPLEMENTED,高,人工

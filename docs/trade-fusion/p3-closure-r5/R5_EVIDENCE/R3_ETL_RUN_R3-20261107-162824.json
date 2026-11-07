@@ -1,0 +1,15 @@
+{
+  "batch_id": "R3-20261107-162824",
+  "status": "COMPLETED",
+  "error": "",
+  "scope": [
+    "23",
+    "25"
+  ],
+  "inserted_rows": 0,
+  "target_db": "C:\\Users\\L.L\\Desktop\\billing\\target\\r5-rehearsal\\staging\\db\\staging.db",
+  "table_counts": {},
+  "status_counts": {
+    "SKIPPED_IDEMPOTENT": 7110
+  }
+}

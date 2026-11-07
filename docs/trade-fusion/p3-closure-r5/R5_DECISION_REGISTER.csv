@@ -1,0 +1,11 @@
+﻿id,topic,evidence,decision,status,blocks_production,owner
+D-R5-01,23/25 主体关系,286 条匹配；13/88 同名同角色；商品 9/48,默认独立，不合并,BLOCKED,YES,经营者
+D-R5-02,25 付款缺失,a_pay 0；10 备份 0；104 FC,不生成/不借用/不推断,BLOCKED,YES,经营者
+D-R5-03,历史期初,25 记录 0；23 独立,不自动用 0 填补,BLOCKED,YES,经营者/会计
+D-R5-04,逐票核销,旧库无分配表；FIFO 候选,CANDIDATE，不升级,PARTIAL,YES,经营者/会计
+D-R5-05,附件,48 个均为模板/版式,不挂业务单据,BLOCKED,YES,经营者
+D-R5-06,会计制度/科目,个体户会计制度全文未取得,不升级 CONFIRMED,BLOCKED,YES,会计/税务
+D-R5-07,增值税/历史税率,2026 已核；2025 未核,不混用期间,BLOCKED,YES,税务
+D-R5-08,生产迁移授权,未授权,只做 staging 彩排,BLOCKED,YES,经营者
+D-R5-09,Windows SID/ACL,当前 SID 已知；无第二用户,生产前单独测试,NOT_VERIFIED,YES,工程
+D-R5-10,生产备份/恢复,仅 staging,生产前演练,NOT_VERIFIED,YES,工程

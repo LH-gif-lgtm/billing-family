@@ -1,0 +1,15 @@
+{
+  "marker_seen": true,
+  "killed": true,
+  "child_exit": 1,
+  "after_kill": {
+    "integrity": "ok",
+    "biz_document": 0,
+    "biz_document_line": 0,
+    "biz_party": 0,
+    "biz_stock_ledger": 0
+  },
+  "retry_exit": 0,
+  "retry_tail": "    \"23\",\n    \"25\"\n  ],\n  \"inserted_rows\": 24361,\n  \"target_db\": \"C:\\\\Users\\\\L.L\\\\Desktop\\\\billing\\\\target\\\\r5-rehearsal\\\\crash\\\\staging\\\\db\\\\staging.db\",\n  \"table_counts\": {\n    \"biz_operator\": 1,\n    \"biz_warehouse\": 2,\n    \"biz_unit\": 8,\n    \"biz_goods\": 92,\n    \"biz_sku\": 92,\n    \"biz_sku_unit\": 92,\n    \"biz_party\": 194,\n    \"biz_party_role\": 194,\n    \"biz_fund_account\": 9,\n    \"biz_business_event\": 6736,\n    \"biz_document\": 2446,\n    \"biz_document_line\": 3404,\n    \"biz_payable\": 1085,\n    \"biz_receivable\": 1352,\n    \"biz_stock_ledger\": 3404,\n    \"biz_cost_entry\": 3404,\n    \"biz_payment\": 880,\n    \"biz_fund_ledger\": 880,\n    \"biz_disbursement\": 6,\n    \"biz_disbursement_fund_ledger\": 6,\n    \"biz_stock_balance\": 74\n  },\n  \"status_counts\": {\n    \"MIGRATED\": 10437,\n    \"EXCLUDED\": 7\n  }\n}\n",
+  "retry_stderr": ""
+}

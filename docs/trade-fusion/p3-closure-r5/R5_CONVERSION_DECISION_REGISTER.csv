@@ -1,0 +1,9 @@
+﻿id,topic,current_evidence,decision,status,owner,impact
+D-R5-01,23/25 账套关系,"88 codes overlap, 13 same name+role, goods 9/48",默认独立，不合并,BLOCKED,经营者,不能合并/承接期初
+D-R5-02,25 付款缺失,a_pay 0; 10 backups 0; 104 FC,不认定未付，不生成付款,BLOCKED,经营者,"AP 330,478.70 未确认"
+D-R5-03,历史期初,25 记录 0; 23 独立,不用 0 补未知期初,BLOCKED,经营者/会计,期初不能确认
+D-R5-04,逐票核销,旧库无分配表; FIFO 重建,保留 CANDIDATE，不升级 CONFIRMED,PARTIAL,经营者/会计,账龄为重建
+D-R5-05,附件,48 个均为模板/版式,不挂业务单据；等实际凭证,BLOCKED,经营者,附件链缺失
+D-R5-06,会计制度,建账办法引用个体户会计制度；全文未取得,不升级 CONFIRMED,BLOCKED,会计/税务,正式科目/报表
+D-R5-07,增值税/历史税率,2026 政策已核；2025 未核,2025 不套 2026；2026 按身份,BLOCKED,税务,收入/税额
+D-R5-08,生产迁移授权,未授权,只做 staging 彩排,BLOCKED,经营者,不能生产
