@@ -488,6 +488,24 @@ public final class TradeMasterDataRepository {
         return result;
     }
 
+    public List<Party> listPartiesByRole(String role) {
+        List<Party> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement("SELECT p.id,p.code,p.name,p.contact,p.phone,p.address,p.tax_no,p.status FROM biz_party p INNER JOIN biz_party_role r ON r.party_id=p.id WHERE r.role=? AND p.status='ACTIVE' ORDER BY p.code")) {
+            ps.setString(1, role);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Party(rs.getLong("id"), rs.getString("code"),
+                            rs.getString("name"), rs.getString("contact"),
+                            rs.getString("phone"), rs.getString("address"),
+                            rs.getString("tax_no"), rs.getString("status")));
+                }
+            }
+        } catch (SQLException e) {
+            throw fail("列出往来角色", e);
+        }
+        return result;
+    }
+
     public List<Unit> listUnits() {
         List<Unit> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement("SELECT id,code,name,decimal_places,status FROM biz_unit ORDER BY code")) {

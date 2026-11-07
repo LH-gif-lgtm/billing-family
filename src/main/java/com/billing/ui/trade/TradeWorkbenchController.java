@@ -22,6 +22,8 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.util.StringConverter;
 import javafx.scene.control.Label;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -197,12 +199,24 @@ public final class TradeWorkbenchController implements PageController {
         }
         Label gt = new Label("商品");
         gt.getStyleClass().add("section-title");
-        VBox left = new VBox(8, gt, table(g, "编码", "名称", "单位", "状态"));
+        Button addGoods = new Button("新增商品");
+        addGoods.getStyleClass().add("primary-button");
+        addGoods.setOnAction(e -> TradeActionDialogs.newGoods(trade, identity, this::reload));
+        Button addUnit = new Button("新增单位");
+        addUnit.setOnAction(e -> TradeActionDialogs.newUnit(trade, identity, this::reload));
+        VBox left = new VBox(8, gt, new HBox(8, addGoods, addUnit),
+                table(g, "编码", "名称", "单位", "状态"));
         left.getStyleClass().add("card");
         HBox.setHgrow(left, Priority.ALWAYS);
         Label pt = new Label("往来单位");
         pt.getStyleClass().add("section-title");
-        VBox right = new VBox(8, pt, table(p, "编码", "名称", "电话", "状态"));
+        Button addParty = new Button("新增供应商/客户");
+        addParty.getStyleClass().add("primary-button");
+        addParty.setOnAction(e -> TradeActionDialogs.newParty(trade, identity, this::reload));
+        Button addWarehouse = new Button("新增仓库");
+        addWarehouse.setOnAction(e -> TradeActionDialogs.newWarehouse(trade, identity, this::reload));
+        VBox right = new VBox(8, pt, new HBox(8, addParty, addWarehouse),
+                table(p, "编码", "名称", "电话", "状态"));
         right.getStyleClass().add("card");
         HBox.setHgrow(right, Priority.ALWAYS);
         HBox row = new HBox(12, left, right);
@@ -223,7 +237,33 @@ public final class TradeWorkbenchController implements PageController {
         }
         Label t = new Label(title);
         t.getStyleClass().add("section-title");
-        VBox box = new VBox(10, t, table(rows, "单号", "日期", "往来单位", "金额", "状态"));
+        HBox actions = new HBox(8);
+        if ("采购订单".equals(title)) {
+            Button create = new Button("新建采购订单");
+            create.getStyleClass().add("primary-button");
+            create.setOnAction(e -> TradeActionDialogs.newPurchase(trade, identity, this::reload));
+            ComboBox<TradeOrderRepository.Order> picker = new ComboBox<>(
+                    FXCollections.observableArrayList(orders));
+            picker.setConverter(new StringConverter<>() {
+                @Override public String toString(TradeOrderRepository.Order o) {
+                    return o == null ? "" : o.orderNo() + " / " + o.status();
+                }
+                @Override public TradeOrderRepository.Order fromString(String s) { return null; }
+            });
+            picker.setPrefWidth(220);
+            Button submit = new Button("提交");
+            submit.setOnAction(e -> TradeActionDialogs.submit(trade, identity,
+                    picker.getValue(), this::reload));
+            Button approve = new Button("审核");
+            approve.setOnAction(e -> TradeActionDialogs.approve(trade, identity,
+                    picker.getValue(), this::reload));
+            Button receive = new Button("入库");
+            receive.setOnAction(e -> TradeActionDialogs.receive(trade, identity,
+                    picker.getValue(), this::reload));
+            actions.getChildren().addAll(create, picker, submit, approve, receive);
+        }
+        VBox box = new VBox(10, t, actions,
+                table(rows, "单号", "日期", "往来单位", "金额", "状态"));
         box.getStyleClass().add("card");
         return box;
     }
