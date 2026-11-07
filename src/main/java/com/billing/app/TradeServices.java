@@ -21,6 +21,8 @@ import com.billing.trade.repository.TradeOrderRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradePeriodRepository;
 import com.billing.trade.repository.TradePeriodCloseRepository;
+import com.billing.trade.repository.TradeQualityRepository;
+import com.billing.trade.repository.TradeRefundPaymentRepository;
 import com.billing.trade.repository.TradeRefundRepository;
 import com.billing.trade.repository.TradeReversalRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
@@ -47,6 +49,7 @@ import com.billing.trade.service.TradeMasterDataService;
 import com.billing.trade.service.TradeOffsetService;
 import com.billing.trade.service.TradeOrderFulfillmentService;
 import com.billing.trade.service.TradeOrderService;
+import com.billing.trade.service.TradeQualityService;
 import com.billing.trade.service.TradeReturnService;
 import com.billing.trade.service.TradePayableService;
 import com.billing.trade.service.TradeRefundService;
@@ -75,6 +78,8 @@ public final class TradeServices {
     private final TradeFundLedgerRepository fundLedger;
     private final TradePayableRepository payables;
     private final TradeRefundRepository refunds;
+    private final TradeRefundPaymentRepository refundPayments;
+    private final TradeQualityRepository qualities;
     private final TradeOrderRepository orders;
     private final TradePeriodRepository periods;
     private final IdempotencyService idempotency;
@@ -85,6 +90,7 @@ public final class TradeServices {
     private final TradeOrderService orderService;
     private final TradeOrderFulfillmentService fulfillmentService;
     private final TradeReturnService returnService;
+    private final TradeQualityService qualityService;
     private final TradeStockTransferService transferService;
     private final TradeStocktakeService stocktakeService;
     private final TradeMasterDataService masterDataService;
@@ -114,6 +120,8 @@ public final class TradeServices {
                           TradeSettlementRepository settlements,
                           TradeFundLedgerRepository fundLedger,
                           TradePayableRepository payables, TradeRefundRepository refunds,
+                          TradeRefundPaymentRepository refundPayments,
+                          TradeQualityRepository qualities,
                           TradeOrderRepository orders, TradePeriodRepository periods,
                           IdempotencyService idempotency, TradeDocumentService documentService,
                           TradeSettlementService settlementService,
@@ -121,6 +129,7 @@ public final class TradeServices {
                           TradeOrderService orderService,
                           TradeOrderFulfillmentService fulfillmentService,
                           TradeReturnService returnService,
+                          TradeQualityService qualityService,
                           TradeStockTransferService transferService,
                           TradeStocktakeService stocktakeService,
                           TradeMasterDataService masterDataService,
@@ -153,6 +162,8 @@ public final class TradeServices {
         this.fundLedger = fundLedger;
         this.payables = payables;
         this.refunds = refunds;
+        this.refundPayments = refundPayments;
+        this.qualities = qualities;
         this.orders = orders;
         this.periods = periods;
         this.idempotency = idempotency;
@@ -163,6 +174,7 @@ public final class TradeServices {
         this.orderService = orderService;
         this.fulfillmentService = fulfillmentService;
         this.returnService = returnService;
+        this.qualityService = qualityService;
         this.transferService = transferService;
         this.stocktakeService = stocktakeService;
         this.masterDataService = masterDataService;
@@ -200,6 +212,9 @@ public final class TradeServices {
         TradeSettlementRepository settlements = new TradeSettlementRepository(database.connections());
         TradePayableRepository payables = new TradePayableRepository(database.connections());
         TradeRefundRepository refunds = new TradeRefundRepository(database.connections());
+        TradeRefundPaymentRepository refundPayments = new TradeRefundPaymentRepository(
+                database.connections());
+        TradeQualityRepository qualities = new TradeQualityRepository(database.connections());
         TradeOrderRepository orders = new TradeOrderRepository(database.connections());
         TradePeriodRepository periods = new TradePeriodRepository(database.connections());
         IdempotencyService idempotency = new IdempotencyService(
@@ -256,24 +271,28 @@ public final class TradeServices {
         TradeAccountingPolicyService accountingPolicyService =
                 new TradeAccountingPolicyService(accountingSettingRepository);
         TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
-                settlements, payables, refunds, orders, periods, authorization, audit, numbers,
-                idempotency, accountingEventService, costService);
+                settlements, payables, refunds, qualities, orders, periods, authorization, audit,
+                numbers, idempotency, accountingEventService, costService);
         TradeSettlementService settlementService = new TradeSettlementService(settlements,
                 masterData, authorization, audit, numbers, idempotency,
                 database.transactions(), operationEventService);
         TradePayableService payableService = new TradePayableService(payables, masterData,
                 authorization, audit, numbers, idempotency, operationEventService);
-        TradeRefundService refundService = new TradeRefundService(refunds, masterData,
-                authorization, audit, idempotency, operationEventService);
+        TradeRefundService refundService = new TradeRefundService(refunds, refundPayments,
+                masterData, authorization, audit, idempotency, operationEventService, numbers,
+                database.transactions());
         TradeOrderService orderService = new TradeOrderService(orders, masterData,
                 authorization, audit, numbers, idempotency, database.transactions());
         TradeOrderFulfillmentService fulfillmentService = new TradeOrderFulfillmentService(
                 orders, masterData, documents, documentService, idempotency,
                 database.transactions());
         TradeReturnService returnService = new TradeReturnService(documents, masterData,
-                documentService, authorization);
+                documentService, authorization, database.transactions());
         TradeStockTransferService transferService = new TradeStockTransferService(
                 documentService, documents, idempotency, database.transactions());
+        TradeQualityService qualityService = new TradeQualityService(qualities, documents,
+                masterData, transferService, periods, authorization, audit, idempotency,
+                database.transactions());
         TradeStocktakeService stocktakeService = new TradeStocktakeService(stocktakes, stock,
                 documents, documentService, idempotency, database.transactions());
         TradeMasterDataService masterDataService = new TradeMasterDataService(masterData,
@@ -286,13 +305,15 @@ public final class TradeServices {
                 audit, numbers, idempotency, operationEventService);
         TradeReversalService reversalService = new TradeReversalService(
                 new TradeReversalRepository(database.connections()), settlements, payables,
-                refunds, periods, authorization, audit, numbers, idempotency,
+                refunds, refundPayments, periods, authorization, audit, numbers, idempotency,
                 operationEventService);
         return new TradeServices(operators, authorization, audit, masterData, documents, stock,
-                stocktakes, settlements, fundLedgerRepository, payables, refunds, orders, periods,
+                stocktakes, settlements, fundLedgerRepository, payables, refunds,
+                refundPayments, qualities, orders, periods,
                 idempotency, documentService,
                 settlementService, payableService, refundService, orderService, fulfillmentService,
-                returnService, transferService, stocktakeService, masterDataService, offsetService,
+                returnService, qualityService, transferService, stocktakeService, masterDataService,
+                offsetService,
                 fundTransferService, reversalService, accountingEventService,
                 operationEventService, costService, costAdjustmentService,
                 costReconciliationService, accountRepository, voucherRepository,
@@ -349,6 +370,10 @@ public final class TradeServices {
         return refunds;
     }
 
+    public TradeRefundPaymentRepository refundPayments() {
+        return refundPayments;
+    }
+
     public TradeOrderRepository orders() {
         return orders;
     }
@@ -363,6 +388,14 @@ public final class TradeServices {
 
     public TradeReturnService returnService() {
         return returnService;
+    }
+
+    public TradeQualityService qualityService() {
+        return qualityService;
+    }
+
+    public TradeQualityRepository qualities() {
+        return qualities;
     }
 
     public TradeStockTransferService transferService() {

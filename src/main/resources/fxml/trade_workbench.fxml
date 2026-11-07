@@ -5,6 +5,7 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
@@ -29,7 +30,7 @@
                 <Button fx:id="refreshButton" text="刷新" styleClass="secondary-button"/>
             </HBox>
 
-            <HBox fx:id="statPane" spacing="12"/>
+            <FlowPane fx:id="statPane" hgap="12" vgap="8"/>
 
             <TabPane fx:id="tabs" tabClosingPolicy="UNAVAILABLE" styleClass="trade-tabs">
                 <Tab fx:id="workbenchTab" text="工作台"/>

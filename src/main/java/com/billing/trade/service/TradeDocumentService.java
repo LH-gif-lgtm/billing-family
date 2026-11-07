@@ -19,6 +19,7 @@ import com.billing.trade.repository.TradeOrderRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradePeriodRepository;
 import com.billing.trade.repository.TradeRefundRepository;
+import com.billing.trade.repository.TradeQualityRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradeStockRepository;
 import com.billing.trade.repository.TradeStocktakeRepository;
@@ -49,6 +50,7 @@ public final class TradeDocumentService {
     private final TradeSettlementRepository settlements;
     private final TradePayableRepository payables;
     private final TradeRefundRepository refunds;
+    private final TradeQualityRepository qualities;
     private final TradeOrderRepository orders;
     private final TradePeriodRepository periods;
     private final TradeAuthorizationService authorization;
@@ -62,6 +64,7 @@ public final class TradeDocumentService {
                                 TradeStocktakeRepository stocktakes,
                                 TradeSettlementRepository settlements,
                                 TradePayableRepository payables, TradeRefundRepository refunds,
+                                TradeQualityRepository qualities,
                                 TradeOrderRepository orders,
                                 TradePeriodRepository periods,
                                 TradeAuthorizationService authorization, TradeAuditService audit,
@@ -75,6 +78,7 @@ public final class TradeDocumentService {
         this.settlements = Objects.requireNonNull(settlements);
         this.payables = Objects.requireNonNull(payables);
         this.refunds = Objects.requireNonNull(refunds);
+        this.qualities = Objects.requireNonNull(qualities);
         this.orders = Objects.requireNonNull(orders);
         this.periods = Objects.requireNonNull(periods);
         this.authorization = Objects.requireNonNull(authorization);
@@ -241,6 +245,10 @@ public final class TradeDocumentService {
                     if (doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN) {
                         postStock(doc, "IN", eventId);
                         applySaleReturn(doc, operatorId, eventId);
+                        TradeDocument source = requireSource(doc);
+                        qualities.createForReturn(doc.id(), source.id(), doc.warehouseId(),
+                                source.warehouseId(), documents.qualityDisposition(doc.id()),
+                                operatorId, eventId.value());
                     } else {
                         postStock(doc, "OUT", eventId);
                         settlements.insertReceivable(doc.id(), requireParty(doc),
@@ -291,6 +299,14 @@ public final class TradeDocumentService {
                     && refunds.findByReturnDocument(doc.id())
                             .filter(refund -> refund.refundedMinor() > 0).isPresent()) {
                 throw new BusinessException("客户退款已执行，需先冲正退款才能撤销退货。");
+            }
+            if (doc.documentType() == TradeDocumentType.SALE
+                    && doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN) {
+                qualities.assertReturnReversible(doc.id());
+            }
+            if (doc.documentType() == TradeDocumentType.TRANSFER
+                    && qualities.isQualityTransfer(doc.id())) {
+                throw new BusinessException("质检转仓不能直接撤销；请通过质量处置流程处理。");
             }
             String actor = actor(operatorId);
             BusinessEventId eventId = audit.beginEvent(actor, "document.void", DOMAIN,
@@ -346,6 +362,7 @@ public final class TradeDocumentService {
                         }
                         settlements.restoreReceivableForReturn(ar.id(),
                                 doc.totalAmountMinor(), receivedRestore);
+                        qualities.cancelForReturn(doc.id(), operatorId, reason, eventId.value());
                     } else {
                         if (settlements.findReceivableByDocument(doc.id()).isEmpty()) {
                             throw new BusinessException("销售单据缺少应收记录，拒绝撤销。");

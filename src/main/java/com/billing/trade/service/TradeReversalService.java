@@ -8,6 +8,7 @@ import com.billing.platform.idempotency.IdempotencyService;
 import com.billing.trade.audit.TradeAuditService;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradePeriodRepository;
+import com.billing.trade.repository.TradeRefundPaymentRepository;
 import com.billing.trade.repository.TradeRefundRepository;
 import com.billing.trade.repository.TradeReversalRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
@@ -28,6 +29,7 @@ public final class TradeReversalService {
     private final TradeSettlementRepository receipts;
     private final TradePayableRepository disbursements;
     private final TradeRefundRepository refunds;
+    private final TradeRefundPaymentRepository refundPayments;
     private final TradePeriodRepository periods;
     private final TradeAuthorizationService authorization;
     private final TradeAuditService audit;
@@ -39,6 +41,7 @@ public final class TradeReversalService {
                                 TradeSettlementRepository receipts,
                                 TradePayableRepository disbursements,
                                 TradeRefundRepository refunds,
+                                TradeRefundPaymentRepository refundPayments,
                                 TradePeriodRepository periods,
                                 TradeAuthorizationService authorization, TradeAuditService audit,
                                 TradeDocumentNumberService numbers, IdempotencyService idempotency,
@@ -47,6 +50,7 @@ public final class TradeReversalService {
         this.receipts = Objects.requireNonNull(receipts);
         this.disbursements = Objects.requireNonNull(disbursements);
         this.refunds = Objects.requireNonNull(refunds);
+        this.refundPayments = Objects.requireNonNull(refundPayments);
         this.periods = Objects.requireNonNull(periods);
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
@@ -89,6 +93,9 @@ public final class TradeReversalService {
             }
             TradeRefundRepository.Refund refund = refunds.find(refundId)
                     .orElseThrow(() -> new BusinessException("退款义务不存在。"));
+            if (refundPayments.findAllocationByObligation(refundId).isPresent()) {
+                throw new BusinessException("该退款义务已参与合并退款，请冲正退款单。");
+            }
             if (refund.refundedMinor() <= 0) {
                 throw new BusinessException("该退款尚未执行，无需冲正。");
             }
@@ -117,6 +124,85 @@ public final class TradeReversalService {
                     "REFUND", Long.toString(id), null, null, "SUCCESS", reason,
                     Map.of("amountMinor", amount));
             return "reversal:" + id;
+        });
+        return Long.parseLong(result.resultReference().substring("reversal:".length()));
+    }
+
+    /** 合并退款单冲正：整笔反向资金流水，逐条恢复义务，保留退款单和分配历史。 */
+    public long reverseRefundPayment(long operatorId, long refundPaymentId, String reason,
+                                     String idempotencyKey) {
+        if (reason == null || reason.isBlank()) {
+            throw new BusinessException("冲正必须填写原因。");
+        }
+        if (reason.length() > 500) {
+            throw new BusinessException("冲正原因不能超过 500 个字符。");
+        }
+        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.EXECUTE);
+        IdempotencyRequest request = IdempotencyRequest.of(
+                IdempotencyKey.of("trade.refund.payment.reverse", idempotencyKey),
+                "refund.payment.reverse",
+                "refundPayment=" + refundPaymentId + ";reason=" + reason);
+        var result = idempotency.execute(request, () -> {
+            if (refundPayments.findReversal(refundPaymentId).isPresent()) {
+                throw new BusinessException("该退款单已冲正，不能重复操作。");
+            }
+            TradeRefundPaymentRepository.RefundPayment payment = refundPayments
+                    .findPayment(refundPaymentId)
+                    .orElseThrow(() -> new BusinessException("退款单不存在。"));
+            if (!"POSTED".equals(payment.status())) {
+                throw new BusinessException("退款单状态不允许冲正。");
+            }
+            if (!periods.isOpen(payment.refundDate())) {
+                throw new BusinessException("退款日期所在业务期间已关闭，禁止冲正。");
+            }
+            var allocations = refundPayments.allocations(refundPaymentId);
+            if (allocations.isEmpty()) {
+                throw new BusinessException("退款单没有分配明细，无法冲正。");
+            }
+            long allocatedSum = 0;
+            for (var allocation : allocations) {
+                if (allocation.reversedMinor() > 0) {
+                    throw new BusinessException("退款分配已冲正，数据不一致。");
+                }
+                allocatedSum = Math.addExact(allocatedSum, allocation.amountMinor());
+            }
+            if (allocatedSum != payment.totalAmountMinor()) {
+                throw new BusinessException("退款分配合计与退款单金额不一致。");
+            }
+            String actor = "operator:" + operatorId;
+            String no = numbers.next("REFUND_PAYMENT_REVERSAL", "RR", LocalDate.now());
+            BusinessEventId eventId = audit.beginEvent(actor, "refund.payment.reverse",
+                    "trade.fund", "REFUND_PAYMENT", Long.toString(refundPaymentId),
+                    null, null, Map.of("amountMinor", payment.totalAmountMinor(),
+                            "reason", reason));
+            long reversalId = refundPayments.insertReversal(no, refundPaymentId,
+                    payment.totalAmountMinor(), reason, operatorId, eventId.value());
+            String inverse = "OUT".equals(payment.refundDirection()) ? "IN" : "OUT";
+            long primaryObligation = allocations.get(0).refundObligationId();
+            long ledgerId = refundPayments.insertFundLedger(payment.fundAccountId(),
+                    payment.totalAmountMinor(), primaryObligation, refundPaymentId,
+                    reversalId, eventId.value(), inverse, LocalDate.now());
+            for (var allocation : allocations) {
+                refundPayments.reverseAllocation(allocation.id(),
+                        allocation.amountMinor());
+                refunds.reverseRefundAmount(allocation.refundObligationId(),
+                        allocation.amountMinor());
+            }
+            refundPayments.markPaymentVoid(refundPaymentId);
+            Long originalEvent = operationEvents.findEventId("REFUND_PAYMENT",
+                    refundPaymentId, "REFUND_PAYMENT_POSTED").orElse(null);
+            operationEvents.record(eventId, "REFUND_PAYMENT_REVERSAL", reversalId,
+                    "REFUND_PAYMENT_REVERSAL", payment.partyId(), payment.fundAccountId(),
+                    payment.totalAmountMinor(), inverse, originalEvent,
+                    Map.of("refundPaymentId", refundPaymentId,
+                            "allocationCount", allocations.size(), "reason", reason));
+            audit.recordAuditForEvent(eventId, actor, "refund.payment.reverse", "trade.fund",
+                    "REFUND_PAYMENT", Long.toString(reversalId), null, null, "SUCCESS",
+                    reason, Map.of("refundNo", payment.refundNo(),
+                            "amountMinor", payment.totalAmountMinor(), "ledgerId", ledgerId,
+                            "allocationCount", allocations.size()));
+            return "reversal:" + reversalId;
         });
         return Long.parseLong(result.resultReference().substring("reversal:".length()));
     }

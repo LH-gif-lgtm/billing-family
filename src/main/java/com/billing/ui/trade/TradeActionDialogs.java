@@ -1,5 +1,7 @@
 package com.billing.ui.trade;
 
+import javafx.application.Platform;
+import com.billing.infra.BusinessException;
 import com.billing.app.TradeServices;
 import com.billing.domain.Money;
 import com.billing.trade.audit.TradeAuditEvent;
@@ -16,12 +18,16 @@ import com.billing.trade.domain.UnitPrice;
 import com.billing.trade.domain.Warehouse;
 import com.billing.trade.repository.TradeOrderRepository;
 import com.billing.trade.repository.TradePayableRepository;
+import com.billing.trade.repository.TradeQualityRepository;
+import com.billing.trade.repository.TradeRefundPaymentRepository;
 import com.billing.trade.repository.TradeRefundRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.security.TradeIdentityService;
 import com.billing.trade.service.TradeDocumentCommands;
 import com.billing.trade.service.TradeOrderFulfillmentService;
 import com.billing.trade.service.TradeOrderService;
+import com.billing.trade.service.TradeQualityService;
+import com.billing.trade.service.TradeRefundService;
 import com.billing.trade.service.TradeReturnService;
 import com.billing.ui.ToastCenter;
 import java.math.BigDecimal;
@@ -1343,6 +1349,241 @@ public final class TradeActionDialogs {
         }
     }
 
+    public static void mergedRefund(TradeServices trade, TradeIdentityService identity,
+                                    List<TradeRefundRepository.Refund> selected,
+                                    Runnable done) {
+        if (selected == null || selected.isEmpty()) {
+            ToastCenter.show("请先在退款义务表中选择一条或多条义务。");
+            return;
+        }
+        long op;
+        try {
+            op = operator(identity);
+        } catch (RuntimeException e) {
+            fail("合并退款", e);
+            return;
+        }
+        TradeRefundRepository.Refund first = selected.get(0);
+        for (TradeRefundRepository.Refund refund : selected) {
+            if (!first.refundType().equals(refund.refundType())
+                    || first.partyId() != refund.partyId()) {
+                ToastCenter.show("合并退款只能选择同一往来单位、同一退款类型的义务。");
+                return;
+            }
+        }
+        List<com.billing.trade.domain.FundAccount> accounts = trade.masterData().fundAccounts()
+                .stream().filter(a -> "ACTIVE".equals(a.status())).toList();
+        if (accounts.isEmpty()) { ToastCenter.show("请先创建有效的资金账户。"); return; }
+        Dialog<ButtonType> dialog = dialog("合并" + ("SUPPLIER".equals(first.refundType())
+                ? "供应商退款（资金流入）" : "客户退款（资金流出）"));
+        dialog.getDialogPane().setPrefWidth(900);
+        ComboBox<com.billing.trade.domain.FundAccount> account = combo(accounts,
+                a -> a.code() + " " + a.name());
+        account.setId("refundAccount");
+        account.getSelectionModel().selectFirst();
+        DatePicker date = new DatePicker(LocalDate.now()); date.setId("refundDate");
+        TextField reason = new TextField(); reason.setId("refundReason");
+        List<MergeInput> inputs = new ArrayList<>();
+        VBox rows = new VBox(6);
+        for (TradeRefundRepository.Refund refund : selected) {
+            long remaining = refund.amountMinor() - refund.refundedMinor();
+            TradeDocument source = trade.documents().find(refund.returnDocumentId()).orElse(null);
+            TextField amount = new TextField(TradeAmount.ofMinor(remaining).toPlainString());
+            amount.getStyleClass().add("merge-amount");
+            amount.setPrefWidth(130);
+            inputs.add(new MergeInput(refund, amount));
+            rows.getChildren().add(new HBox(10,
+                    new Label((source == null ? "" : source.documentNo())
+                            + " · 剩余可退 " + money(remaining)), amount));
+        }
+        Label total = new Label();
+        total.setId("mergeTotal");
+        Runnable recompute = () -> {
+            long sum = 0;
+            for (MergeInput input : inputs) {
+                try {
+                    sum = Math.addExact(sum, TradeAmount.ofYuan(input.amount().getText()).toMinor());
+                } catch (RuntimeException ignored) {
+                    total.setText("本次退款合计：金额格式错误");
+                    return;
+                }
+            }
+            total.setText("本次退款合计：" + money(sum));
+        };
+        for (MergeInput input : inputs) {
+            input.amount().textProperty().addListener((observable, old, value) -> Platform.runLater(recompute));
+        }
+        recompute.run();
+        dialog.getDialogPane().setContent(new VBox(10,
+                formOnly("资金账户", account, "退款日期", date, "退款原因", reason),
+                new Label("分配明细（每行必须大于 0）"), rows, total));
+        if (!ok(dialog)) return;
+        try {
+            List<TradeRefundService.AllocationLine> lines = new ArrayList<>();
+            for (MergeInput input : inputs) {
+                TradeAmount amount = TradeAmount.ofYuan(input.amount().getText());
+                if (!amount.isPositive()) {
+                    throw new BusinessException("每条退款义务的分配金额必须大于 0。");
+                }
+                lines.add(new TradeRefundService.AllocationLine(input.refund().id(), amount));
+            }
+            long id = trade.refundService().createMergedRefund(op, first.refundType(),
+                    first.partyId(), account.getValue().id(), date.getValue(), reason.getText(),
+                    lines, "P4-UI-MERGE-" + UUID.randomUUID());
+            success("合并退款单已创建：" + trade.refundService().findPayment(op, id).refundNo(),
+                    done);
+        } catch (RuntimeException e) {
+            fail("合并退款失败", e);
+        }
+    }
+
+    public static void refundPaymentDetail(TradeServices trade, TradeIdentityService identity,
+                                           TradeRefundPaymentRepository.RefundPayment payment) {
+        if (payment == null) { ToastCenter.show("请选择退款单。"); return; }
+        long op;
+        try {
+            op = operator(identity);
+        } catch (RuntimeException e) {
+            fail("退款单详情", e);
+            return;
+        }
+        Map<Long, Party> parties = partyMap(trade);
+        Map<Long, com.billing.trade.domain.FundAccount> accounts = new HashMap<>();
+        for (var account : trade.masterData().fundAccounts()) accounts.put(account.id(), account);
+        List<Row> rows = new ArrayList<>();
+        for (var allocation : trade.refundService().allocations(op, payment.id())) {
+            TradeRefundRepository.Refund obligation = trade.refundService().find(
+                    op, allocation.refundObligationId());
+            TradeDocument source = trade.documents().find(obligation.returnDocumentId())
+                    .orElse(null);
+            rows.add(new Row(source == null ? "" : source.documentNo(),
+                    money(obligation.amountMinor()), money(allocation.amountMinor()),
+                    money(allocation.reversedMinor())));
+        }
+        Dialog<ButtonType> dialog = detailDialog("退款单详情 · " + payment.refundNo());
+        dialog.getDialogPane().setContent(new VBox(12, infoGrid(new String[][]{
+                {"退款单号", payment.refundNo()},
+                {"退款类型", "SUPPLIER".equals(payment.refundType())
+                        ? "供应商退款" : "客户退款"},
+                {"资金方向", "IN".equals(payment.refundDirection()) ? "资金流入" : "资金流出"},
+                {"往来单位", nameOf(parties.get(payment.partyId()))},
+                {"退款日期", payment.refundDate().toString()},
+                {"资金账户", accounts.containsKey(payment.fundAccountId())
+                        ? accounts.get(payment.fundAccountId()).code() + " "
+                                + accounts.get(payment.fundAccountId()).name()
+                        : Long.toString(payment.fundAccountId())},
+                {"退款总额", money(payment.totalAmountMinor())},
+                {"已分配", money(payment.allocatedMinor())},
+                {"未分配", money(payment.unallocatedMinor())},
+                {"状态", "VOID".equals(payment.status()) ? "已冲正" : "已退款"},
+                {"备注", payment.remark() == null ? "" : payment.remark()}}),
+                title("分配明细"), table(rows, "来源退货单", "义务金额", "本次分配", "已冲正")));
+        dialog.showAndWait();
+    }
+
+    public static void reverseRefundPayment(TradeServices trade, TradeIdentityService identity,
+                                            TradeRefundPaymentRepository.RefundPayment payment,
+                                            Runnable done) {
+        if (payment == null) { ToastCenter.show("请选择退款单。"); return; }
+        TextInputDialog reason = new TextInputDialog();
+        reason.setTitle("冲正退款单");
+        reason.setHeaderText("冲正整笔退款单（必须填写原因）");
+        reason.setContentText("冲正原因");
+        String text = reason.showAndWait().orElse("");
+        try {
+            trade.reversalService().reverseRefundPayment(operator(identity), payment.id(), text,
+                    "P4-UI-REF-PAY-REV-" + UUID.randomUUID());
+            success("退款单已冲正。", done);
+        } catch (RuntimeException e) {
+            fail("退款单冲正失败", e);
+        }
+    }
+
+    public static void inspectQuality(TradeServices trade, TradeIdentityService identity,
+                                      TradeQualityRepository.Quality quality,
+                                      TradeQualityService.Result result, Runnable done) {
+        if (quality == null) { ToastCenter.show("请选择质量记录。"); return; }
+        long op;
+        try {
+            op = operator(identity);
+        } catch (RuntimeException e) {
+            fail("质检", e);
+            return;
+        }
+        Dialog<ButtonType> dialog = dialog(result.label());
+        dialog.getDialogPane().setPrefWidth(720);
+        TextField note = new TextField(); note.setId("qualityNote");
+        ComboBox<com.billing.trade.domain.Warehouse> target = combo(
+                trade.masterData().listWarehouses().stream()
+                        .filter(w -> "ACTIVE".equals(w.status()))
+                        .filter(w -> w.id() != quality.currentWarehouseId()).toList(),
+                w -> w.code() + " " + w.name());
+        target.setId("qualityTargetWarehouse");
+        target.getSelectionModel().selectFirst();
+        if (result == TradeQualityService.Result.SALEABLE) {
+            target.setDisable(true);
+            form(dialog, "退货单", new Label(quality.returnDocumentNo()),
+                    "商品数量", new Label(qty(quality.quantityScaled())),
+                    "质检结果", new Label(result.label() + " / 回原来源仓"),
+                    "备注", note);
+        } else {
+            form(dialog, "退货单", new Label(quality.returnDocumentNo()),
+                    "商品数量", new Label(qty(quality.quantityScaled())),
+                    "质检结果", new Label(result.label()),
+                    "目标仓", target, "备注", note);
+        }
+        if (!ok(dialog)) return;
+        try {
+            trade.qualityService().inspect(op, quality.id(), result,
+                    result == TradeQualityService.Result.SALEABLE ? null
+                            : target.getValue() == null ? null : target.getValue().id(),
+                    note.getText(), "P4-UI-QUALITY-" + UUID.randomUUID());
+            success("质检已记录：" + result.label(), done);
+        } catch (RuntimeException e) {
+            fail("质检失败", e);
+        }
+    }
+
+    public static void qualityDetail(TradeServices trade, TradeIdentityService identity,
+                                     TradeQualityRepository.Quality quality) {
+        if (quality == null) { ToastCenter.show("请选择质量记录。"); return; }
+        Map<Long, Warehouse> warehouses = warehouseMap(trade);
+        Map<Long, String> operators = operatorMap(trade);
+        List<Row> events = new ArrayList<>();
+        for (var event : trade.qualities().events(quality.id())) {
+            events.add(new Row(event.createdAt().toString(), event.fromStatus() == null
+                            ? "创建" : qualityStatusLabel(event.fromStatus()),
+                    qualityStatusLabel(event.toStatus()),
+                    nameOf(warehouses.get(event.fromWarehouseId())),
+                    nameOf(warehouses.get(event.toWarehouseId())),
+                    event.reason() == null ? "" : event.reason()));
+        }
+        Dialog<ButtonType> dialog = detailDialog("质量详情 · " + quality.returnDocumentNo());
+        dialog.getDialogPane().setContent(new VBox(12, infoGrid(new String[][]{
+                {"退货单号", quality.returnDocumentNo()},
+                {"来源单据", quality.sourceDocumentNo()},
+                {"商品数量", qty(quality.quantityScaled())},
+                {"初始状态", qualityStatusLabel(quality.initialStatus())},
+                {"当前状态", qualityStatusLabel(quality.status())},
+                {"初始仓", nameOf(warehouses.get(quality.initialWarehouseId()))},
+                {"当前仓", nameOf(warehouses.get(quality.currentWarehouseId()))},
+                {"来源仓", nameOf(warehouses.get(quality.sourceWarehouseId()))},
+                {"质检人", quality.inspectedBy() == null ? ""
+                        : operators.getOrDefault(quality.inspectedBy(),
+                                Long.toString(quality.inspectedBy()))},
+                {"质检时间", quality.inspectedAt() == null ? ""
+                        : quality.inspectedAt().toString()},
+                {"质检备注", quality.inspectionNote() == null ? ""
+                        : quality.inspectionNote()},
+                {"转仓单据", quality.transferDocumentId() == null ? ""
+                        : documentNo(trade, quality.transferDocumentId())}}),
+                title("质量事件"), table(events, "时间", "原状态", "新状态", "原仓", "目标仓", "原因")));
+        dialog.showAndWait();
+    }
+
+    private record MergeInput(TradeRefundRepository.Refund refund, TextField amount) {
+    }
+
     private record ReturnInput(long sourceLineId, TextField quantity) {
     }
 
@@ -1583,6 +1824,17 @@ public final class TradeActionDialogs {
             case "PENDING" -> "待退款";
             case "PARTIAL" -> "部分退款";
             case "POSTED" -> "已退款";
+            case "CANCELLED" -> "已取消";
+            default -> status;
+        };
+    }
+
+    private static String qualityStatusLabel(String status) {
+        return switch (status) {
+            case "PENDING_INSPECTION" -> "待检";
+            case "SALEABLE" -> "可售";
+            case "DAMAGED" -> "破损";
+            case "UNSALEABLE" -> "不可售";
             case "CANCELLED" -> "已取消";
             default -> status;
         };

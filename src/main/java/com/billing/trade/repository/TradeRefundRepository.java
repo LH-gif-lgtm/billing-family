@@ -129,6 +129,24 @@ public final class TradeRefundRepository {
         }
     }
 
+    /** 可参与合并退款/单笔退款的未结义务。 */
+    public List<Refund> openObligations(Long partyId, String refundType) {
+        List<Refund> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,return_document_id,party_id,amount_minor,refunded_minor,status,fund_account_id,operator_id,business_event_id,refund_direction,refund_type,created_at,updated_at FROM biz_refund WHERE (? IS NULL OR party_id=?) AND (? IS NULL OR refund_type=?) AND status IN ('PENDING','PARTIAL') AND refunded_minor < amount_minor ORDER BY id")) {
+            setNullableLong(ps, 1, partyId);
+            setNullableLong(ps, 2, partyId);
+            ps.setString(3, refundType);
+            ps.setString(4, refundType);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(map(rs));
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("查询未结退款义务失败：" + e.getMessage(), e);
+        }
+    }
+
     /** 记录一笔实际退款；refunded_minor 增加，状态随余额变化。 */
     public void applyRefund(long refundId, long amountMinor) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(

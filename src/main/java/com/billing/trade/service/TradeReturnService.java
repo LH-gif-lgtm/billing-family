@@ -1,5 +1,6 @@
 package com.billing.trade.service;
 
+import com.billing.db.TxManager;
 import com.billing.infra.BusinessException;
 import com.billing.trade.domain.Quantity;
 import com.billing.trade.domain.TradeDocument;
@@ -26,15 +27,17 @@ public final class TradeReturnService {
     private final TradeMasterDataRepository master;
     private final TradeDocumentService documentService;
     private final TradeAuthorizationService authorization;
+    private final TxManager transactions;
 
     public TradeReturnService(TradeDocumentRepository documents,
                               TradeMasterDataRepository master,
                               TradeDocumentService documentService,
-                              TradeAuthorizationService authorization) {
+                              TradeAuthorizationService authorization, TxManager transactions) {
         this.documents = Objects.requireNonNull(documents);
         this.master = Objects.requireNonNull(master);
         this.documentService = Objects.requireNonNull(documentService);
         this.authorization = Objects.requireNonNull(authorization);
+        this.transactions = Objects.requireNonNull(transactions);
     }
 
     public record ReturnLine(long sourceLineId, Quantity quantity) {
@@ -191,7 +194,13 @@ public final class TradeReturnService {
                 purchase ? TradeDocumentSubtype.PURCHASE_RETURN : TradeDocumentSubtype.SALE_RETURN,
                 date, source.partyId(), targetWarehouseId, source.id(), reason.strip(),
                 commands);
-        return documentService.createDraft(operatorId, command, key);
+        return transactions.inTransaction(() -> {
+            long id = documentService.createDraft(operatorId, command, key);
+            if (!purchase) {
+                documents.setQualityDisposition(id, disposition.name());
+            }
+            return id;
+        });
     }
 
     public void submit(long returnDocumentId, long operatorId, String key) {

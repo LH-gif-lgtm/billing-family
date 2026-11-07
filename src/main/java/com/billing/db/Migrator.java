@@ -92,7 +92,10 @@ public final class Migrator {
                     "d8a9f625f843dfa34ea313a8cca690a747c759912e990e9861addbe14cb78f14"),
             new ScriptRef(13, "/db/migration/V13__p4_identity_approval.sql",
                     "P4-R1 商贸身份唯一绑定与订单提交/审核留痕",
-                    "80f6b6d5d7abc454b1a8fbf076bba31d6823c7eab1ed5b8b39e43ffae89432e0"));
+                    "80f6b6d5d7abc454b1a8fbf076bba31d6823c7eab1ed5b8b39e43ffae89432e0"),
+            new ScriptRef(14, "/db/migration/V14__p4r4_closure_refunds_quality.sql",
+                    "P4-R4 合并退款、退款分配与销售退货质量处置",
+                    "4dd32fa20ead8e295843be8ae530d1d7927bd31f27c742c3762b1111ac19dbdf"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;

@@ -169,6 +169,30 @@ public final class TradeDocumentRepository {
         }
     }
 
+    public void setQualityDisposition(long documentId, String disposition) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_document SET quality_disposition=?,updated_at=? WHERE id=?")) {
+            ps.setString(1, disposition);
+            ps.setString(2, Formatters.toDb(Formatters.now()));
+            ps.setLong(3, documentId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("设置质量处置失败：" + e.getMessage(), e);
+        }
+    }
+
+    public String qualityDisposition(long documentId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT quality_disposition FROM biz_document WHERE id=?")) {
+            ps.setLong(1, documentId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getString(1) : null;
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取质量处置失败：" + e.getMessage(), e);
+        }
+    }
+
     public void linkOrderLine(long documentLineId, long orderLineId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "UPDATE biz_document_line SET order_line_id=? WHERE id=?")) {
