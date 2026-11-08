@@ -15,6 +15,7 @@ import com.billing.trade.domain.TradeDocumentStatus;
 import com.billing.trade.domain.TradeDocumentSubtype;
 import com.billing.trade.domain.TradeDocumentType;
 import com.billing.trade.repository.TradeDocumentRepository;
+import com.billing.trade.repository.TradeInventoryOperationRepository;
 import com.billing.trade.repository.TradeOrderRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradePeriodRepository;
@@ -51,6 +52,7 @@ public final class TradeDocumentService {
     private final TradePayableRepository payables;
     private final TradeRefundRepository refunds;
     private final TradeQualityRepository qualities;
+    private final TradeInventoryOperationRepository inventoryOperations;
     private final TradeOrderRepository orders;
     private final TradePeriodRepository periods;
     private final TradeAuthorizationService authorization;
@@ -65,6 +67,7 @@ public final class TradeDocumentService {
                                 TradeSettlementRepository settlements,
                                 TradePayableRepository payables, TradeRefundRepository refunds,
                                 TradeQualityRepository qualities,
+                                TradeInventoryOperationRepository inventoryOperations,
                                 TradeOrderRepository orders,
                                 TradePeriodRepository periods,
                                 TradeAuthorizationService authorization, TradeAuditService audit,
@@ -79,6 +82,7 @@ public final class TradeDocumentService {
         this.payables = Objects.requireNonNull(payables);
         this.refunds = Objects.requireNonNull(refunds);
         this.qualities = Objects.requireNonNull(qualities);
+        this.inventoryOperations = Objects.requireNonNull(inventoryOperations);
         this.orders = Objects.requireNonNull(orders);
         this.periods = Objects.requireNonNull(periods);
         this.authorization = Objects.requireNonNull(authorization);
@@ -257,6 +261,7 @@ public final class TradeDocumentService {
                 }
                 case TRANSFER -> postTransfer(doc, eventId);
                 case OTHER_RECEIPT -> postStock(doc, "IN", eventId);
+                case OTHER_ISSUE -> postStock(doc, "OUT", eventId);
                 case MATERIAL_ISSUE, DAMAGE -> postStock(doc, "OUT", eventId);
                 case STOCKTAKE -> postStocktake(doc, eventId);
                 default -> throw new BusinessException("不支持的过账类型。");
@@ -447,6 +452,13 @@ public final class TradeDocumentService {
     }
 
     private void postStocktake(TradeDocument doc, BusinessEventId eventId) {
+        var snapshots = inventoryOperations.snapshots(doc.id());
+        for (var snapshot : snapshots) {
+            long current = stock.balance(snapshot.skuId(), snapshot.warehouseId());
+            if (current != snapshot.bookQuantityScaled()) {
+                throw new BusinessException("盘点快照已过期：库存已发生变化，请复盘。");
+            }
+        }
         var counts = stocktakes.lines(doc.id());
         if (counts.isEmpty()) {
             throw new BusinessException("盘点单缺少账面快照。");

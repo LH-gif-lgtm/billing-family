@@ -113,7 +113,7 @@ public final class TradeMasterDataRepository {
     public List<Warehouse> listWarehouses() {
         List<Warehouse> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,code,name,address,manager,phone,is_default,status FROM biz_warehouse ORDER BY id");
+                "SELECT id,code,name,address,manager,phone,is_default,status FROM biz_warehouse ORDER BY CASE WHEN code='SYS-TRANSIT' THEN 1 ELSE 0 END, id");
              ResultSet rs = ps.executeQuery()) {
             while (rs.next()) {
                 result.add(mapWarehouse(rs));

@@ -13,6 +13,8 @@ import com.billing.trade.domain.Sku;
 import com.billing.trade.domain.Unit;
 import com.billing.trade.domain.UnitPrice;
 import com.billing.trade.domain.TradeDocument;
+import com.billing.trade.domain.TradeDocumentLine;
+import com.billing.trade.domain.TradeDocumentType;
 import com.billing.trade.domain.Warehouse;
 import com.billing.trade.repository.TradeCostRepository;
 import com.billing.trade.repository.TradeOrderRepository;
@@ -1004,7 +1006,10 @@ public final class TradeWorkbenchController implements PageController {
         Map<Long, Party> partyMap = new HashMap<>();
         for (Party p : parties) partyMap.put(p.id(), p);
         TabPane pane = new TabPane(stockTab(skuMap, goodsMap, warehouseMap),
-                costTab(skuMap, goodsMap, warehouseMap), payableTab(partyMap));
+                costTab(skuMap, goodsMap, warehouseMap),
+                transferTab(warehouses, skus), stocktakeTab(warehouses, skus),
+                scrapTab(warehouses, skus), materialTab(warehouses, skus),
+                payableTab(partyMap));
         pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         pane.setPrefHeight(600);
         VBox box = new VBox(8, new Label("库存、成本与应付均由采购入库过账事务生成；本页只读。"),
@@ -1075,6 +1080,141 @@ public final class TradeWorkbenchController implements PageController {
         hint.getStyleClass().add("page-body");
         VBox box = new VBox(8, hint, pools, new Label("最近成本分录（80 条）"), entryTable);
         return new Tab("成本", box);
+    }
+
+    private Tab transferTab(List<Warehouse> warehouses, List<Sku> skus) {
+        TableView<TradeDocument> table = new TableView<>();
+        table.getColumns().add(column("调拨单号", TradeDocument::documentNo));
+        table.getColumns().add(column("日期", d -> d.documentDate().toString()));
+        table.getColumns().add(column("来源仓", d -> warehouseLabel(findWarehouse(warehouses,
+                d.warehouseId()))));
+        table.getColumns().add(column("数量", d -> qty(d.totalQuantityScaled())));
+        table.getColumns().add(column("状态", d -> statusLabel(d.status().name())));
+        prepare(table, "暂无调拨单。");
+        TableView<TradeDocumentLine> lineTable = new TableView<>();
+        lineTable.getColumns().add(column("SKU", l -> Long.toString(l.skuId())));
+        lineTable.getColumns().add(column("数量", l -> qty(l.quantityScaled())));
+        table.getSelectionModel().selectedItemProperty().addListener((o, old, value) ->
+                lineTable.getItems().setAll(value == null ? List.of()
+                        : trade.documents().lines(value.id())));
+        int[] page = {0};
+        Runnable refresh = () -> {
+            Long op = operatorId();
+            if (op == null) { table.getItems().clear(); return; }
+            table.setItems(FXCollections.observableArrayList(trade.inventoryOperationService()
+                    .search(op, TradeDocumentType.TRANSFER, null, true,
+                            page[0] * PAGE_SIZE, PAGE_SIZE)));
+        };
+        refresh.run();
+        Button create = primary("新建调拨", e -> TradeActionDialogs.newTransfer(
+                trade, identity, warehouses, skus, this::reload));
+        Button submit = button("提交", e -> transitionInventory(table, "submit"));
+        Button approve = button("审核", e -> transitionInventory(table, "approve"));
+        Button ship = primary("调出", e -> TradeActionDialogs.moveTransfer(trade, identity,
+                table.getSelectionModel().getSelectedItem(), true, this::reload));
+        Button receive = primary("调入", e -> TradeActionDialogs.moveTransfer(trade, identity,
+                table.getSelectionModel().getSelectedItem(), false, this::reload));
+        Button query = primary("查询", e -> { page[0] = 0; refresh.run(); });
+        Button previous = button("上一页", e -> { page[0] = Math.max(0, page[0] - 1); refresh.run(); });
+        Button next = button("下一页", e -> { page[0]++; refresh.run(); });
+        return new Tab("调拨", new VBox(8,
+                new FlowPane(8, 8, create, submit, approve, ship, receive, query,
+                        previous, next),
+                table, new Label("调拨明细"), lineTable));
+    }
+
+    private Tab stocktakeTab(List<Warehouse> warehouses, List<Sku> skus) {
+        return simpleInventoryTab("盘点", TradeDocumentType.STOCKTAKE,
+                () -> TradeActionDialogs.newStocktake(trade, identity, warehouses, skus,
+                        this::reload), true, false);
+    }
+
+    private Tab scrapTab(List<Warehouse> warehouses, List<Sku> skus) {
+        return simpleInventoryTab("报损", TradeDocumentType.DAMAGE,
+                () -> TradeActionDialogs.newScrap(trade, identity, warehouses, skus,
+                        this::reload), true, true);
+    }
+
+    private Tab materialTab(List<Warehouse> warehouses, List<Sku> skus) {
+        return simpleInventoryTab("领料", TradeDocumentType.MATERIAL_ISSUE,
+                () -> TradeActionDialogs.newMaterialRequest(trade, identity, warehouses, skus,
+                        this::reload), true, false);
+    }
+
+    private Tab simpleInventoryTab(String title, TradeDocumentType type, Runnable createAction,
+                                   boolean submitApprove, boolean scrap) {
+        TableView<TradeDocument> table = new TableView<>();
+        table.getColumns().add(column("单号", TradeDocument::documentNo));
+        table.getColumns().add(column("日期", d -> d.documentDate().toString()));
+        table.getColumns().add(column("仓库", d -> d.warehouseId() == null ? ""
+                : Long.toString(d.warehouseId())));
+        table.getColumns().add(column("数量", d -> qty(d.totalQuantityScaled())));
+        table.getColumns().add(column("状态", d -> statusLabel(d.status().name())));
+        table.getColumns().add(column("备注", d -> d.remark() == null ? "" : d.remark()));
+        prepare(table, "暂无" + title + "单。");
+        int[] page = {0};
+        Runnable refresh = () -> {
+            Long op = operatorId();
+            if (op == null) { table.getItems().clear(); return; }
+            table.setItems(FXCollections.observableArrayList(trade.inventoryOperationService()
+                    .search(op, type, null, false, page[0] * PAGE_SIZE, PAGE_SIZE)));
+        };
+        refresh.run();
+        Button create = primary("新建" + title, e -> createAction.run());
+        Button query = primary("查询", e -> { page[0] = 0; refresh.run(); });
+        Button previous = button("上一页", e -> { page[0] = Math.max(0, page[0] - 1); refresh.run(); });
+        Button next = button("下一页", e -> { page[0]++; refresh.run(); });
+        FlowPane actions = new FlowPane(8, 8, create, query, previous, next);
+        if (submitApprove) {
+            actions.getChildren().addAll(button("提交", e -> transitionInventory(table, "submit")),
+                    button("审核", e -> transitionInventory(table, "approve")));
+            if (type == TradeDocumentType.STOCKTAKE) {
+                actions.getChildren().add(button("过账", e -> transitionInventory(table, "post")));
+            } else if (scrap) {
+                actions.getChildren().add(button("过账", e -> postScrap(table)));
+            } else {
+                actions.getChildren().addAll(
+                        button("发料", e -> TradeActionDialogs.moveMaterial(trade, identity,
+                                table.getSelectionModel().getSelectedItem(), true, this::reload)),
+                        button("退料", e -> TradeActionDialogs.moveMaterial(trade, identity,
+                                table.getSelectionModel().getSelectedItem(), false, this::reload)));
+            }
+        }
+        return new Tab(title, new VBox(8, actions, table));
+    }
+
+    private void transitionInventory(TableView<TradeDocument> table, String action) {
+        TradeDocument doc = table.getSelectionModel().getSelectedItem();
+        Long op = operatorId();
+        if (doc == null || op == null) { ToastCenter.show("请选择单据。"); return; }
+        try {
+            String key = "P4R5-UI-INV-" + action + "-" + java.util.UUID.randomUUID();
+            switch (action) {
+                case "submit" -> trade.documentService().submit(doc.id(), op, key);
+                case "approve" -> trade.inventoryOperationService().approveOperation(doc.id(), op, key);
+                case "post" -> trade.documentService().post(doc.id(), op, key);
+                default -> throw new IllegalStateException("未知动作");
+            }
+            ToastCenter.show("操作成功。");
+            reload();
+        } catch (RuntimeException ex) { ToastCenter.show("操作失败：" + ex.getMessage()); }
+    }
+
+    private void postScrap(TableView<TradeDocument> table) {
+        TradeDocument doc = table.getSelectionModel().getSelectedItem();
+        Long op = operatorId();
+        if (doc == null || op == null) { ToastCenter.show("请选择报损单。"); return; }
+        try {
+            trade.inventoryOperationService().postScrap(doc.id(), op, null,
+                    "P4R5-UI-SCRAP-" + java.util.UUID.randomUUID());
+            ToastCenter.show("报损已过账。");
+            reload();
+        } catch (RuntimeException ex) { ToastCenter.show("报损失败：" + ex.getMessage()); }
+    }
+
+    private static Warehouse findWarehouse(List<Warehouse> warehouses, Long id) {
+        if (id == null) return null;
+        return warehouses.stream().filter(w -> w.id() == id).findFirst().orElse(null);
     }
 
     private Tab payableTab(Map<Long, Party> parties) {

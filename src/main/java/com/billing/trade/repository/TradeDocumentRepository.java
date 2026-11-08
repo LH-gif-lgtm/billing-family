@@ -169,6 +169,33 @@ public final class TradeDocumentRepository {
         }
     }
 
+    public void setSourceDocument(long documentId, long sourceDocumentId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_document SET source_document_id=?,updated_at=? WHERE id=?")) {
+            ps.setLong(1, sourceDocumentId);
+            ps.setString(2, Formatters.toDb(Formatters.now()));
+            ps.setLong(3, documentId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("设置来源单据失败：" + e.getMessage(), e);
+        }
+    }
+
+    public void setInventoryMetadata(long documentId, String department, String project,
+                                     String purpose) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_document SET inventory_department=?,inventory_project=?,inventory_purpose=?,updated_at=? WHERE id=?")) {
+            ps.setString(1, department);
+            ps.setString(2, project);
+            ps.setString(3, purpose);
+            ps.setString(4, Formatters.toDb(Formatters.now()));
+            ps.setLong(5, documentId);
+            ps.executeUpdate();
+        } catch (SQLException e) {
+            throw new DbException("设置库存作业元数据失败：" + e.getMessage(), e);
+        }
+    }
+
     public void setQualityDisposition(long documentId, String disposition) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "UPDATE biz_document SET quality_disposition=?,updated_at=? WHERE id=?")) {
@@ -345,6 +372,26 @@ public final class TradeDocumentRepository {
         }
     }
 
+    /** 未完成母单（APPROVED+部分进度）的取消；库存子单必须先反向。 */
+    public void markApprovedVoided(long id, int expectedVersion, long operatorId, String reason,
+                                   String eventId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_document SET status='VOIDED',voided_at=?,voided_by=?,void_reason=?,business_event_id=?,version=version+1,updated_at=? WHERE id=? AND version=? AND status='APPROVED'")) {
+            ps.setString(1, Formatters.toDb(Formatters.now()));
+            ps.setLong(2, operatorId);
+            ps.setString(3, reason);
+            ps.setString(4, eventId);
+            ps.setString(5, Formatters.toDb(Formatters.now()));
+            ps.setLong(6, id);
+            ps.setInt(7, expectedVersion);
+            if (ps.executeUpdate() != 1) {
+                throw new BusinessException("单据状态已变化，取消被拒绝。");
+            }
+        } catch (SQLException e) {
+            throw new DbException("更新取消状态失败：" + e.getMessage(), e);
+        }
+    }
+
     private void updateStatus(long id, int expectedVersion, String toStatus, String action,
                               long operatorId, String eventId, String reason,
                               String postingDate, Long postedBy) {
@@ -365,6 +412,42 @@ public final class TradeDocumentRepository {
                     TradeDocumentStatus.valueOf(toStatus), action, operatorId, reason, eventId);
         } catch (SQLException e) {
             throw new DbException("更新单据状态失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 库存作业母单查询；excludeSourced=true 时排除由母单生成的子单据。 */
+    public List<TradeDocument> searchInventory(TradeDocumentType type, String status,
+                                               boolean excludeSourced, int offset, int limit) {
+        List<TradeDocument> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,document_no,document_type,document_subtype,status,document_date,posting_date,party_id,warehouse_id,currency,total_amount_minor,total_quantity_scaled,operator_id,source_document_id,business_event_id,remark,posted_at,posted_by,voided_at,voided_by,void_reason,version,created_at,updated_at FROM biz_document WHERE document_type=? AND (? IS NULL OR status=?) AND (?=0 OR source_document_id IS NULL) ORDER BY id DESC LIMIT ? OFFSET ?")) {
+            ps.setString(1, type.name());
+            ps.setString(2, status);
+            ps.setString(3, status);
+            ps.setInt(4, excludeSourced ? 1 : 0);
+            ps.setInt(5, Math.max(1, limit));
+            ps.setInt(6, Math.max(0, offset));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(mapHeader(rs));
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("查询库存作业失败：" + e.getMessage(), e);
+        }
+    }
+
+    public long countInventory(TradeDocumentType type, String status, boolean excludeSourced) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT COUNT(*) FROM biz_document WHERE document_type=? AND (? IS NULL OR status=?) AND (?=0 OR source_document_id IS NULL)")) {
+            ps.setString(1, type.name());
+            ps.setString(2, status);
+            ps.setString(3, status);
+            ps.setInt(4, excludeSourced ? 1 : 0);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("统计库存作业失败：" + e.getMessage(), e);
         }
     }
 

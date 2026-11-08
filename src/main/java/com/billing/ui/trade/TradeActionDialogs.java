@@ -26,8 +26,10 @@ import com.billing.trade.security.TradeIdentityService;
 import com.billing.trade.service.TradeDocumentCommands;
 import com.billing.trade.service.TradeOrderFulfillmentService;
 import com.billing.trade.service.TradeOrderService;
+import com.billing.trade.service.TradeInventoryOperationService;
 import com.billing.trade.service.TradeQualityService;
 import com.billing.trade.service.TradeRefundService;
+import com.billing.trade.service.TradeStocktakeService;
 import com.billing.trade.service.TradeReturnService;
 import com.billing.ui.ToastCenter;
 import java.math.BigDecimal;
@@ -1579,6 +1581,178 @@ public final class TradeActionDialogs {
                         : documentNo(trade, quality.transferDocumentId())}}),
                 title("质量事件"), table(events, "时间", "原状态", "新状态", "原仓", "目标仓", "原因")));
         dialog.showAndWait();
+    }
+
+    public static void newTransfer(TradeServices trade, TradeIdentityService identity,
+                                   List<Warehouse> warehouses, List<Sku> skus, Runnable done) {
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("调拨", e); return; }
+        Dialog<ButtonType> dialog = dialog("新建仓库调拨");
+        dialog.getDialogPane().setPrefWidth(760);
+        ComboBox<Warehouse> source = combo(warehouses, w -> w.code() + " " + w.name());
+        ComboBox<Warehouse> target = combo(warehouses, w -> w.code() + " " + w.name());
+        ComboBox<Sku> sku = combo(skus, Sku::skuCode);
+        source.setId("transferSource");
+        target.setId("transferTarget");
+        sku.setId("inventorySku");
+        sku.getSelectionModel().selectFirst();
+        TextField qty = new TextField("1"); qty.setId("inventoryQty");
+        DatePicker date = new DatePicker(LocalDate.now());
+        TextField reason = new TextField(); reason.setId("inventoryReason");
+        source.getSelectionModel().selectFirst();
+        if (warehouses.size() > 1) target.getSelectionModel().select(1);
+        form(dialog, "来源仓库", source, "目标仓库", target, "SKU", sku,
+                "数量", qty, "日期", date, "备注", reason);
+        if (!ok(dialog)) return;
+        try {
+            long id = trade.inventoryOperationService().createTransfer(op, source.getValue().id(),
+                    target.getValue().id(), date.getValue(),
+                    List.of(new TradeDocumentCommands.Line(sku.getValue().id(),
+                            sku.getValue().baseUnitId(), 1, 1, Quantity.of(qty.getText()),
+                            UnitPrice.ZERO, 0, "仓库调拨", null)),
+                    reason.getText(), "P4R5-TR-" + UUID.randomUUID());
+            success("调拨单已创建：" + trade.inventoryOperationService()
+                    .requireVisible(op, id).documentNo(), done);
+        } catch (RuntimeException e) { fail("新建调拨失败", e); }
+    }
+
+    public static void moveTransfer(TradeServices trade, TradeIdentityService identity,
+                                    TradeDocument document, boolean ship, Runnable done) {
+        if (document == null) { ToastCenter.show("请选择调拨单。"); return; }
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("调拨", e); return; }
+        TradeDocument full = trade.documents().find(document.id()).orElseThrow();
+        TradeDocumentLine line = full.lines().get(0);
+        var progress = trade.inventoryOperationService().progress(line.id());
+        long remaining = ship ? line.quantityScaled() - progress.shippedScaled()
+                : progress.shippedScaled() - progress.receivedScaled();
+        if (remaining <= 0) { ToastCenter.show(ship ? "没有可调出数量。" : "没有可调入数量。"); return; }
+        Dialog<ButtonType> dialog = dialog(ship ? "调拨调出" : "调拨调入");
+        TextField qty = new TextField(String.valueOf(remaining / 10_000.0));
+        qty.setId("inventoryQty");
+        form(dialog, "数量", qty, "说明", new Label(ship ? "来源仓 → 在途仓" : "在途仓 → 目标仓"));
+        if (!ok(dialog)) return;
+        try {
+            var request = List.of(new TradeInventoryOperationService.MoveLine(line.id(),
+                    Quantity.of(qty.getText())));
+            if (ship) trade.inventoryOperationService().ship(document.id(), op, request,
+                    "P4R5-TR-SHIP-" + UUID.randomUUID());
+            else trade.inventoryOperationService().receive(document.id(), op, request,
+                    "P4R5-TR-RECV-" + UUID.randomUUID());
+            success(ship ? "调拨已调出。" : "调拨已调入。", done);
+        } catch (RuntimeException e) { fail(ship ? "调出失败" : "调入失败", e); }
+    }
+
+    public static void newStocktake(TradeServices trade, TradeIdentityService identity,
+                                    List<Warehouse> warehouses, List<Sku> skus, Runnable done) {
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("盘点", e); return; }
+        Dialog<ButtonType> dialog = dialog("新建库存盘点");
+        ComboBox<Warehouse> warehouse = combo(warehouses, w -> w.code() + " " + w.name());
+        warehouse.setId("stocktakeWarehouse");
+        warehouse.getSelectionModel().selectFirst();
+        ComboBox<Sku> sku = combo(skus, Sku::skuCode);
+        sku.setId("inventorySku");
+        sku.getSelectionModel().selectFirst();
+        TextField qty = new TextField("0"); qty.setId("inventoryQty");
+        DatePicker date = new DatePicker(LocalDate.now());
+        TextField reason = new TextField(); reason.setId("inventoryReason");
+        form(dialog, "仓库", warehouse, "SKU", sku, "实盘数量", qty, "日期", date, "差异原因", reason);
+        if (!ok(dialog)) return;
+        try {
+            long id = trade.stocktakeService().createDraft(op, warehouse.getValue().id(),
+                    date.getValue(), List.of(new TradeStocktakeService.Count(
+                            sku.getValue().id(), sku.getValue().baseUnitId(),
+                            Quantity.of(qty.getText()), reason.getText())),
+                    "P4R5-BA-" + UUID.randomUUID());
+            success("盘点单已创建：" + trade.documents().find(id).orElseThrow().documentNo(), done);
+        } catch (RuntimeException e) { fail("新建盘点失败", e); }
+    }
+
+    public static void newScrap(TradeServices trade, TradeIdentityService identity,
+                                List<Warehouse> warehouses, List<Sku> skus, Runnable done) {
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("报损", e); return; }
+        Dialog<ButtonType> dialog = dialog("新建库存报损");
+        ComboBox<Warehouse> warehouse = combo(warehouses, w -> w.code() + " " + w.name());
+        warehouse.setId("scrapWarehouse");
+        warehouse.getSelectionModel().selectFirst();
+        ComboBox<Sku> sku = combo(skus, Sku::skuCode);
+        sku.setId("inventorySku");
+        sku.getSelectionModel().selectFirst();
+        TextField qty = new TextField("1"); qty.setId("inventoryQty");
+        DatePicker date = new DatePicker(LocalDate.now());
+        TextField reason = new TextField(); reason.setId("inventoryReason");
+        form(dialog, "仓库", warehouse, "SKU", sku, "数量", qty, "日期", date, "报损原因", reason);
+        if (!ok(dialog)) return;
+        try {
+            long id = trade.inventoryOperationService().createScrap(op, warehouse.getValue().id(),
+                    date.getValue(), List.of(new TradeDocumentCommands.Line(sku.getValue().id(),
+                            sku.getValue().baseUnitId(), 1, 1, Quantity.of(qty.getText()),
+                            UnitPrice.ZERO, 0, "库存报损", null)),
+                    null, reason.getText(), "P4R5-AR-" + UUID.randomUUID());
+            success("报损单已创建：" + trade.documents().find(id).orElseThrow().documentNo(), done);
+        } catch (RuntimeException e) { fail("新建报损失败", e); }
+    }
+
+    public static void newMaterialRequest(TradeServices trade, TradeIdentityService identity,
+                                          List<Warehouse> warehouses, List<Sku> skus, Runnable done) {
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("领料", e); return; }
+        Dialog<ButtonType> dialog = dialog("新建内部领料");
+        dialog.getDialogPane().setPrefWidth(760);
+        ComboBox<Warehouse> warehouse = combo(warehouses, w -> w.code() + " " + w.name());
+        warehouse.setId("materialWarehouse");
+        warehouse.getSelectionModel().selectFirst();
+        ComboBox<Sku> sku = combo(skus, Sku::skuCode);
+        sku.setId("inventorySku");
+        sku.getSelectionModel().selectFirst();
+        TextField qty = new TextField("1"); qty.setId("inventoryQty");
+        DatePicker date = new DatePicker(LocalDate.now());
+        TextField department = new TextField(); department.setId("inventoryDepartment");
+        TextField project = new TextField(); project.setId("inventoryProject");
+        TextField purpose = new TextField(); purpose.setId("inventoryPurpose");
+        form(dialog, "仓库", warehouse, "SKU", sku, "数量", qty, "日期", date,
+                "部门", department, "项目", project, "用途", purpose);
+        if (!ok(dialog)) return;
+        try {
+            long id = trade.inventoryOperationService().createMaterialRequest(op,
+                    warehouse.getValue().id(), date.getValue(), department.getText(),
+                    project.getText(), purpose.getText(),
+                    List.of(new TradeDocumentCommands.Line(sku.getValue().id(),
+                            sku.getValue().baseUnitId(), 1, 1, Quantity.of(qty.getText()),
+                            UnitPrice.ZERO, 0, "内部领料", null)),
+                    "P4R5-DR-" + UUID.randomUUID());
+            success("领料单已创建：" + trade.documents().find(id).orElseThrow().documentNo(), done);
+        } catch (RuntimeException e) { fail("新建领料失败", e); }
+    }
+
+    public static void moveMaterial(TradeServices trade, TradeIdentityService identity,
+                                    TradeDocument document, boolean issue, Runnable done) {
+        if (document == null) { ToastCenter.show("请选择领料单。"); return; }
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("领料", e); return; }
+        TradeDocument full = trade.documents().find(document.id()).orElseThrow();
+        TradeDocumentLine line = full.lines().get(0);
+        var progress = trade.inventoryOperationService().progress(line.id());
+        long remaining = issue ? line.quantityScaled() - progress.issuedScaled()
+                : progress.issuedScaled() - progress.returnedScaled();
+        if (remaining <= 0) { ToastCenter.show(issue ? "没有可发料数量。" : "没有可退料数量。"); return; }
+        Dialog<ButtonType> dialog = dialog(issue ? "仓库发料" : "领料退回");
+        TextField qty = new TextField(String.valueOf(remaining / 10_000.0));
+        qty.setId("inventoryQty");
+        TextField reason = new TextField(); reason.setId("inventoryReason");
+        form(dialog, "数量", qty, "原因", reason);
+        if (!ok(dialog)) return;
+        try {
+            var request = List.of(new TradeInventoryOperationService.MoveLine(line.id(),
+                    Quantity.of(qty.getText())));
+            if (issue) trade.inventoryOperationService().issue(document.id(), op, request,
+                    "P4R5-DR-ISSUE-" + UUID.randomUUID());
+            else trade.inventoryOperationService().returnMaterial(document.id(), op, request,
+                    reason.getText(), "P4R5-DR-RET-" + UUID.randomUUID());
+            success(issue ? "领料已发料。" : "领料已退回。", done);
+        } catch (RuntimeException e) { fail(issue ? "发料失败" : "退料失败", e); }
     }
 
     private record MergeInput(TradeRefundRepository.Refund refund, TextField amount) {

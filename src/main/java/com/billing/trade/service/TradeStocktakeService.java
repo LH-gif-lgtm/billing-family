@@ -11,6 +11,7 @@ import com.billing.trade.domain.TradeDocumentType;
 import com.billing.trade.domain.TradeDocumentLine;
 import com.billing.trade.domain.UnitPrice;
 import com.billing.trade.repository.TradeDocumentRepository;
+import com.billing.trade.repository.TradeInventoryOperationRepository;
 import com.billing.trade.repository.TradeStockRepository;
 import com.billing.trade.repository.TradeStocktakeRepository;
 import java.time.LocalDate;
@@ -22,17 +23,21 @@ import java.util.Objects;
 public final class TradeStocktakeService {
 
     private final TradeStocktakeRepository stocktakes;
+    private final TradeInventoryOperationRepository operations;
     private final TradeStockRepository stock;
     private final TradeDocumentRepository documents;
     private final TradeDocumentService documentService;
     private final IdempotencyService idempotency;
     private final TxManager transactions;
 
-    public TradeStocktakeService(TradeStocktakeRepository stocktakes, TradeStockRepository stock,
+    public TradeStocktakeService(TradeStocktakeRepository stocktakes,
+                                 TradeInventoryOperationRepository operations,
+                                 TradeStockRepository stock,
                                  TradeDocumentRepository documents,
                                  TradeDocumentService documentService,
                                  IdempotencyService idempotency, TxManager transactions) {
         this.stocktakes = Objects.requireNonNull(stocktakes);
+        this.operations = Objects.requireNonNull(operations);
         this.stock = Objects.requireNonNull(stock);
         this.documents = Objects.requireNonNull(documents);
         this.documentService = Objects.requireNonNull(documentService);
@@ -78,6 +83,12 @@ public final class TradeStocktakeService {
                     warehouseId, null, "库存盘点", docLines);
             long docId = documentService.createDraft(operatorId, command,
                     idempotencyKey + ".document");
+            for (Count count : counts) {
+                long book = stock.balance(count.skuId(), warehouseId);
+                long physical = count.physicalQuantity().toScaled();
+                operations.insertSnapshot(docId, count.skuId(), warehouseId, book, physical,
+                        physical - book, 0);
+            }
             List<TradeDocumentLine> created = documents.lines(docId);
             for (int i = 0; i < snapshots.size(); i++) {
                 Snapshot snapshot = snapshots.get(i);

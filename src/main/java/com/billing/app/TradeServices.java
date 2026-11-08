@@ -14,6 +14,7 @@ import com.billing.trade.repository.TradeDocumentRepository;
 import com.billing.trade.repository.TradeDocumentSequenceRepository;
 import com.billing.trade.repository.TradeFundLedgerRepository;
 import com.billing.trade.repository.TradeFundTransferRepository;
+import com.billing.trade.repository.TradeInventoryOperationRepository;
 import com.billing.trade.repository.TradeMasterDataRepository;
 import com.billing.trade.repository.TradeOffsetRepository;
 import com.billing.trade.repository.TradeOperatorRepository;
@@ -46,6 +47,7 @@ import com.billing.trade.service.TradeDocumentNumberService;
 import com.billing.trade.service.TradeDocumentService;
 import com.billing.trade.service.TradeFundTransferService;
 import com.billing.trade.service.TradeMasterDataService;
+import com.billing.trade.service.TradeInventoryOperationService;
 import com.billing.trade.service.TradeOffsetService;
 import com.billing.trade.service.TradeOrderFulfillmentService;
 import com.billing.trade.service.TradeOrderService;
@@ -91,6 +93,7 @@ public final class TradeServices {
     private final TradeOrderFulfillmentService fulfillmentService;
     private final TradeReturnService returnService;
     private final TradeQualityService qualityService;
+    private final TradeInventoryOperationService inventoryOperationService;
     private final TradeStockTransferService transferService;
     private final TradeStocktakeService stocktakeService;
     private final TradeMasterDataService masterDataService;
@@ -130,6 +133,7 @@ public final class TradeServices {
                           TradeOrderFulfillmentService fulfillmentService,
                           TradeReturnService returnService,
                           TradeQualityService qualityService,
+                          TradeInventoryOperationService inventoryOperationService,
                           TradeStockTransferService transferService,
                           TradeStocktakeService stocktakeService,
                           TradeMasterDataService masterDataService,
@@ -175,6 +179,7 @@ public final class TradeServices {
         this.fulfillmentService = fulfillmentService;
         this.returnService = returnService;
         this.qualityService = qualityService;
+        this.inventoryOperationService = inventoryOperationService;
         this.transferService = transferService;
         this.stocktakeService = stocktakeService;
         this.masterDataService = masterDataService;
@@ -270,9 +275,11 @@ public final class TradeServices {
                 database.transactions());
         TradeAccountingPolicyService accountingPolicyService =
                 new TradeAccountingPolicyService(accountingSettingRepository);
+        TradeInventoryOperationRepository inventoryOperations =
+                new TradeInventoryOperationRepository(database.connections());
         TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
-                settlements, payables, refunds, qualities, orders, periods, authorization, audit,
-                numbers, idempotency, accountingEventService, costService);
+                settlements, payables, refunds, qualities, inventoryOperations, orders, periods,
+                authorization, audit, numbers, idempotency, accountingEventService, costService);
         TradeSettlementService settlementService = new TradeSettlementService(settlements,
                 masterData, authorization, audit, numbers, idempotency,
                 database.transactions(), operationEventService);
@@ -293,8 +300,14 @@ public final class TradeServices {
         TradeQualityService qualityService = new TradeQualityService(qualities, documents,
                 masterData, transferService, periods, authorization, audit, idempotency,
                 database.transactions());
-        TradeStocktakeService stocktakeService = new TradeStocktakeService(stocktakes, stock,
-                documents, documentService, idempotency, database.transactions());
+        TradeInventoryOperationService inventoryOperationService =
+                new TradeInventoryOperationService(documentService, documents, transferService,
+                        costService, masterData, inventoryOperations,
+                        qualities, periods, authorization, audit, idempotency,
+                        database.transactions());
+        TradeStocktakeService stocktakeService = new TradeStocktakeService(stocktakes,
+                inventoryOperations, stock, documents, documentService, idempotency,
+                database.transactions());
         TradeMasterDataService masterDataService = new TradeMasterDataService(masterData,
                 database.transactions(), audit);
         TradeOffsetService offsetService = new TradeOffsetService(
@@ -312,7 +325,8 @@ public final class TradeServices {
                 refundPayments, qualities, orders, periods,
                 idempotency, documentService,
                 settlementService, payableService, refundService, orderService, fulfillmentService,
-                returnService, qualityService, transferService, stocktakeService, masterDataService,
+                returnService, qualityService, inventoryOperationService, transferService,
+                stocktakeService, masterDataService,
                 offsetService,
                 fundTransferService, reversalService, accountingEventService,
                 operationEventService, costService, costAdjustmentService,
@@ -392,6 +406,10 @@ public final class TradeServices {
 
     public TradeQualityService qualityService() {
         return qualityService;
+    }
+
+    public TradeInventoryOperationService inventoryOperationService() {
+        return inventoryOperationService;
     }
 
     public TradeQualityRepository qualities() {

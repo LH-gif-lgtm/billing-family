@@ -64,7 +64,7 @@ public final class TradeCostAdjustmentService {
             long id = costs.adjust(skuId, warehouseId, amount.toMinor(), reason, date,
                     operatorId, eventId);
             operationEvents.record(eventId, "COST_ADJUSTMENT", id, "COST_ADJUSTMENT",
-                    null, warehouseId, Math.abs(amount.toMinor()), "NEUTRAL", null,
+                    null, null, Math.abs(amount.toMinor()), "NEUTRAL", null,
                     Map.of("skuId", skuId, "warehouseId", warehouseId,
                             "signedAmountMinor", amount.toMinor(), "reason", reason));
             audit.recordAuditForEvent(eventId, actor, "cost.adjust", "trade.cost",
