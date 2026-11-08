@@ -65,7 +65,8 @@ class TradeMasterDataRepositoryTest {
                 null, null, true, "ACTIVE"));
         assertTrue(main > 0);
         assertEquals("主仓", repository.findWarehouseByCode("WH01").orElseThrow().name());
-        assertEquals(1, repository.listWarehouses().size());
+        assertEquals(2, repository.listWarehouses().size());
+        assertTrue(repository.findWarehouseByCode("SYS-TRANSIT").isPresent());
 
         assertThrows(DbException.class, () -> repository.insertWarehouse(
                 new Warehouse(0, "WH01", "重复编码", null, null, null, false, "ACTIVE")));

@@ -42,8 +42,8 @@ class ClosureV14MigrationTest {
             }
         }
         try (Database v14 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(14, v14.schemaVersion());
-            assertEquals(87, v14.integrity().quickCheck().profile().tables());
+            assertEquals(15, v14.schemaVersion());
+            assertEquals(91, v14.integrity().quickCheck().profile().tables());
             try (PreparedStatement ps = v14.connections().writeConnection().prepareStatement(
                     "SELECT code,name FROM biz_party WHERE id=?")) {
                 ps.setLong(1, partyId);

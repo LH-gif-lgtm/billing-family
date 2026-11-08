@@ -1414,6 +1414,109 @@ class TradeGuiE2ETest {
         });
     }
 
+    @Test
+    @DisplayName("P4-R5 多仓库调拨真实 GUI：部分调出/调入与在途")
+    void transferPartialThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+
+        Path home = Files.createTempDirectory("billing-r5-transfer-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identityA = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityA, "PIN", "135790".toCharArray());
+        AccessContext bootstrapA = authentication.authenticate(identityA, "135790".toCharArray());
+        services.securitySession().switchTo(bootstrapA);
+        long identityB = services.familyCollaborationService().createMember(bootstrapA,
+                "库存审核B", FamilyRole.ADMIN);
+        authentication.initializeCredential(identityB, "PIN", "246813".toCharArray());
+        TradeServices trade = TradeServices.create(database);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+        seedReturnMasters(trade);
+        long target = trade.masterData().insertWarehouse(new Warehouse(0, "RET-WH2",
+                "调拨分仓", null, null, null, false, "ACTIVE"));
+        AccessContext sessionA = loginThroughUi("我", "135790",
+                out.resolve("r5-transfer-login-a.png"));
+        services.securitySession().switchTo(sessionA);
+        Stage stageA = openShell();
+        navigateToTrade(stageA);
+        bindCurrentIdentity(stageA, trade, sessionA);
+        long opA = trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id();
+        seedPurchaseDoc(trade, opA, "20", "5.00");
+
+        selectOuter(stageA, "库存");
+        selectInner(stageA, "调拨");
+        clickButton(stageA, "新建调拨");
+        Window create = awaitWindow("新建仓库调拨");
+        selectComboByCode(create, "transferSource", "RET-WH");
+        selectComboByCode(create, "transferTarget", "RET-WH2");
+        setText(create, "inventoryQty", "5");
+        snapshot(create, out.resolve("r5-transfer-new.png"));
+        ok(create);
+        selectOuter(stageA, "库存");
+        selectInner(stageA, "调拨");
+        selectRow(stageA, "库存", "调拨", 0);
+        clickInTab(stageA, "库存", "调拨", "提交");
+        Thread.sleep(500);
+        fxRun(stageA::close);
+
+        AccessContext sessionB = loginThroughUi("库存审核B", "246813",
+                out.resolve("r5-transfer-login-b.png"));
+        services.securitySession().switchTo(sessionB);
+        Stage stageB = openShell();
+        navigateToTrade(stageB);
+        bindCurrentIdentity(stageB, trade, sessionB);
+        selectOuter(stageB, "库存");
+        selectInner(stageB, "调拨");
+        selectRow(stageB, "库存", "调拨", 0);
+        clickInTab(stageB, "库存", "调拨", "审核");
+        Thread.sleep(700);
+        moveTransferThroughGui(stageB, "调出", "2", out, "r5-transfer-ship-2.png");
+        moveTransferThroughGui(stageB, "调入", "2", out, "r5-transfer-receive-2.png");
+        moveTransferThroughGui(stageB, "调出", "3", out, "r5-transfer-ship-3.png");
+        moveTransferThroughGui(stageB, "调入", "3", out, "r5-transfer-receive-3.png");
+        selectOuter(stageB, "库存");
+        selectInner(stageB, "调拨");
+        cleanSnapshot(stageB, out.resolve("r5-transfer-completed.png"), "库存", "调拨");
+        long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+        long source = trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id();
+        assertEquals(150_000L, trade.stock().balance(sku, source));
+        assertEquals(50_000L, trade.stock().balance(sku, target));
+        assertEquals(0L, trade.stock().balance(sku,
+                trade.masterData().findWarehouseByCode("SYS-TRANSIT").orElseThrow().id()));
+        assertEquals(7_500L, trade.costService().pool(sku, source).orElseThrow()
+                .amountMinor());
+        assertEquals(2_500L, trade.costService().pool(sku, target).orElseThrow()
+                .amountMinor());
+        assertEquals("POSTED", trade.inventoryOperationService().search(
+                trade.operators().findByIdentityId(sessionB.identityId()).orElseThrow().id(),
+                TradeDocumentType.TRANSFER, "POSTED", true, 0, 1).get(0).status().name());
+        fxRun(stageB::close);
+        database.close();
+    }
+
+    private static void moveTransferThroughGui(Stage stage, String action, String quantity,
+                                               Path out, String screenshot) throws Exception {
+        selectOuter(stage, "库存");
+        selectInner(stage, "调拨");
+        selectRow(stage, "库存", "调拨", 0);
+        clickInTab(stage, "库存", "调拨", action);
+        Window dialog = awaitWindow(action.equals("调出") ? "调拨调出" : "调拨调入");
+        setText(dialog, "inventoryQty", quantity);
+        snapshot(dialog, out.resolve(screenshot));
+        ok(dialog);
+        Thread.sleep(700);
+    }
+
     private static String key(String prefix) {
         return prefix + "-" + java.util.UUID.randomUUID();
     }

@@ -1,0 +1,220 @@
+package com.billing.trade;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.billing.app.TradeServices;
+import com.billing.db.Database;
+import com.billing.infra.BusinessException;
+import com.billing.support.TempDb;
+import com.billing.trade.domain.BusinessPeriod;
+import com.billing.trade.domain.Goods;
+import com.billing.trade.domain.Party;
+import com.billing.trade.domain.Quantity;
+import com.billing.trade.domain.Sku;
+import com.billing.trade.domain.TradeAmount;
+import com.billing.trade.domain.TradeDocumentSubtype;
+import com.billing.trade.domain.TradeDocumentType;
+import com.billing.trade.domain.Unit;
+import com.billing.trade.domain.UnitPrice;
+import com.billing.trade.domain.Warehouse;
+import com.billing.trade.service.TradeDocumentCommands;
+import com.billing.trade.service.TradeInventoryOperationService;
+import com.billing.trade.service.TradeStocktakeService;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+class InventoryOperationsTest {
+
+    private static final LocalDate DATE = LocalDate.of(2026, 11, 8);
+
+    @TempDir
+    Path temp;
+
+    private Database database;
+    private TradeServices trade;
+    private long creator;
+    private long approver;
+    private long supplierId;
+    private long warehouseId;
+    private long targetWarehouseId;
+    private long unitId;
+    private long skuId;
+
+    @BeforeEach
+    void setUp() {
+        database = TempDb.freshDatabase(temp);
+        trade = TradeServices.create(database);
+        creator = trade.operators().insert("INV-OP", "库存操作员", null);
+        approver = trade.operators().insert("INV-AUD", "库存审核员", null);
+        for (long op : List.of(creator, approver)) {
+            for (var module : com.billing.trade.security.TradeModule.values()) {
+                for (var operation : com.billing.trade.security.TradeOperation.values()) {
+                    trade.operators().grant(op, module, operation, true);
+                }
+            }
+        }
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+        unitId = trade.masterData().insertUnit(new Unit(0, "PCS", "个", 0, "ACTIVE"));
+        warehouseId = trade.masterData().insertWarehouse(new Warehouse(0, "WH01", "主仓",
+                null, null, null, false, "ACTIVE"));
+        targetWarehouseId = trade.masterData().insertWarehouse(new Warehouse(0, "WH02", "分仓",
+                null, null, null, false, "ACTIVE"));
+        supplierId = trade.masterData().insertParty(new Party(0, "SUP01", "供应商", null,
+                null, null, null, "ACTIVE"));
+        trade.masterData().addPartyRole(supplierId, "SUPPLIER");
+        long goods = trade.masterData().insertGoods(new Goods(0, "G001", "商品", "GOODS",
+                unitId, 0, "ACTIVE", null));
+        skuId = trade.masterData().insertSku(new Sku(0, goods, "G001", null, unitId, "ACTIVE"));
+        trade.masterData().insertSkuUnit(skuId, unitId, 1, 1, true);
+        purchase("20", "5.00");
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (database != null) database.close();
+    }
+
+    @Test
+    @DisplayName("调拨：部分调出/部分调入、在途守恒、成本守恒、完成后冲正")
+    void transferPartialAndReversal() {
+        long transfer = transfer("5");
+        trade.inventoryOperationService().submitTransfer(transfer, creator, key("ts"));
+        trade.inventoryOperationService().approveTransfer(transfer, approver, key("ta"));
+        long line = trade.documents().lines(transfer).get(0).id();
+        trade.inventoryOperationService().ship(transfer, creator,
+                List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("2"))),
+                key("ship1"));
+        trade.inventoryOperationService().ship(transfer, creator,
+                List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("3"))),
+                key("ship2"));
+        assertEquals(150_000L, trade.stock().balance(skuId, warehouseId));
+        assertEquals(0L, trade.stock().balance(skuId, targetWarehouseId));
+        long transit = trade.masterData().findWarehouseByCode(TradeInventoryOperationService.TRANSIT_WAREHOUSE_CODE)
+                .orElseThrow().id();
+        assertEquals(50_000L, trade.stock().balance(skuId, transit));
+        trade.inventoryOperationService().receive(transfer, creator,
+                List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("2"))),
+                key("recv1"));
+        assertEquals(30_000L, trade.stock().balance(skuId, transit));
+        trade.inventoryOperationService().receive(transfer, creator,
+                List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("3"))),
+                key("recv2"));
+        assertEquals(0L, trade.stock().balance(skuId, transit));
+        assertEquals(50_000L, trade.stock().balance(skuId, targetWarehouseId));
+        assertEquals(150_000L, trade.stock().balance(skuId, warehouseId));
+        assertEquals(7_500L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+                .amountMinor());
+        assertEquals(2_500L, trade.costService().pool(skuId, targetWarehouseId).orElseThrow()
+                .amountMinor());
+        assertEquals("POSTED", trade.documents().find(transfer).orElseThrow().status().name());
+        trade.inventoryOperationService().reverseTransfer(transfer, approver, "调拨冲正",
+                key("tr"));
+        assertEquals("VOIDED", trade.documents().find(transfer).orElseThrow().status().name());
+        assertEquals(200_000L, trade.stock().balance(skuId, warehouseId));
+        assertEquals(0L, trade.stock().balance(skuId, targetWarehouseId));
+        assertEquals(10_000L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+                .amountMinor());
+    }
+
+    @Test
+    @DisplayName("领料：部分发料、退料、完成；不超过批准/已发数量")
+    void materialIssueAndReturn() {
+        long request = trade.inventoryOperationService().createMaterialRequest(creator,
+                warehouseId, DATE, "生产部", "项目A", "生产领用",
+                List.of(line("4")), key("mr"));
+        trade.inventoryOperationService().submitMaterial(request, creator, key("ms"));
+        trade.inventoryOperationService().approveMaterial(request, approver, key("ma"));
+        long line = trade.documents().lines(request).get(0).id();
+        trade.inventoryOperationService().issue(request, creator,
+                List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("2"))),
+                key("i1"));
+        trade.inventoryOperationService().issue(request, creator,
+                List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("1"))),
+                key("i2"));
+        trade.inventoryOperationService().returnMaterial(request, creator,
+                List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("1"))),
+                "退回未使用", key("r1"));
+        assertEquals(180_000L, trade.stock().balance(skuId, warehouseId));
+        trade.inventoryOperationService().issue(request, creator,
+                List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("1"))),
+                key("i3"));
+        assertEquals(170_000L, trade.stock().balance(skuId, warehouseId));
+        assertEquals("POSTED", trade.documents().find(request).orElseThrow().status().name());
+        assertThrows(BusinessException.class, () -> trade.inventoryOperationService().issue(
+                request, creator, List.of(new TradeInventoryOperationService.MoveLine(
+                        line, Quantity.of("1"))), key("over-issue")));
+        assertThrows(BusinessException.class, () -> trade.inventoryOperationService().returnMaterial(
+                request, creator, List.of(new TradeInventoryOperationService.MoveLine(
+                        line, Quantity.of("4"))), "超退", key("over-return")));
+    }
+
+    @Test
+    @DisplayName("报损与盘点：库存/成本调整、快照过期拒绝、重复报损拒绝")
+    void scrapAndStocktake() {
+        assertThrows(BusinessException.class, () -> trade.inventoryOperationService().ship(
+                0, creator, List.of(), key("none")));
+        long scrap = trade.inventoryOperationService().createScrap(creator, warehouseId,
+                DATE, List.of(line("2")), null, "破损", key("scrap"));
+        trade.inventoryOperationService().submitScrap(scrap, creator, key("ss"));
+        trade.inventoryOperationService().approveScrap(scrap, approver, key("sa"));
+        trade.inventoryOperationService().postScrap(scrap, creator, null, key("sp"));
+        assertEquals(180_000L, trade.stock().balance(skuId, warehouseId));
+        assertEquals(9_000L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+                .amountMinor());
+
+        long count = trade.stocktakeService().createDraft(creator, warehouseId, DATE,
+                List.of(new TradeStocktakeService.Count(skuId, unitId, Quantity.of("19"),
+                        "盘盈")), key("count"));
+        trade.documentService().submit(count, creator, key("cs"));
+        trade.documentService().approve(count, approver, key("ca"));
+        trade.documentService().post(count, creator, key("cp"));
+        assertEquals(190_000L, trade.stock().balance(skuId, warehouseId));
+
+        long stale = trade.stocktakeService().createDraft(creator, warehouseId, DATE,
+                List.of(new TradeStocktakeService.Count(skuId, unitId, Quantity.of("18"),
+                        "过期快照")), key("stale"));
+        trade.documentService().submit(stale, creator, key("sts"));
+        trade.documentService().approve(stale, approver, key("sta"));
+        purchase("1", "5.00");
+        assertThrows(BusinessException.class,
+                () -> trade.documentService().post(stale, creator, key("stp")));
+    }
+
+    private long transfer(String quantity) {
+        long id = trade.inventoryOperationService().createTransfer(creator, warehouseId,
+                targetWarehouseId, DATE, List.of(line(quantity)), "调拨测试", key("tr"));
+        return id;
+    }
+
+    private TradeDocumentCommands.Line line(String quantity) {
+        return new TradeDocumentCommands.Line(skuId, unitId, 1, 1, Quantity.of(quantity),
+                UnitPrice.of("1.00"), 0, "库存作业", null);
+    }
+
+    private void purchase(String quantity, String price) {
+        String key = key("purchase");
+        long doc = trade.documentService().createDraft(creator,
+                new TradeDocumentCommands.Create(TradeDocumentType.PURCHASE,
+                        TradeDocumentSubtype.PURCHASE_RECEIPT, DATE, supplierId, warehouseId, null,
+                        "库存测试入库",
+                        List.of(new TradeDocumentCommands.Line(skuId, unitId, 1, 1,
+                                Quantity.of(quantity), UnitPrice.of(price), 0, "商品", null))),
+                key + "-c");
+        trade.documentService().submit(doc, creator, key + "-s");
+        trade.documentService().approve(doc, approver, key + "-a");
+        trade.documentService().post(doc, creator, key + "-p");
+    }
+
+    private static String key(String prefix) {
+        return prefix + "-" + UUID.randomUUID();
+    }
+}

@@ -64,7 +64,7 @@ class TradeVoucherLifecycleMigrationTest {
         }
 
         try (Database v11 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(14, v11.schemaVersion());
+            assertEquals(15, v11.schemaVersion());
             try (PreparedStatement ps = v11.connections().writeConnection().prepareStatement(
                     "SELECT status,voucher_type,workflow_mode,approved_by,approved_at,submitted_at,submitted_by,rejected_by FROM biz_voucher WHERE voucher_no='PV-HIST-1'");
                  ResultSet rs = ps.executeQuery()) {
