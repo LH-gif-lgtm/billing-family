@@ -195,6 +195,133 @@ class QualityWorkflowTest {
         assertEquals(2, trade.qualities().events(quality.id()).size());
     }
 
+    @Test
+    void qualityScrapSupportsThreePlusTwoPlusFiveAndReversal() {
+        long quality = damagedReturn("10");
+        var ops = new com.billing.trade.repository.TradeInventoryOperationRepository(database.connections());
+        long three = approvedScrap(quality, "3");
+        long two = approvedScrap(quality, "2");
+        long five = approvedScrap(quality, "5");
+        String firstKey = key("post-three");
+        trade.inventoryOperationService().postScrap(three, creator, quality, firstKey);
+        trade.inventoryOperationService().postScrap(three, creator, quality, firstKey);
+        trade.inventoryOperationService().postScrap(two, creator, quality, key("post-two"));
+        trade.inventoryOperationService().postScrap(five, creator, quality, key("post-five"));
+        assertEquals(100_000L, ops.activeScrappedQuantity(quality));
+        assertEquals(List.of(three, two, five), ops.qualityScrapDocuments(quality));
+        assertEquals(0L, trade.stock().balance(skuId, damageWarehouseId));
+        assertEquals(0L, trade.costService().pool(skuId, damageWarehouseId).orElseThrow().amountMinor());
+        assertThrows(BusinessException.class, () -> approvedScrap(quality, "1"));
+        String reverse = key("reverse-three");
+        trade.inventoryOperationService().voidScrap(three, approver, "误报损恢复", reverse);
+        trade.inventoryOperationService().voidScrap(three, approver, "误报损恢复", reverse);
+        assertEquals(70_000L, ops.activeScrappedQuantity(quality));
+        assertEquals(30_000L, trade.stock().balance(skuId, damageWarehouseId));
+        assertEquals(1_500L, trade.costService().pool(skuId, damageWarehouseId).orElseThrow().amountMinor());
+        long replacement = approvedScrap(quality, "3");
+        trade.inventoryOperationService().postScrap(replacement, creator, quality, key("replace"));
+        assertEquals(100_000L, ops.activeScrappedQuantity(quality));
+        assertEquals(4, ops.qualityScrapDocuments(quality).size(), "冲正保留原关联历史");
+    }
+
+    @Test
+    void qualityCannotConsumeOtherStockOrChangeSource() {
+        long quality = damagedReturn("5");
+        long otherQuality = damagedReturn("5");
+        assertEquals(100_000L, trade.stock().balance(skuId, damageWarehouseId));
+        assertThrows(BusinessException.class, () -> approvedScrap(quality, "7"));
+        long id = approvedScrap(quality, "3");
+        assertThrows(BusinessException.class, () -> trade.inventoryOperationService().postScrap(id, creator, otherQuality, key("wrong-q")));
+        assertThrows(BusinessException.class, () -> trade.inventoryOperationService().postScrap(id, creator, null, key("clear-q")));
+        assertEquals(100_000L, trade.stock().balance(skuId, damageWarehouseId));
+        assertEquals(quality, trade.documents().sourceQualityId(id));
+    }
+
+    @Test
+    void sharedPostCannotBypassQualityLimitAndFailureRollsBack() {
+        long quality = damagedReturn("5");
+        damagedReturn("5"); // Plenty of physical stock is not permission to consume another quality record.
+        long a = approvedScrap(quality, "4"), b = approvedScrap(quality, "4");
+        trade.documentService().post(a, creator, key("generic-a"));
+        long watermark = trade.stock().ledgerWatermark(skuId, damageWarehouseId);
+        assertThrows(BusinessException.class, () -> trade.documentService().post(b, creator, key("generic-b")));
+        assertEquals(watermark, trade.stock().ledgerWatermark(skuId, damageWarehouseId));
+        assertEquals(60_000L, trade.stock().balance(skuId, damageWarehouseId));
+        assertEquals(3_000L, trade.costService().pool(skuId, damageWarehouseId).orElseThrow().amountMinor());
+        assertEquals("APPROVED", trade.documents().find(b).orElseThrow().status().name());
+        assertEquals(0, trade.inventoryOperationService().moves(b).size());
+    }
+
+    @Test
+    void pendingQualityWrongSkuAndWrongWarehouseAreDenied() {
+        long pending = onlyQuality(saleReturn("2")).id();
+        assertThrows(BusinessException.class, () -> approvedScrap(pending, "1"));
+        long quality = damagedReturn("5");
+        var line = new TradeDocumentCommands.Line(skuId, unitId, 1, 1, Quantity.of("1"), UnitPrice.ZERO, 0, "错误仓库", null);
+        assertThrows(BusinessException.class, () -> trade.inventoryOperationService().createScrap(
+                creator, warehouseId, DATE, List.of(line), quality, "仓库错误", key("wrong-wh")));
+        long otherGoods = trade.masterData().insertGoods(new Goods(0, "OTHER-G", "另一个商品", "GOODS", unitId, 0, "ACTIVE", null));
+        long otherSku = trade.masterData().insertSku(new Sku(0, otherGoods, "OTHER-S", null, unitId, "ACTIVE"));
+        var wrongSku = new TradeDocumentCommands.Line(otherSku, unitId, 1, 1, Quantity.of("1"), UnitPrice.ZERO, 0, "错误商品", null);
+        assertThrows(BusinessException.class, () -> trade.inventoryOperationService().createScrap(
+                creator, damageWarehouseId, DATE, List.of(wrongSku), quality, "商品错误", key("wrong-sku")));
+        assertEquals(50_000L, trade.stock().balance(skuId, damageWarehouseId));
+    }
+
+    @Test
+    void concurrentQualityScrapsCannotExceedRemaining() throws Exception {
+        long quality = damagedReturn("5");
+        long a = approvedScrap(quality, "3"), b = approvedScrap(quality, "3");
+        CountDownLatch ready = new CountDownLatch(2), start = new CountDownLatch(1);
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            List<Future<Boolean>> futures = java.util.stream.Stream.of(a, b).map(id -> executor.submit(() -> {
+                ready.countDown();
+                assertTrue(start.await(10, TimeUnit.SECONDS));
+                try { trade.inventoryOperationService().postScrap(id, creator, quality, key("race")); return true; }
+                catch (BusinessException expected) { return false; }
+            })).toList();
+            assertTrue(ready.await(10, TimeUnit.SECONDS)); start.countDown();
+            int success = 0;
+            for (Future<Boolean> result : futures) { if (result.get(10, TimeUnit.SECONDS)) { success++; } }
+            assertEquals(1, success);
+        }
+        assertEquals(20_000L, trade.stock().balance(skuId, damageWarehouseId));
+        assertEquals(1_000L, trade.costService().pool(skuId, damageWarehouseId).orElseThrow().amountMinor());
+        assertEquals(30_000L, new com.billing.trade.repository.TradeInventoryOperationRepository(database.connections()).activeScrappedQuantity(quality));
+    }
+
+    @Test
+    void qualityScrapPreventsSourceReturnReversalUntilScrapReversed() {
+        long quality = damagedReturn("5");
+        long id = approvedScrap(quality, "2");
+        trade.inventoryOperationService().postScrap(id, creator, quality, key("scrap"));
+        long returned = trade.qualities().find(quality).orElseThrow().returnDocumentId();
+        assertThrows(BusinessException.class, () -> trade.returnService().voidPosted(returned, approver, "仍有报损", key("return-void")));
+        trade.inventoryOperationService().voidScrap(id, approver, "先冲正报损", key("scrap-void"));
+        trade.returnService().voidPosted(returned, approver, "撤销退货", key("return-void2"));
+        assertEquals("CANCELLED", trade.qualities().find(quality).orElseThrow().status());
+        assertThrows(BusinessException.class, () -> approvedScrap(quality, "1"));
+    }
+
+    private long damagedReturn(String quantity) {
+        long id = trade.returnService().createSaleReturn(creator, saleDocId, DATE, "破损退货",
+                TradeReturnService.QualityDisposition.DAMAGED, damageWarehouseId,
+                List.of(new TradeReturnService.ReturnLine(trade.documents().lines(saleDocId).get(0).id(), Quantity.of(quantity))), key("damaged"));
+        trade.returnService().submit(id, creator, key("ds"));
+        trade.returnService().approve(id, approver, key("da"));
+        trade.returnService().post(id, creator, key("dp"));
+        return onlyQuality(id).id();
+    }
+
+    private long approvedScrap(long quality, String quantity) {
+        long id = trade.inventoryOperationService().createScrap(creator, damageWarehouseId, DATE,
+                List.of(new TradeDocumentCommands.Line(skuId, unitId, 1, 1, Quantity.of(quantity), UnitPrice.ZERO, 0, "质量报损", null)),
+                quality, "合成破损", key("qs"));
+        trade.inventoryOperationService().submitScrap(id, creator, key("qss"));
+        trade.inventoryOperationService().approveScrap(id, approver, key("qsa"));
+        return id;
+    }
+
     private long saleReturn(String quantity) {
         long id = trade.returnService().createSaleReturn(creator, saleDocId, DATE, "待检退货",
                 TradeReturnService.QualityDisposition.PENDING_INSPECTION, qcWarehouseId,

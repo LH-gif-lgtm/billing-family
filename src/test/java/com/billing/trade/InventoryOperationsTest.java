@@ -144,6 +144,11 @@ class InventoryOperationsTest {
                 List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("1"))),
                 "退回未使用", key("r1"));
         assertEquals(180_000L, trade.stock().balance(skuId, warehouseId));
+        var returned = trade.inventoryOperationService().moves(request).stream()
+                .filter(m -> "RETURN".equals(m.moveType())).findFirst().orElseThrow();
+        assertEquals(500L, returned.costMinor(), "退料移动必须记录实际入库成本，不能记录为零");
+        assertEquals(returned.costMinor(), trade.costService().entriesForDocument(returned.childDocumentId())
+                .stream().filter(e -> "IN".equals(e.direction())).mapToLong(e -> e.amountMinor()).sum());
         trade.inventoryOperationService().issue(request, creator,
                 List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("1"))),
                 key("i3"));
@@ -187,6 +192,113 @@ class InventoryOperationsTest {
         purchase("1", "5.00");
         assertThrows(BusinessException.class,
                 () -> trade.documentService().post(stale, creator, key("stp")));
+    }
+
+    @Test
+    @DisplayName("盘点：数量回到原值仍须拒绝过期快照，且不得产生盘点库存写入")
+    void stocktakeRejectsNetZeroInterveningMovements() {
+        long count = stocktake("19");
+        purchase("1", "15.00");
+        long scrap = trade.inventoryOperationService().createScrap(creator, warehouseId,
+                DATE, List.of(line("1")), null, "期间移动", key("scrap-net-zero"));
+        trade.inventoryOperationService().submitScrap(scrap, creator, key("ss"));
+        trade.inventoryOperationService().approveScrap(scrap, approver, key("sa"));
+        trade.inventoryOperationService().postScrap(scrap, creator, null, key("sp"));
+        assertEquals(200_000L, trade.stock().balance(skuId, warehouseId));
+        long watermark = trade.stock().ledgerWatermark(skuId, warehouseId);
+        long cost = trade.costService().pool(skuId, warehouseId).orElseThrow().amountMinor();
+        assertThrows(BusinessException.class, () -> trade.documentService().post(count, creator, key("stale-post")));
+        assertEquals(watermark, trade.stock().ledgerWatermark(skuId, warehouseId));
+        assertEquals(cost, trade.costService().pool(skuId, warehouseId).orElseThrow().amountMinor());
+        assertEquals("APPROVED", trade.documents().find(count).orElseThrow().status().name());
+    }
+
+    @Test
+    void stocktakeRecordsRealCostAndWatermarkAndRejectsHistoricUnknown() throws Exception {
+        long count = stocktake("19");
+        var snapshots = new com.billing.trade.repository.TradeInventoryOperationRepository(database.connections()).snapshots(count);
+        assertEquals(10_000L, snapshots.get(0).bookCostMinor());
+        assertEquals(trade.stock().ledgerWatermark(skuId, warehouseId), snapshots.get(0).ledgerWatermark());
+        // Synthetic V15 historical snapshot, not a production data update.
+        try (var ps = database.connections().writeConnection().prepareStatement(
+                "UPDATE biz_stocktake_snapshot SET ledger_watermark=NULL WHERE document_id=?")) {
+            ps.setLong(1, count); assertEquals(1, ps.executeUpdate());
+        }
+        assertThrows(BusinessException.class, () -> trade.documentService().post(count, creator, key("historic-post")));
+        assertEquals(200_000L, trade.stock().balance(skuId, warehouseId));
+    }
+
+    @Test
+    void unrelatedWarehouseMovementDoesNotInvalidateSnapshot() {
+        long count = stocktake("19");
+        String request = key("other-warehouse");
+        long purchase = trade.documentService().createDraft(creator, new TradeDocumentCommands.Create(
+                TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RECEIPT, DATE,
+                supplierId, targetWarehouseId, null, "另一仓库入库", List.of(line("1"))), request);
+        trade.documentService().submit(purchase, creator, request + "s");
+        trade.documentService().approve(purchase, approver, request + "a");
+        trade.documentService().post(purchase, creator, request + "p");
+        trade.documentService().post(count, creator, key("count-post"));
+        assertEquals(190_000L, trade.stock().balance(skuId, warehouseId));
+    }
+
+    @Test
+    void missingCostEvidenceRollsBackSnapshotAndDraft() throws Exception {
+        try (var ps = database.connections().writeConnection().prepareStatement(
+                "DELETE FROM biz_cost_pool WHERE sku_id=? AND warehouse_id=?")) {
+            ps.setLong(1, skuId); ps.setLong(2, warehouseId); assertEquals(1, ps.executeUpdate());
+        }
+        long before;
+        try (var ps = database.connections().writeConnection().prepareStatement("SELECT COUNT(*) FROM biz_document"); var rs = ps.executeQuery()) {
+            rs.next(); before = rs.getLong(1);
+        }
+        assertThrows(BusinessException.class, () -> stocktake("19"));
+        try (var ps = database.connections().writeConnection().prepareStatement("SELECT COUNT(*) FROM biz_document"); var rs = ps.executeQuery()) {
+            rs.next(); assertEquals(before, rs.getLong(1));
+        }
+    }
+
+    private long stocktake(String quantity) {
+        long count = trade.stocktakeService().createDraft(creator, warehouseId, DATE,
+                List.of(new TradeStocktakeService.Count(skuId, unitId, Quantity.of(quantity), "测试盘点")), key("count"));
+        trade.documentService().submit(count, creator, key("count-submit"));
+        trade.documentService().approve(count, approver, key("count-approve"));
+        return count;
+    }
+
+    @Test
+    void emptyTransferReversalStillRequiresVoidPermissionAndCorrectType() {
+        long id = transfer("2");
+        trade.inventoryOperationService().submitTransfer(id, creator, key("submit"));
+        trade.inventoryOperationService().approveTransfer(id, approver, key("approve"));
+        long reader = trade.operators().insert("READER", "只读操作员", null);
+        trade.operators().grant(reader, com.billing.trade.security.TradeModule.INVENTORY,
+                com.billing.trade.security.TradeOperation.BROWSE, true);
+        assertThrows(com.billing.trade.security.TradeAccessDeniedException.class,
+                () -> trade.inventoryOperationService().reverseTransfer(id, reader, "拒绝", key("reverse")));
+        assertEquals("APPROVED", trade.documents().find(id).orElseThrow().status().name());
+        assertEquals(0, trade.inventoryOperationService().moves(id).size());
+        long count = stocktake("19");
+        assertThrows(BusinessException.class, () -> trade.inventoryOperationService().reverseTransfer(
+                count, approver, "错误类型", key("wrong-type")));
+        assertEquals("APPROVED", trade.documents().find(count).orElseThrow().status().name());
+    }
+
+    @Test
+    void scrapReplayDoesNotRepeatProgressOrMoves() {
+        long id = trade.inventoryOperationService().createScrap(creator, warehouseId, DATE,
+                List.of(line("2")), null, "报损", key("create"));
+        trade.inventoryOperationService().submitScrap(id, creator, key("submit"));
+        trade.inventoryOperationService().approveScrap(id, approver, key("approve"));
+        String post = key("post");
+        trade.inventoryOperationService().postScrap(id, creator, null, post);
+        long watermark = trade.stock().ledgerWatermark(skuId, warehouseId);
+        trade.inventoryOperationService().postScrap(id, creator, null, post);
+        assertEquals(180_000L, trade.stock().balance(skuId, warehouseId));
+        assertEquals(watermark, trade.stock().ledgerWatermark(skuId, warehouseId));
+        assertEquals(1, trade.inventoryOperationService().moves(id).size());
+        assertEquals(20_000L, trade.inventoryOperationService().progress(trade.documents().lines(id).get(0).id()).scrappedScaled());
+        assertThrows(BusinessException.class, () -> trade.inventoryOperationService().postScrap(id, creator, null, key("different-post")));
     }
 
     private long transfer(String quantity) {
