@@ -5,7 +5,7 @@
 - 起始 HEAD：`398a5c6eb722dfdf3b00dc2c34627be5a157de59`
 - 实现提交：`ac563d7 feat(p4): add inventory operations and in-transit transfer`
 - 测试提交：`b1e0482 test(p4): cover inventory operations and transfer GUI`
-- 文档提交：待文档提交后由 git log 确认
+- 文档提交：`876dfb7 docs(p4): record inventory operations partial acceptance`
 - Schema：V15 / 91 表
 - 全量回归：`1182 / 0 / 0 / 10`，BUILD SUCCESS，5:20
 - GUI：8 个方法单独执行通过
