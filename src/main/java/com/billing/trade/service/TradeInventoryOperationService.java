@@ -185,7 +185,7 @@ public final class TradeInventoryOperationService {
                                 requested.quantity(), UnitPrice.ZERO, 0, "调拨调出",
                                 line.id())), key + ".child." + line.id());
                 documents.setSourceDocument(child, parent.id());
-                long cost = childCost(child, requested.quantity().toScaled());
+                long cost = childCost(child, "OUT");
                 long childLine = documents.lines(child).get(0).id();
                 operations.insertMove(parent.id(), line.id(), "SHIP",
                         requested.quantity().toScaled(), cost, child, childLine, null,
@@ -217,7 +217,7 @@ public final class TradeInventoryOperationService {
                                 requested.quantity(), UnitPrice.ZERO, 0, "调拨调入",
                                 line.id())), key + ".child." + line.id());
                 documents.setSourceDocument(child, parent.id());
-                long cost = childCost(child, requested.quantity().toScaled());
+                long cost = childCost(child, "OUT");
                 long childLine = documents.lines(child).get(0).id();
                 operations.insertMove(parent.id(), line.id(), "RECEIVE",
                         requested.quantity().toScaled(), cost, child, childLine, null,
@@ -231,13 +231,18 @@ public final class TradeInventoryOperationService {
 
     /** 调拨冲正：先反向调入，再反向调出，最后母单 VOID。 */
     public void reverseTransfer(long documentId, long operatorId, String reason, String key) {
+        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.VOID);
         if (reason == null || reason.isBlank()) {
             throw new BusinessException("调拨冲正必须填写原因。");
         }
         idempotency.execute(IdempotencyRequest.of(
                 IdempotencyKey.of("trade.transfer.reverse", key), "transfer.reverse",
                 "document=" + documentId + ";reason=" + reason), () -> transactions.inTransaction(() -> {
+            authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.VOID);
             TradeDocument parent = require(documentId);
+            if (parent.documentType() != TradeDocumentType.TRANSFER) {
+                throw new BusinessException("不是调拨单，不能执行调拨冲正。");
+            }
             if (parent.status() != TradeDocumentStatus.POSTED
                     && parent.status() != TradeDocumentStatus.APPROVED) {
                 throw new BusinessException("只有已审核/已完成调拨单可以冲正。");
@@ -311,7 +316,7 @@ public final class TradeInventoryOperationService {
                 long child = otherDocument(operatorId, TradeDocumentType.OTHER_ISSUE,
                         parent.warehouseId(), parent, line, requested.quantity(), UnitPrice.ZERO,
                         "领料发料", key + ".issue." + line.id());
-                long cost = childCost(child, requested.quantity().toScaled());
+                long cost = childCost(child, "OUT");
                 long childLine = documents.lines(child).get(0).id();
                 operations.insertMove(parent.id(), line.id(), "ISSUE",
                         requested.quantity().toScaled(), cost, child, childLine, null,
@@ -346,7 +351,7 @@ public final class TradeInventoryOperationService {
                 long child = otherDocument(operatorId, TradeDocumentType.OTHER_RECEIPT,
                         parent.warehouseId(), parent, line, requested.quantity(),
                         UnitPrice.ofScaled(unitCost), "领料退料", key + ".return." + line.id());
-                long cost = childCost(child, requested.quantity().toScaled());
+                long cost = childCost(child, "IN");
                 long childLine = documents.lines(child).get(0).id();
                 operations.insertMove(parent.id(), line.id(), "RETURN",
                         requested.quantity().toScaled(), cost, child, childLine, null,
@@ -367,27 +372,24 @@ public final class TradeInventoryOperationService {
         if (reason == null || reason.isBlank()) {
             throw new BusinessException("报损必须填写原因。");
         }
-        if (qualityId != null) {
-            var quality = qualities.find(qualityId)
-                    .orElseThrow(() -> new BusinessException("质量记录不存在。"));
-            if (quality.currentWarehouseId() != warehouseId) {
-                throw new BusinessException("报损仓库必须等于质量记录当前仓。");
-            }
-            if (operations.qualityScrapDocument(qualityId).isPresent()) {
-                throw new BusinessException("该质量记录已经报损。");
-            }
-        }
+        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.CREATE);
         TradeDocumentCommands.Create command = new TradeDocumentCommands.Create(
                 TradeDocumentType.DAMAGE, TradeDocumentSubtype.DAMAGE, date, null,
                 warehouseId, null, reason.strip(), lines);
-        return transactions.inTransaction(() -> {
-            long id = documentService.createDraft(operatorId, command, key);
+        var result = idempotency.execute(IdempotencyRequest.of(
+                IdempotencyKey.of("trade.scrap.create", key), "scrap.create",
+                "operator=" + operatorId + ";quality=" + qualityId + ";command=" + command), () -> transactions.inTransaction(() -> {
+            authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.CREATE);
+            long id = documentService.createDraft(operatorId, command, key + ".document");
             if (qualityId != null) {
-                documents.setSourceDocument(id, qualities.find(qualityId).orElseThrow()
-                        .returnDocumentId());
+                var quality = qualities.find(qualityId).orElseThrow(() -> new BusinessException("质量记录不存在。"));
+                documents.bindSourceQuality(id, qualityId);
+                documents.setSourceDocument(id, quality.returnDocumentId());
+                documentService.validateScrapQuality(require(id));
             }
-            return id;
-        });
+            return "document:" + id;
+        }));
+        return Long.parseLong(result.resultReference().substring("document:".length()));
     }
 
     public void submitScrap(long documentId, long operatorId, String key) {
@@ -404,30 +406,19 @@ public final class TradeInventoryOperationService {
     }
 
     public void postScrap(long documentId, long operatorId, Long qualityId, String key) {
+        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.EXECUTE);
         requireScrap(documentId);
-        transactions.inTransaction(() -> {
-            documentService.post(documentId, operatorId, key);
-            TradeDocument posted = require(documentId);
-            for (TradeDocumentLine line : docsLines(documentId)) {
-                long cost = lineCost(documentId, line.id());
-                operations.ensureProgress(line.id());
-                operations.addScrapped(line.id(), line.quantityScaled());
-                operations.insertMove(documentId, line.id(), "SCRAP",
-                        line.quantityScaled(), cost, documentId, line.id(), qualityId,
-                        posted.businessEventId());
-            }
-            if (qualityId != null) {
-                operations.insertQualityScrap(qualityId, documentId,
-                        posted.totalQuantityScaled());
-            }
-            return null;
-        });
+        if (!Objects.equals(qualityId, documents.sourceQualityId(documentId))) {
+            throw new BusinessException("过账质量来源与创建时不一致，不能更换或取消来源。");
+        }
+        // All stock/cost/progress/allocation facts now belong to the shared idempotent posting.
+        documentService.post(documentId, operatorId, key);
     }
 
     public void voidScrap(long documentId, long operatorId, String reason, String key) {
+        requireScrap(documentId);
         transactions.inTransaction(() -> {
             documentService.voidPosted(documentId, operatorId, reason, key);
-            operations.voidQualityScrap(documentId);
             return null;
         });
     }
@@ -522,28 +513,21 @@ public final class TradeInventoryOperationService {
         return id;
     }
 
-    private long childCost(long childDocumentId, long quantity) {
-        return costs.entriesForDocument(childDocumentId).stream()
-                .filter(e -> "OUT".equals(e.direction()))
-                .mapToLong(com.billing.trade.repository.TradeCostRepository.Entry::amountMinor)
-                .findFirst().orElse(0L);
-    }
-
-    private long lineCost(long documentId, long lineId) {
-        return costs.entriesForDocument(documentId).stream()
-                .filter(e -> e.documentLineId() == lineId && "OUT".equals(e.direction()))
-                .mapToLong(com.billing.trade.repository.TradeCostRepository.Entry::amountMinor)
-                .findFirst().orElse(0L);
+    private long childCost(long childDocumentId, String direction) {
+        var entries = costs.entriesForDocument(childDocumentId).stream()
+                .filter(e -> direction.equals(e.direction()) && "READY".equals(e.status())).toList();
+        if (entries.isEmpty()) {
+            throw new BusinessException("库存移动缺少对应的有效成本分录，操作已取消。");
+        }
+        long total = 0L;
+        for (var entry : entries) { total = Math.addExact(total, entry.amountMinor()); }
+        return total;
     }
 
     private long issuedCost(long parentDocumentId, long parentLineId) {
         return operations.moves(parentDocumentId).stream()
                 .filter(m -> m.parentLineId() == parentLineId && "ISSUE".equals(m.moveType()))
                 .mapToLong(m -> m.costMinor()).sum();
-    }
-
-    private List<TradeDocumentLine> docsLines(long documentId) {
-        return documents.lines(documentId);
     }
 
     private void completeTransferIfDone(TradeDocument parent, long operatorId) {

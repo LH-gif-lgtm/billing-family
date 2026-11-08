@@ -98,7 +98,10 @@ public final class Migrator {
                     "4dd32fa20ead8e295843be8ae530d1d7927bd31f27c742c3762b1111ac19dbdf"),
             new ScriptRef(15, "/db/migration/V15__p4r5_inventory_operations.sql",
                     "P4-R5 库存作业进度、调拨移动、盘点快照与质量报损关联",
-                    "8c64cb4d5e2b3d985cb33ccbfe5580ac08ef72a0d696e56a059275b30e3fe8c4"));
+                    "8c64cb4d5e2b3d985cb33ccbfe5580ac08ef72a0d696e56a059275b30e3fe8c4"),
+            new ScriptRef(16, "/db/migration/V16__p4r5_inventory_closure.sql",
+                    "P4-R5 商品分类、仓库授权、盘点水位与部分质量报损",
+                    "f2204af855bc105f91dc40a289aa0e9b275eefd81667d84df5d0f3ff01afdb58"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;

@@ -177,14 +177,14 @@ public final class TradeQualityRepository {
 
     public void assertReturnReversible(long returnDocumentId) {
         if (!isReturnReversible(returnDocumentId)) {
-            throw new BusinessException("退货质量处置已转仓或已质检，不能直接冲正退货。");
+            throw new BusinessException("退货质量处置已转仓、已质检或已报损，不能直接冲正退货。");
         }
     }
 
     /** 未质检、未转仓、未取消的质量记录才允许退货冲正。 */
     public boolean isReturnReversible(long returnDocumentId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT COUNT(*) FROM biz_return_quality WHERE return_document_id=? AND (transfer_document_id IS NOT NULL OR inspected_at IS NOT NULL OR current_warehouse_id<>initial_warehouse_id OR status='CANCELLED')")) {
+                "SELECT COUNT(*) FROM biz_return_quality q WHERE return_document_id=? AND (transfer_document_id IS NOT NULL OR inspected_at IS NOT NULL OR current_warehouse_id<>initial_warehouse_id OR status='CANCELLED' OR EXISTS (SELECT 1 FROM biz_quality_scrap s WHERE s.quality_id=q.id AND s.status='ACTIVE'))")) {
             ps.setLong(1, returnDocumentId);
             try (ResultSet rs = ps.executeQuery()) {
                 return !rs.next() || rs.getLong(1) == 0;

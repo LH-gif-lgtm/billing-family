@@ -304,7 +304,7 @@ public final class TradeWorkbenchController implements PageController {
 
     private void ensureServices() {
         if (trade == null) {
-            trade = TradeServices.create(AppContext.current().database());
+            trade = TradeServices.create(AppContext.current().database(), AppContext.current().services());
             identity = new TradeIdentityService(trade.operators(), trade.authorization(),
                     AppContext.current().database().transactions(), trade.audit(),
                     AppContext.current().services().securitySession()::requireCurrent);

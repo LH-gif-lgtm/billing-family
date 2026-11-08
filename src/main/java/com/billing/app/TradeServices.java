@@ -60,6 +60,10 @@ import com.billing.trade.service.TradeSettlementService;
 import com.billing.trade.service.TradeStockTransferService;
 import com.billing.trade.service.TradeStocktakeService;
 import java.time.Clock;
+import com.billing.trade.repository.TradeGoodsCategoryRepository;
+import com.billing.trade.repository.TradeInventoryPermissionRepository;
+import com.billing.trade.service.TradeGoodsCategoryService;
+import com.billing.trade.service.TradeInventoryAccessService;
 
 /**
  * 商贸服务装配点。与家庭 AppServices 分开，但共享同一个 Database/TxManager/连接边界。
@@ -115,6 +119,8 @@ public final class TradeServices {
     private final TradeVoucherWorkflowService voucherWorkflowService;
     private final TradeManualVoucherService manualVoucherService;
     private final TradeAccountingPolicyService accountingPolicyService;
+    private final TradeGoodsCategoryService goodsCategoryService;
+    private final TradeInventoryAccessService inventoryAccessService;
 
     private TradeServices(TradeOperatorRepository operators,
                           TradeAuthorizationService authorization, TradeAuditService audit,
@@ -154,7 +160,9 @@ public final class TradeServices {
                           TradeAccountingSettingRepository accountingSettingRepository,
                           TradeVoucherWorkflowService voucherWorkflowService,
                           TradeManualVoucherService manualVoucherService,
-                          TradeAccountingPolicyService accountingPolicyService) {
+                          TradeAccountingPolicyService accountingPolicyService,
+                          TradeGoodsCategoryService goodsCategoryService,
+                          TradeInventoryAccessService inventoryAccessService) {
         this.operators = operators;
         this.authorization = authorization;
         this.audit = audit;
@@ -201,9 +209,16 @@ public final class TradeServices {
         this.voucherWorkflowService = voucherWorkflowService;
         this.manualVoucherService = manualVoucherService;
         this.accountingPolicyService = accountingPolicyService;
+        this.goodsCategoryService = goodsCategoryService;
+        this.inventoryAccessService = inventoryAccessService;
     }
 
     public static TradeServices create(Database database) {
+        return create(database, null);
+    }
+
+    /** R5 entry points share the actual family authentication/session lifecycle. */
+    public static TradeServices create(Database database, AppServices family) {
         Clock clock = Clock.systemDefaultZone();
         TradeOperatorRepository operators = new TradeOperatorRepository(database.connections());
         TradeAuthorizationService authorization = new TradeAuthorizationService(operators);
@@ -307,7 +322,7 @@ public final class TradeServices {
                         database.transactions());
         TradeStocktakeService stocktakeService = new TradeStocktakeService(stocktakes,
                 inventoryOperations, stock, documents, documentService, idempotency,
-                database.transactions());
+                database.transactions(), costService);
         TradeMasterDataService masterDataService = new TradeMasterDataService(masterData,
                 database.transactions(), audit);
         TradeOffsetService offsetService = new TradeOffsetService(
@@ -320,6 +335,12 @@ public final class TradeServices {
                 new TradeReversalRepository(database.connections()), settlements, payables,
                 refunds, refundPayments, periods, authorization, audit, numbers, idempotency,
                 operationEventService);
+        TradeGoodsCategoryService categories = family == null ? null : new TradeGoodsCategoryService(
+                new TradeGoodsCategoryRepository(database.connections()), masterData, authorization,
+                family.securitySession(), database.transactions(), audit);
+        TradeInventoryAccessService inventoryAccess = family == null ? null : new TradeInventoryAccessService(
+                new TradeInventoryPermissionRepository(database.connections()), masterData, authorization,
+                family.securitySession(), family.authenticationService(), database.transactions(), audit);
         return new TradeServices(operators, authorization, audit, masterData, documents, stock,
                 stocktakes, settlements, fundLedgerRepository, payables, refunds,
                 refundPayments, qualities, orders, periods,
@@ -333,7 +354,7 @@ public final class TradeServices {
                 costReconciliationService, accountRepository, voucherRepository,
                 periodCloseRepository, voucherService, ledgerService,
                 financialReportService, accountingSettingRepository, voucherWorkflowService,
-                manualVoucherService, accountingPolicyService);
+                manualVoucherService, accountingPolicyService, categories, inventoryAccess);
     }
 
     public TradeOperatorRepository operators() {
@@ -518,5 +539,19 @@ public final class TradeServices {
 
     public TradeAccountingPolicyService accountingPolicyService() {
         return accountingPolicyService;
+    }
+
+    public TradeGoodsCategoryService goodsCategoryService() {
+        if (goodsCategoryService == null) {
+            throw new com.billing.trade.security.TradeAccessDeniedException("商品分类服务未绑定家庭登录会话。");
+        }
+        return goodsCategoryService;
+    }
+
+    public TradeInventoryAccessService inventoryAccessService() {
+        if (inventoryAccessService == null) {
+            throw new com.billing.trade.security.TradeAccessDeniedException("库存授权服务未绑定家庭登录会话。");
+        }
+        return inventoryAccessService;
     }
 }

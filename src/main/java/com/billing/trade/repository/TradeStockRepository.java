@@ -13,6 +13,16 @@ import java.util.List;
 /** 库存流水、结存与待成本/待制证访问。写操作由 Service 事务包裹；本类不 commit。 */
 public final class TradeStockRepository {
 
+    /** Monotonic fact watermark, scoped to a SKU and warehouse (including reversal movements). */
+    public long ledgerWatermark(long skuId, long warehouseId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT COALESCE(MAX(id),0) FROM biz_stock_ledger WHERE sku_id=? AND warehouse_id=?")) {
+            ps.setLong(1, skuId);
+            ps.setLong(2, warehouseId);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next() ? rs.getLong(1) : 0L; }
+        } catch (SQLException e) { throw new DbException("读取库存流水水位失败", e); }
+    }
+
     private final ConnectionManager connections;
 
     public TradeStockRepository(ConnectionManager connections) {

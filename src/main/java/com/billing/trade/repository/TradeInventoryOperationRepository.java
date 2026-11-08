@@ -177,9 +177,9 @@ public final class TradeInventoryOperationRepository {
 
     public void insertSnapshot(long documentId, long skuId, long warehouseId,
                                long bookScaled, long physicalScaled, long differenceScaled,
-                               long bookCostMinor) {
+                               long bookCostMinor, long ledgerWatermark) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "INSERT INTO biz_stocktake_snapshot(document_id,sku_id,warehouse_id,book_quantity_scaled,physical_quantity_scaled,difference_scaled,book_cost_minor,snapshot_at,created_at) VALUES(?,?,?,?,?,?,?,?,?)")) {
+                "INSERT INTO biz_stocktake_snapshot(document_id,sku_id,warehouse_id,book_quantity_scaled,physical_quantity_scaled,difference_scaled,book_cost_minor,snapshot_at,created_at,ledger_watermark) VALUES(?,?,?,?,?,?,?,?,?,?)")) {
             String now = Formatters.toDb(Formatters.now());
             ps.setLong(1, documentId);
             ps.setLong(2, skuId);
@@ -190,6 +190,7 @@ public final class TradeInventoryOperationRepository {
             ps.setLong(7, bookCostMinor);
             ps.setString(8, now);
             ps.setString(9, now);
+            ps.setLong(10, ledgerWatermark);
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DbException("写入盘点快照失败：" + e.getMessage(), e);
@@ -199,12 +200,15 @@ public final class TradeInventoryOperationRepository {
     public List<Snapshot> snapshots(long documentId) {
         List<Snapshot> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT document_id,sku_id,warehouse_id,book_quantity_scaled,physical_quantity_scaled,difference_scaled,book_cost_minor FROM biz_stocktake_snapshot WHERE document_id=? ORDER BY id")) {
+                "SELECT document_id,sku_id,warehouse_id,book_quantity_scaled,physical_quantity_scaled,difference_scaled,book_cost_minor,ledger_watermark FROM biz_stocktake_snapshot WHERE document_id=? ORDER BY id")) {
             ps.setLong(1, documentId);
             try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) result.add(new Snapshot(rs.getLong(1), rs.getLong(2),
-                        rs.getLong(3), rs.getLong(4), rs.getLong(5), rs.getLong(6),
-                        rs.getLong(7)));
+                while (rs.next()) {
+                    long watermark = rs.getLong(8);
+                    Long recorded = rs.wasNull() ? null : watermark;
+                    result.add(new Snapshot(rs.getLong(1), rs.getLong(2), rs.getLong(3),
+                            rs.getLong(4), rs.getLong(5), rs.getLong(6), rs.getLong(7), recorded));
+                }
             }
             return result;
         } catch (SQLException e) {
@@ -223,6 +227,24 @@ public final class TradeInventoryOperationRepository {
         } catch (SQLException e) {
             throw new DbException("关联质量报损失败：" + e.getMessage(), e);
         }
+    }
+
+    public long activeScrappedQuantity(long qualityId) {
+        try (var ps = connections.writeConnection().prepareStatement(
+                "SELECT COALESCE(SUM(quantity_scaled),0) FROM biz_quality_scrap WHERE quality_id=? AND status='ACTIVE'")) {
+            ps.setLong(1, qualityId);
+            try (var rs = ps.executeQuery()) { return rs.next() ? rs.getLong(1) : 0L; }
+        } catch (SQLException e) { throw new DbException("读取累计质量报损数量失败", e); }
+    }
+
+    public List<Long> qualityScrapDocuments(long qualityId) {
+        List<Long> ids = new ArrayList<>();
+        try (var ps = connections.writeConnection().prepareStatement(
+                "SELECT document_id FROM biz_quality_scrap WHERE quality_id=? ORDER BY id")) {
+            ps.setLong(1, qualityId);
+            try (var rs = ps.executeQuery()) { while (rs.next()) { ids.add(rs.getLong(1)); } }
+            return List.copyOf(ids);
+        } catch (SQLException e) { throw new DbException("读取质量报损历史失败", e); }
     }
 
     public Optional<Long> qualityScrapDocument(long qualityId) {
@@ -279,6 +301,6 @@ public final class TradeInventoryOperationRepository {
 
     public record Snapshot(long documentId, long skuId, long warehouseId,
                            long bookQuantityScaled, long physicalQuantityScaled,
-                           long differenceScaled, long bookCostMinor) {
+                           long differenceScaled, long bookCostMinor, Long ledgerWatermark) {
     }
 }

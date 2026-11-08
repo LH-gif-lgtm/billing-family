@@ -28,6 +28,26 @@ public final class TradeDocumentRepository {
         this.connections = connections;
     }
 
+    public Long sourceQualityId(long documentId) {
+        try (var ps = connections.writeConnection().prepareStatement("SELECT source_quality_id FROM biz_document WHERE id=?")) {
+            ps.setLong(1, documentId);
+            try (var rs = ps.executeQuery()) {
+                if (!rs.next()) { throw new BusinessException("单据不存在。"); }
+                long id = rs.getLong(1);
+                return rs.wasNull() ? null : id;
+            }
+        } catch (SQLException e) { throw new DbException("读取报损质量来源失败", e); }
+    }
+
+    public void bindSourceQuality(long documentId, long qualityId) {
+        try (var ps = connections.writeConnection().prepareStatement(
+                "UPDATE biz_document SET source_quality_id=? WHERE id=? AND document_type='DAMAGE' AND status='DRAFT' AND source_quality_id IS NULL")) {
+            ps.setLong(1, qualityId);
+            ps.setLong(2, documentId);
+            if (ps.executeUpdate() != 1) { throw new BusinessException("报损质量来源不能被重新绑定。"); }
+        } catch (SQLException e) { throw new DbException("绑定报损质量来源失败", e); }
+    }
+
     public long insertHeader(String documentNo, TradeDocumentType type,
                              TradeDocumentSubtype subtype, TradeDocumentStatus status,
                              LocalDate documentDate, Long partyId, Long warehouseId,

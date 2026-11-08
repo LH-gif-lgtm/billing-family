@@ -18,7 +18,7 @@ public final class AppVersion {
     public static final String VERSION = readBuildVersion();
 
     /** 本程序支持的最高数据库 schema 版本。 */
-    public static final int SCHEMA_VERSION = 15;
+    public static final int SCHEMA_VERSION = 16;
 
     /** 数据库文件名（固定，不随版本变化）。 */
     public static final String DATABASE_FILE_NAME = "billing.db";

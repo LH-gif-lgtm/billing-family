@@ -29,13 +29,15 @@ public final class TradeStocktakeService {
     private final TradeDocumentService documentService;
     private final IdempotencyService idempotency;
     private final TxManager transactions;
+    private final TradeCostService costs;
 
     public TradeStocktakeService(TradeStocktakeRepository stocktakes,
                                  TradeInventoryOperationRepository operations,
                                  TradeStockRepository stock,
                                  TradeDocumentRepository documents,
                                  TradeDocumentService documentService,
-                                 IdempotencyService idempotency, TxManager transactions) {
+                                 IdempotencyService idempotency, TxManager transactions,
+                                 TradeCostService costs) {
         this.stocktakes = Objects.requireNonNull(stocktakes);
         this.operations = Objects.requireNonNull(operations);
         this.stock = Objects.requireNonNull(stock);
@@ -43,6 +45,7 @@ public final class TradeStocktakeService {
         this.documentService = Objects.requireNonNull(documentService);
         this.idempotency = Objects.requireNonNull(idempotency);
         this.transactions = Objects.requireNonNull(transactions);
+        this.costs = Objects.requireNonNull(costs);
     }
 
     public record Count(long skuId, long unitId, Quantity physicalQuantity, String reason) {
@@ -86,8 +89,15 @@ public final class TradeStocktakeService {
             for (Count count : counts) {
                 long book = stock.balance(count.skuId(), warehouseId);
                 long physical = count.physicalQuantity().toScaled();
+                var pool = costs.pool(count.skuId(), warehouseId);
+                if ((book > 0 && pool.isEmpty())
+                        || (pool.isPresent() && pool.get().quantityScaled() != book)) {
+                    throw new BusinessException("盘点账面数量与成本池不一致，请先核对库存。");
+                }
                 operations.insertSnapshot(docId, count.skuId(), warehouseId, book, physical,
-                        physical - book, 0);
+                        physical - book, pool
+                                .map(com.billing.trade.repository.TradeCostRepository.Pool::amountMinor).orElse(0L),
+                        stock.ledgerWatermark(count.skuId(), warehouseId));
             }
             List<TradeDocumentLine> created = documents.lines(docId);
             for (int i = 0; i < snapshots.size(); i++) {

@@ -262,7 +262,8 @@ public final class TradeDocumentService {
                 case TRANSFER -> postTransfer(doc, eventId);
                 case OTHER_RECEIPT -> postStock(doc, "IN", eventId);
                 case OTHER_ISSUE -> postStock(doc, "OUT", eventId);
-                case MATERIAL_ISSUE, DAMAGE -> postStock(doc, "OUT", eventId);
+                case MATERIAL_ISSUE -> postStock(doc, "OUT", eventId);
+                case DAMAGE -> postScrap(doc, eventId);
                 case STOCKTAKE -> postStocktake(doc, eventId);
                 default -> throw new BusinessException("不支持的过账类型。");
             }
@@ -378,7 +379,11 @@ public final class TradeDocumentService {
                 }
                 case TRANSFER -> reverseTransfer(doc, eventId);
                 case OTHER_RECEIPT -> reverseStock(doc, "OUT", eventId);
-                case OTHER_ISSUE, MATERIAL_ISSUE, DAMAGE -> reverseStock(doc, "IN", eventId);
+                case OTHER_ISSUE, MATERIAL_ISSUE -> reverseStock(doc, "IN", eventId);
+                case DAMAGE -> {
+                    reverseStock(doc, "IN", eventId);
+                    inventoryOperations.voidQualityScrap(doc.id());
+                }
                 case STOCKTAKE -> throw new BusinessException("盘点调整需使用反向盘点，当前未实现。");
                 default -> throw new BusinessException("该类型撤销尚未实现。");
             }
@@ -451,11 +456,71 @@ public final class TradeDocumentService {
         }
     }
 
+    /** Shared posting guard: even direct generic document posting cannot bypass cumulative limits. */
+    void validateScrapQuality(TradeDocument doc) {
+        Long qualityId = documents.sourceQualityId(doc.id());
+        if (qualityId == null) {
+            if (doc.sourceDocumentId() != null) {
+                throw new BusinessException("旧报损草稿缺少明确质量来源，请重新创建关联报损。");
+            }
+            return;
+        }
+        var quality = qualities.find(qualityId).orElseThrow(() -> new BusinessException("质量记录不存在。"));
+        if (!"DAMAGED".equals(quality.status()) && !"UNSALEABLE".equals(quality.status())) {
+            throw new BusinessException("仅破损或不可售质量记录可进行质量报损。");
+        }
+        if (doc.warehouseId() == null || doc.warehouseId() != quality.currentWarehouseId()
+                || !Objects.equals(doc.sourceDocumentId(), quality.returnDocumentId())) {
+            throw new BusinessException("质量报损的仓库或退货来源不一致。");
+        }
+        if (require(quality.returnDocumentId()).status() != TradeDocumentStatus.POSTED) {
+            throw new BusinessException("质量报损来源退货未生效或已冲正。");
+        }
+        long requested = 0;
+        for (var line : doc.lines()) {
+            if (line.skuId() != quality.skuId() || line.quantityScaled() <= 0) {
+                throw new BusinessException("质量报损只能包含该质量记录的商品和正数数量。");
+            }
+            requested = Math.addExact(requested, line.quantityScaled());
+        }
+        long consumed = inventoryOperations.activeScrappedQuantity(qualityId);
+        if (requested <= 0 || consumed > quality.quantityScaled()
+                || requested > quality.quantityScaled() - consumed) {
+            throw new BusinessException("累计报损数量超过质量记录剩余可报损数量。");
+        }
+    }
+
+    private void postScrap(TradeDocument doc, BusinessEventId eventId) {
+        validateScrapQuality(doc);
+        Long qualityId = documents.sourceQualityId(doc.id());
+        postStock(doc, "OUT", eventId);
+        for (var line : doc.lines()) {
+            var entry = costs.entriesForDocument(doc.id()).stream()
+                    .filter(e -> e.documentLineId() == line.id() && "OUT".equals(e.direction())
+                            && "READY".equals(e.status())).findFirst()
+                    .orElseThrow(() -> new BusinessException("报损缺少有效成本依据，操作已回滚。"));
+            inventoryOperations.ensureProgress(line.id());
+            inventoryOperations.addScrapped(line.id(), line.quantityScaled());
+            inventoryOperations.insertMove(doc.id(), line.id(), "SCRAP", line.quantityScaled(),
+                    entry.amountMinor(), doc.id(), line.id(), qualityId, eventId.value());
+        }
+        if (qualityId != null) {
+            inventoryOperations.insertQualityScrap(qualityId, doc.id(), doc.totalQuantityScaled());
+        }
+    }
+
     private void postStocktake(TradeDocument doc, BusinessEventId eventId) {
         var snapshots = inventoryOperations.snapshots(doc.id());
+        if (snapshots.isEmpty()) {
+            throw new BusinessException("盘点单缺少可验证的完整快照，请重新盘点。");
+        }
         for (var snapshot : snapshots) {
+            if (snapshot.ledgerWatermark() == null) {
+                throw new BusinessException("旧盘点快照没有库存流水水位，请重新盘点。");
+            }
             long current = stock.balance(snapshot.skuId(), snapshot.warehouseId());
-            if (current != snapshot.bookQuantityScaled()) {
+            if (current != snapshot.bookQuantityScaled()
+                    || stock.ledgerWatermark(snapshot.skuId(), snapshot.warehouseId()) != snapshot.ledgerWatermark()) {
                 throw new BusinessException("盘点快照已过期：库存已发生变化，请复盘。");
             }
         }
