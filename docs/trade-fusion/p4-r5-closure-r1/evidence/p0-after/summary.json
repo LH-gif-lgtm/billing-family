@@ -1,0 +1,16 @@
+{
+  "capturedAtUtc": "2026-11-08T10:18:59.5948951Z",
+  "branch": "feature/trade-fusion-p4-r1-closure",
+  "head": "8578531b03df6a1961b88ec04cad612862a168b1",
+  "phase4Tag": "92f4f0de654216a1c243fbe4d3ca963086002985",
+  "protectedFiles": 657,
+  "rootLogs": 31,
+  "legacyFiles": 112,
+  "legacyMismatch": 0,
+  "existingXmlFiles": 160,
+  "existingXmlTests": 1182.0,
+  "existingXmlFailures": 0.0,
+  "existingXmlErrors": 0.0,
+  "existingXmlSkipped": 10.0,
+  "note": "Existing XML may combine separate runs; not a new full-build result. Real user ledger not opened. Legacy files hashed read-only."
+}

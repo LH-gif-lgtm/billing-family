@@ -1,0 +1,3 @@
+"suite","method","reason"
+"com.billing.backup.BackupPathMigrationReconciliationTest","t12InternalSymbolicLinkWithMatchingShaIsRejected",
+"com.billing.backup.BackupPathMigrationReconciliationTest","t12ExternalSymbolicLinkWithMatchingShaIsRejected",

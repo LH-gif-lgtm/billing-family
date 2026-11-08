@@ -1,0 +1,16 @@
+P0 baseline only; product HEAD 8578531b03df6a1961b88ec04cad612862a168b1
+Command: mvn -B verify
+Process exit: 0
+Source: local ignored p0-before/maven-verify.log
+This command did not include clean. P9 clean verify is still pending.
+
+[WARNING] Tests run: 1182, Failures: 0, Errors: 0, Skipped: 10
+[INFO] BUILD SUCCESS
+[INFO] Total time:  04:46 min
+[INFO] Finished at: 2026-11-08T18:17:48+08:00
+
+Independent sum of 160 XML reports: tests=1182 failures=0 errors=0 skipped=10.
+8 GUI methods: not opted in (BILLING_P4_R2_GUI_DIR absent).
+2 backup symlink tests: Windows client lacks required privilege to create symbolic links.
+Detailed suite counts: p0-after/existing-test-reports.csv
+Skipped method list: p0-after/existing-skipped-tests.csv
