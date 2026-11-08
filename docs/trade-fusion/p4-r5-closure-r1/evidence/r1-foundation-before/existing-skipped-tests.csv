@@ -1,0 +1,11 @@
+"suite","method","reason"
+"com.billing.backup.BackupPathMigrationReconciliationTest","t12InternalSymbolicLinkWithMatchingShaIsRejected",
+"com.billing.backup.BackupPathMigrationReconciliationTest","t12ExternalSymbolicLinkWithMatchingShaIsRejected",
+"com.billing.ui.trade.TradeGuiE2ETest","returnRefundPaginationThroughRealWindows",
+"com.billing.ui.trade.TradeGuiE2ETest","supplierPaymentClosureThroughRealWindows",
+"com.billing.ui.trade.TradeGuiE2ETest","returnRefundClosureThroughRealWindows",
+"com.billing.ui.trade.TradeGuiE2ETest","twoIdentitySalesClosureThroughRealWindows",
+"com.billing.ui.trade.TradeGuiE2ETest","transferPartialThroughRealWindows",
+"com.billing.ui.trade.TradeGuiE2ETest","mergedRefundQualityClosureThroughRealWindows",
+"com.billing.ui.trade.TradeGuiE2ETest","twoIdentityPurchaseClosureThroughRealWindows",
+"com.billing.ui.trade.TradeGuiE2ETest","fundFlowPerformanceThroughRealWindows",
