@@ -45,9 +45,11 @@ class InventoryClosureV16MigrationTest {
             }
             assertEquals(0, scalar(db, "SELECT COUNT(*) FROM biz_goods_category"));
             assertEquals(0, scalar(db, "SELECT COUNT(*) FROM biz_operator_warehouse_permission"));
-            assertEquals(6, scalar(db, "SELECT COUNT(*) FROM biz_operator_permission"));
+            assertEquals(4, scalar(db, "SELECT COUNT(*) FROM biz_operator_permission"));
             assertTrue(new TradeOperatorRepository(db.connections()).hasPermission(operator,
                     TradeModule.INVENTORY, TradeOperation.BROWSE));
+            assertEquals(0, scalar(db, "SELECT COUNT(*) FROM biz_operator_permission "
+                    + "WHERE module='INVENTORY' AND operation IN ('COST','EXPORT')"));
             assertEquals(1, scalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name='v_inventory_overview'"));
             assertEquals(1, scalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name='v_inventory_ledger'"));
             assertEquals(0, scalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE name='ux_biz_quality_scrap_active'"));

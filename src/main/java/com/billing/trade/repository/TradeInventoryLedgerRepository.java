@@ -8,7 +8,6 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Read-only unified inventory ledger over the V17 read-model views. Overview filtering
@@ -83,22 +82,53 @@ public final class TradeInventoryLedgerRepository {
                           List<SkuProgressRow> transitProgress) {
     }
 
-    public OverviewPage overview(Connection connection, Filter filter, int offset, int limit) {
+    /** SQL-side filtered page; the fixed query binds every filter as a SQL value. */
+    public OverviewPage overviewPage(Connection connection, Filter filter, int offset, int limit) {
         Filter f = filter == null ? Filter.empty() : filter;
-        List<OverviewRow> all = new ArrayList<>();
-        try (PreparedStatement ps = connection.prepareStatement(
-                "SELECT * FROM v_inventory_overview");
-             ResultSet rs = ps.executeQuery()) {
-            while (rs.next()) {
-                all.add(mapOverview(rs));
-            }
-        } catch (SQLException e) {
+        String status = blankToNull(f.status());
+        if ("COST_MISSING".equals(status)) {
+            status = "M";
+        } else if ("COST_MISMATCH".equals(status)) {
+            status = "X";
+        }
+        List<Object[]> raw = new ArrayList<>();
+        long[] total = {0L};
+        try {
+            new TradeInventoryOverviewQuery().page(connection,
+                    f.warehouseId(), f.keyword(), f.categoryCode(), status,
+                    f.includeZero() ? 1 : 0, f.minQuantityScaled(), f.maxQuantityScaled(),
+                    f.minAmountMinor(), f.maxAmountMinor(), limit, offset, raw, total);
+        } catch (Exception e) {
             throw new DbException("读取统一库存总览失败：" + e.getMessage(), e);
         }
-        List<OverviewRow> filtered = all.stream().filter(row -> matches(row, f)).toList();
-        int from = Math.min(Math.max(0, offset), filtered.size());
-        int to = Math.min(filtered.size(), from + Math.max(0, limit));
-        return new OverviewPage(filtered.subList(from, to), filtered.size());
+        List<OverviewRow> rows = new ArrayList<>(raw.size());
+        for (Object[] value : raw) {
+            rows.add(mapArray(value));
+        }
+        return new OverviewPage(rows, total[0]);
+    }
+
+    public List<OverviewRow> overviewForSku(Connection connection, long skuId) {
+        List<Object[]> raw = new ArrayList<>();
+        try {
+            new TradeInventoryOverviewQuery().forSku(connection, skuId, raw);
+        } catch (Exception e) {
+            throw new DbException("读取 SKU 库存分布失败：" + e.getMessage(), e);
+        }
+        List<OverviewRow> rows = new ArrayList<>(raw.size());
+        for (Object[] value : raw) {
+            rows.add(mapArray(value));
+        }
+        return rows;
+    }
+
+    private static OverviewRow mapArray(Object[] value) {
+        return new OverviewRow((Long) value[0], (Long) value[1], (String) value[2],
+                (String) value[3], (String) value[4], (String) value[5], (String) value[6],
+                (String) value[7], (String) value[8], (String) value[9], (String) value[10],
+                (String) value[11], (Long) value[12], 0L, (Long) value[12],
+                (Long) value[13], (Long) value[14], (Long) value[15], (Long) value[16],
+                (Long) value[17], (Long) value[18], (Long) value[19], (String) value[20]);
     }
 
     private static OverviewRow mapOverview(ResultSet rs) throws SQLException {
@@ -113,57 +143,6 @@ public final class TradeInventoryLedgerRepository {
                 rs.getLong("unsaleable"), rs.getLong("cost_quantity"),
                 rs.getLong("cost_amount"), rs.getLong("unit_cost"),
                 rs.getString("stock_status"));
-    }
-
-    private static boolean matches(OverviewRow row, Filter f) {
-        if (f.warehouseId() != null && row.warehouseId() != f.warehouseId()) {
-            return false;
-        }
-        if (f.keyword() != null && !f.keyword().isBlank()) {
-            String key = f.keyword().strip().toLowerCase(Locale.ROOT);
-            if (!contains(row.skuCode(), key) && !contains(row.goodsCode(), key)
-                    && !contains(row.goodsName(), key) && !contains(row.barcode(), key)) {
-                return false;
-            }
-        }
-        if (f.categoryCode() != null && !f.categoryCode().isBlank()) {
-            if (!f.categoryCode().equals(row.categoryCode())) {
-                return false;
-            }
-        }
-        String status = f.status() == null ? null : f.status().strip().toUpperCase(Locale.ROOT);
-        if (status != null && !status.isBlank() && !"ALL".equals(status)) {
-            boolean match = switch (status) {
-                case "ZERO" -> row.onHandScaled() == 0;
-                case "IN_STOCK" -> row.onHandScaled() > 0;
-                case "COST_MISSING" -> "COST_MISSING".equals(row.status());
-                case "COST_MISMATCH" -> "COST_MISMATCH".equals(row.status());
-                case "ANOMALY" -> "COST_MISSING".equals(row.status())
-                        || "COST_MISMATCH".equals(row.status());
-                case "TRANSIT" -> row.inTransitScaled() > 0;
-                default -> true;
-            };
-            if (!match) {
-                return false;
-            }
-        }
-        if (!f.includeZero() && f.status() == null && row.onHandScaled() == 0) {
-            return false;
-        }
-        if (f.minQuantityScaled() != null && row.onHandScaled() < f.minQuantityScaled()) {
-            return false;
-        }
-        if (f.maxQuantityScaled() != null && row.onHandScaled() > f.maxQuantityScaled()) {
-            return false;
-        }
-        if (f.minAmountMinor() != null && row.costAmountMinor() < f.minAmountMinor()) {
-            return false;
-        }
-        return f.maxAmountMinor() == null || row.costAmountMinor() <= f.maxAmountMinor();
-    }
-
-    private static boolean contains(String value, String lowerKey) {
-        return value != null && value.toLowerCase(Locale.ROOT).contains(lowerKey);
     }
 
     public SkuHeader skuHeader(Connection connection, long skuId) {
@@ -324,6 +303,7 @@ public final class TradeInventoryLedgerRepository {
     }
 
     private static String blankToNull(String value) {
-        return value == null || value.isBlank() || "ALL".equalsIgnoreCase(value) ? null : value.strip();
+        return value == null || value.isBlank() || "ALL".equalsIgnoreCase(value)
+                || "全部".equals(value.strip()) ? null : value.strip();
     }
 }

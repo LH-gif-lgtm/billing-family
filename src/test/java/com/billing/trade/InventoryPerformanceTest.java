@@ -77,12 +77,12 @@ class InventoryPerformanceTest {
 
             long heapBefore = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed();
             long repoFirst = time(() -> trade.stock().read(connection ->
-                    trade.inventoryLedgerRepository().overview(connection, Filter.empty(), 0, 20)));
+                    trade.inventoryLedgerRepository().overviewPage(connection, Filter.empty(), 0, 20)));
             long repoMiddle = time(() -> trade.stock().read(connection ->
-                    trade.inventoryLedgerRepository().overview(connection, Filter.empty(),
+                    trade.inventoryLedgerRepository().overviewPage(connection, Filter.empty(),
                             count / 2, 20)));
             long repoLast = time(() -> trade.stock().read(connection ->
-                    trade.inventoryLedgerRepository().overview(connection, Filter.empty(),
+                    trade.inventoryLedgerRepository().overviewPage(connection, Filter.empty(),
                             Math.max(0, count * 3 - 20), 20)));
             long serviceFirst = time(() -> trade.inventoryLedgerService()
                     .overview(operator, Filter.empty(), 0, 20));

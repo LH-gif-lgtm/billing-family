@@ -54,25 +54,46 @@ public final class TradeInventoryLedgerService {
         }
         Filter f = filter == null ? Filter.empty() : filter;
         List<Long> visible = access.visibleWarehouseIds(operatorId, InventoryAction.DETAIL);
+        if (visible.isEmpty()) {
+            return new OverviewPage(List.of(), 0);
+        }
         if (f.warehouseId() != null) {
             access.require(operatorId, InventoryAction.DETAIL, f.warehouseId());
         }
-        Set<Long> visibleSet = new HashSet<>(visible);
         boolean canCost = access.can(operatorId, InventoryAction.COST);
         Set<Long> costSet = canCost
                 ? new HashSet<>(access.visibleWarehouseIds(operatorId, InventoryAction.COST))
                 : Set.of();
-        OverviewPage page = stock.read(connection ->
-                ledger.overview(connection, f, 0, Integer.MAX_VALUE));
         List<OverviewRow> rows = new ArrayList<>();
-        for (OverviewRow row : page.rows()) {
-            if (visibleSet.contains(row.warehouseId())) {
-                rows.add(costSet.contains(row.warehouseId()) ? row : maskCost(row));
+        long total = 0L;
+        if (f.warehouseId() != null) {
+            OverviewPage page = stock.read(connection ->
+                    ledger.overviewPage(connection, f, offset, limit));
+            rows.addAll(page.rows());
+            total = page.total();
+        } else {
+            int fetch = Math.max(limit, Math.min(Integer.MAX_VALUE, offset + limit));
+            for (long warehouseId : visible) {
+                Filter scoped = new Filter(f.keyword(), warehouseId, f.categoryCode(),
+                        f.status(), f.minQuantityScaled(), f.maxQuantityScaled(),
+                        f.minAmountMinor(), f.maxAmountMinor(), f.includeZero());
+                OverviewPage page = stock.read(connection ->
+                        ledger.overviewPage(connection, scoped, 0, fetch));
+                rows.addAll(page.rows());
+                total = Math.addExact(total, page.total());
             }
+            rows.sort(java.util.Comparator
+                    .comparing(OverviewRow::warehouseCode)
+                    .thenComparing(OverviewRow::skuCode));
+            int from = Math.min(offset, rows.size());
+            int to = Math.min(rows.size(), from + limit);
+            rows = new ArrayList<>(rows.subList(from, to));
         }
-        int from = Math.min(offset, rows.size());
-        int to = Math.min(rows.size(), from + limit);
-        return new OverviewPage(rows.subList(from, to), rows.size());
+        List<OverviewRow> masked = new ArrayList<>(rows.size());
+        for (OverviewRow row : rows) {
+            masked.add(costSet.contains(row.warehouseId()) ? row : maskCost(row));
+        }
+        return new OverviewPage(masked, total);
     }
 
     public SkuCard card(long operatorId, long skuId) {
@@ -87,9 +108,7 @@ public final class TradeInventoryLedgerService {
             if (header == null) {
                 throw new BusinessException("SKU 不存在。");
             }
-            OverviewPage all = ledger.overview(connection, Filter.empty(), 0, Integer.MAX_VALUE);
-            List<OverviewRow> warehouses = all.rows().stream()
-                    .filter(row -> row.skuId() == skuId)
+            List<OverviewRow> warehouses = ledger.overviewForSku(connection, skuId).stream()
                     .filter(row -> visible.contains(row.warehouseId()))
                     .map(row -> costSet.contains(row.warehouseId()) ? row : maskCost(row))
                     .toList();
@@ -134,65 +153,87 @@ public final class TradeInventoryLedgerService {
             throw new BusinessException("请选择导出文件。");
         }
         List<Long> visible = access.visibleWarehouseIds(operatorId, InventoryAction.DETAIL);
-        Set<Long> visibleSet = new HashSet<>(visible);
+        if (visible.isEmpty()) {
+            throw new BusinessException("没有可导出的库存仓范围。");
+        }
         boolean canCost = access.can(operatorId, InventoryAction.COST);
         Set<Long> costSet = canCost
                 ? new HashSet<>(access.visibleWarehouseIds(operatorId, InventoryAction.COST))
                 : Set.of();
         Filter f = filter == null ? Filter.empty() : filter;
-        List<OverviewRow> rows = stock.read(connection ->
-                        ledger.overview(connection, f, 0, Integer.MAX_VALUE)).rows().stream()
-                .filter(row -> visibleSet.contains(row.warehouseId()))
-                .map(row -> costSet.contains(row.warehouseId()) ? row : maskCost(row))
-                .toList();
+        List<Long> targets = f.warehouseId() == null ? visible : List.of(f.warehouseId());
+        long exported = 0L;
         try (BufferedWriter writer = Files.newBufferedWriter(target, StandardCharsets.UTF_8)) {
             writer.write('\uFEFF');
             writer.write("SKU,商品编码,商品名称,规格,分类,条码,单位,仓库,账面数量,可用数量,"
                     + "在途数量,待检,破损,不可售,单位成本,库存金额,状态");
             writer.newLine();
-            for (OverviewRow row : rows) {
-                writer.write(csv(row.skuCode()));
-                writer.write(',');
-                writer.write(csv(row.goodsCode()));
-                writer.write(',');
-                writer.write(csv(row.goodsName()));
-                writer.write(',');
-                writer.write(csv(row.spec()));
-                writer.write(',');
-                writer.write(csv(row.categoryName()));
-                writer.write(',');
-                writer.write(csv(row.barcode()));
-                writer.write(',');
-                writer.write(csv(row.unitCode()));
-                writer.write(',');
-                writer.write(csv(row.warehouseCode()));
-                writer.write(',');
-                writer.write(Long.toString(row.onHandScaled()));
-                writer.write(',');
-                writer.write(Long.toString(row.availableScaled()));
-                writer.write(',');
-                writer.write(Long.toString(row.inTransitScaled()));
-                writer.write(',');
-                writer.write(Long.toString(row.pendingInspectionScaled()));
-                writer.write(',');
-                writer.write(Long.toString(row.damagedScaled()));
-                writer.write(',');
-                writer.write(Long.toString(row.unsaleableScaled()));
-                writer.write(',');
-                writer.write(Long.toString(row.unitCostScaled()));
-                writer.write(',');
-                writer.write(Long.toString(row.costAmountMinor()));
-                writer.write(',');
-                writer.write(csv(row.status()));
-                writer.newLine();
+            for (long warehouseId : targets) {
+                Filter scoped = new Filter(f.keyword(), warehouseId, f.categoryCode(),
+                        f.status(), f.minQuantityScaled(), f.maxQuantityScaled(),
+                        f.minAmountMinor(), f.maxAmountMinor(), f.includeZero());
+                int offset = 0;
+                while (true) {
+                    int pageOffset = offset;
+                    OverviewPage page = stock.read(connection ->
+                            ledger.overviewPage(connection, scoped, pageOffset, 500));
+                    if (page.rows().isEmpty()) {
+                        break;
+                    }
+                    for (OverviewRow raw : page.rows()) {
+                        OverviewRow row = costSet.contains(raw.warehouseId())
+                                ? raw : maskCost(raw);
+                        writeCsvRow(writer, row);
+                        exported++;
+                    }
+                    offset += page.rows().size();
+                }
             }
         } catch (IOException e) {
             throw new BusinessException("导出库存台账失败：" + e.getMessage());
         }
+        long rowCount = exported;
         audit.recordSuccess("operator:" + operatorId, "inventory.ledger.export",
-                "trade.inventory", "INVENTORY_LEDGER", Long.toString(rows.size()),
-                null, null, Map.of("rows", rows.size(), "file", target.getFileName().toString()));
-        return rows.size();
+                "trade.inventory", "INVENTORY_LEDGER", Long.toString(rowCount),
+                null, null, Map.of("rows", rowCount, "file", target.getFileName().toString()));
+        return rowCount;
+    }
+
+    private static void writeCsvRow(BufferedWriter writer, OverviewRow row) throws IOException {
+        writer.write(csv(row.skuCode()));
+        writer.write(',');
+        writer.write(csv(row.goodsCode()));
+        writer.write(',');
+        writer.write(csv(row.goodsName()));
+        writer.write(',');
+        writer.write(csv(row.spec()));
+        writer.write(',');
+        writer.write(csv(row.categoryName()));
+        writer.write(',');
+        writer.write(csv(row.barcode()));
+        writer.write(',');
+        writer.write(csv(row.unitCode()));
+        writer.write(',');
+        writer.write(csv(row.warehouseCode()));
+        writer.write(',');
+        writer.write(Long.toString(row.onHandScaled()));
+        writer.write(',');
+        writer.write(Long.toString(row.availableScaled()));
+        writer.write(',');
+        writer.write(Long.toString(row.inTransitScaled()));
+        writer.write(',');
+        writer.write(Long.toString(row.pendingInspectionScaled()));
+        writer.write(',');
+        writer.write(Long.toString(row.damagedScaled()));
+        writer.write(',');
+        writer.write(Long.toString(row.unsaleableScaled()));
+        writer.write(',');
+        writer.write(Long.toString(row.unitCostScaled()));
+        writer.write(',');
+        writer.write(Long.toString(row.costAmountMinor()));
+        writer.write(',');
+        writer.write(csv(row.status()));
+        writer.newLine();
     }
 
     private static OverviewRow maskCost(OverviewRow row) {

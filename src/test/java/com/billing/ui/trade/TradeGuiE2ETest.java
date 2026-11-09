@@ -2771,6 +2771,23 @@ class TradeGuiE2ETest {
         clickButton(stage, "绑定当前身份");
         waitFor(() -> trade.operators().findByIdentityId(context.identityId()).isPresent(),
                 10_000, "商贸操作员未绑定");
+        // Explicit test-fixture grants: production admins use the 权限 tab. Default binding
+        // intentionally creates no warehouse scope.
+        long operator = trade.operators().findByIdentityId(context.identityId())
+                .orElseThrow().id();
+        var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
+                AppContext.current().database().connections());
+        var warehouses = trade.masterData().listWarehouses().stream()
+                .filter(w -> !"SYS-TRANSIT".equals(w.code())).toList();
+        for (var action : com.billing.trade.security.InventoryAction.values()) {
+            permissions.setAction(operator, action, true);
+            for (var warehouse : warehouses) {
+                permissions.setWarehouse(operator, warehouse.id(), action, true);
+            }
+        }
+        Thread.sleep(200);
+        clickButton(stage, "刷新");
+        Thread.sleep(400);
     }
 
     // =====================================================================

@@ -992,6 +992,67 @@ public final class TradeWorkbenchController implements PageController {
         return table;
     }
 
+    private Tab permissionTab(List<Warehouse> warehouses) {
+        Long actor = operatorId();
+        if (actor == null) {
+            return new Tab("权限", new Label("请先绑定当前 Billing 身份。"));
+        }
+        List<TradeOperator> operators = trade.operators().listAll().stream()
+                .filter(value -> value.identityId() != null && "ACTIVE".equals(value.status()))
+                .toList();
+        ComboBox<TradeOperator> operator = new ComboBox<>(FXCollections.observableArrayList(operators));
+        operator.setId("inventoryPermissionOperator");
+        operator.setConverter(new StringConverter<>() {
+            @Override public String toString(TradeOperator value) {
+                return value == null ? "选择操作员" : value.code() + " " + value.name();
+            }
+            @Override public TradeOperator fromString(String value) { return null; }
+        });
+        if (!operators.isEmpty()) operator.getSelectionModel().selectFirst();
+        ComboBox<com.billing.trade.security.InventoryAction> action = new ComboBox<>(
+                FXCollections.observableArrayList(
+                        com.billing.trade.security.InventoryAction.values()));
+        action.setId("inventoryPermissionAction");
+        action.getSelectionModel().selectFirst();
+        List<Warehouse> scopes = warehouses.stream()
+                .filter(w -> !"SYS-TRANSIT".equals(w.code())).toList();
+        ComboBox<Warehouse> warehouse = new ComboBox<>(FXCollections.observableArrayList(scopes));
+        warehouse.setId("inventoryPermissionWarehouse");
+        warehouse.setConverter(new StringConverter<>() {
+            @Override public String toString(Warehouse value) {
+                return value == null ? "选择仓库" : value.code() + " " + value.name();
+            }
+            @Override public Warehouse fromString(String value) { return null; }
+        });
+        if (!scopes.isEmpty()) warehouse.getSelectionModel().selectFirst();
+        javafx.scene.control.CheckBox allowed = new javafx.scene.control.CheckBox("允许");
+        allowed.setId("inventoryPermissionAllowed");
+        allowed.setSelected(true);
+        Button function = button("保存功能权限", e -> {
+            try {
+                trade.inventoryAccessService().setAction(actor, operator.getValue().id(),
+                        action.getValue(), allowed.isSelected());
+                ToastCenter.show("库存功能权限已更新。");
+            } catch (RuntimeException ex) { ToastCenter.show("权限更新失败：" + ex.getMessage()); }
+        });
+        Button scope = button("保存仓权限", e -> {
+            try {
+                trade.inventoryAccessService().setWarehouse(actor, operator.getValue().id(),
+                        warehouse.getValue().id(), action.getValue(), allowed.isSelected());
+                ToastCenter.show("库存仓权限已更新。");
+            } catch (RuntimeException ex) { ToastCenter.show("权限更新失败：" + ex.getMessage()); }
+        });
+        Label hint = new Label("默认拒绝：功能权限与仓权限分别保存；成本 COST 和导出 EXPORT "
+                + "不会从查看权限自动派生，SYS-TRANSIT 不能直接授权。");
+        hint.getStyleClass().add("page-body");
+        VBox box = new VBox(10, hint,
+                new FlowPane(8, 8, new Label("操作员"), operator, new Label("动作"), action,
+                        allowed, function),
+                new FlowPane(8, 8, new Label("仓库"), warehouse, scope),
+                new Label("授权变更立即生效；当前页面可重新打开以刷新可见范围。"));
+        return new Tab("权限", box);
+    }
+
     // =====================================================================
     // 库存、成本、应付
     // =====================================================================
@@ -1010,7 +1071,7 @@ public final class TradeWorkbenchController implements PageController {
                 costTab(skuMap, goodsMap, warehouseMap),
                 transferTab(warehouses, skus), stocktakeTab(warehouses, skus),
                 scrapTab(warehouses, skus), materialTab(warehouses, skus),
-                payableTab(partyMap));
+                payableTab(partyMap), permissionTab(warehouses));
         pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         pane.setPrefHeight(600);
         VBox box = new VBox(8, new Label("库存、成本与应付均由采购入库过账事务生成；本页只读。"),

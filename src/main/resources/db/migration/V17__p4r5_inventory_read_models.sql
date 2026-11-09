@@ -118,7 +118,9 @@ LEFT JOIN biz_document p ON p.id = d.source_document_id
 LEFT JOIN biz_operator op ON op.id = d.operator_id;
 
 -- Existing operators keep their legacy INVENTORY module rights. New fine-grained
--- rows are seeded only where the legacy operation exists; no new grant is invented.
+-- function rows are seeded only where the legacy operation exists. COST and EXPORT are
+-- deliberately NOT derived from BROWSE: both require an explicit independent grant.
+-- No warehouse row is seeded at all; warehouse scope remains default-deny.
 INSERT OR IGNORE INTO biz_operator_permission(operator_id, module, operation, allowed, updated_at)
 SELECT p.operator_id, 'INVENTORY', a.action, 1, strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')
 FROM biz_operator_permission p
@@ -126,8 +128,6 @@ JOIN (
     SELECT 'BROWSE' AS legacy, 'OVERVIEW' AS action
     UNION ALL SELECT 'BROWSE', 'DETAIL'
     UNION ALL SELECT 'BROWSE', 'LEDGER'
-    UNION ALL SELECT 'BROWSE', 'COST'
-    UNION ALL SELECT 'BROWSE', 'EXPORT'
     UNION ALL SELECT 'CREATE', 'TRANSFER_CREATE'
     UNION ALL SELECT 'EDIT', 'TRANSFER_SUBMIT'
     UNION ALL SELECT 'AUDIT', 'TRANSFER_APPROVE'
@@ -146,12 +146,4 @@ JOIN (
     UNION ALL SELECT 'EXECUTE', 'MATERIAL_RETURN'
     UNION ALL SELECT 'CREATE', 'QUALITY_SCRAP'
 ) a ON a.legacy = p.operation
-WHERE p.module = 'INVENTORY' AND p.allowed = 1;
-
-INSERT OR IGNORE INTO biz_operator_warehouse_permission(
-    operator_id, warehouse_id, operation, allowed, updated_at)
-SELECT p.operator_id, w.id, p.operation, 1,
-       strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')
-FROM biz_operator_permission p
-JOIN biz_warehouse w ON w.status = 'ACTIVE' AND w.code <> 'SYS-TRANSIT'
 WHERE p.module = 'INVENTORY' AND p.allowed = 1;
