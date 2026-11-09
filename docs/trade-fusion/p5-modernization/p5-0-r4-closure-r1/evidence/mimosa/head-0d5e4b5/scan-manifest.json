@@ -1,0 +1,24 @@
+{
+  "schemaVersion": "mimosa-security-scan-manifest/v1",
+  "scanId": "scan-2026-11-09T23-38-37.542Z-176cb5de6031",
+  "createdAt": "2026-11-09T23:38:37.542Z",
+  "producer": {
+    "name": "mimosa",
+    "version": "0.1.0"
+  },
+  "target": {
+    "kind": "repository",
+    "projectId": "project:cfece2a5420d5c0e39600378",
+    "depth": "deep"
+  },
+  "runStatus": "inconclusive",
+  "verdictEffect": "none",
+  "semanticArtifacts": {
+    "manifest": "scan-manifest.json",
+    "findings": "findings.json",
+    "coverage": "coverage.json"
+  },
+  "projections": {
+    "report": "report.md"
+  }
+}
