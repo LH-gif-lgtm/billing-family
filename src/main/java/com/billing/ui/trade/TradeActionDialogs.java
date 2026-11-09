@@ -2144,7 +2144,7 @@ public final class TradeActionDialogs {
                     new javafx.scene.control.TableRow<>();
             tableRow.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !tableRow.isEmpty()) {
-                    inventoryDocumentDetail(trade, tableRow.getItem().documentId());
+                    inventoryDocumentDetail(trade, identity, tableRow.getItem().documentId());
                 }
             });
             return tableRow;
@@ -2157,7 +2157,7 @@ public final class TradeActionDialogs {
         openDocument.setOnAction(e -> {
             var selected = table.getSelectionModel().getSelectedItem();
             if (selected == null) { ToastCenter.show("请选择流水行。"); return; }
-            inventoryDocumentDetail(trade, selected.documentId());
+            inventoryDocumentDetail(trade, identity, selected.documentId());
         });
         FlowPane pager = new FlowPane(8, 8, previous, next, pageLabel, new Label("每页"), sizes,
                 openDocument);
@@ -2293,7 +2293,8 @@ public final class TradeActionDialogs {
         dialog.showAndWait();
     }
 
-    public static void inventoryDocumentDetail(TradeServices trade, long documentId) {
+    public static void inventoryDocumentDetail(TradeServices trade, TradeIdentityService identity,
+                                               long documentId) {
         var document = trade.documents().find(documentId)
                 .orElseThrow(() -> new com.billing.infra.BusinessException("单据不存在。"));
         List<Row> lines = new ArrayList<>();
@@ -2304,10 +2305,21 @@ public final class TradeActionDialogs {
                             ? "" : line.descriptionSnapshot()));
         }
         List<Row> costs = new ArrayList<>();
-        for (var entry : trade.costService().entriesForDocument(documentId)) {
-            costs.add(new Row(entry.direction(), qty(entry.quantityScaled()),
-                    money(entry.amountMinor()), price(entry.unitCostScaled()),
-                    entry.algorithm(), entry.status()));
+        long operatorId = identity.currentOperator().id();
+        boolean canViewCost = trade.inventoryAccessService().can(operatorId,
+                com.billing.trade.security.InventoryAction.COST);
+        if (canViewCost) {
+            try {
+                for (var entry : trade.financialReportService().costEntriesForDocument(operatorId,
+                        documentId)) {
+                    costs.add(new Row(entry.direction(), qty(entry.quantityScaled()),
+                            money(entry.amountMinor()), price(entry.unitCostScaled()),
+                            entry.algorithm(), entry.status()));
+                }
+            } catch (com.billing.trade.security.TradeAccessDeniedException denied) {
+                canViewCost = false;
+                costs.clear();
+            }
         }
         VBox box = new VBox(12,
                 infoGrid(new String[][]{
@@ -2324,7 +2336,7 @@ public final class TradeActionDialogs {
                         {"备注", document.remark() == null ? "" : document.remark()}}),
                 title("单据明细"),
                 table(lines, "行号", "SKU", "数量", "单价", "金额", "说明"),
-                title("成本分录"),
+                title(canViewCost ? "成本分录（仅授权仓）" : "成本分录（无查看权限）"),
                 table(costs, "方向", "数量", "金额", "单位成本", "算法", "状态"));
         Dialog<ButtonType> dialog = detailDialog("原始单据 · " + document.documentNo());
         dialog.getDialogPane().setContent(box);

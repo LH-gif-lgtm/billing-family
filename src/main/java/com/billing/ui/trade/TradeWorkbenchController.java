@@ -28,6 +28,8 @@ import com.billing.trade.repository.TradeVoucherRepository;
 import com.billing.trade.security.TradeAccessDeniedException;
 import com.billing.trade.security.TradeIdentityService;
 import com.billing.trade.security.TradeOperator;
+import com.billing.trade.security.InventoryAction;
+import com.billing.trade.service.TradeFinancialReportService.InventoryValuation;
 import com.billing.trade.service.TradeQualityService;
 import com.billing.ui.PageController;
 import com.billing.ui.ToastCenter;
@@ -1320,7 +1322,19 @@ public final class TradeWorkbenchController implements PageController {
 
     private Tab costTab(Map<Long, Sku> skus, Map<Long, Goods> goods,
                         Map<Long, Warehouse> warehouses) {
-        TableView<TradeCostRepository.Pool> pools = new TableView<>();
+        Long operator = operatorId();
+        if (operator == null || !trade.inventoryAccessService().can(operator, InventoryAction.COST)) {
+            return new Tab("成本", new Label("当前身份没有成本查看权限。"));
+        }
+        List<InventoryValuation> visiblePools;
+        List<TradeCostRepository.Entry> entries;
+        try {
+            visiblePools = trade.financialReportService().inventoryValuation(operator);
+            entries = trade.financialReportService().recentCostEntries(operator, 80);
+        } catch (TradeAccessDeniedException denied) {
+            return new Tab("成本", new Label("当前身份没有成本查看权限。"));
+        }
+        TableView<InventoryValuation> pools = new TableView<>();
         pools.getColumns().add(column("SKU", p -> skuLabel(skus.get(p.skuId()),
                 goods.get(skus.get(p.skuId()) == null ? -1 : skus.get(p.skuId()).goodsId()))));
         pools.getColumns().add(column("仓库", p -> warehouseLabel(warehouses.get(p.warehouseId()))));
@@ -1329,10 +1343,9 @@ public final class TradeWorkbenchController implements PageController {
         pools.getColumns().add(column("成本金额", p -> money(p.amountMinor())));
         pools.getColumns().add(column("单位成本", p -> p.quantityScaled() <= 0 ? ""
                 : price(CostMath.unitCostScaled(p.amountMinor(), p.quantityScaled()))));
-        pools.setItems(FXCollections.observableArrayList(trade.costService().poolList()));
+        pools.setItems(FXCollections.observableArrayList(visiblePools));
         prepare(pools, "暂无成本池。");
 
-        List<TradeCostRepository.Entry> entries = trade.costService().recentEntries(80);
         TableView<TradeCostRepository.Entry> entryTable = new TableView<>();
         entryTable.getColumns().add(column("入库单", e -> documentNo(e.documentId())));
         entryTable.getColumns().add(column("方向", e -> "IN".equals(e.direction()) ? "入库" : "出库"));

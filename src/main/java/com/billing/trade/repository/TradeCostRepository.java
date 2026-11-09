@@ -389,6 +389,31 @@ public final class TradeCostRepository {
         }
     }
 
+    /** Report read: exclude unauthorized warehouses in SQL before any result is materialized. */
+    public List<Pool> costPoolsForOperator(long operatorId) {
+        List<Pool> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT cp.id,cp.sku_id,cp.warehouse_id,cp.quantity_scaled,cp.amount_minor,"
+                        + "cp.algorithm,cp.algorithm_version FROM biz_cost_pool cp "
+                        + "JOIN biz_warehouse w ON w.id=cp.warehouse_id "
+                        + "WHERE w.code<>'SYS-TRANSIT' AND EXISTS "
+                        + "(SELECT 1 FROM biz_operator_warehouse_permission p "
+                        + "WHERE p.operator_id=? AND p.warehouse_id=cp.warehouse_id "
+                        + "AND p.operation='COST' AND p.allowed=1) "
+                        + "ORDER BY cp.sku_id,cp.warehouse_id")) {
+            ps.setLong(1, operatorId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    result.add(new Pool(rs.getLong(1), rs.getLong(2), rs.getLong(3),
+                            rs.getLong(4), rs.getLong(5), rs.getString(6), rs.getInt(7)));
+                }
+            }
+            return List.copyOf(result);
+        } catch (SQLException e) {
+            throw new DbException("读取授权范围内成本池失败：" + e.getMessage(), e);
+        }
+    }
+
     public List<StockPair> stockPairs() {        List<StockPair> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT sku_id,warehouse_id,quantity_scaled FROM biz_stock_balance ORDER BY sku_id,warehouse_id");
@@ -525,6 +550,47 @@ public final class TradeCostRepository {
             return result;
         } catch (SQLException e) {
             throw new DbException("读取最近成本分录失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** GUI cost history: apply COST warehouse scope in SQL before LIMIT. */
+    public List<Entry> recentCostEntriesForOperator(long operatorId, int limit) {
+        List<Entry> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT e.* FROM biz_cost_entry e JOIN biz_warehouse w ON w.id=e.warehouse_id "
+                        + "WHERE w.code<>'SYS-TRANSIT' AND EXISTS "
+                        + "(SELECT 1 FROM biz_operator_warehouse_permission p "
+                        + "WHERE p.operator_id=? AND p.warehouse_id=e.warehouse_id "
+                        + "AND p.operation='COST' AND p.allowed=1) "
+                        + "ORDER BY e.id DESC LIMIT ?")) {
+            ps.setLong(1, operatorId);
+            ps.setInt(2, Math.max(1, limit));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(mapEntry(rs));
+            }
+            return List.copyOf(result);
+        } catch (SQLException e) {
+            throw new DbException("读取授权范围内成本分录失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** Document drill-down may contain multiple warehouses; never reveal a foreign cost row. */
+    public List<Entry> costEntriesForOperatorDocument(long operatorId, long documentId) {
+        List<Entry> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT e.* FROM biz_cost_entry e JOIN biz_warehouse w ON w.id=e.warehouse_id "
+                        + "WHERE e.document_id=? AND w.code<>'SYS-TRANSIT' AND EXISTS "
+                        + "(SELECT 1 FROM biz_operator_warehouse_permission p "
+                        + "WHERE p.operator_id=? AND p.warehouse_id=e.warehouse_id "
+                        + "AND p.operation='COST' AND p.allowed=1) ORDER BY e.id")) {
+            ps.setLong(1, documentId);
+            ps.setLong(2, operatorId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(mapEntry(rs));
+            }
+            return List.copyOf(result);
+        } catch (SQLException e) {
+            throw new DbException("读取授权范围内单据成本分录失败：" + e.getMessage(), e);
         }
     }
 

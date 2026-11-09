@@ -291,8 +291,6 @@ public final class TradeServices {
                 settlements, payables, fundLedgerRepository,
                 masterData, costReconciliationService, authorization, audit,
                 database.transactions());
-        TradeFinancialReportService financialReportService = new TradeFinancialReportService(
-                ledgerService, voucherRepository, costRepository, authorization);
         TradeVoucherWorkflowService voucherWorkflowService = new TradeVoucherWorkflowService(
                 voucherRepository, accountRepository, periods, voucherService, authorization,
                 audit, database.transactions());
@@ -309,6 +307,10 @@ public final class TradeServices {
                         new TradeInventoryPermissionRepository(database.connections()), masterData,
                         authorization, family.securitySession(),
                         family.authenticationService(), database.transactions(), audit);
+        TradeFinancialReportService financialReportService = new TradeFinancialReportService(
+                ledgerService, voucherRepository, costRepository, authorization,
+                family == null ? null : family.securitySession(), inventoryAccess,
+                database.transactions());
         TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
                 settlements, payables, refunds, qualities, inventoryOperations, orders, periods,
                 authorization, audit, numbers, idempotency, accountingEventService, costService,
