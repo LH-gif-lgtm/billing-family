@@ -17,10 +17,10 @@ f1d7dc7 docs(p4): record R5 closure baseline and reproduced blockers
 f40cd91 feat(p4-r5): complete inventory ledger, permissions and reconciliation
 6212f87 test(p4-r5): add ledger, quality, performance and seven GUI E2E
 495ab3b docs(p4-r5): record closure acceptance, security and evidence
-<final docs commit>    docs(p4-r5): record final closure head
+5d55300 docs(p4-r5): record final closure head
 ```
 
-最终 HEAD 以 `git rev-parse HEAD` 为准；`<final docs commit>` 是只更新提交链/最终 HEAD 的收尾提交。
+最终 HEAD 以 `git rev-parse HEAD` 为准；本文件所在提交是只更新文档的收尾提交。
 
 ## 3. 边界
 
