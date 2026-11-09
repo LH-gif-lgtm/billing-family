@@ -4,8 +4,8 @@
 
 ```text
 工具：Mimosa deep security scan
-scanId：scan-2026-11-09T04-20-12.282Z-8814f0ab9416
-seal：sha256:fe01b03de9ca6e2f1fd90827906fd7782195a644259517c076f5c88998e24232
+scanId：scan-2026-11-09T05-55-03.000Z-97b6eea28c64
+seal：sha256:7eaa13a7dcac5c3619a8f8e7b329403df7233498fe46e6a11ded7951cca5a7c0
 findings：0
 依赖风险：0 个受影响包（completion=completed）
 ```
@@ -26,7 +26,6 @@ findings：0
 
 - Git Hook `scanner_enobufs` 仍 `NOT_VERIFIED`；独立 Mimosa 0 findings 不等于 Hook 通过。
 - 未做远程渗透、恶意插件、供应链投毒演练。
-- 总览在 Service 层分页，10k 数据可接受；更大规模需下推 SQL。
 - 性能/视觉为单机结果，不是安全边界。
 
 ## 4. 结论

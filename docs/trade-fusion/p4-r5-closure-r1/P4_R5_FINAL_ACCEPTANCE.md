@@ -3,10 +3,11 @@
 - 日期：2026-11-09
 - 分支：`feature/trade-fusion-p4-r1-closure`
 - 起始 HEAD：`a898520f206a4afe2465f2e6a9ead379ff57139d`
+- 复核修复：`242db5e`（默认拒绝仓范围 + SQL 下推分页）
 - 收口提交：`f40cd91`（实现）、`6212f87`（测试）、`495ab3b`（文档/证据）、最终 HEAD 见提交链
 - Schema：V17 / 93 表 / 4 视图
-- 全量回归：`1260 / 0 / 0 / 17`，BUILD SUCCESS，05:19
-- 真实 JavaFX：15/15 方法通过（7 组 R5 + 8 组既有业务）
+- 全量回归：`1261 / 0 / 0 / 17`，BUILD SUCCESS，05:19
+- 真实 JavaFX：15/15 方法通过（7 组 R5 + 8 组既有业务），427.0s
 - 独立 Mimosa：0 findings
 - 保护资产：6/6 SHA-256 未变；旧原件 112/112；根日志 31 个
 
@@ -25,7 +26,7 @@ P4-R5-CLOSURE-R1：PASS
 |---|---|---|
 | 统一库存总览 | PASS | `P4_R5_INVENTORY_LEDGER.md`；`gui-ledger/r5-ledger-overview.png` |
 | SKU/商品/仓库/分类/状态/数量/金额筛选 | PASS | `InventoryLedgerTest`；GUI 关键词/仓库/分类/状态/数量/金额控件 |
-| 数据库分页 20/50/100 | PASS（流水 SQL LIMIT/OFFSET；总览读模型分页） | `P4_R5_INVENTORY_LEDGER.md` |
+| 数据库分页 20/50/100 | PASS（总览/流水均为 SQL LIMIT/OFFSET） | `P4_R5_INVENTORY_LEDGER.md` |
 | SKU 库存卡片 | PASS | `gui-ledger/r5-ledger-card.png` |
 | 库存流水穿透 | PASS | `gui-ledger/r5-ledger-flow.png`；`r5-ledger-document.png` |
 | 独立数量复算 | PASS | `InventoryLedgerTest.independentRecomputePassesAndDetectsTamperedFacts` |
@@ -37,8 +38,8 @@ P4-R5-CLOSURE-R1：PASS
 | 七组 GUI E2E | PASS（7/7） | `P4_R5_GUI_E2E_REPORT.md` |
 | 1k/5k/10k 性能 | PASS | `P4_R5_PERFORMANCE_REPORT.md` |
 | 5×2×3 视觉矩阵 | PASS（30 图 + 页面截图） | `P4_R5_VISUAL_ACCEPTANCE.md` |
-| 全量测试 | PASS | `evidence/r3-final-after/full-regression.log` |
-| 采购/销售/结算/退货退款回归 | PASS（8/8 既有 GUI） | `evidence/r3-final-after/gui-all.log` |
+| 全量测试 | PASS | `evidence/r3-final-after/full-regression.txt` |
+| 采购/销售/结算/退货退款回归 | PASS（8/8 既有 GUI） | `evidence/r3-final-after/gui-all.txt` |
 | 独立安全审计 | PASS（0 findings） | `evidence/r3-final-after/mimosa-report.md` |
 | 保护资产未变化 | PASS | `P4_R5_ASSET_AUDIT.md` |
 | 文档与提交链 | PASS | `P4_R5_COMMIT_CHAIN.md` |
@@ -46,11 +47,11 @@ P4-R5-CLOSURE-R1：PASS
 ## 3. 新增证据摘要
 
 ```text
-Mimosa scanId: scan-2026-11-09T04-20-12.282Z-8814f0ab9416
-Mimosa seal:   sha256:fe01b03de9ca6e2f1fd90827906fd7782195a644259517c076f5c88998e24232
-GUI:           15 tests / 0 failures / 0 errors / 428.3s
-Full:          1260 tests / 0 failures / 0 errors / 17 skipped / 05:19
-Perf 10k:      repo first 107ms, service 105ms, FX 112ms
+Mimosa scanId: scan-2026-11-09T05-55-03.000Z-97b6eea28c64
+Mimosa seal:   sha256:7eaa13a7dcac5c3619a8f8e7b329403df7233498fe46e6a11ded7951cca5a7c0
+GUI:           15 tests / 0 failures / 0 errors / 427.0s
+Full:          1261 tests / 0 failures / 0 errors / 17 skipped / 05:12
+Perf 10k:      repo first 138ms, service 296ms, FX 132ms
 ```
 
 ## 4. 残余限制
@@ -58,7 +59,7 @@ Perf 10k:      repo first 107ms, service 105ms, FX 112ms
 - Git Hook `scanner_enobufs` 仍为 `NOT_VERIFIED`；独立 Mimosa 0 findings 不等于 Hook 通过。
 - 3 个 DPI 档位是 JavaFX 逻辑字号缩放模拟（100/125/150），未改变操作系统 DPI；宿主当前系统缩放约 125%。见视觉报告。
 - 当前没有预留库存事实；“可用=账面-预留（预留=0）”是明确口径，不是伪造预留。
-- 总览分页在 Service 层对 V17 只读视图执行（流水为 SQL `LIMIT/OFFSET`）；20/50/100、总数、页码均可用，10k 实测 105ms，但不是 SQL OFFSET 下推。更大规模需下推。
+- 升级/新绑定后默认不授予任何仓库范围；管理员需在库存“权限”页显式授权功能与仓。
 - 本轮未执行生产迁移、未连接真实用户账本、未修改正式发行目录。
 - 性能数据是单机基线，不是容量承诺。
 

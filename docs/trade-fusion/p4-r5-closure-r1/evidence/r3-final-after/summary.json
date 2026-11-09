@@ -1,13 +1,13 @@
 {
-  "capturedAtUtc": "2026-11-09T04:21:10.879601Z",
+  "capturedAtUtc": "2026-11-09T05:55:12.807670Z",
   "branch": "feature/trade-fusion-p4-r1-closure",
-  "head": "a898520f206a4afe2465f2e6a9ead379ff57139d",
+  "codeHead": "242db5e8428fdac2cdd16d45a0623bbaa89891d4",
+  "note": "Asset audit captured at code HEAD. A later docs/evidence-only commit does not change these files.",
   "schemaVersion": 17,
   "protectedAssets": 6,
   "rootLogs": 31,
   "legacyManifest": 112,
   "legacyOk": 112,
   "legacyBad": 0,
-  "legacyMissing": 0,
-  "note": "Read-only SHA-256 verification. Real user ledger and release directories were not modified."
+  "legacyMissing": 0
 }

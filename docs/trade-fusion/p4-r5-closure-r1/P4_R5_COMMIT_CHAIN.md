@@ -17,10 +17,11 @@ f1d7dc7 docs(p4): record R5 closure baseline and reproduced blockers
 f40cd91 feat(p4-r5): complete inventory ledger, permissions and reconciliation
 6212f87 test(p4-r5): add ledger, quality, performance and seven GUI E2E
 495ab3b docs(p4-r5): record closure acceptance, security and evidence
+242db5e fix(p4-r5): keep warehouse scope deny-by-default and push ledger pagination into SQL
 5d55300 docs(p4-r5): record final closure head
 ```
 
-最终 HEAD 以 `git rev-parse HEAD` 为准；本文件所在提交是只更新文档的收尾提交。
+复核修复后的资产审计在代码 HEAD `242db5e` 生成；之后只新增文档/证据。最终 HEAD 以 `git rev-parse HEAD` 为准。
 
 ## 3. 边界
 

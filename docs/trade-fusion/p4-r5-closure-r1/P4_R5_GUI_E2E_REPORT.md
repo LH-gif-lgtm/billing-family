@@ -6,7 +6,7 @@
 BILLING_P4_R2_GUI_DIR="<evidence dir>" mvn -B -Dtest=TradeGuiE2ETest test
 ```
 
-真实 JavaFX Stage、真实控件、真实 SQLite、真实 Service；每个方法独立临时库。本轮 15/15 方法通过，耗时 428.3s。
+真实 JavaFX Stage、真实控件、真实 SQLite、真实 Service；每个方法独立临时库。本轮 15/15 方法通过，耗时 427.0s。
 
 ## 2. 七组 R5
 
@@ -30,7 +30,7 @@ BILLING_P4_R2_GUI_DIR="<evidence dir>" mvn -B -Dtest=TradeGuiE2ETest test
 
 ## 5. 证据
 
-- `evidence/r3-final-after/gui-all.log`
+- `evidence/r3-final-after/gui-all.txt`
 - `evidence/gui-transfer/`
 - `evidence/gui-stocktake/`
 - `evidence/gui-scrap/`

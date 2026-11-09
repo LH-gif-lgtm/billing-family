@@ -52,8 +52,9 @@ QUALITY_SCRAP
 
 ## 5. 默认授权与升级
 
-- 新绑定管理员：`TradeIdentityService.bindCurrent(fullManager=true)` 授予全部动作和所有启用实体仓。
-- V17 数据迁移：对已有 `INVENTORY` 模块权限按旧操作映射种子动作权限，并对所有启用实体仓种子仓权限；不修改 V15/V16。
+- 新绑定管理员：`TradeIdentityService.bindCurrent(fullManager=true)` 只种子功能动作；**不授予任何仓库范围**，COST/EXPORT 也不自动授予。
+- V17 数据迁移：对已有 `INVENTORY` 模块权限按旧操作映射功能动作；`BROWSE` 只映射 OVERVIEW/DETAIL/LEDGER，绝不派生 COST/EXPORT；**不写入任何仓权限行**。旧操作员升级后默认看不到任何仓，必须由管理员在“权限”页显式授权。
+- 管理员在库存工作台“权限”页分别保存功能权限和仓权限；`SYS-TRANSIT` 不可直接授权。
 - 撤销立即生效：`SecuritySession.notifyPermissionsChanged` + 每次请求重新读权限，无缓存。
 
 ## 6. 拒绝审计

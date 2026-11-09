@@ -43,4 +43,4 @@ r5-visual-<宽>x<高>-<light|dark>-dpi<100|125|150>.png
 
 - `evidence/r3-final-after/visual-matrix.csv`
 - `evidence/gui-visual/`（30 张）
-- `evidence/r3-final-after/gui-visual.log`
+- `evidence/r3-final-after/gui-visual.txt`

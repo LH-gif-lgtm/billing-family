@@ -2,7 +2,7 @@
 
 > **2026-11-09 收口更新**：本文件记录的是 P4-R5 closure 之前的状态。R5 已在
 > `feature/trade-fusion-p4-r1-closure` 完成收口，Schema V17 / 93 表 / 4 视图，
-> 全量 1260/0/0/17、15/15 真实 GUI、Mimosa 0 findings、保护资产 6/6 未变。
+> 全量 1261/0/0/17、15/15 真实 GUI、Mimosa 0 findings、保护资产 6/6 未变。
 > 当前状态与证据入口以
 > `docs/trade-fusion/p4-r5-closure-r1/P4_R5_FINAL_ACCEPTANCE.md` 为准。
 

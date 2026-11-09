@@ -5,7 +5,7 @@
 V17 只做两件事：
 
 1. 追加两个只读视图，支撑统一库存台账/流水穿透，避免 Java 侧动态拼接复杂 SQL。
-2. 为已有 `INVENTORY` 模块权限的操作员种子细粒度动作/仓权限，避免升级后库存入口全部锁死。
+2. 为已有 `INVENTORY` 模块权限的操作员种子细粒度**功能动作**；不写任何仓库权限，也不把 `BROWSE` 派生为 COST/EXPORT。升级后仓库范围保持默认拒绝，由管理员显式授予。
 
 不修改 V15/V16；不重建采购/销售/退货/库存核心表；不修改历史迁移校验和。
 
@@ -14,17 +14,16 @@ V17 只做两件事：
 ```sql
 CREATE VIEW v_inventory_overview AS ...
 CREATE VIEW v_inventory_ledger AS ...
-INSERT OR IGNORE INTO biz_operator_permission ...
-INSERT OR IGNORE INTO biz_operator_warehouse_permission ...
+INSERT OR IGNORE INTO biz_operator_permission ...  -- only function actions; no warehouse rows
 ```
 
-权限种子只按旧 `INVENTORY/BROWSE|CREATE|EDIT|AUDIT|EXECUTE|VOID` 映射；不凭空扩大旧权限。新仓不自动授权；`SYS-TRANSIT` 不直接授权。
+权限种子只按旧 `INVENTORY/BROWSE|CREATE|EDIT|AUDIT|EXECUTE|VOID` 映射功能动作；`BROWSE` 只映射 OVERVIEW/DETAIL/LEDGER。COST/EXPORT 和全部仓范围均不自动授予。`SYS-TRANSIT` 不直接授权。
 
 ## 3. 版本
 
 - `AppVersion.SCHEMA_VERSION = 17`
 - 表数仍 93；视图 4（2 个既有 + 2 个新增）
-- `Migrator` 增加 V17 脚本与 SHA-256：`fc7e9cd8f70255d136757b22b6c80f9ea08e21252c019fd0f778bad06be2e1e4`
+- `Migrator` 增加 V17 脚本与 SHA-256：`f49de9cc2e90481183e8a6be7213257a607f6d2627a7ab30e70c7732572ec92e`
 
 ## 4. 测试
 
