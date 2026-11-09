@@ -52,6 +52,8 @@ class InventoryTransitCostTest {
         long goods = trade.masterData().insertGoods(new Goods(0, "TG", "合成商品", "GOODS", unit, 0, "ACTIVE", null));
         sku = trade.masterData().insertSku(new Sku(0, goods, "TS", null, unit, "ACTIVE"));
         trade.masterData().insertSkuUnit(sku, unit, 1, 1, true);
+        grantInventory(creator);
+        grantInventory(approver);
         supplier = trade.masterData().insertParty(new Party(0, "SUP", "合成供应商", null, null, null, null, "ACTIVE"));
         trade.masterData().addPartyRole(supplier, "SUPPLIER");
     }
@@ -99,7 +101,7 @@ class InventoryTransitCostTest {
         purchase(sourceA, "3", "0.006667"); ship(a, "3");
         assertPool(transit, 60_000, 3);
         receive(a, "4"); assertPool(targetA, 40_000, 2); assertPool(transit, 20_000, 1);
-        var receipt = trade.inventoryOperationService().moves(a).stream().filter(m -> "RECEIVE".equals(m.moveType())).findFirst().orElseThrow();
+        var receipt = trade.inventoryOperationService().moves(as(creator), a).stream().filter(m -> "RECEIVE".equals(m.moveType())).findFirst().orElseThrow();
         var out = trade.costService().entriesForDocument(receipt.childDocumentId()).stream().filter(e -> "OUT".equals(e.direction())).findFirst().orElseThrow();
         assertEquals(2, new TradeCostRepository(db.connections()).entryLayers(out.id()).size());
         receive(a, "1"); receive(a, "1");
@@ -185,7 +187,7 @@ class InventoryTransitCostTest {
             assertEquals(1, successes);
         }
         assertPool(targetA, 40_000, 2000); assertPool(transit, 10_000, 500);
-        assertEquals(2, trade.inventoryOperationService().moves(a).size(), "一笔调出、一笔成功调入");
+        assertEquals(2, trade.inventoryOperationService().moves(as(creator), a).size(), "一笔调出、一笔成功调入");
     }
 
     @ParameterizedTest @ValueSource(strings = {"MOVING_AVERAGE", "FIFO"})
@@ -198,6 +200,19 @@ class InventoryTransitCostTest {
         assertPool(sourceA, 50_000, 2500); assertPool(targetA, 0, 0); assertPool(transit, 50_000, 7500);
         receive(b, "5"); assertPool(targetB, 50_000, 7500); assertPool(transit, 0, 0);
         String before = facts(); assertThrows(BusinessException.class, () -> receive(a, "1")); assertEquals(before, facts());
+    }
+
+    private void grantInventory(long operator) {
+        var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
+                db.connections());
+        var warehouses = trade.masterData().listWarehouses().stream()
+                .filter(w -> !"SYS-TRANSIT".equals(w.code())).toList();
+        for (var action : com.billing.trade.security.InventoryAction.values()) {
+            permissions.setAction(operator, action, true);
+            for (var warehouse : warehouses) {
+                permissions.setWarehouse(operator, warehouse.id(), action, true);
+            }
+        }
     }
 
     private AccessContext login(long identity) {
@@ -230,7 +245,7 @@ class InventoryTransitCostTest {
     private List<TradeInventoryOperationService.MoveLine> moves(long doc, String quantity) { return List.of(new TradeInventoryOperationService.MoveLine(parentLine(doc), Quantity.of(quantity))); }
     private void ship(long doc, String quantity) { trade.inventoryOperationService().ship(doc, as(creator), moves(doc, quantity), key()); }
     private void receive(long doc, String quantity) { trade.inventoryOperationService().receive(doc, as(creator), moves(doc, quantity), key()); }
-    private com.billing.trade.repository.TradeInventoryOperationRepository.Progress progress(long doc) { return trade.inventoryOperationService().progress(parentLine(doc)); }
+    private com.billing.trade.repository.TradeInventoryOperationRepository.Progress progress(long doc) { return trade.inventoryOperationService().progress(as(creator), parentLine(doc)); }
     private void assertPool(long wh, long qty, long amount) { var pool = trade.costService().pool(sku, wh).orElseThrow(); assertEquals(qty, pool.quantityScaled()); assertEquals(amount, pool.amountMinor()); assertEquals(qty, trade.stock().balance(sku, wh)); }
     private String key() { return UUID.randomUUID().toString(); }
     private String facts() throws Exception {

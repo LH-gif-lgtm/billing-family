@@ -4,7 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.billing.app.AppServices;
+import com.billing.app.AppVersion;
 import com.billing.app.TradeServices;
+import com.billing.domain.FamilyRole;
+import com.billing.security.AccessContext;
 import com.billing.db.Database;
 import com.billing.infra.BusinessException;
 import com.billing.support.TempDb;
@@ -42,7 +46,10 @@ class TradeOrderTransferTest {
     @TempDir
     Path temp;
     private Database database;
+    private AppServices family;
     private TradeServices trade;
+    private AccessContext operatorSession;
+    private AccessContext approverSession;
     private long operator;
     private long approver;
     private long supplier;
@@ -55,9 +62,17 @@ class TradeOrderTransferTest {
     @BeforeEach
     void setUp() {
         database = TempDb.freshDatabase(temp);
-        trade = TradeServices.create(database);
-        operator = trade.operators().insert("OP1", "验收操作员", null);
-        approver = trade.operators().insert("OP2", "验收审核员", null);
+        family = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION);
+        var auth = family.authenticationService();
+        long operatorIdentity = auth.identities().get(0).id();
+        operatorSession = login(operatorIdentity);
+        family.securitySession().switchTo(operatorSession);
+        long approverIdentity = family.familyCollaborationService().createMember(
+                operatorSession, "验收审核员", FamilyRole.MEMBER);
+        approverSession = login(approverIdentity);
+        trade = TradeServices.create(database, family);
+        operator = trade.operators().insert("OP1", "验收操作员", operatorIdentity);
+        approver = trade.operators().insert("OP2", "验收审核员", approverIdentity);
         for (long granted : List.of(operator, approver)) {
             for (TradeModule module : List.of(TradeModule.MASTER_DATA, TradeModule.PURCHASE,
                     TradeModule.SALES, TradeModule.INVENTORY, TradeModule.RECEIVABLE_PAYABLE)) {
@@ -75,6 +90,8 @@ class TradeOrderTransferTest {
                 unit, 0, "ACTIVE", null));
         sku = trade.masterData().insertSku(new Sku(0, goods, "SKU001", null, unit, "ACTIVE"));
         trade.masterData().insertSkuUnit(sku, unit, 1, 1, true);
+        grantInventory(operator);
+        grantInventory(approver);
         supplier = party("SUP001", "供应商", "SUPPLIER");
         customer = party("CUS001", "客户", "CUSTOMER");
         trade.masterData().insertFundAccount(new FundAccount(0, "CASH01", "现金",
@@ -167,7 +184,7 @@ class TradeOrderTransferTest {
     @DisplayName("仓库调拨：来源减少、目标增加、总量守恒；超量调拨拒绝")
     void transferConservesQuantity() {
         receivePurchase("10");
-        long transfer = trade.transferService().transfer(operator, wh1, wh2, DATE,
+        long transfer = trade.transferService().transfer(as(operator), wh1, wh2, DATE,
                 List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1, Quantity.of("4"),
                         UnitPrice.ZERO, 0, "调拨", null)), key("transfer"));
         assertEquals(60_000, trade.stock().balance(sku, wh1));
@@ -188,33 +205,33 @@ class TradeOrderTransferTest {
     void stocktakeAdjustsStockAndRejectsStaleSnapshot() {
         receivePurchase("10");
         String countKey = key("count");
-        long count = trade.stocktakeService().createDraft(operator, wh1, DATE,
+        long count = trade.stocktakeService().createDraft(as(operator), wh1, DATE,
                 List.of(new com.billing.trade.service.TradeStocktakeService.Count(
                         sku, unit, Quantity.of("7"), "盘亏")), countKey);
-        trade.documentService().submit(count, operator, countKey + "-submit");
-        trade.documentService().approve(count, operator, countKey + "-approve");
-        trade.documentService().post(count, operator, countKey + "-post");
+        trade.documentService().submit(count, as(operator), countKey + "-submit");
+        trade.documentService().approve(count, as(approver), countKey + "-approve");
+        trade.documentService().post(count, as(operator), countKey + "-post");
         assertEquals(70_000, trade.stock().balance(sku, wh1));
 
         String staleKey = key("stale");
-        long stale = trade.stocktakeService().createDraft(operator, wh1, DATE,
+        long stale = trade.stocktakeService().createDraft(as(operator), wh1, DATE,
                 List.of(new com.billing.trade.service.TradeStocktakeService.Count(
                         sku, unit, Quantity.of("6"), "盘亏")), staleKey);
         receivePurchase("2");
         assertEquals(90_000, trade.stock().balance(sku, wh1));
-        trade.documentService().submit(stale, operator, staleKey + "-submit");
-        trade.documentService().approve(stale, operator, staleKey + "-approve");
+        trade.documentService().submit(stale, as(operator), staleKey + "-submit");
+        trade.documentService().approve(stale, as(approver), staleKey + "-approve");
         assertThrows(BusinessException.class, () -> trade.documentService().post(
-                stale, operator, staleKey + "-post"));
+                stale, as(operator), staleKey + "-post"));
         assertEquals(90_000, trade.stock().balance(sku, wh1));
 
         String overKey = key("overage");
-        long over = trade.stocktakeService().createDraft(operator, wh1, DATE,
+        long over = trade.stocktakeService().createDraft(as(operator), wh1, DATE,
                 List.of(new com.billing.trade.service.TradeStocktakeService.Count(
                         sku, unit, Quantity.of("12"), "盘盈")), overKey);
-        trade.documentService().submit(over, operator, overKey + "-submit");
-        trade.documentService().approve(over, operator, overKey + "-approve");
-        trade.documentService().post(over, operator, overKey + "-post");
+        trade.documentService().submit(over, as(operator), overKey + "-submit");
+        trade.documentService().approve(over, as(approver), overKey + "-approve");
+        trade.documentService().post(over, as(operator), overKey + "-post");
         assertEquals(120_000, trade.stock().balance(sku, wh1));
     }
 
@@ -223,12 +240,12 @@ class TradeOrderTransferTest {
     void transferVoidReversesBothSides() {
         receivePurchase("10");
         String transferKey = key("transfer-void");
-        long transfer = trade.transferService().transfer(operator, wh1, wh2, DATE,
+        long transfer = trade.transferService().transfer(as(operator), wh1, wh2, DATE,
                 List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1, Quantity.of("4"),
                         UnitPrice.ZERO, 0, "调拨", null)), transferKey);
         assertEquals(60_000, trade.stock().balance(sku, wh1));
         assertEquals(40_000, trade.stock().balance(sku, wh2));
-        trade.documentService().voidPosted(transfer, operator, "调拨错误",
+        trade.documentService().voidPosted(transfer, as(operator), "调拨错误",
                 transferKey + "-void");
         assertEquals(100_000, trade.stock().balance(sku, wh1));
         assertEquals(0, trade.stock().balance(sku, wh2));
@@ -240,17 +257,17 @@ class TradeOrderTransferTest {
     void materialIssueAndVoid() {
         receivePurchase("5");
         String key = key("material");
-        long issue = trade.documentService().createDraft(operator,
+        long issue = trade.documentService().createDraft(as(operator),
                 new TradeDocumentCommands.Create(TradeDocumentType.MATERIAL_ISSUE,
                         TradeDocumentSubtype.MATERIAL_ISSUE, DATE, null, wh1, null, "领料",
                         List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
                                 Quantity.of("2"), UnitPrice.ZERO, 0, "领料", null))),
                 key + "-create");
-        trade.documentService().submit(issue, operator, key + "-submit");
-        trade.documentService().approve(issue, operator, key + "-approve");
-        trade.documentService().post(issue, operator, key + "-post");
+        trade.documentService().submit(issue, as(operator), key + "-submit");
+        trade.documentService().approve(issue, as(approver), key + "-approve");
+        trade.documentService().post(issue, as(operator), key + "-post");
         assertEquals(30_000, trade.stock().balance(sku, wh1));
-        trade.documentService().voidPosted(issue, operator, "领料错误", key + "-void");
+        trade.documentService().voidPosted(issue, as(operator), "领料错误", key + "-void");
         assertEquals(50_000, trade.stock().balance(sku, wh1));
     }
 
@@ -276,6 +293,32 @@ class TradeOrderTransferTest {
         return new TradeOrderService.Create(purchase, party, wh1, DATE,
                 List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
                         Quantity.of(quantity), UnitPrice.of(price), 0, "订单", null)));
+    }
+
+    private AccessContext login(long identity) {
+        char[] secret = UUID.randomUUID().toString().toCharArray();
+        try {
+            family.authenticationService().initializeCredential(identity, "PASSWORD", secret);
+            return family.authenticationService().authenticate(identity, secret);
+        } finally { java.util.Arrays.fill(secret, '\0'); }
+    }
+
+    private long as(long operator) {
+        family.securitySession().switchTo(operator == this.operator ? operatorSession : approverSession);
+        return operator;
+    }
+
+    private void grantInventory(long operator) {
+        var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
+                database.connections());
+        var warehouses = trade.masterData().listWarehouses().stream()
+                .filter(w -> !"SYS-TRANSIT".equals(w.code())).toList();
+        for (var action : com.billing.trade.security.InventoryAction.values()) {
+            permissions.setAction(operator, action, true);
+            for (var warehouse : warehouses) {
+                permissions.setWarehouse(operator, warehouse.id(), action, true);
+            }
+        }
     }
 
     private long wh(String code, String name) {

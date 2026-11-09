@@ -3,7 +3,11 @@ package com.billing.trade;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.billing.app.AppServices;
+import com.billing.app.AppVersion;
 import com.billing.app.TradeServices;
+import com.billing.domain.FamilyRole;
+import com.billing.security.AccessContext;
 import com.billing.db.Database;
 import com.billing.support.TempDb;
 import com.billing.trade.domain.BusinessPeriod;
@@ -40,7 +44,9 @@ class ReturnRefundReconciliationTest {
     Path temp;
 
     private Database database;
+    private AppServices family;
     private TradeServices trade;
+    private AccessContext creatorSession;
     private long creator;
     private long approver;
     private long supplierId;
@@ -55,9 +61,16 @@ class ReturnRefundReconciliationTest {
     @BeforeEach
     void setUp() {
         database = TempDb.freshDatabase(temp);
-        trade = TradeServices.create(database);
-        creator = trade.operators().insert("REC-OP", "复算操作员", null);
-        approver = trade.operators().insert("REC-AUD", "复算审核员", null);
+        family = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION);
+        var auth = family.authenticationService();
+        long creatorIdentity = auth.identities().get(0).id();
+        creatorSession = login(creatorIdentity);
+        family.securitySession().switchTo(creatorSession);
+        long approverIdentity = family.familyCollaborationService().createMember(
+                creatorSession, "复算审核员", FamilyRole.MEMBER);
+        trade = TradeServices.create(database, family);
+        creator = trade.operators().insert("REC-OP", "复算操作员", creatorIdentity);
+        approver = trade.operators().insert("REC-AUD", "复算审核员", approverIdentity);
         for (long op : List.of(creator, approver)) {
             for (var module : com.billing.trade.security.TradeModule.values()) {
                 for (var operation : com.billing.trade.security.TradeOperation.values()) {
@@ -82,6 +95,29 @@ class ReturnRefundReconciliationTest {
         trade.masterData().insertSkuUnit(skuId, unitId, 1, 1, true);
         fundAccountId = trade.masterData().insertFundAccount(new FundAccount(0, "CASH01",
                 "现金", "CASH", "CNY", true, "ACTIVE", null));
+        grantInventory(creator);
+        grantInventory(approver);
+    }
+
+    private AccessContext login(long identity) {
+        char[] secret = UUID.randomUUID().toString().toCharArray();
+        try {
+            family.authenticationService().initializeCredential(identity, "PASSWORD", secret);
+            return family.authenticationService().authenticate(identity, secret);
+        } finally { java.util.Arrays.fill(secret, '\0'); }
+    }
+
+    private void grantInventory(long operator) {
+        var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
+                database.connections());
+        var warehouses = trade.masterData().listWarehouses().stream()
+                .filter(w -> !"SYS-TRANSIT".equals(w.code())).toList();
+        for (var action : com.billing.trade.security.InventoryAction.values()) {
+            permissions.setAction(operator, action, true);
+            for (var warehouse : warehouses) {
+                permissions.setWarehouse(operator, warehouse.id(), action, true);
+            }
+        }
     }
 
     @AfterEach

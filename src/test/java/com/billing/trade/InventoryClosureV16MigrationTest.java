@@ -31,9 +31,9 @@ class InventoryClosureV16MigrationTest {
             operators.grant(operator, TradeModule.INVENTORY, TradeOperation.BROWSE, true);
         }
         try (var db = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(16, db.schemaVersion());
+            assertEquals(17, db.schemaVersion());
             assertEquals(93, db.integrity().quickCheck().profile().tables());
-            assertEquals(java.util.List.of(16), db.migration().appliedVersions());
+            assertEquals(java.util.List.of(16, 17), db.migration().appliedVersions());
             assertTrue(Files.exists(db.migration().preMigrationBackup()));
             try (var ps = db.connections().writeConnection().prepareStatement(
                     "SELECT name,remark,category_id FROM biz_goods WHERE id=?")) {
@@ -45,9 +45,11 @@ class InventoryClosureV16MigrationTest {
             }
             assertEquals(0, scalar(db, "SELECT COUNT(*) FROM biz_goods_category"));
             assertEquals(0, scalar(db, "SELECT COUNT(*) FROM biz_operator_warehouse_permission"));
-            assertEquals(1, scalar(db, "SELECT COUNT(*) FROM biz_operator_permission"));
+            assertEquals(6, scalar(db, "SELECT COUNT(*) FROM biz_operator_permission"));
             assertTrue(new TradeOperatorRepository(db.connections()).hasPermission(operator,
                     TradeModule.INVENTORY, TradeOperation.BROWSE));
+            assertEquals(1, scalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name='v_inventory_overview'"));
+            assertEquals(1, scalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name='v_inventory_ledger'"));
             assertEquals(0, scalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE name='ux_biz_quality_scrap_active'"));
             assertEquals(1, scalar(db, "SELECT COUNT(*) FROM sqlite_master WHERE name='ix_biz_quality_scrap_active_quantity'"));
             try (var ps = db.connections().writeConnection().prepareStatement("PRAGMA foreign_key_check"); var rs = ps.executeQuery()) {
@@ -60,7 +62,7 @@ class InventoryClosureV16MigrationTest {
         }
         var denied = assertThrows(com.billing.security.LedgerOwnershipException.class,
                 () -> Database.open(paths, 15, AppVersion.VERSION));
-        assertTrue(denied.getMessage().contains("16"));
+        assertTrue(denied.getMessage().contains("17"));
         assertTrue(denied.getMessage().contains("15"));
     }
 

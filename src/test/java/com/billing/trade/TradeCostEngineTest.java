@@ -4,7 +4,11 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.billing.app.AppServices;
+import com.billing.app.AppVersion;
 import com.billing.app.TradeServices;
+import com.billing.domain.FamilyRole;
+import com.billing.security.AccessContext;
 import com.billing.db.Database;
 import com.billing.infra.BusinessException;
 import com.billing.support.TempDb;
@@ -45,8 +49,12 @@ class TradeCostEngineTest {
     @TempDir
     Path temp;
     private Database database;
+    private AppServices family;
     private TradeServices trade;
+    private AccessContext operatorSession;
+    private AccessContext approverSession;
     private long operator;
+    private long approver;
     private long supplier;
     private long customer;
     private long wh1;
@@ -58,13 +66,23 @@ class TradeCostEngineTest {
     @BeforeEach
     void setUp() {
         database = TempDb.freshDatabase(temp);
-        trade = TradeServices.create(database);
-        operator = trade.operators().insert("COST1", "成本验收员", null);
+        family = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION);
+        var auth = family.authenticationService();
+        long operatorIdentity = auth.identities().get(0).id();
+        operatorSession = login(operatorIdentity);
+        family.securitySession().switchTo(operatorSession);
+        long approverIdentity = family.familyCollaborationService().createMember(
+                operatorSession, "成本复核", FamilyRole.MEMBER);
+        approverSession = login(approverIdentity);
+        trade = TradeServices.create(database, family);
+        operator = trade.operators().insert("COST1", "成本验收员", operatorIdentity);
+        approver = trade.operators().insert("COST2", "成本复核", approverIdentity);
+        for (long granted : List.of(operator, approver))
         for (TradeModule module : List.of(TradeModule.MASTER_DATA, TradeModule.PURCHASE,
                 TradeModule.SALES, TradeModule.INVENTORY, TradeModule.RECEIVABLE_PAYABLE,
                 TradeModule.FUND)) {
             for (TradeOperation op : TradeOperation.values()) {
-                trade.operators().grant(operator, module, op, true);
+                trade.operators().grant(granted, module, op, true);
             }
         }
         trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
@@ -80,6 +98,8 @@ class TradeCostEngineTest {
                 "ACTIVE"));
         skuFifo = trade.masterData().insertSku(new Sku(0, goods, "SKU-FIFO", null, unit,
                 "ACTIVE"));
+        grantInventory(operator);
+        grantInventory(approver);
         trade.masterData().insertSkuUnit(skuMavg, unit, 1, 1, true);
         trade.masterData().insertSkuUnit(skuFifo, unit, 1, 1, true);
         supplier = party("SUP001", "供应商", "SUPPLIER");
@@ -171,7 +191,7 @@ class TradeCostEngineTest {
     void transferConservesCost() {
         post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RECEIPT, skuMavg,
                 "5.00", "10", key("tr-purchase"));
-        long transfer = trade.transferService().transfer(operator, wh1, wh2, DATE,
+        long transfer = trade.transferService().transfer(as(operator), wh1, wh2, DATE,
                 List.of(new TradeDocumentCommands.Line(skuMavg, unit, 1, 1,
                         Quantity.of("4"), UnitPrice.of("5.00"), 0, "调拨", null)),
                 key("tr"));
@@ -192,12 +212,12 @@ class TradeCostEngineTest {
     void stocktakeShortageAndDamageUseCurrentCost() {
         post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RECEIPT, skuMavg,
                 "5.00", "10", key("st-purchase"));
-        long stocktake = trade.stocktakeService().createDraft(operator, wh1, DATE,
+        long stocktake = trade.stocktakeService().createDraft(as(operator), wh1, DATE,
                 List.of(new TradeStocktakeService.Count(skuMavg, unit, Quantity.of("8"),
                         "盘亏")), key("st"));
-        trade.documentService().submit(stocktake, operator, key("st-submit"));
-        trade.documentService().approve(stocktake, operator, key("st-approve"));
-        trade.documentService().post(stocktake, operator, key("st-post"));
+        trade.documentService().submit(stocktake, as(operator), key("st-submit"));
+        trade.documentService().approve(stocktake, as(approver), key("st-approve"));
+        trade.documentService().post(stocktake, as(operator), key("st-post"));
         assertPool(skuMavg, wh1, 80_000, 4_000);
         var stocktakeEntry = trade.costService().entriesForDocument(stocktake).get(0);
         assertEquals("OUT", stocktakeEntry.direction());
@@ -233,7 +253,7 @@ class TradeCostEngineTest {
                 operator, skuMavg, wh1, TradeAmount.ZERO, DATE, "零",
                 key("adj-zero")));
 
-        long denied = trade.operators().insert("COST2", "无权限", null);
+        long denied = trade.operators().insert("COST-DENIED", "无权限", null);
         assertThrows(TradeAccessDeniedException.class, () -> trade.costAdjustmentService()
                 .adjust(denied, skuMavg, wh1, TradeAmount.ofYuan("1.00"), DATE, "权限",
                         key("adj-denied")));
@@ -348,7 +368,7 @@ class TradeCostEngineTest {
     private long post(TradeDocumentType type, TradeDocumentSubtype subtype, long skuId,
                       String price, String quantity, String key) {
         long id = draft(type, subtype, skuId, price, quantity, key);
-        trade.documentService().post(id, operator, key + "-post");
+        trade.documentService().post(id, as(operator), key + "-post");
         return id;
     }
 
@@ -361,9 +381,9 @@ class TradeCostEngineTest {
                         "P3B", List.of(new TradeDocumentCommands.Line(skuId, unit, 1, 1,
                                 Quantity.of(quantity), UnitPrice.of(price), 0, "商品",
                                 sourceLine))), key + "-create");
-        trade.documentService().submit(id, operator, key + "-submit");
-        trade.documentService().approve(id, operator, key + "-approve");
-        trade.documentService().post(id, operator, key + "-post");
+        trade.documentService().submit(id, as(operator), key + "-submit");
+        trade.documentService().approve(id, as(approver), key + "-approve");
+        trade.documentService().post(id, as(operator), key + "-post");
         return id;
     }
 
@@ -375,9 +395,35 @@ class TradeCostEngineTest {
                         "P3B", List.of(new TradeDocumentCommands.Line(skuId, unit, 1, 1,
                                 Quantity.of(quantity), UnitPrice.of(price), 0, "商品", null))),
                 key + "-create");
-        trade.documentService().submit(id, operator, key + "-submit");
-        trade.documentService().approve(id, operator, key + "-approve");
+        trade.documentService().submit(id, as(operator), key + "-submit");
+        trade.documentService().approve(id, as(approver), key + "-approve");
         return id;
+    }
+
+    private AccessContext login(long identity) {
+        char[] secret = UUID.randomUUID().toString().toCharArray();
+        try {
+            family.authenticationService().initializeCredential(identity, "PASSWORD", secret);
+            return family.authenticationService().authenticate(identity, secret);
+        } finally { java.util.Arrays.fill(secret, '\0'); }
+    }
+
+    private long as(long operator) {
+        family.securitySession().switchTo(operator == this.operator ? operatorSession : approverSession);
+        return operator;
+    }
+
+    private void grantInventory(long operator) {
+        var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
+                database.connections());
+        var warehouses = trade.masterData().listWarehouses().stream()
+                .filter(w -> !"SYS-TRANSIT".equals(w.code())).toList();
+        for (var action : com.billing.trade.security.InventoryAction.values()) {
+            permissions.setAction(operator, action, true);
+            for (var warehouse : warehouses) {
+                permissions.setWarehouse(operator, warehouse.id(), action, true);
+            }
+        }
     }
 
     private long party(String code, String name, String role) {

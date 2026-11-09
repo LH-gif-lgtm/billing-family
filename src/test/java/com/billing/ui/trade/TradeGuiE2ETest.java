@@ -1438,7 +1438,7 @@ class TradeGuiE2ETest {
         long identityB = services.familyCollaborationService().createMember(bootstrapA,
                 "库存审核B", FamilyRole.ADMIN);
         authentication.initializeCredential(identityB, "PIN", "246813".toCharArray());
-        TradeServices trade = TradeServices.create(database);
+        TradeServices trade = TradeServices.create(database, services);
         trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
                 LocalDate.of(2026, 11, 30), "OPEN"));
         seedReturnMasters(trade);
@@ -1501,6 +1501,604 @@ class TradeGuiE2ETest {
                 trade.operators().findByIdentityId(sessionB.identityId()).orElseThrow().id(),
                 TradeDocumentType.TRANSFER, "POSTED", true, 0, 1).get(0).status().name());
         fxRun(stageB::close);
+        database.close();
+    }
+
+    @Test
+    @DisplayName("E2E-02 盘点：新建/提交/独立审核/过账，快照与库存结果真实落库")
+    void stocktakeThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+        Path home = Files.createTempDirectory("billing-r5-stocktake-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identityA = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityA, "PIN", "135790".toCharArray());
+        AccessContext bootstrapA = authentication.authenticate(identityA, "135790".toCharArray());
+        services.securitySession().switchTo(bootstrapA);
+        long identityB = services.familyCollaborationService().createMember(bootstrapA,
+                "盘点审核B", FamilyRole.ADMIN);
+        authentication.initializeCredential(identityB, "PIN", "246813".toCharArray());
+        TradeServices trade = TradeServices.create(database, services);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+        seedReturnMasters(trade);
+        AccessContext sessionA = loginThroughUi("我", "135790",
+                out.resolve("r5-stocktake-login-a.png"));
+        services.securitySession().switchTo(sessionA);
+        Stage stageA = openShell();
+        navigateToTrade(stageA);
+        bindCurrentIdentity(stageA, trade, sessionA);
+        long opA = trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id();
+        seedPurchaseDoc(trade, opA, "20", "5.00");
+        selectOuter(stageA, "库存");
+        selectInner(stageA, "盘点");
+        clickButton(stageA, "新建盘点");
+        Window create = awaitWindow("新建库存盘点");
+        selectComboByCode(create, "stocktakeWarehouse", "RET-WH");
+        setText(create, "inventoryQty", "18");
+        setText(create, "inventoryReason", "GUI 盘点盘亏");
+        snapshot(create, out.resolve("r5-stocktake-new.png"));
+        ok(create);
+        Thread.sleep(700);
+        selectOuter(stageA, "库存");
+        selectInner(stageA, "盘点");
+        selectRow(stageA, "库存", "盘点", 0);
+        clickInTab(stageA, "库存", "盘点", "提交");
+        Thread.sleep(500);
+        fxRun(stageA::close);
+
+        AccessContext sessionB = loginThroughUi("盘点审核B", "246813",
+                out.resolve("r5-stocktake-login-b.png"));
+        services.securitySession().switchTo(sessionB);
+        Stage stageB = openShell();
+        navigateToTrade(stageB);
+        bindCurrentIdentity(stageB, trade, sessionB);
+        long opB = trade.operators().findByIdentityId(sessionB.identityId()).orElseThrow().id();
+        selectOuter(stageB, "库存");
+        selectInner(stageB, "盘点");
+        selectRow(stageB, "库存", "盘点", 0);
+        clickInTab(stageB, "库存", "盘点", "审核");
+        Thread.sleep(700);
+        selectRow(stageB, "库存", "盘点", 0);
+        clickInTab(stageB, "库存", "盘点", "过账");
+        Thread.sleep(900);
+        long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+        long wh = trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id();
+        assertEquals(180_000L, trade.stock().balance(sku, wh));
+        var documents = trade.inventoryOperationService().search(opB,
+                TradeDocumentType.STOCKTAKE, "POSTED", false, 0, 10);
+        assertEquals(1, documents.size());
+        assertEquals("POSTED", documents.get(0).status().name());
+        cleanSnapshot(stageB, out.resolve("r5-stocktake-posted.png"), "库存", "盘点");
+        fxRun(stageB::close);
+        database.close();
+    }
+
+    @Test
+    @DisplayName("E2E-03 普通报损：新建/提交/审核/过账/二次确认冲正")
+    void scrapAndReversalThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+        Path home = Files.createTempDirectory("billing-r5-scrap-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identityA = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityA, "PIN", "135790".toCharArray());
+        AccessContext bootstrapA = authentication.authenticate(identityA, "135790".toCharArray());
+        services.securitySession().switchTo(bootstrapA);
+        long identityB = services.familyCollaborationService().createMember(bootstrapA,
+                "报损审核B", FamilyRole.ADMIN);
+        authentication.initializeCredential(identityB, "PIN", "246813".toCharArray());
+        TradeServices trade = TradeServices.create(database, services);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+        seedReturnMasters(trade);
+        AccessContext sessionA = loginThroughUi("我", "135790",
+                out.resolve("r5-scrap-login-a.png"));
+        services.securitySession().switchTo(sessionA);
+        Stage stageA = openShell();
+        navigateToTrade(stageA);
+        bindCurrentIdentity(stageA, trade, sessionA);
+        long opA = trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id();
+        seedPurchaseDoc(trade, opA, "20", "5.00");
+        selectOuter(stageA, "库存");
+        selectInner(stageA, "报损");
+        clickButton(stageA, "新建报损");
+        Window create = awaitWindow("新建库存报损");
+        selectComboByCode(create, "scrapWarehouse", "RET-WH");
+        setText(create, "inventoryQty", "2");
+        setText(create, "inventoryReason", "GUI 普通报损");
+        snapshot(create, out.resolve("r5-scrap-new.png"));
+        ok(create);
+        Thread.sleep(600);
+        selectOuter(stageA, "库存");
+        selectInner(stageA, "报损");
+        selectRow(stageA, "库存", "报损", 0);
+        clickInTab(stageA, "库存", "报损", "提交");
+        Thread.sleep(500);
+        fxRun(stageA::close);
+
+        AccessContext sessionB = loginThroughUi("报损审核B", "246813",
+                out.resolve("r5-scrap-login-b.png"));
+        services.securitySession().switchTo(sessionB);
+        Stage stageB = openShell();
+        navigateToTrade(stageB);
+        bindCurrentIdentity(stageB, trade, sessionB);
+        long opB = trade.operators().findByIdentityId(sessionB.identityId()).orElseThrow().id();
+        selectOuter(stageB, "库存");
+        selectInner(stageB, "报损");
+        selectRow(stageB, "库存", "报损", 0);
+        clickInTab(stageB, "库存", "报损", "审核");
+        Thread.sleep(700);
+        selectRow(stageB, "库存", "报损", 0);
+        clickInTab(stageB, "库存", "报损", "过账");
+        Thread.sleep(900);
+        long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+        long wh = trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id();
+        assertEquals(180_000L, trade.stock().balance(sku, wh));
+        var docs = trade.inventoryOperationService().search(opB, TradeDocumentType.DAMAGE,
+                "POSTED", false, 0, 10);
+        assertEquals(1, docs.size());
+        long docId = docs.get(0).id();
+        cleanSnapshot(stageB, out.resolve("r5-scrap-posted.png"), "库存", "报损");
+        selectRow(stageB, "库存", "报损", 0);
+        clickInTab(stageB, "库存", "报损", "冲正");
+        Window reverse = awaitWindow("报损冲正二次确认");
+        setText(reverse, "scrapReverseReason", "GUI 冲正验证");
+        selectCheckBox(reverse, "scrapReverseConfirm");
+        snapshot(reverse, out.resolve("r5-scrap-reverse-confirm.png"));
+        ok(reverse);
+        Thread.sleep(900);
+        assertEquals(200_000L, trade.stock().balance(sku, wh));
+        assertEquals("VOIDED", trade.documents().find(docId).orElseThrow().status().name());
+        assertEquals(1, trade.inventoryOperationService().moves(opB, docId).size(),
+                "冲正必须保留原移动事实，不得物理删除");
+        cleanSnapshot(stageB, out.resolve("r5-scrap-reversed.png"), "库存", "报损");
+        fxRun(stageB::close);
+        database.close();
+    }
+
+    @Test
+    @DisplayName("E2E-05 内部领料：部分发料 2+2 与完成")
+    void materialIssueThroughRealWindows() throws Exception {
+        materialThroughRealWindows(false);
+    }
+
+    @Test
+    @DisplayName("E2E-06 领料退回：部分退料恢复库存与成本")
+    void materialReturnThroughRealWindows() throws Exception {
+        materialThroughRealWindows(true);
+    }
+
+    private void materialThroughRealWindows(boolean withReturn) throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+        Path home = Files.createTempDirectory("billing-r5-material-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identityA = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityA, "PIN", "135790".toCharArray());
+        AccessContext bootstrapA = authentication.authenticate(identityA, "135790".toCharArray());
+        services.securitySession().switchTo(bootstrapA);
+        long identityB = services.familyCollaborationService().createMember(bootstrapA,
+                "领料审核B", FamilyRole.ADMIN);
+        authentication.initializeCredential(identityB, "PIN", "246813".toCharArray());
+        TradeServices trade = TradeServices.create(database, services);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+        seedReturnMasters(trade);
+        AccessContext sessionA = loginThroughUi("我", "135790",
+                out.resolve("r5-material-login-a.png"));
+        services.securitySession().switchTo(sessionA);
+        Stage stageA = openShell();
+        navigateToTrade(stageA);
+        bindCurrentIdentity(stageA, trade, sessionA);
+        long opA = trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id();
+        seedPurchaseDoc(trade, opA, "20", "5.00");
+        selectOuter(stageA, "库存");
+        selectInner(stageA, "领料");
+        clickButton(stageA, "新建领料");
+        Window create = awaitWindow("新建内部领料");
+        selectComboByCode(create, "materialWarehouse", "RET-WH");
+        setText(create, "inventoryQty", "4");
+        setText(create, "inventoryDepartment", "生产部");
+        setText(create, "inventoryProject", "P4-R5");
+        setText(create, "inventoryPurpose", "GUI 领料");
+        snapshot(create, out.resolve("r5-material-new.png"));
+        ok(create);
+        Thread.sleep(600);
+        selectOuter(stageA, "库存");
+        selectInner(stageA, "领料");
+        selectRow(stageA, "库存", "领料", 0);
+        clickInTab(stageA, "库存", "领料", "提交");
+        Thread.sleep(500);
+        fxRun(stageA::close);
+
+        AccessContext sessionB = loginThroughUi("领料审核B", "246813",
+                out.resolve("r5-material-login-b.png"));
+        services.securitySession().switchTo(sessionB);
+        Stage stageB = openShell();
+        navigateToTrade(stageB);
+        bindCurrentIdentity(stageB, trade, sessionB);
+        long opB = trade.operators().findByIdentityId(sessionB.identityId()).orElseThrow().id();
+        selectOuter(stageB, "库存");
+        selectInner(stageB, "领料");
+        selectRow(stageB, "库存", "领料", 0);
+        clickInTab(stageB, "库存", "领料", "审核");
+        Thread.sleep(700);
+        if (withReturn) {
+            moveMaterialThroughGui(stageB, "发料", "2", null, out, "r5-material-issue-2.png");
+            moveMaterialThroughGui(stageB, "发料", "1", null, out, "r5-material-issue-1.png");
+            moveMaterialThroughGui(stageB, "退料", "1", "未使用退回", out,
+                    "r5-material-return-1.png");
+            moveMaterialThroughGui(stageB, "发料", "1", null, out,
+                    "r5-material-issue-final.png");
+        } else {
+            moveMaterialThroughGui(stageB, "发料", "2", null, out, "r5-material-issue-2.png");
+            moveMaterialThroughGui(stageB, "发料", "2", null, out,
+                    "r5-material-issue-final.png");
+        }
+        long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+        long wh = trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id();
+        assertEquals(withReturn ? 170_000L : 160_000L, trade.stock().balance(sku, wh));
+        var docs = trade.inventoryOperationService().search(opB,
+                TradeDocumentType.MATERIAL_ISSUE, "POSTED", false, 0, 10);
+        assertEquals(1, docs.size());
+        var moves = trade.inventoryOperationService().moves(opB, docs.get(0).id());
+        assertEquals(withReturn ? 3 : 2,
+                moves.stream().filter(m -> "ISSUE".equals(m.moveType())).count());
+        assertEquals(withReturn ? 1 : 0,
+                moves.stream().filter(m -> "RETURN".equals(m.moveType())).count());
+        if (withReturn) {
+            var returned = moves.stream().filter(m -> "RETURN".equals(m.moveType()))
+                    .findFirst().orElseThrow();
+            assertTrue(returned.costMinor() > 0, "退料移动必须记录真实成本");
+        }
+        cleanSnapshot(stageB, out.resolve("r5-material-completed.png"), "库存", "领料");
+        fxRun(stageB::close);
+        database.close();
+    }
+
+    private static void moveMaterialThroughGui(Stage stage, String action, String quantity,
+                                               String reason, Path out, String screenshot)
+            throws Exception {
+        selectOuter(stage, "库存");
+        selectInner(stage, "领料");
+        selectRow(stage, "库存", "领料", 0);
+        clickInTab(stage, "库存", "领料", action);
+        Window dialog = awaitWindow("发料".equals(action) ? "仓库发料" : "领料退回");
+        setText(dialog, "inventoryQty", quantity);
+        if (reason != null) setText(dialog, "inventoryReason", reason);
+        snapshot(dialog, out.resolve(screenshot));
+        ok(dialog);
+        Thread.sleep(700);
+    }
+
+    @Test
+    @DisplayName("E2E-04 质量部分报损：3+2+5 累计、独立审核/过账、剩余量归零")
+    void qualityPartialScrapThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+        Path home = Files.createTempDirectory("billing-r5-quality-scrap-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identityA = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityA, "PIN", "135790".toCharArray());
+        AccessContext bootstrapA = authentication.authenticate(identityA, "135790".toCharArray());
+        services.securitySession().switchTo(bootstrapA);
+        long identityB = services.familyCollaborationService().createMember(bootstrapA,
+                "质量审核B", FamilyRole.ADMIN);
+        authentication.initializeCredential(identityB, "PIN", "246813".toCharArray());
+        AccessContext seedB = authentication.authenticate(identityB, "246813".toCharArray());
+        TradeServices trade = TradeServices.create(database, services);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+        seedReturnMasters(trade);
+        long damageWh = trade.masterData().insertWarehouse(
+                new com.billing.trade.domain.Warehouse(0, "RET-DM", "质量破损仓",
+                        null, null, null, false, "ACTIVE"));
+        long opBSeed = trade.operators().insert("RET-QA-B", "质量审核B", identityB);
+        for (var module : com.billing.trade.security.TradeModule.values()) {
+            for (var operation : com.billing.trade.security.TradeOperation.values()) {
+                trade.operators().grant(opBSeed, module, operation, true);
+            }
+        }
+        grantAllInventory(trade, database, opBSeed);
+        AccessContext sessionA = authentication.authenticate(identityA, "135790".toCharArray());
+        services.securitySession().switchTo(sessionA);
+        long opA = trade.operators().insert("RET-QA-A", "质量制单A", identityA);
+        for (var module : com.billing.trade.security.TradeModule.values()) {
+            for (var operation : com.billing.trade.security.TradeOperation.values()) {
+                trade.operators().grant(opA, module, operation, true);
+            }
+        }
+        grantAllInventory(trade, database, opA);
+        seedPurchaseDoc(trade, opA, "20", "5.00");
+        long sale = seedSaleDoc(trade, opA, "10", "10.00");
+        long saleLine = trade.documents().lines(sale).get(0).id();
+        String key = "RET-QS-" + java.util.UUID.randomUUID();
+        long returned = trade.returnService().createSaleReturn(opA, sale, LocalDate.now(),
+                "damage", TradeReturnService.QualityDisposition.DAMAGED, damageWh,
+                List.of(new TradeReturnService.ReturnLine(saleLine, Quantity.of("10"))),
+                key);
+        trade.returnService().submit(returned, opA, key + "-s");
+        services.securitySession().switchTo(seedB);
+        trade.returnService().approve(returned, opBSeed, key + "-a");
+        services.securitySession().switchTo(sessionA);
+        trade.returnService().post(returned, opA, key + "-p");
+        assertEquals(1, trade.qualities().search(null, null, null, null, 0, 10).size());
+        long qualityId = trade.qualities().search(null, null, null, null, 0, 10).get(0).id();
+        assertEquals(100_000L, trade.qualityService().find(opA, qualityId).quantityScaled());
+
+        AccessContext loginA = loginThroughUi("我", "135790",
+                out.resolve("r5-quality-scrap-login-a.png"));
+        services.securitySession().switchTo(loginA);
+        Stage stageA = openShell();
+        navigateToTrade(stageA);
+        selectOuter(stageA, "退货退款");
+        selectInner(stageA, "质量处置");
+        selectRow(stageA, "退货退款", "质量处置", 0);
+        createQualityScrapThroughGui(stageA, "3", out, "r5-quality-scrap-3.png");
+        selectOuter(stageA, "退货退款");
+        selectInner(stageA, "质量处置");
+        selectRow(stageA, "退货退款", "质量处置", 0);
+        createQualityScrapThroughGui(stageA, "2", out, "r5-quality-scrap-2.png");
+        selectOuter(stageA, "退货退款");
+        selectInner(stageA, "质量处置");
+        selectRow(stageA, "退货退款", "质量处置", 0);
+        createQualityScrapThroughGui(stageA, "5", out, "r5-quality-scrap-5.png");
+        assertEquals(0L, trade.inventoryOperationService().qualityScrapRemaining(opA, qualityId));
+        fxRun(stageA::close);
+
+        AccessContext loginB = loginThroughUi("质量审核B", "246813",
+                out.resolve("r5-quality-scrap-login-b.png"));
+        services.securitySession().switchTo(loginB);
+        Stage stageB = openShell();
+        navigateToTrade(stageB);
+        long opB = trade.operators().findByIdentityId(loginB.identityId()).orElseThrow().id();
+
+        selectOuter(stageB, "库存");
+        selectInner(stageB, "报损");
+        for (int row : new int[]{2, 1, 0}) {
+            selectRow(stageB, "库存", "报损", row);
+            clickInTab(stageB, "库存", "报损", "审核");
+            Thread.sleep(500);
+            selectRow(stageB, "库存", "报损", row);
+            clickInTab(stageB, "库存", "报损", "过账");
+            Thread.sleep(600);
+        }
+        var scrapDocs = trade.inventoryOperationService().search(opB, TradeDocumentType.DAMAGE,
+                "POSTED", false, 0, 10);
+        assertEquals(3, scrapDocs.size());
+        long total = scrapDocs.stream().mapToLong(d -> d.totalQuantityScaled()).sum();
+        assertEquals(100_000L, total);
+        long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+        assertEquals(0L, trade.stock().balance(sku, damageWh));
+        cleanSnapshot(stageB, out.resolve("r5-quality-scrap-posted.png"), "库存", "报损");
+        fxRun(stageB::close);
+        database.close();
+    }
+
+    private static void createQualityScrapThroughGui(Stage stage, String quantity, Path out,
+                                                     String screenshot) throws Exception {
+        clickInTab(stage, "退货退款", "质量处置", "质量报损");
+        Window dialog = awaitWindow("质量报损（部分数量）");
+        setText(dialog, "qualityScrapQty", quantity);
+        setText(dialog, "qualityScrapReason", "GUI 质量部分报损");
+        snapshot(dialog, out.resolve(screenshot));
+        ok(dialog);
+        Thread.sleep(800);
+    }
+
+    private static void grantAllInventory(TradeServices trade, Database database, long operator) {
+        var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
+                database.connections());
+        var warehouses = trade.masterData().listWarehouses().stream()
+                .filter(w -> !"SYS-TRANSIT".equals(w.code())).toList();
+        for (var action : com.billing.trade.security.InventoryAction.values()) {
+            permissions.setAction(operator, action, true);
+            for (var warehouse : warehouses) {
+                permissions.setWarehouse(operator, warehouse.id(), action, true);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("E2E-07 综合库存查询：筛选/分页台账、SKU 卡片、流水穿透、独立复算")
+    void inventoryLedgerThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+        Path home = Files.createTempDirectory("billing-r5-ledger-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identityA = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityA, "PIN", "135790".toCharArray());
+        AccessContext bootstrapA = authentication.authenticate(identityA, "135790".toCharArray());
+        services.securitySession().switchTo(bootstrapA);
+        TradeServices trade = TradeServices.create(database, services);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+        seedReturnMasters(trade);
+        long target = trade.masterData().insertWarehouse(
+                new com.billing.trade.domain.Warehouse(0, "RET-WH2", "台账分仓",
+                        null, null, null, false, "ACTIVE"));
+        AccessContext sessionA = loginThroughUi("我", "135790",
+                out.resolve("r5-ledger-login-a.png"));
+        services.securitySession().switchTo(sessionA);
+        Stage stage = openShell();
+        navigateToTrade(stage);
+        bindCurrentIdentity(stage, trade, sessionA);
+        long opA = trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id();
+        seedPurchaseDoc(trade, opA, "20", "5.00");
+        long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+        long unit = trade.masterData().findUnitByCode("PCS").orElseThrow().id();
+        long source = trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id();
+        trade.transferService().transfer(opA, source, target, LocalDate.now(),
+                List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1, Quantity.of("5"),
+                        UnitPrice.of("0.00"), 0, "台账调拨", null)),
+                "RET-LEDGER-TR-" + java.util.UUID.randomUUID());
+        selectOuter(stage, "库存");
+        selectInner(stage, "库存");
+        setText(stage, "inventoryKeyword", "RET-SKU");
+        clickInTab(stage, "库存", "库存", "查询");
+        Thread.sleep(700);
+        assertEquals(2, tableRowCount(stage, "库存", "库存"));
+        cleanSnapshot(stage, out.resolve("r5-ledger-overview.png"), "库存", "库存");
+
+        selectRow(stage, "库存", "库存", 0);
+        clickInTab(stage, "库存", "库存", "SKU 卡片");
+        Window card = awaitWindow("SKU 库存卡片 · RET-SKU");
+        snapshot(card, out.resolve("r5-ledger-card.png"));
+        fxRun(card::hide);
+        Thread.sleep(300);
+        selectRow(stage, "库存", "库存", 0);
+        clickInTab(stage, "库存", "库存", "库存流水");
+        Window ledger = awaitWindow("库存流水穿透 · RET-SKU");
+        snapshot(ledger, out.resolve("r5-ledger-flow.png"));
+        selectRowInWindow(ledger, 0);
+        clickWindowButtonOpeningDialog(ledger, "查看原始单据");
+        Window document = awaitWindow("原始单据 · ");
+        snapshot(document, out.resolve("r5-ledger-document.png"));
+        fxRun(document::hide);
+        fxRun(ledger::hide);
+        Thread.sleep(300);
+        clickInTab(stage, "库存", "库存", "独立复算");
+        Window reconcile = awaitWindow("独立库存复算");
+        snapshot(reconcile, out.resolve("r5-ledger-reconcile.png"));
+        fxRun(reconcile::hide);
+        assertEquals("PASS", trade.inventoryReconcileService().run(opA).status());
+        setText(stage, "inventoryKeyword", "NO-SUCH-SKU");
+        clickInTab(stage, "库存", "库存", "查询");
+        Thread.sleep(500);
+        assertEquals(0, tableRowCount(stage, "库存", "库存"));
+        clickInTab(stage, "库存", "库存", "清空筛选");
+        Thread.sleep(500);
+        assertEquals(2, tableRowCount(stage, "库存", "库存"));
+        fxRun(stage::close);
+        database.close();
+    }
+
+    private static int tableRowCount(Stage stage, String outerTab, String innerTab) {
+        Parent content = tabContent(stage, outerTab, innerTab);
+        return fxGet(() -> {
+            TableView<?> table = (TableView<?>) content.lookup(".table-view");
+            return table == null ? -1 : table.getItems().size();
+        });
+    }
+
+    private static void selectRowInWindow(Window window, int index) {
+        fxRun(() -> {
+            TableView<?> table = (TableView<?>) window.getScene().getRoot().lookup(".table-view");
+            if (table == null || table.getItems().size() <= index) {
+                throw new IllegalStateException("对话框表格行不足：" + index);
+            }
+            table.getSelectionModel().select(index);
+        });
+    }
+
+    @Test
+    @DisplayName("R5 视觉矩阵：5 分辨率 × 2 主题 × 3 逻辑缩放，库存台账真实 Stage")
+    void inventoryVisualMatrixThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(),
+                "未设置 " + OUTPUT_ENV + "，跳过真实 GUI E2E");
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+        Path home = Files.createTempDirectory("billing-r5-visual-");
+        Database database = TempDb.freshDatabase(home);
+        AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identityA = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityA, "PIN", "135790".toCharArray());
+        AccessContext bootstrapA = authentication.authenticate(identityA, "135790".toCharArray());
+        services.securitySession().switchTo(bootstrapA);
+        TradeServices trade = TradeServices.create(database, services);
+        trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                LocalDate.of(2026, 11, 30), "OPEN"));
+        seedReturnMasters(trade);
+        long target = trade.masterData().insertWarehouse(
+                new com.billing.trade.domain.Warehouse(0, "RET-WH2", "视觉分仓",
+                        null, null, null, false, "ACTIVE"));
+        AccessContext sessionA = loginThroughUi("我", "135790",
+                out.resolve("r5-visual-login.png"));
+        services.securitySession().switchTo(sessionA);
+        Stage stage = openShell();
+        navigateToTrade(stage);
+        bindCurrentIdentity(stage, trade, sessionA);
+        long opA = trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id();
+        seedPurchaseDoc(trade, opA, "20", "5.00");
+        long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+        long unit = trade.masterData().findUnitByCode("PCS").orElseThrow().id();
+        trade.transferService().transfer(opA,
+                trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id(), target,
+                LocalDate.now(), List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                        Quantity.of("5"), UnitPrice.of("0.00"), 0, "视觉调拨", null)),
+                "RET-VIS-TR-" + java.util.UUID.randomUUID());
+        selectOuter(stage, "库存");
+        selectInner(stage, "库存");
+        int[][] sizes = {{1280, 720}, {1366, 768}, {1440, 900}, {1600, 900}, {1920, 1080}};
+        double[] scales = {1.0, 1.25, 1.5};
+        String[] dpi = {"100", "125", "150"};
+        for (int[] size : sizes) {
+            for (boolean dark : new boolean[]{false, true}) {
+                for (int s = 0; s < scales.length; s++) {
+                    matrixShot(stage, out.resolve("r5-visual-" + size[0] + "x" + size[1]
+                                    + "-" + (dark ? "dark" : "light") + "-dpi" + dpi[s] + ".png"),
+                            size[0], size[1], dark, scales[s]);
+                }
+            }
+        }
+        fxRun(() -> {
+            stage.getScene().getStylesheets().set(0,
+                    TradeGuiE2ETest.class.getResource("/css/theme-light.css").toExternalForm());
+            stage.getScene().getRoot().setStyle("");
+        });
+        fxRun(stage::close);
         database.close();
     }
 
@@ -2344,6 +2942,21 @@ class TradeGuiE2ETest {
         Button button = fxGet(() -> findButton(window.getScene().getRoot(), text));
         if (button == null) throw new IllegalStateException("对话框找不到按钮：" + text);
         fxRun(button::fire);
+    }
+
+    private static void clickWindowButtonOpeningDialog(Window window, String text) {
+        Button button = fxGet(() -> findButton(window.getScene().getRoot(), text));
+        if (button == null) throw new IllegalStateException("对话框找不到按钮：" + text);
+        Platform.runLater(button::fire);
+    }
+
+    private static void selectCheckBox(Window window, String id) {
+        fxRun(() -> {
+            javafx.scene.control.CheckBox box =
+                    (javafx.scene.control.CheckBox) window.getScene().lookup("#" + id);
+            if (box == null) throw new IllegalStateException("找不到复选框：" + id);
+            box.setSelected(true);
+        });
     }
 
     private static void setText(Window window, String id, String value) {

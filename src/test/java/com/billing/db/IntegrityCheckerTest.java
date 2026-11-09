@@ -38,7 +38,7 @@ class IntegrityCheckerTest {
             assertTrue(report.balanceIssues().isEmpty());
             assertEquals(93, report.profile().tables());
             assertEquals(8, report.profile().triggers());
-            assertEquals(2, report.profile().views());
+            assertEquals(4, report.profile().views());
             assertEquals(0, DbStats.balanceDiscrepancyCount(database));
         }
     }

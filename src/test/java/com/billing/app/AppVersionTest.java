@@ -23,9 +23,9 @@ class AppVersionTest {
             }
         }
         assertEquals(buildVersion, AppVersion.VERSION);
-        assertEquals(16, AppVersion.SCHEMA_VERSION);
+        assertEquals(17, AppVersion.SCHEMA_VERSION);
         assertTrue(AppVersion.describe().contains(AppVersion.VERSION));
-        assertTrue(AppVersion.describe().endsWith("(schema v16)"));
+        assertTrue(AppVersion.describe().endsWith("(schema v17)"));
         assertFalse(AppVersion.VERSION.contains("phase2"));
         String packaging = Files.readString(Path.of("tools/package/package.bat"));
         assertTrue(packaging.contains("target\\classes\\billing-version.properties"));

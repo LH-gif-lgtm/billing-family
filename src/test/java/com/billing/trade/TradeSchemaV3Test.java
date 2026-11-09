@@ -50,10 +50,10 @@ class TradeSchemaV3Test {
     Path temp;
 
     @Test
-    @DisplayName("全新数据库：schema v16，93 张表，V3/V4 表存在，家庭表保留")
+    @DisplayName("全新数据库：schema v17，93 张表，V3/V4 表存在，家庭表保留")
     void freshDatabaseHasV4Tables() throws SQLException {
         try (Database database = TempDb.freshDatabase(temp)) {
-            assertEquals(16, database.schemaVersion());
+            assertEquals(17, database.schemaVersion());
             assertEquals(93, database.integrity().quickCheck().profile().tables());
             for (String table : V3_TABLES) {
                 assertTrue(tableExists(database, table), "缺少表：" + table);
@@ -78,7 +78,7 @@ class TradeSchemaV3Test {
         }
 
         try (Database v4 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(16, v4.schemaVersion());
+            assertEquals(17, v4.schemaVersion());
             assertEquals(1, DbStats.txnCount(v4));
             assertNotNull(v4.migration().preMigrationBackup());
             assertTrue(Files.exists(v4.migration().preMigrationBackup()));
@@ -106,7 +106,7 @@ class TradeSchemaV3Test {
             repository.insertUnit(new com.billing.trade.domain.Unit(0, "PCS", "个", 0, "ACTIVE"));
         }
         try (Database v4 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(16, v4.schemaVersion());
+            assertEquals(17, v4.schemaVersion());
             assertTrue(tableExists(v4, "biz_document"));
             assertTrue(tableExists(v4, "biz_payable"));
             assertTrue(tableExists(v4, "biz_refund"));
@@ -125,7 +125,7 @@ class TradeSchemaV3Test {
                     .insertUnit(new com.billing.trade.domain.Unit(0, "BOX", "箱", 0, "ACTIVE"));
         }
         try (Database v5 = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
-            assertEquals(16, v5.schemaVersion());
+            assertEquals(17, v5.schemaVersion());
             assertTrue(tableExists(v5, "biz_payable"));
             assertTrue(tableExists(v5, "biz_refund"));
             assertEquals("箱", new TradeMasterDataRepository(v5.connections())
