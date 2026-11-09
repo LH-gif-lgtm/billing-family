@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.billing.app.TradeServices;
+import com.billing.app.AppServices;
+import com.billing.app.AppVersion;
 import com.billing.db.Database;
 import com.billing.infra.BusinessException;
 import com.billing.support.TempDb;
@@ -23,6 +25,7 @@ import com.billing.trade.domain.Unit;
 import com.billing.trade.domain.UnitPrice;
 import com.billing.trade.domain.Warehouse;
 import com.billing.trade.security.TradeAccessDeniedException;
+import com.billing.trade.security.InventoryAction;
 import com.billing.trade.security.TradeModule;
 import com.billing.trade.security.TradeOperation;
 import com.billing.trade.service.TradeDocumentCommands;
@@ -169,29 +172,77 @@ class TradeLedgerCloseTest {
                 key("fr-alloc"));
         assertFalse(trade.voucherService().processAndPostPending(operator, 100).hasErrors());
 
-        var trial = trade.financialReportService().trialBalance(operator, "2026-11");
+        // The legacy posting fixture is deliberately unbound. Reports must instead use a
+        // real authenticated family identity and an explicitly bound trade operator.
+        AppServices family = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION,
+                java.time.Clock.systemUTC());
+        long adminIdentity = family.authenticationService().identities().get(0).id();
+        char[] secret = UUID.randomUUID().toString().toCharArray();
+        try {
+            family.authenticationService().initializeCredential(adminIdentity, "PASSWORD", secret);
+            family.securitySession().switchTo(
+                    family.authenticationService().authenticate(adminIdentity, secret));
+        } finally {
+            java.util.Arrays.fill(secret, '\0');
+        }
+        TradeServices reporting = TradeServices.create(database, family);
+        long reader = reporting.operators().insert("LED-REPORT", "报表验收员", adminIdentity);
+        reporting.operators().grant(reader, TradeModule.RECEIVABLE_PAYABLE,
+                TradeOperation.BROWSE, true);
+        reporting.operators().grant(reader, TradeModule.SYSTEM, TradeOperation.EDIT, true);
+        reporting.inventoryAccessService().setAction(reader, reader, InventoryAction.COST, true);
+        reporting.inventoryAccessService().setWarehouse(reader, reader, wh,
+                InventoryAction.COST, true);
+
+        var trial = reporting.financialReportService().trialBalance(reader, "2026-11");
         assertTrue(trial.balanced());
         assertEquals(trial.totalDebitMinor(), trial.totalCreditMinor());
 
-        var income = trade.financialReportService().incomeStatement(operator,
+        var income = reporting.financialReportService().incomeStatement(reader,
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
         assertEquals(5_000, income.revenueMinor());
         assertEquals(2_500, income.expenseMinor());
         assertEquals(2_500, income.netProfitMinor());
 
-        var balance = trade.financialReportService().balanceSheet(operator,
+        var balance = reporting.financialReportService().balanceSheet(reader,
                 LocalDate.of(2026, 11, 30));
         assertTrue(balance.balanced());
         assertEquals(7_500, balance.assetsMinor());
         assertEquals(balance.liabilitiesAndEquityMinor(), balance.assetsMinor());
 
-        var cashFlow = trade.financialReportService().cashFlow(operator,
+        var cashFlow = reporting.financialReportService().cashFlow(reader,
                 LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
         assertEquals(5_000, cashFlow.cashNetMinor());
 
-        var inventory = trade.financialReportService().inventoryValuation(operator);
+        var inventory = reporting.financialReportService().inventoryValuation(reader);
         assertEquals(1, inventory.size());
         assertEquals(2_500, inventory.get(0).amountMinor());
+        assertFalse(reporting.financialReportService().recentCostEntries(reader, 80).isEmpty());
+        assertEquals(1, reporting.financialReportService()
+                .costEntriesForDocument(reader, purchase).size());
+        long otherWarehouse = trade.masterData().insertWarehouse(new Warehouse(0, "WH02",
+                "未授权仓", null, null, null, false, "ACTIVE"));
+        long otherPurchase = trade.documentService().createDraft(operator,
+                new TradeDocumentCommands.Create(TradeDocumentType.PURCHASE,
+                        TradeDocumentSubtype.PURCHASE_RECEIPT, DATE, supplier, otherWarehouse,
+                        null, "P3D-other", List.of(new TradeDocumentCommands.Line(sku, unit,
+                                1, 1, Quantity.of("1"), UnitPrice.of("9.00"), 0,
+                                "其他仓商品", null))), key("fr-other-create"));
+        trade.documentService().submit(otherPurchase, operator, key("fr-other-submit"));
+        trade.documentService().approve(otherPurchase, operator, key("fr-other-approve"));
+        trade.documentService().post(otherPurchase, operator, key("fr-other-post"));
+        assertTrue(trade.costService().recentEntries(80).stream()
+                .anyMatch(entry -> entry.warehouseId() == otherWarehouse));
+        assertTrue(reporting.financialReportService().recentCostEntries(reader, 80).stream()
+                .allMatch(entry -> entry.warehouseId() == wh));
+        assertTrue(reporting.financialReportService()
+                .costEntriesForDocument(reader, otherPurchase).isEmpty());
+        reporting.inventoryAccessService().setWarehouse(reader, reader, wh,
+                InventoryAction.COST, false);
+        assertThrows(TradeAccessDeniedException.class,
+                () -> reporting.financialReportService().recentCostEntries(reader, 80));
+        assertThrows(TradeAccessDeniedException.class,
+                () -> reporting.financialReportService().costEntriesForDocument(reader, purchase));
         assertTrue(purchase > 0);
     }
 
