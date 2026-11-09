@@ -32,6 +32,19 @@ public final class TradeStockTransferService {
     public long transfer(long operatorId, long sourceWarehouseId, long targetWarehouseId,
                          LocalDate date, List<TradeDocumentCommands.Line> lines,
                          String idempotencyKey) {
+        return transfer(operatorId, sourceWarehouseId, targetWarehouseId, date, lines, null, idempotencyKey);
+    }
+
+    /** Internal execution child: preserve its parent before posting so cost allocation can verify ownership. */
+    long transferForInventory(long operatorId, long sourceWarehouseId, long targetWarehouseId,
+                              LocalDate date, List<TradeDocumentCommands.Line> lines,
+                              long parentId, String idempotencyKey) {
+        return transfer(operatorId, sourceWarehouseId, targetWarehouseId, date, lines, parentId, idempotencyKey);
+    }
+
+    private long transfer(long operatorId, long sourceWarehouseId, long targetWarehouseId,
+                          LocalDate date, List<TradeDocumentCommands.Line> lines,
+                          Long parentId, String idempotencyKey) {
         if (sourceWarehouseId == targetWarehouseId) {
             throw new BusinessException("调拨来源仓库与目标仓库不能相同。");
         }
@@ -41,11 +54,11 @@ public final class TradeStockTransferService {
         IdempotencyRequest request = IdempotencyRequest.of(
                 IdempotencyKey.of("trade.stock.transfer", idempotencyKey), "stock.transfer",
                 "source=" + sourceWarehouseId + ";target=" + targetWarehouseId
-                        + ";date=" + date + ";lines=" + lines.size());
+                        + ";date=" + date + ";parent=" + parentId + ";operator=" + operatorId + ";lines=" + lines);
         var result = idempotency.execute(request, () -> transactions.inTransaction(() -> {
             TradeDocumentCommands.Create command = new TradeDocumentCommands.Create(
                     TradeDocumentType.TRANSFER, TradeDocumentSubtype.TRANSFER_SAME_PRICE,
-                    date, null, sourceWarehouseId, null, "仓库调拨", lines);
+                    date, null, sourceWarehouseId, parentId, "仓库调拨", lines);
             long docId = documentService.createDraft(operatorId, command,
                     idempotencyKey + ".document");
             documents.setTargetWarehouse(docId, targetWarehouseId);

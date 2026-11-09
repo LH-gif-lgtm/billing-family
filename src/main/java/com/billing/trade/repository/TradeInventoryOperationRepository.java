@@ -70,16 +70,16 @@ public final class TradeInventoryOperationRepository {
 
     public void addReceived(long lineId, long quantity, long costMinor) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "UPDATE biz_inventory_progress SET received_scaled=received_scaled+?,in_transit_cost_minor=CASE WHEN in_transit_cost_minor>=? THEN in_transit_cost_minor-? ELSE 0 END,version=version+1,updated_at=? WHERE document_line_id=? AND received_scaled+?<=shipped_scaled")) {
+                "UPDATE biz_inventory_progress SET received_scaled=received_scaled+?,in_transit_cost_minor=in_transit_cost_minor-?,version=version+1,updated_at=? WHERE document_line_id=? AND received_scaled+?<=shipped_scaled AND in_transit_cost_minor>=?")) {
             String now = Formatters.toDb(Formatters.now());
             ps.setLong(1, quantity);
             ps.setLong(2, costMinor);
-            ps.setLong(3, costMinor);
-            ps.setString(4, now);
-            ps.setLong(5, lineId);
-            ps.setLong(6, quantity);
+            ps.setString(3, now);
+            ps.setLong(4, lineId);
+            ps.setLong(5, quantity);
+            ps.setLong(6, costMinor);
             if (ps.executeUpdate() != 1) {
-                throw new BusinessException("调拨调入数量超过在途数量或进度已变化。");
+                throw new BusinessException("调拨调入数量或成本超过该母单在途余额，操作已取消。");
             }
         } catch (SQLException e) {
             throw new DbException("更新调拨调入进度失败：" + e.getMessage(), e);

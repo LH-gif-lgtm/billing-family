@@ -178,13 +178,12 @@ public final class TradeInventoryOperationService {
                 if (requested.quantity().toScaled() > remaining) {
                     throw new BusinessException("调出数量超过母单剩余数量。");
                 }
-                long child = transferService.transfer(operatorId, parent.warehouseId(), transit,
+                long child = transferService.transferForInventory(operatorId, parent.warehouseId(), transit,
                         parent.documentDate(),
                         List.of(new TradeDocumentCommands.Line(line.skuId(), line.unitId(),
                                 line.conversionNumerator(), line.conversionDenominator(),
                                 requested.quantity(), UnitPrice.ZERO, 0, "调拨调出",
-                                line.id())), key + ".child." + line.id());
-                documents.setSourceDocument(child, parent.id());
+                                line.id())), parent.id(), key + ".child." + line.id());
                 long cost = childCost(child, "OUT");
                 long childLine = documents.lines(child).get(0).id();
                 operations.insertMove(parent.id(), line.id(), "SHIP",
@@ -210,13 +209,12 @@ public final class TradeInventoryOperationService {
                 if (requested.quantity().toScaled() > inTransit) {
                     throw new BusinessException("调入数量超过在途数量。");
                 }
-                long child = transferService.transfer(operatorId, transit,
+                long child = transferService.transferForInventory(operatorId, transit,
                         documents.targetWarehouseId(parent.id()), parent.documentDate(),
                         List.of(new TradeDocumentCommands.Line(line.skuId(), line.unitId(),
                                 line.conversionNumerator(), line.conversionDenominator(),
                                 requested.quantity(), UnitPrice.ZERO, 0, "调拨调入",
-                                line.id())), key + ".child." + line.id());
-                documents.setSourceDocument(child, parent.id());
+                                line.id())), parent.id(), key + ".child." + line.id());
                 long cost = childCost(child, "OUT");
                 long childLine = documents.lines(child).get(0).id();
                 operations.insertMove(parent.id(), line.id(), "RECEIVE",

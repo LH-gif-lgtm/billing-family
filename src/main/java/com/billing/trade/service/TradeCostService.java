@@ -124,8 +124,10 @@ public final class TradeCostService {
             if (existing.isPresent()) {
                 return null;
             }
-            TradeCostRepository.Entry out = outbound(document, line, sourceWarehouseId,
-                    eventId, algorithm, version);
+            TradeCostRepository.Entry out = costs.isTransitWarehouse(sourceWarehouseId)
+                    ? transitOutbound(document, line, sourceWarehouseId, targetWarehouseId,
+                            eventId, algorithm, version)
+                    : outbound(document, line, sourceWarehouseId, eventId, algorithm, version);
             inboundAtCost(document, line, targetWarehouseId, eventId, out.amountMinor(),
                     "TRANSFER_IN", algorithm, version);
             return null;
@@ -233,6 +235,49 @@ public final class TradeCostService {
     }
 
     // ============================ outbound ============================
+
+    /** Source allocation for both MAVG and FIFO: the shared transit pool is not a price oracle. */
+    private TradeCostRepository.Entry transitOutbound(TradeDocument document, TradeDocumentLine line,
+            long transitWarehouseId, long targetWarehouseId, BusinessEventId eventId,
+            String algorithm, int version) {
+        if (document.sourceDocumentId() == null || line.sourceLineId() == null) {
+            throw new BusinessException("在途收货缺少已审核调拨母单与来源行，不能使用其他调拨单的成本。");
+        }
+        var layers = costs.transitSourceLayers(document.sourceDocumentId(), line.sourceLineId(),
+                line.skuId(), transitWarehouseId, targetWarehouseId);
+        var progress = costs.transitProgress(line.sourceLineId())
+                .orElseThrow(() -> new BusinessException("缺少母单在途进度，不能收货。"));
+        long availableQuantity = 0, availableAmount = 0;
+        for (var layer : layers) {
+            availableQuantity = Math.addExact(availableQuantity, layer.remainingQuantityScaled());
+            availableAmount = Math.addExact(availableAmount, layer.remainingAmountMinor());
+        }
+        if (availableQuantity != progress.quantityScaled() || availableAmount != progress.amountMinor()) {
+            throw new BusinessException("调拨来源成本层与在途进度不一致，请先复核历史收货记录；本次未进行自动重估。");
+        }
+        if (line.quantityScaled() <= 0 || line.quantityScaled() > availableQuantity) {
+            throw new BusinessException("调拨母单来源成本数量不足，不能借用其他调拨单的在途库存。");
+        }
+        long remaining = line.quantityScaled(), total = 0;
+        List<long[]> takes = new ArrayList<>();
+        for (var layer : layers) {
+            if (remaining == 0) break;
+            long quantity = Math.min(remaining, layer.remainingQuantityScaled());
+            // allocate takes the complete remaining amount on the last piece, including minor-unit tails.
+            long amount = CostMath.allocate(layer.remainingAmountMinor(), layer.remainingQuantityScaled(), quantity);
+            costs.reduceLayer(layer.id(), quantity, amount);
+            takes.add(new long[]{layer.id(), quantity, amount});
+            remaining -= quantity;
+            total = Math.addExact(total, amount);
+        }
+        costs.addToPool(line.skuId(), transitWarehouseId, -line.quantityScaled(), -total);
+        long entry = costs.insertEntry(document.id(), line.id(), line.skuId(), transitWarehouseId,
+                "OUT", line.quantityScaled(), total, CostMath.unitCostScaled(total, line.quantityScaled()),
+                algorithm, version, document.sourceDocumentId(), line.sourceLineId(),
+                takes.size() == 1 ? takes.get(0)[0] : null, "TRANSFER", null, eventId.value());
+        for (long[] take : takes) costs.insertEntryLayer(entry, take[0], take[1], take[2]);
+        return costs.entriesForDocument(document.id()).stream().filter(e -> e.id() == entry).findFirst().orElseThrow();
+    }
 
     private TradeCostRepository.Entry outbound(TradeDocument document, TradeDocumentLine line,
                                                long warehouseId, BusinessEventId eventId,

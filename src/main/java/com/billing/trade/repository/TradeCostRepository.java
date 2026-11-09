@@ -224,6 +224,64 @@ public final class TradeCostRepository {
         }
     }
 
+    public boolean isTransitWarehouse(long warehouseId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT 1 FROM biz_warehouse WHERE id=? AND code='SYS-TRANSIT'")) {
+            ps.setLong(1, warehouseId);
+            try (ResultSet rs = ps.executeQuery()) { return rs.next(); }
+        } catch (SQLException e) {
+            throw new DbException("检查在途仓失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** Only the approved parent's actual SHIP facts can fund its receipt; never warehouse FIFO. */
+    public List<Layer> transitSourceLayers(long parentId, long parentLineId, long skuId,
+                                          long transitWarehouseId, long targetWarehouseId) {
+        List<Layer> result = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement("""
+                SELECT l.* FROM biz_inventory_move m
+                JOIN biz_document p ON p.id=m.parent_document_id
+                JOIN biz_document_line pl ON pl.id=m.parent_line_id AND pl.document_id=p.id
+                JOIN biz_document child ON child.id=m.child_document_id AND child.status='POSTED'
+                JOIN biz_cost_entry e ON e.document_id=m.child_document_id
+                    AND e.document_line_id=m.child_line_id AND e.direction='IN' AND e.status='READY'
+                JOIN biz_cost_layer l ON l.id=e.source_layer_id
+                WHERE m.parent_document_id=? AND m.parent_line_id=? AND m.move_type='SHIP'
+                    AND p.document_type='TRANSFER' AND p.status IN ('APPROVED','POSTED')
+                    AND pl.sku_id=? AND l.sku_id=pl.sku_id AND e.sku_id=pl.sku_id
+                    AND l.warehouse_id=? AND e.warehouse_id=l.warehouse_id
+                    AND p.target_warehouse_id=? AND l.layer_type='TRANSFER_IN'
+                    AND child.source_document_id=p.id AND child.warehouse_id=p.warehouse_id
+                    AND child.target_warehouse_id=l.warehouse_id
+                    AND l.source_document_id=m.child_document_id AND l.source_line_id=m.child_line_id
+                    AND e.quantity_scaled=m.quantity_scaled AND e.amount_minor=m.cost_minor
+                    AND l.original_quantity_scaled=e.quantity_scaled AND l.original_amount_minor=e.amount_minor
+                    AND l.status='OPEN' AND l.remaining_quantity_scaled>0
+                ORDER BY m.id,l.id
+                """)) {
+            ps.setLong(1, parentId); ps.setLong(2, parentLineId); ps.setLong(3, skuId);
+            ps.setLong(4, transitWarehouseId); ps.setLong(5, targetWarehouseId);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) result.add(mapLayer(rs));
+            }
+            return result;
+        } catch (SQLException e) {
+            throw new DbException("读取调拨来源成本层失败：" + e.getMessage(), e);
+        }
+    }
+
+    public Optional<LayerTotals> transitProgress(long parentLineId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT shipped_scaled-received_scaled,in_transit_cost_minor FROM biz_inventory_progress WHERE document_line_id=?")) {
+            ps.setLong(1, parentLineId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(new LayerTotals(rs.getLong(1), rs.getLong(2))) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取母单在途成本余额失败：" + e.getMessage(), e);
+        }
+    }
+
     public Layer latestLayer(long skuId, long warehouseId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT id,sku_id,warehouse_id,layer_type,source_document_id,source_line_id,original_quantity_scaled,remaining_quantity_scaled,original_amount_minor,remaining_amount_minor,unit_cost_scaled,status FROM biz_cost_layer WHERE sku_id=? AND warehouse_id=? AND original_quantity_scaled>0 ORDER BY id DESC LIMIT 1")) {
