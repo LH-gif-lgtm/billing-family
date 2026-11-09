@@ -58,6 +58,7 @@ Perf 10k:      repo first 107ms, service 105ms, FX 112ms
 - Git Hook `scanner_enobufs` 仍为 `NOT_VERIFIED`；独立 Mimosa 0 findings 不等于 Hook 通过。
 - 3 个 DPI 档位是 JavaFX 逻辑字号缩放模拟（100/125/150），未改变操作系统 DPI；宿主当前系统缩放约 125%。见视觉报告。
 - 当前没有预留库存事实；“可用=账面-预留（预留=0）”是明确口径，不是伪造预留。
+- 总览分页在 Service 层对 V17 只读视图执行（流水为 SQL `LIMIT/OFFSET`）；20/50/100、总数、页码均可用，10k 实测 105ms，但不是 SQL OFFSET 下推。更大规模需下推。
 - 本轮未执行生产迁移、未连接真实用户账本、未修改正式发行目录。
 - 性能数据是单机基线，不是容量承诺。
 
