@@ -11,3 +11,7 @@
 | R3 Mimosa deep | `NOT_VERIFIED` | 当前会话无可用接口/命令；历史扫描不能代替当前代码 |
 
 **`COST_GATE=PASS`、`SECURITY_GATE=PARTIAL`、`GATE_0=BLOCKED`**。P5 正式报表和智能库存读取仍需先补足统一授权边界，并对当前代码复核独立扫描证据。
+
+## R4 当前结论
+
+R4 关闭了已复现的库存、导出和首页汇总问题。Gate 0 仍为 `BLOCKED`，当前证据及遗留条件见 [R4 最终判定](p5-0-r4/P5_R4_GATE0_FINAL_DECISION.md)。上方表格保留 R3 历史状态。
