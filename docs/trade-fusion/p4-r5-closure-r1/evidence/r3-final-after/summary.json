@@ -1,0 +1,13 @@
+{
+  "capturedAtUtc": "2026-11-09T04:21:10.879601Z",
+  "branch": "feature/trade-fusion-p4-r1-closure",
+  "head": "a898520f206a4afe2465f2e6a9ead379ff57139d",
+  "schemaVersion": 17,
+  "protectedAssets": 6,
+  "rootLogs": 31,
+  "legacyManifest": 112,
+  "legacyOk": 112,
+  "legacyBad": 0,
+  "legacyMissing": 0,
+  "note": "Read-only SHA-256 verification. Real user ledger and release directories were not modified."
+}
