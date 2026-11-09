@@ -63,7 +63,8 @@ public final class TradeStockTransferService {
                     idempotencyKey + ".document");
             documents.setTargetWarehouse(docId, targetWarehouseId);
             documentService.submit(docId, operatorId, idempotencyKey + ".submit");
-            documentService.approve(docId, operatorId, idempotencyKey + ".approve");
+            // A stock transfer is one atomic system movement, not a user approval request.
+            documentService.approveInternal(docId, operatorId, idempotencyKey + ".approve");
             documentService.post(docId, operatorId, idempotencyKey + ".post");
             return "document:" + docId;
         }));

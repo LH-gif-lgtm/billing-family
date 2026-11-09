@@ -121,6 +121,10 @@ public final class TradeServices {
     private final TradeAccountingPolicyService accountingPolicyService;
     private final TradeGoodsCategoryService goodsCategoryService;
     private final TradeInventoryAccessService inventoryAccessService;
+    private final com.billing.trade.repository.TradeInventoryLedgerRepository inventoryLedgerRepository;
+    private final com.billing.trade.service.TradeInventoryLedgerService inventoryLedgerService;
+    private final com.billing.trade.repository.TradeInventoryReconcileRepository inventoryReconcileRepository;
+    private final com.billing.trade.service.TradeInventoryReconcileService inventoryReconcileService;
 
     private TradeServices(TradeOperatorRepository operators,
                           TradeAuthorizationService authorization, TradeAuditService audit,
@@ -162,7 +166,11 @@ public final class TradeServices {
                           TradeManualVoucherService manualVoucherService,
                           TradeAccountingPolicyService accountingPolicyService,
                           TradeGoodsCategoryService goodsCategoryService,
-                          TradeInventoryAccessService inventoryAccessService) {
+                          TradeInventoryAccessService inventoryAccessService,
+                          com.billing.trade.repository.TradeInventoryLedgerRepository inventoryLedgerRepository,
+                          com.billing.trade.service.TradeInventoryLedgerService inventoryLedgerService,
+                          com.billing.trade.repository.TradeInventoryReconcileRepository inventoryReconcileRepository,
+                          com.billing.trade.service.TradeInventoryReconcileService inventoryReconcileService) {
         this.operators = operators;
         this.authorization = authorization;
         this.audit = audit;
@@ -211,6 +219,10 @@ public final class TradeServices {
         this.accountingPolicyService = accountingPolicyService;
         this.goodsCategoryService = goodsCategoryService;
         this.inventoryAccessService = inventoryAccessService;
+        this.inventoryLedgerRepository = inventoryLedgerRepository;
+        this.inventoryLedgerService = inventoryLedgerService;
+        this.inventoryReconcileRepository = inventoryReconcileRepository;
+        this.inventoryReconcileService = inventoryReconcileService;
     }
 
     public static TradeServices create(Database database) {
@@ -292,9 +304,15 @@ public final class TradeServices {
                 new TradeAccountingPolicyService(accountingSettingRepository);
         TradeInventoryOperationRepository inventoryOperations =
                 new TradeInventoryOperationRepository(database.connections());
+        TradeInventoryAccessService inventoryAccess = family == null ? null
+                : new TradeInventoryAccessService(
+                        new TradeInventoryPermissionRepository(database.connections()), masterData,
+                        authorization, family.securitySession(),
+                        family.authenticationService(), database.transactions(), audit);
         TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
                 settlements, payables, refunds, qualities, inventoryOperations, orders, periods,
-                authorization, audit, numbers, idempotency, accountingEventService, costService);
+                authorization, audit, numbers, idempotency, accountingEventService, costService,
+                family == null ? null : family.securitySession());
         TradeSettlementService settlementService = new TradeSettlementService(settlements,
                 masterData, authorization, audit, numbers, idempotency,
                 database.transactions(), operationEventService);
@@ -315,14 +333,14 @@ public final class TradeServices {
         TradeQualityService qualityService = new TradeQualityService(qualities, documents,
                 masterData, transferService, periods, authorization, audit, idempotency,
                 database.transactions());
+        TradeStocktakeService stocktakeService = new TradeStocktakeService(stocktakes,
+                inventoryOperations, stock, documents, documentService, idempotency,
+                database.transactions(), costService, inventoryAccess);
         TradeInventoryOperationService inventoryOperationService =
                 new TradeInventoryOperationService(documentService, documents, transferService,
                         costService, masterData, inventoryOperations,
                         qualities, periods, authorization, audit, idempotency,
-                        database.transactions());
-        TradeStocktakeService stocktakeService = new TradeStocktakeService(stocktakes,
-                inventoryOperations, stock, documents, documentService, idempotency,
-                database.transactions(), costService);
+                        database.transactions(), stocktakeService, inventoryAccess);
         TradeMasterDataService masterDataService = new TradeMasterDataService(masterData,
                 database.transactions(), audit);
         TradeOffsetService offsetService = new TradeOffsetService(
@@ -338,9 +356,18 @@ public final class TradeServices {
         TradeGoodsCategoryService categories = family == null ? null : new TradeGoodsCategoryService(
                 new TradeGoodsCategoryRepository(database.connections()), masterData, authorization,
                 family.securitySession(), database.transactions(), audit);
-        TradeInventoryAccessService inventoryAccess = family == null ? null : new TradeInventoryAccessService(
-                new TradeInventoryPermissionRepository(database.connections()), masterData, authorization,
-                family.securitySession(), family.authenticationService(), database.transactions(), audit);
+        com.billing.trade.repository.TradeInventoryLedgerRepository inventoryLedgerRepository =
+                new com.billing.trade.repository.TradeInventoryLedgerRepository();
+        com.billing.trade.service.TradeInventoryLedgerService inventoryLedgerService =
+                inventoryAccess == null ? null
+                        : new com.billing.trade.service.TradeInventoryLedgerService(stock,
+                                inventoryLedgerRepository, inventoryAccess, audit);
+        com.billing.trade.repository.TradeInventoryReconcileRepository inventoryReconcileRepository =
+                new com.billing.trade.repository.TradeInventoryReconcileRepository();
+        com.billing.trade.service.TradeInventoryReconcileService inventoryReconcileService =
+                inventoryAccess == null ? null
+                        : new com.billing.trade.service.TradeInventoryReconcileService(stock,
+                                inventoryReconcileRepository, inventoryAccess);
         return new TradeServices(operators, authorization, audit, masterData, documents, stock,
                 stocktakes, settlements, fundLedgerRepository, payables, refunds,
                 refundPayments, qualities, orders, periods,
@@ -354,7 +381,9 @@ public final class TradeServices {
                 costReconciliationService, accountRepository, voucherRepository,
                 periodCloseRepository, voucherService, ledgerService,
                 financialReportService, accountingSettingRepository, voucherWorkflowService,
-                manualVoucherService, accountingPolicyService, categories, inventoryAccess);
+                manualVoucherService, accountingPolicyService, categories, inventoryAccess,
+                inventoryLedgerRepository, inventoryLedgerService,
+                inventoryReconcileRepository, inventoryReconcileService);
     }
 
     public TradeOperatorRepository operators() {
@@ -553,5 +582,27 @@ public final class TradeServices {
             throw new com.billing.trade.security.TradeAccessDeniedException("库存授权服务未绑定家庭登录会话。");
         }
         return inventoryAccessService;
+    }
+
+    public com.billing.trade.repository.TradeInventoryLedgerRepository inventoryLedgerRepository() {
+        return inventoryLedgerRepository;
+    }
+
+    public com.billing.trade.service.TradeInventoryLedgerService inventoryLedgerService() {
+        if (inventoryLedgerService == null) {
+            throw new com.billing.trade.security.TradeAccessDeniedException("库存台账服务未绑定家庭登录会话。");
+        }
+        return inventoryLedgerService;
+    }
+
+    public com.billing.trade.repository.TradeInventoryReconcileRepository inventoryReconcileRepository() {
+        return inventoryReconcileRepository;
+    }
+
+    public com.billing.trade.service.TradeInventoryReconcileService inventoryReconcileService() {
+        if (inventoryReconcileService == null) {
+            throw new com.billing.trade.security.TradeAccessDeniedException("库存复算服务未绑定家庭登录会话。");
+        }
+        return inventoryReconcileService;
     }
 }

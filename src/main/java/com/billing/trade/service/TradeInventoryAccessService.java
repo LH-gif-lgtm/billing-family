@@ -54,6 +54,65 @@ public final class TradeInventoryAccessService {
     }
 
     /** Empty scope means no visible warehouses, never all warehouses. No permission cache. */
+    /** UI capability probe; still requires a live session bound to the operator. */
+    public boolean hasAction(long operatorId, InventoryAction action) {
+        requireAction(operatorId, action);
+        return true;
+    }
+
+    /** Non-throwing capability probe for rendering optional columns. */
+    public boolean can(long operatorId, InventoryAction action) {
+        try {
+            requireAction(operatorId, action);
+            return true;
+        } catch (com.billing.infra.BusinessException denied) {
+            return false;
+        }
+    }
+
+    /** UI capability probe for one warehouse; still requires a live session. */
+    public boolean hasWarehouse(long operatorId, long warehouseId, InventoryAction action) {
+        requireAction(operatorId, action);
+        return permissions.hasWarehouse(operatorId, warehouseId, action);
+    }
+
+    /**
+     * Seed the new fine-grained action/warehouse rows for the operator that is being bound
+     * to the current administrator identity. The legacy module grant alone never implies a
+     * warehouse action; this method exists only for the one-time binding path.
+     */
+    public void grantDefaults(long operatorId, boolean manager) {
+        AccessContext current = sessions.requireCurrent();
+        var operator = authorization.operator(operatorId);
+        if (operator.identityId() == null || operator.identityId() != current.identityId()) {
+            throw new TradeAccessDeniedException("只能为当前登录身份绑定后的操作员授予默认库存权限。");
+        }
+        if (current.role() != FamilyRole.ADMIN) {
+            throw new TradeAccessDeniedException("只有家庭管理员可以授予默认库存权限。");
+        }
+        transactions.inTransaction(() -> {
+            List<Long> warehouses = master.listWarehouses().stream()
+                    .filter(w -> "ACTIVE".equals(w.status()))
+                    .filter(w -> !"SYS-TRANSIT".equals(w.code()))
+                    .map(w -> w.id()).toList();
+            for (InventoryAction action : InventoryAction.values()) {
+                boolean allowed = manager || (!action.writes()
+                        && action != InventoryAction.COST && action != InventoryAction.EXPORT);
+                permissions.setAction(operatorId, action, allowed);
+                if (allowed) {
+                    for (long warehouseId : warehouses) {
+                        permissions.setWarehouse(operatorId, warehouseId, action, true);
+                    }
+                }
+            }
+            audit.recordSuccess("operator:" + operatorId, "inventory.scope.defaults",
+                    "trade.security", "TRADE_OPERATOR", Long.toString(operatorId), null, null,
+                    Map.of("manager", manager, "warehouses", warehouses.size()));
+            return null;
+        });
+        sessions.notifyPermissionsChanged();
+    }
+
     public List<Long> visibleWarehouseIds(long operatorId, InventoryAction action) {
         return deniedAudit(operatorId, action.name(), () -> {
             long generation = sessions.generation();

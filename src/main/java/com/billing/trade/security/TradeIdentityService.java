@@ -28,17 +28,28 @@ public final class TradeIdentityService {
     private final TxManager transactions;
     private final TradeAuditService audit;
     private final SessionValidator sessions;
+    private final com.billing.trade.service.TradeInventoryAccessService inventoryAccess;
 
     public TradeIdentityService(TradeOperatorRepository operators,
                                 TradeAuthorizationService authorization,
                                 TxManager transactions,
                                 TradeAuditService audit,
                                 SessionValidator sessions) {
+        this(operators, authorization, transactions, audit, sessions, null);
+    }
+
+    public TradeIdentityService(TradeOperatorRepository operators,
+                                TradeAuthorizationService authorization,
+                                TxManager transactions,
+                                TradeAuditService audit,
+                                SessionValidator sessions,
+                                com.billing.trade.service.TradeInventoryAccessService inventoryAccess) {
         this.operators = Objects.requireNonNull(operators);
         this.authorization = Objects.requireNonNull(authorization);
         this.transactions = Objects.requireNonNull(transactions);
         this.audit = Objects.requireNonNull(audit);
         this.sessions = Objects.requireNonNull(sessions);
+        this.inventoryAccess = inventoryAccess;
     }
 
     /** 当前登录身份必须已绑定且启用的商贸操作员。 */
@@ -76,6 +87,9 @@ public final class TradeIdentityService {
             }
             long id = operators.insert(code, name, context.identityId());
             grant(id, fullManager);
+            if (inventoryAccess != null) {
+                inventoryAccess.grantDefaults(id, fullManager);
+            }
             String actor = "identity:" + context.identityId();
             var event = audit.beginEvent(actor, "trade.operator.bind", "trade.security",
                     "TRADE_OPERATOR", Long.toString(id), null, null,

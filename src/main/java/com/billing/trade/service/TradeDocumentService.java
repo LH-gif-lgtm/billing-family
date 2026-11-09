@@ -1,6 +1,8 @@
 package com.billing.trade.service;
 
 import com.billing.infra.BusinessException;
+import com.billing.security.SecuritySession;
+import com.billing.trade.security.TradeAccessDeniedException;
 import com.billing.platform.event.BusinessEventId;
 import com.billing.platform.idempotency.IdempotencyKey;
 import com.billing.platform.idempotency.IdempotencyRequest;
@@ -61,6 +63,7 @@ public final class TradeDocumentService {
     private final IdempotencyService idempotency;
     private final TradeAccountingEventService accountingEvents;
     private final TradeCostService costs;
+    private final SecuritySession sessions;
 
     public TradeDocumentService(TradeDocumentRepository documents, TradeStockRepository stock,
                                 TradeStocktakeRepository stocktakes,
@@ -74,7 +77,8 @@ public final class TradeDocumentService {
                                 TradeDocumentNumberService numbers,
                                 IdempotencyService idempotency,
                                 TradeAccountingEventService accountingEvents,
-                                TradeCostService costs) {
+                                TradeCostService costs,
+                                SecuritySession sessions) {
         this.documents = Objects.requireNonNull(documents);
         this.stock = Objects.requireNonNull(stock);
         this.stocktakes = Objects.requireNonNull(stocktakes);
@@ -91,12 +95,32 @@ public final class TradeDocumentService {
         this.idempotency = Objects.requireNonNull(idempotency);
         this.accountingEvents = Objects.requireNonNull(accountingEvents);
         this.costs = Objects.requireNonNull(costs);
+        this.sessions = sessions;
+    }
+
+    /** Inventory documents may only be created/moved by a live, bound operator session. */
+    private void requireInventorySession(long operatorId, TradeDocumentType type) {
+        if (!isInventoryType(type)) {
+            return;
+        }
+        if (sessions == null) {
+            throw new TradeAccessDeniedException("库存单据需要有效的当前登录会话。");
+        }
+        authorization.requireCurrentOperator(sessions, operatorId);
+    }
+
+    private static boolean isInventoryType(TradeDocumentType type) {
+        return switch (type) {
+            case TRANSFER, MATERIAL_ISSUE, DAMAGE, STOCKTAKE, OTHER_ISSUE, OTHER_RECEIPT -> true;
+            default -> false;
+        };
     }
 
     public long createDraft(long operatorId, TradeDocumentCommands.Create command,
                             String idempotencyKey) {
         Objects.requireNonNull(command);
         validateCommand(command);
+        requireInventorySession(operatorId, command.documentType());
         authorization.require(operatorId, command.documentType().module(), TradeOperation.CREATE);
 
         List<PreparedLine> prepared = prepareLines(command.lines());
@@ -142,6 +166,7 @@ public final class TradeDocumentService {
     }
 
     public void submit(long documentId, long operatorId, String idempotencyKey) {
+        requireInventorySession(operatorId, require(documentId).documentType());
         transition(documentId, operatorId, TradeOperation.EDIT, "document.submit",
                 "trade.document." + documentId, idempotencyKey, doc -> {
                     if (doc.status() != TradeDocumentStatus.DRAFT) {
@@ -160,10 +185,30 @@ public final class TradeDocumentService {
     }
 
     public void approve(long documentId, long operatorId, String idempotencyKey) {
+        approve(documentId, operatorId, idempotencyKey, false);
+    }
+
+    /**
+     * Internal child documents (transfer/issue receipts created by an already-authorized
+     * inventory operation) are approved by the executing operator. Never exposed to the UI.
+     */
+    void approveInternal(long documentId, long operatorId, String idempotencyKey) {
+        approve(documentId, operatorId, idempotencyKey, true);
+    }
+
+    private void approve(long documentId, long operatorId, String idempotencyKey, boolean internal) {
+        requireInventorySession(operatorId, require(documentId).documentType());
         transition(documentId, operatorId, TradeOperation.AUDIT, "document.approve",
                 "trade.document." + documentId, idempotencyKey, doc -> {
                     if (doc.status() != TradeDocumentStatus.SUBMITTED) {
                         throw new BusinessException("只有已提交单据可以审核。");
+                    }
+                    if (!internal && requiresIndependentApproval(doc.documentType())) {
+                        Long submitted = documents.submittedOperator(doc.id());
+                        if (operatorId == doc.operatorId()
+                                || (submitted != null && operatorId == submitted)) {
+                            throw new BusinessException("库存单据审核人不能与制单人/提交人相同。");
+                        }
                     }
                     String actor = actor(operatorId);
                     BusinessEventId eventId = audit.beginEvent(actor, "document.approve", DOMAIN,
@@ -177,8 +222,16 @@ public final class TradeDocumentService {
                 });
     }
 
+    private static boolean requiresIndependentApproval(TradeDocumentType type) {
+        return switch (type) {
+            case TRANSFER, MATERIAL_ISSUE, DAMAGE, STOCKTAKE, OTHER_ISSUE, OTHER_RECEIPT -> true;
+            default -> false;
+        };
+    }
+
     public void post(long documentId, long operatorId, String idempotencyKey) {
         TradeDocument preflight = require(documentId);
+        requireInventorySession(operatorId, preflight.documentType());
         authorization.require(operatorId, preflight.documentType().module(),
                 TradeOperation.EXECUTE);
         IdempotencyRequest request = IdempotencyRequest.of(
@@ -287,6 +340,7 @@ public final class TradeDocumentService {
             throw new BusinessException("撤销必须填写原因。");
         }
         TradeDocument preflight = require(documentId);
+        requireInventorySession(operatorId, preflight.documentType());
         authorization.require(operatorId, preflight.documentType().module(), TradeOperation.VOID);
         IdempotencyRequest request = IdempotencyRequest.of(
                 IdempotencyKey.of("trade.document.void", idempotencyKey), "document.void",
@@ -401,6 +455,7 @@ public final class TradeDocumentService {
 
     public TradeDocument get(long operatorId, long documentId) {
         TradeDocument doc = require(documentId);
+        requireInventorySession(operatorId, doc.documentType());
         authorization.require(operatorId, doc.documentType().module(), TradeOperation.BROWSE);
         return doc;
     }
@@ -483,7 +538,8 @@ public final class TradeDocumentService {
             }
             requested = Math.addExact(requested, line.quantityScaled());
         }
-        long consumed = inventoryOperations.activeScrappedQuantity(qualityId);
+        long consumed = inventoryOperations.activeScrappedQuantity(qualityId)
+                + inventoryOperations.pendingScrappedQuantity(qualityId, doc.id());
         if (requested <= 0 || consumed > quality.quantityScaled()
                 || requested > quality.quantityScaled() - consumed) {
             throw new BusinessException("累计报损数量超过质量记录剩余可报损数量。");

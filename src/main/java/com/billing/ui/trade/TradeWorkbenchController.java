@@ -307,7 +307,8 @@ public final class TradeWorkbenchController implements PageController {
             trade = TradeServices.create(AppContext.current().database(), AppContext.current().services());
             identity = new TradeIdentityService(trade.operators(), trade.authorization(),
                     AppContext.current().database().transactions(), trade.audit(),
-                    AppContext.current().services().securitySession()::requireCurrent);
+                    AppContext.current().services().securitySession()::requireCurrent,
+                    trade.inventoryAccessService());
         }
     }
 
@@ -1020,34 +1021,240 @@ public final class TradeWorkbenchController implements PageController {
 
     private Tab stockTab(Map<Long, Sku> skus, Map<Long, Goods> goods,
                          Map<Long, Warehouse> warehouses) {
-        TableView<TradeStockRepository.StockBalance> balances = new TableView<>();
-        balances.getColumns().add(column("SKU", b -> skuLabel(skus.get(b.skuId()),
-                goods.get(skus.get(b.skuId()) == null ? -1 : skus.get(b.skuId()).goodsId()))));
-        balances.getColumns().add(column("仓库", b -> warehouseLabel(warehouses.get(b.warehouseId()))));
-        balances.getColumns().add(column("当前库存", b -> qty(b.quantityScaled())));
-        balances.getColumns().add(column("累计入库", b -> qty(
-                trade.stock().totalInbound(b.skuId(), b.warehouseId()))));
-        balances.setItems(FXCollections.observableArrayList(trade.stock().balances()));
-        prepare(balances, "暂无库存余额。");
-
-        TableView<TradeStockRepository.LedgerRow> ledger = new TableView<>();
-        ledger.getColumns().add(column("单据号", TradeStockRepository.LedgerRow::documentNo));
-        ledger.getColumns().add(column("日期", TradeStockRepository.LedgerRow::documentDate));
-        ledger.getColumns().add(column("方向", r -> "IN".equals(r.direction()) ? "入库" : "出库"));
-        ledger.getColumns().add(column("数量", r -> qty(r.quantityScaled())));
-        ledger.getColumns().add(column("来源采购单", r -> r.orderNo() == null ? "" : r.orderNo()));
-        prepare(ledger, "选择库存行查看流水。");
-        balances.getSelectionModel().selectedItemProperty().addListener((observable, old, value) -> {
-            ledger.getItems().setAll(value == null ? List.of()
-                    : trade.stock().ledger(value.skuId(), value.warehouseId(), 50));
-        });
-        if (!balances.getItems().isEmpty()) {
-            balances.getSelectionModel().selectFirst();
+        Long op = operatorId();
+        if (op == null) {
+            return new Tab("库存", new Label("请先绑定当前 Billing 身份为商贸操作员。"));
         }
-        Label hint = new Label("当前库存必须等于库存流水净额；累计入库来自同一 SKU×仓库流水。");
-        hint.getStyleClass().add("page-body");
-        VBox box = new VBox(8, hint, balances, new Label("库存流水（最近 50 条）"), ledger);
+        TextField keyword = new TextField();
+        keyword.setId("inventoryKeyword");
+        keyword.setPromptText("SKU / 商品编码 / 商品名称 / 条码");
+        ComboBox<Warehouse> warehouse = new ComboBox<>();
+        warehouse.setId("inventoryWarehouseFilter");
+        List<Warehouse> choices = new ArrayList<>();
+        choices.add(null);
+        choices.addAll(warehouses.values().stream()
+                .filter(w -> !"SYS-TRANSIT".equals(w.code())).toList());
+        warehouse.getItems().setAll(choices);
+        warehouse.setConverter(new StringConverter<>() {
+            @Override public String toString(Warehouse value) {
+                return value == null ? "全部仓库" : value.code() + " " + value.name();
+            }
+            @Override public Warehouse fromString(String value) { return null; }
+        });
+        warehouse.getSelectionModel().select(null);
+        ComboBox<com.billing.trade.repository.TradeInventoryLedgerRepository.CategoryRow> category =
+                new ComboBox<>();
+        category.setId("inventoryCategoryFilter");
+        List<com.billing.trade.repository.TradeInventoryLedgerRepository.CategoryRow> categories =
+                new ArrayList<>();
+        categories.add(null);
+        try {
+            categories.addAll(trade.inventoryLedgerService().categories(op));
+        } catch (RuntimeException ignored) {
+            // The service already recorded the denial; the empty filter remains usable.
+        }
+        category.getItems().setAll(categories);
+        category.setConverter(new StringConverter<>() {
+            @Override public String toString(
+                    com.billing.trade.repository.TradeInventoryLedgerRepository.CategoryRow value) {
+                return value == null ? "全部分类" : value.code() + " " + value.name();
+            }
+            @Override public com.billing.trade.repository.TradeInventoryLedgerRepository.CategoryRow
+                    fromString(String value) { return null; }
+        });
+        category.getSelectionModel().select(null);
+        ComboBox<String> status = new ComboBox<>(FXCollections.observableArrayList(
+                "全部", "IN_STOCK", "ZERO", "COST_MISSING", "COST_MISMATCH", "ANOMALY", "TRANSIT"));
+        status.setId("inventoryStatusFilter");
+        status.getSelectionModel().select("全部");
+        TextField minQty = new TextField(); minQty.setId("inventoryMinQty");
+        minQty.setPromptText("数量≥");
+        TextField maxQty = new TextField(); maxQty.setId("inventoryMaxQty");
+        maxQty.setPromptText("数量≤");
+        TextField minAmount = new TextField(); minAmount.setId("inventoryMinAmount");
+        minAmount.setPromptText("金额≥");
+        TextField maxAmount = new TextField(); maxAmount.setId("inventoryMaxAmount");
+        maxAmount.setPromptText("金额≤");
+        javafx.scene.control.CheckBox includeZero =
+                new javafx.scene.control.CheckBox("含零库存");
+        includeZero.setId("inventoryIncludeZero");
+        includeZero.setSelected(true);
+        ComboBox<Integer> sizes = new ComboBox<>(FXCollections.observableArrayList(20, 50, 100));
+        sizes.getStyleClass().add("page-size");
+        sizes.getSelectionModel().select(Integer.valueOf(20));
+
+        TableView<com.billing.trade.repository.TradeInventoryLedgerRepository.OverviewRow> table =
+                new TableView<>();
+        table.setId("inventoryLedgerTable");
+        table.getColumns().add(column("SKU", r -> r.skuCode()));
+        table.getColumns().add(column("商品", r -> r.goodsCode() + " " + r.goodsName()));
+        table.getColumns().add(column("规格", r -> r.spec() == null ? "" : r.spec()));
+        table.getColumns().add(column("分类", r -> r.categoryName() == null ? "" : r.categoryName()));
+        table.getColumns().add(column("条码", r -> r.barcode() == null ? "" : r.barcode()));
+        table.getColumns().add(column("仓库", r -> r.warehouseCode() + " " + r.warehouseName()));
+        table.getColumns().add(column("账面", r -> qty(r.onHandScaled())));
+        table.getColumns().add(column("可用", r -> qty(r.availableScaled())));
+        table.getColumns().add(column("在途", r -> qty(r.inTransitScaled())));
+        table.getColumns().add(column("待检", r -> qty(r.pendingInspectionScaled())));
+        table.getColumns().add(column("破损", r -> qty(r.damagedScaled())));
+        table.getColumns().add(column("不可售", r -> qty(r.unsaleableScaled())));
+        table.getColumns().add(column("单位成本", r -> price(r.unitCostScaled())));
+        table.getColumns().add(column("金额", r -> money(r.costAmountMinor())));
+        table.getColumns().add(column("状态", r -> inventoryStatusLabel(r.status())));
+        prepare(table, "暂无库存台账。");
+        table.setPrefHeight(420);
+
+        Label pageLabel = new Label();
+        Label summary = new Label();
+        summary.getStyleClass().add("page-body");
+        int[] page = {0};
+        int[] pageSize = {20};
+        Runnable refresh = () -> {
+            try {
+                com.billing.trade.repository.TradeInventoryLedgerRepository.Filter filter =
+                        new com.billing.trade.repository.TradeInventoryLedgerRepository.Filter(
+                                keyword.getText(), warehouse.getValue() == null ? null
+                                        : warehouse.getValue().id(),
+                                category.getValue() == null ? null : category.getValue().code(),
+                                status.getValue(),
+                                minQty.getText().isBlank() ? null : Quantity.of(minQty.getText()).toScaled(),
+                                maxQty.getText().isBlank() ? null : Quantity.of(maxQty.getText()).toScaled(),
+                                minAmount.getText().isBlank() ? null
+                                        : com.billing.trade.domain.TradeAmount.ofYuan(
+                                                minAmount.getText()).toMinor(),
+                                maxAmount.getText().isBlank() ? null
+                                        : com.billing.trade.domain.TradeAmount.ofYuan(
+                                                maxAmount.getText()).toMinor(),
+                                includeZero.isSelected());
+                var result = trade.inventoryLedgerService().overview(op, filter,
+                        page[0] * pageSize[0], pageSize[0]);
+                table.setItems(FXCollections.observableArrayList(result.rows()));
+                int pages = Math.max(1, (int) ((result.total() + pageSize[0] - 1) / pageSize[0]));
+                if (page[0] >= pages) {
+                    page[0] = pages - 1;
+                    result = trade.inventoryLedgerService().overview(op, filter,
+                            page[0] * pageSize[0], pageSize[0]);
+                    table.setItems(FXCollections.observableArrayList(result.rows()));
+                }
+                pageLabel.setText("第 " + (page[0] + 1) + " / " + pages + " 页 · 共 "
+                        + result.total() + " 条");
+                summary.setText("口径：账面=库存结存；可用=账面-预留（当前无预留单据，预留=0）；"
+                        + "在途=SYS-TRANSIT；待检/破损/不可售来自质量记录剩余量。"
+                        + "成本列按仓独立授权。");
+            } catch (RuntimeException ex) {
+                ToastCenter.show("库存台账查询失败：" + ex.getMessage());
+            }
+        };
+        Runnable reset = () -> {
+            keyword.clear();
+            warehouse.getSelectionModel().select(null);
+            category.getSelectionModel().select(null);
+            status.getSelectionModel().select("全部");
+            minQty.clear(); maxQty.clear(); minAmount.clear(); maxAmount.clear();
+            includeZero.setSelected(true);
+            page[0] = 0;
+            refresh.run();
+        };
+        Button query = primary("查询", e -> { page[0] = 0; refresh.run(); });
+        Button clear = button("清空筛选", e -> reset.run());
+        Button previous = button("上一页", e -> {
+            page[0] = Math.max(0, page[0] - 1);
+            refresh.run();
+        });
+        Button next = button("下一页", e -> { page[0]++; refresh.run(); });
+        TextField jump = new TextField();
+        jump.getStyleClass().add("page-jump");
+        jump.setPrefWidth(56);
+        jump.setPromptText("页码");
+        Button go = button("跳转", e -> {
+            try {
+                page[0] = Math.max(0, Integer.parseInt(jump.getText().trim()) - 1);
+                refresh.run();
+            } catch (NumberFormatException ex) {
+                ToastCenter.show("请输入有效页码。");
+            }
+        });
+        Button card = primary("SKU 卡片", e -> {
+            var selected = table.getSelectionModel().getSelectedItem();
+            TradeActionDialogs.inventoryCard(trade, identity, selected);
+        });
+        Button ledger = button("库存流水", e -> {
+            var selected = table.getSelectionModel().getSelectedItem();
+            TradeActionDialogs.inventoryLedger(trade, identity, selected, null);
+        });
+        Button reconcile = button("独立复算", e ->
+                TradeActionDialogs.inventoryReconcile(trade, identity));
+        Button export = button("导出 CSV", e -> {
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle("导出库存台账");
+            chooser.setInitialFileName("inventory-ledger.csv");
+            chooser.getExtensionFilters().add(
+                    new javafx.stage.FileChooser.ExtensionFilter("CSV", "*.csv"));
+            java.io.File target = chooser.showSaveDialog(
+                    table.getScene() == null ? null : table.getScene().getWindow());
+            if (target == null) {
+                return;
+            }
+            try {
+                com.billing.trade.repository.TradeInventoryLedgerRepository.Filter filter =
+                        new com.billing.trade.repository.TradeInventoryLedgerRepository.Filter(
+                                keyword.getText(), warehouse.getValue() == null ? null
+                                        : warehouse.getValue().id(),
+                                category.getValue() == null ? null : category.getValue().code(),
+                                status.getValue(),
+                                minQty.getText().isBlank() ? null : Quantity.of(minQty.getText()).toScaled(),
+                                maxQty.getText().isBlank() ? null : Quantity.of(maxQty.getText()).toScaled(),
+                                minAmount.getText().isBlank() ? null
+                                        : com.billing.trade.domain.TradeAmount.ofYuan(
+                                                minAmount.getText()).toMinor(),
+                                maxAmount.getText().isBlank() ? null
+                                        : com.billing.trade.domain.TradeAmount.ofYuan(
+                                                maxAmount.getText()).toMinor(),
+                                includeZero.isSelected());
+                long rows = trade.inventoryLedgerService().exportCsv(op, filter, target.toPath());
+                ToastCenter.show("已导出 " + rows + " 行库存台账。");
+            } catch (RuntimeException ex) {
+                ToastCenter.show("导出失败：" + ex.getMessage());
+            }
+        });
+        sizes.valueProperty().addListener((observable, old, value) -> {
+            if (value != null) {
+                pageSize[0] = value;
+                page[0] = 0;
+                refresh.run();
+            }
+        });
+        table.setRowFactory(view -> {
+            javafx.scene.control.TableRow<
+                    com.billing.trade.repository.TradeInventoryLedgerRepository.OverviewRow> row =
+                    new javafx.scene.control.TableRow<>();
+            row.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !row.isEmpty()) {
+                    TradeActionDialogs.inventoryCard(trade, identity, row.getItem());
+                }
+            });
+            return row;
+        });
+        refresh.run();
+        FlowPane filters = new FlowPane(8, 8, new Label("搜索"), keyword,
+                new Label("仓库"), warehouse, new Label("分类"), category,
+                new Label("状态"), status, new Label("数量"), minQty, maxQty,
+                new Label("金额"), minAmount, maxAmount, includeZero, query, clear);
+        FlowPane actions = new FlowPane(8, 8, card, ledger, reconcile, export,
+                previous, next, pageLabel, new Label("页码"), jump, go, new Label("每页"), sizes);
+        VBox box = new VBox(8, summary, filters, actions, table);
+        VBox.setVgrow(table, Priority.ALWAYS);
         return new Tab("库存", box);
+    }
+
+    private static String inventoryStatusLabel(String status) {
+        return switch (status == null ? "" : status) {
+            case "ZERO" -> "零库存";
+            case "COST_MISSING" -> "缺成本";
+            case "COST_MISMATCH" -> "成本不符";
+            case "NORMAL" -> "正常";
+            default -> status == null ? "" : status;
+        };
     }
 
     private Tab costTab(Map<Long, Sku> skus, Map<Long, Goods> goods,
@@ -1114,11 +1321,13 @@ public final class TradeWorkbenchController implements PageController {
                 table.getSelectionModel().getSelectedItem(), true, this::reload));
         Button receive = primary("调入", e -> TradeActionDialogs.moveTransfer(trade, identity,
                 table.getSelectionModel().getSelectedItem(), false, this::reload));
+        Button reverse = button("冲正", e -> TradeActionDialogs.reverseTransfer(trade, identity,
+                table.getSelectionModel().getSelectedItem(), this::reload));
         Button query = primary("查询", e -> { page[0] = 0; refresh.run(); });
         Button previous = button("上一页", e -> { page[0] = Math.max(0, page[0] - 1); refresh.run(); });
         Button next = button("下一页", e -> { page[0]++; refresh.run(); });
         return new Tab("调拨", new VBox(8,
-                new FlowPane(8, 8, create, submit, approve, ship, receive, query,
+                new FlowPane(8, 8, create, submit, approve, ship, receive, reverse, query,
                         previous, next),
                 table, new Label("调拨明细"), lineTable));
     }
@@ -1172,6 +1381,9 @@ public final class TradeWorkbenchController implements PageController {
                 actions.getChildren().add(button("过账", e -> transitionInventory(table, "post")));
             } else if (scrap) {
                 actions.getChildren().add(button("过账", e -> postScrap(table)));
+                actions.getChildren().add(button("冲正", e ->
+                        TradeActionDialogs.reverseScrap(trade, identity,
+                                table.getSelectionModel().getSelectedItem(), this::reload)));
             } else {
                 actions.getChildren().addAll(
                         button("发料", e -> TradeActionDialogs.moveMaterial(trade, identity,
@@ -1190,9 +1402,23 @@ public final class TradeWorkbenchController implements PageController {
         try {
             String key = "P4R5-UI-INV-" + action + "-" + java.util.UUID.randomUUID();
             switch (action) {
-                case "submit" -> trade.documentService().submit(doc.id(), op, key);
+                case "submit" -> {
+                    switch (doc.documentType()) {
+                        case TRANSFER -> trade.inventoryOperationService().submitTransfer(doc.id(), op, key);
+                        case MATERIAL_ISSUE -> trade.inventoryOperationService().submitMaterial(doc.id(), op, key);
+                        case DAMAGE -> trade.inventoryOperationService().submitScrap(doc.id(), op, key);
+                        case STOCKTAKE -> trade.inventoryOperationService().submitStocktake(doc.id(), op, key);
+                        default -> trade.documentService().submit(doc.id(), op, key);
+                    }
+                }
                 case "approve" -> trade.inventoryOperationService().approveOperation(doc.id(), op, key);
-                case "post" -> trade.documentService().post(doc.id(), op, key);
+                case "post" -> {
+                    if (doc.documentType() == TradeDocumentType.STOCKTAKE) {
+                        trade.inventoryOperationService().postStocktake(doc.id(), op, key);
+                    } else {
+                        trade.documentService().post(doc.id(), op, key);
+                    }
+                }
                 default -> throw new IllegalStateException("未知动作");
             }
             ToastCenter.show("操作成功。");
@@ -1205,7 +1431,8 @@ public final class TradeWorkbenchController implements PageController {
         Long op = operatorId();
         if (doc == null || op == null) { ToastCenter.show("请选择报损单。"); return; }
         try {
-            trade.inventoryOperationService().postScrap(doc.id(), op, null,
+            trade.inventoryOperationService().postScrap(doc.id(), op,
+                    trade.documents().sourceQualityId(doc.id()),
                     "P4R5-UI-SCRAP-" + java.util.UUID.randomUUID());
             ToastCenter.show("报损已过账。");
             reload();
@@ -2461,6 +2688,10 @@ public final class TradeWorkbenchController implements PageController {
             TradeActionDialogs.inspectQuality(trade, identity, selected,
                     TradeQualityService.Result.UNSALEABLE, this::reload);
         });
+        Button qualityScrap = button("质量报损", e -> {
+            var selected = table.getSelectionModel().getSelectedItem();
+            TradeActionDialogs.newQualityScrap(trade, identity, selected, this::reload);
+        });
         Button detail = button("详情", e -> {
             var selected = table.getSelectionModel().getSelectedItem();
             TradeActionDialogs.qualityDetail(trade, identity, selected);
@@ -2472,6 +2703,9 @@ public final class TradeWorkbenchController implements PageController {
             pass.setDisable(!pending);
             damaged.setDisable(!pending);
             unsaleable.setDisable(!pending);
+            qualityScrap.setDisable(selected == null
+                    || !("DAMAGED".equals(selected.status())
+                        || "UNSALEABLE".equals(selected.status())));
             detail.setDisable(selected == null);
         };
         table.getSelectionModel().selectedItemProperty().addListener(
@@ -2524,7 +2758,7 @@ public final class TradeWorkbenchController implements PageController {
         HBox dateRange = new HBox(6, from, new Label("至"), to);
         FlowPane filters = new FlowPane(8, 8, new Label("客户"), partyFilter,
                 new Label("状态"), statusFilter, new Label("日期"), dateRange, query, clear);
-        FlowPane actions = new FlowPane(8, 8, pass, damaged, unsaleable, detail);
+        FlowPane actions = new FlowPane(8, 8, pass, damaged, unsaleable, qualityScrap, detail);
         FlowPane pager = new FlowPane(8, 8, previous, next, pageLabel, new Label("页码"),
                 jump, go, new Label("每页"), sizes);
         VBox box = new VBox(8, filters, actions, pager, table);

@@ -21,6 +21,8 @@ import com.billing.trade.repository.TradeInventoryOperationRepository;
 import com.billing.trade.repository.TradeMasterDataRepository;
 import com.billing.trade.repository.TradePeriodRepository;
 import com.billing.trade.repository.TradeQualityRepository;
+import com.billing.trade.security.InventoryAction;
+import com.billing.trade.security.TradeAccessDeniedException;
 import com.billing.trade.security.TradeAuthorizationService;
 import com.billing.trade.security.TradeModule;
 import com.billing.trade.security.TradeOperation;
@@ -53,6 +55,8 @@ public final class TradeInventoryOperationService {
     private final TradeAuditService audit;
     private final IdempotencyService idempotency;
     private final TxManager transactions;
+    private final TradeStocktakeService stocktakeService;
+    private final TradeInventoryAccessService access;
 
     public TradeInventoryOperationService(TradeDocumentService documentService,
                                           TradeDocumentRepository documents,
@@ -65,7 +69,9 @@ public final class TradeInventoryOperationService {
                                           TradeAuthorizationService authorization,
                                           TradeAuditService audit,
                                           IdempotencyService idempotency,
-                                          TxManager transactions) {
+                                          TxManager transactions,
+                                          TradeStocktakeService stocktakeService,
+                                          TradeInventoryAccessService access) {
         this.documentService = Objects.requireNonNull(documentService);
         this.documents = Objects.requireNonNull(documents);
         this.transferService = Objects.requireNonNull(transferService);
@@ -78,6 +84,16 @@ public final class TradeInventoryOperationService {
         this.audit = Objects.requireNonNull(audit);
         this.idempotency = Objects.requireNonNull(idempotency);
         this.transactions = Objects.requireNonNull(transactions);
+        this.stocktakeService = Objects.requireNonNull(stocktakeService);
+        this.access = access;
+    }
+
+    /** A missing session-bound access service is a hard denial, never an implicit grant. */
+    private TradeInventoryAccessService access() {
+        if (access == null) {
+            throw new TradeAccessDeniedException("库存作业需要有效的当前登录会话和细粒度库存权限。");
+        }
+        return access;
     }
 
     public record MoveLine(long parentLineId, Quantity quantity) {
@@ -90,6 +106,7 @@ public final class TradeInventoryOperationService {
     public long createTransfer(long operatorId, long sourceWarehouseId, long targetWarehouseId,
                                LocalDate date, List<TradeDocumentCommands.Line> lines,
                                String remark, String idempotencyKey) {
+        access().require(operatorId, InventoryAction.TRANSFER_CREATE, sourceWarehouseId);
         if (sourceWarehouseId == targetWarehouseId) {
             throw new BusinessException("调拨来源仓库与目标仓库不能相同。");
         }
@@ -114,46 +131,67 @@ public final class TradeInventoryOperationService {
 
     public List<TradeDocument> search(long operatorId, TradeDocumentType type, String status,
                                       boolean excludeSourced, int offset, int limit) {
-        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.BROWSE);
+        access().require(operatorId, InventoryAction.DETAIL);
         return documents.searchInventory(type, status, excludeSourced, offset, limit);
     }
 
     public long count(long operatorId, TradeDocumentType type, String status,
                       boolean excludeSourced) {
-        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.BROWSE);
+        access().require(operatorId, InventoryAction.DETAIL);
         return documents.countInventory(type, status, excludeSourced);
     }
 
     public TradeDocument requireVisible(long operatorId, long documentId) {
-        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.BROWSE);
-        return require(documentId);
+        TradeDocument doc = require(documentId);
+        access().require(operatorId, InventoryAction.DETAIL, doc.warehouseId());
+        return doc;
     }
 
-    /** 通用库存作业审核：制单人/提交人不能自审。 */
+    /** 通用库存作业审核：制单人/提交人不能自审，且按单据类型走对应动作权限。 */
     public void approveOperation(long documentId, long operatorId, String key) {
         TradeDocument doc = require(documentId);
-        Long submitted = documents.submittedOperator(documentId);
-        if (operatorId == doc.operatorId() || (submitted != null && operatorId == submitted)) {
-            throw new BusinessException("库存作业审核人不能与制单人/提交人相同。");
+        switch (doc.documentType()) {
+            case TRANSFER -> approveTransfer(documentId, operatorId, key);
+            case MATERIAL_ISSUE -> approveMaterial(documentId, operatorId, key);
+            case DAMAGE -> approveScrap(documentId, operatorId, key);
+            case STOCKTAKE -> {
+                access().require(operatorId, InventoryAction.STOCKTAKE_APPROVE,
+                        doc.warehouseId());
+                Long submitted = documents.submittedOperator(documentId);
+                if (operatorId == doc.operatorId()
+                        || (submitted != null && operatorId == submitted)) {
+                    throw new BusinessException("盘点审核人不能与制单人/提交人相同。");
+                }
+                documentService.approve(documentId, operatorId, key);
+            }
+            default -> throw new BusinessException("该库存单据类型不支持统一审核入口。");
         }
-        documentService.approve(documentId, operatorId, key);
     }
 
-    public TradeInventoryOperationRepository.Progress progress(long documentLineId) {
+    public TradeInventoryOperationRepository.Progress progress(long operatorId, long documentLineId) {
+        access().require(operatorId, InventoryAction.DETAIL);
+        return progressInternal(documentLineId);
+    }
+
+    public List<TradeInventoryOperationRepository.Move> moves(long operatorId, long documentId) {
+        access().require(operatorId, InventoryAction.LEDGER);
+        return operations.moves(documentId);
+    }
+
+    private TradeInventoryOperationRepository.Progress progressInternal(long documentLineId) {
         return operations.progress(documentLineId).orElse(
                 new TradeInventoryOperationRepository.Progress(documentLineId, 0, 0, 0, 0, 0, 0, 0));
     }
 
-    public List<TradeInventoryOperationRepository.Move> moves(long documentId) {
-        return operations.moves(documentId);
-    }
-
     public void submitTransfer(long documentId, long operatorId, String key) {
+        TradeDocument doc = require(documentId);
+        access().require(operatorId, InventoryAction.TRANSFER_SUBMIT, doc.warehouseId());
         documentService.submit(documentId, operatorId, key);
     }
 
     public void approveTransfer(long documentId, long operatorId, String key) {
         TradeDocument doc = require(documentId);
+        access().require(operatorId, InventoryAction.TRANSFER_APPROVE, doc.warehouseId());
         if (doc.status() != TradeDocumentStatus.SUBMITTED) {
             throw new BusinessException("只有已提交调拨单可以审核。");
         }
@@ -167,6 +205,7 @@ public final class TradeInventoryOperationService {
     /** 调出：来源仓 -> 在途仓；可多次部分调出。 */
     public void ship(long documentId, long operatorId, List<MoveLine> lines, String key) {
         TradeDocument parent = requireTransferApproved(documentId);
+        access().require(operatorId, InventoryAction.TRANSFER_EXECUTE, parent.warehouseId());
         long transit = transitWarehouseId();
         idempotency.execute(IdempotencyRequest.of(
                 IdempotencyKey.of("trade.transfer.ship", key), "transfer.ship",
@@ -198,6 +237,11 @@ public final class TradeInventoryOperationService {
     /** 调入：在途仓 -> 目标仓；可多次部分调入。 */
     public void receive(long documentId, long operatorId, List<MoveLine> lines, String key) {
         TradeDocument parent = requireTransferApproved(documentId);
+        Long target = documents.targetWarehouseId(documentId);
+        if (target == null) {
+            throw new BusinessException("调拨单缺少目标仓库。");
+        }
+        access().require(operatorId, InventoryAction.TRANSFER_EXECUTE, target);
         long transit = transitWarehouseId();
         idempotency.execute(IdempotencyRequest.of(
                 IdempotencyKey.of("trade.transfer.receive", key), "transfer.receive",
@@ -229,7 +273,10 @@ public final class TradeInventoryOperationService {
 
     /** 调拨冲正：先反向调入，再反向调出，最后母单 VOID。 */
     public void reverseTransfer(long documentId, long operatorId, String reason, String key) {
-        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.VOID);
+        TradeDocument preflight = require(documentId);
+        Long target = documents.targetWarehouseId(documentId);
+        access().require(operatorId, InventoryAction.TRANSFER_REVERSE,
+                preflight.warehouseId(), target == null ? preflight.warehouseId() : target);
         if (reason == null || reason.isBlank()) {
             throw new BusinessException("调拨冲正必须填写原因。");
         }
@@ -276,6 +323,7 @@ public final class TradeInventoryOperationService {
                                       String department, String project, String purpose,
                                       List<TradeDocumentCommands.Line> lines,
                                       String idempotencyKey) {
+        access().require(operatorId, InventoryAction.MATERIAL_CREATE, warehouseId);
         TradeDocumentCommands.Create command = new TradeDocumentCommands.Create(
                 TradeDocumentType.MATERIAL_ISSUE, TradeDocumentSubtype.MATERIAL_ISSUE,
                 date, null, warehouseId, null, "内部领料", lines);
@@ -287,11 +335,14 @@ public final class TradeInventoryOperationService {
     }
 
     public void submitMaterial(long documentId, long operatorId, String key) {
+        TradeDocument doc = require(documentId);
+        access().require(operatorId, InventoryAction.MATERIAL_CREATE, doc.warehouseId());
         documentService.submit(documentId, operatorId, key);
     }
 
     public void approveMaterial(long documentId, long operatorId, String key) {
         TradeDocument doc = requireMaterialApproved(documentId);
+        access().require(operatorId, InventoryAction.MATERIAL_APPROVE, doc.warehouseId());
         Long submitted = documents.submittedOperator(documentId);
         if (operatorId == doc.operatorId() || (submitted != null && operatorId == submitted)) {
             throw new BusinessException("领料审核人不能与制单人/提交人相同。");
@@ -301,6 +352,7 @@ public final class TradeInventoryOperationService {
 
     public void issue(long documentId, long operatorId, List<MoveLine> lines, String key) {
         TradeDocument parent = requireMaterialExecutable(documentId);
+        access().require(operatorId, InventoryAction.MATERIAL_ISSUE, parent.warehouseId());
         idempotency.execute(IdempotencyRequest.of(
                 IdempotencyKey.of("trade.material.issue", key), "material.issue",
                 "document=" + documentId + ";lines=" + lines), () -> transactions.inTransaction(() -> {
@@ -329,6 +381,7 @@ public final class TradeInventoryOperationService {
     public void returnMaterial(long documentId, long operatorId, List<MoveLine> lines,
                                String reason, String key) {
         TradeDocument parent = requireMaterial(documentId);
+        access().require(operatorId, InventoryAction.MATERIAL_RETURN, parent.warehouseId());
         if (reason == null || reason.isBlank()) {
             throw new BusinessException("退料必须填写原因。");
         }
@@ -370,7 +423,9 @@ public final class TradeInventoryOperationService {
         if (reason == null || reason.isBlank()) {
             throw new BusinessException("报损必须填写原因。");
         }
-        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.CREATE);
+        access().require(operatorId,
+                qualityId == null ? InventoryAction.SCRAP_CREATE : InventoryAction.QUALITY_SCRAP,
+                warehouseId);
         TradeDocumentCommands.Create command = new TradeDocumentCommands.Create(
                 TradeDocumentType.DAMAGE, TradeDocumentSubtype.DAMAGE, date, null,
                 warehouseId, null, reason.strip(), lines);
@@ -391,11 +446,14 @@ public final class TradeInventoryOperationService {
     }
 
     public void submitScrap(long documentId, long operatorId, String key) {
+        TradeDocument doc = requireScrap(documentId);
+        access().require(operatorId, InventoryAction.SCRAP_CREATE, doc.warehouseId());
         documentService.submit(documentId, operatorId, key);
     }
 
     public void approveScrap(long documentId, long operatorId, String key) {
         TradeDocument doc = requireScrap(documentId);
+        access().require(operatorId, InventoryAction.SCRAP_APPROVE, doc.warehouseId());
         Long submitted = documents.submittedOperator(documentId);
         if (operatorId == doc.operatorId() || (submitted != null && operatorId == submitted)) {
             throw new BusinessException("报损审核人不能与制单人/提交人相同。");
@@ -404,8 +462,11 @@ public final class TradeInventoryOperationService {
     }
 
     public void postScrap(long documentId, long operatorId, Long qualityId, String key) {
-        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.EXECUTE);
-        requireScrap(documentId);
+        TradeDocument doc = requireScrap(documentId);
+        access().require(operatorId, InventoryAction.SCRAP_POST, doc.warehouseId());
+        if (qualityId != null) {
+            access().require(operatorId, InventoryAction.QUALITY_SCRAP, doc.warehouseId());
+        }
         if (!Objects.equals(qualityId, documents.sourceQualityId(documentId))) {
             throw new BusinessException("过账质量来源与创建时不一致，不能更换或取消来源。");
         }
@@ -413,12 +474,50 @@ public final class TradeInventoryOperationService {
         documentService.post(documentId, operatorId, key);
     }
 
+    public long qualityScrapRemaining(long operatorId, long qualityId) {
+        access().require(operatorId, InventoryAction.QUALITY_SCRAP);
+        var quality = qualities.find(qualityId)
+                .orElseThrow(() -> new BusinessException("质量记录不存在。"));
+        long consumed = operations.activeScrappedQuantity(qualityId)
+                + operations.pendingScrappedQuantity(qualityId, -1L);
+        return Math.max(0L, quality.quantityScaled() - consumed);
+    }
+
     public void voidScrap(long documentId, long operatorId, String reason, String key) {
-        requireScrap(documentId);
+        TradeDocument doc = requireScrap(documentId);
+        access().require(operatorId, InventoryAction.SCRAP_REVERSE, doc.warehouseId());
         transactions.inTransaction(() -> {
             documentService.voidPosted(documentId, operatorId, reason, key);
             return null;
         });
+    }
+
+    public long createStocktake(long operatorId, long warehouseId, LocalDate date,
+                                List<TradeStocktakeService.Count> counts, String key) {
+        access().require(operatorId, InventoryAction.STOCKTAKE_CREATE, warehouseId);
+        return stocktakeService.createDraft(operatorId, warehouseId, date, counts, key);
+    }
+
+    public void submitStocktake(long documentId, long operatorId, String key) {
+        TradeDocument doc = require(documentId);
+        access().require(operatorId, InventoryAction.STOCKTAKE_CREATE, doc.warehouseId());
+        documentService.submit(documentId, operatorId, key);
+    }
+
+    public void approveStocktake(long documentId, long operatorId, String key) {
+        TradeDocument doc = require(documentId);
+        access().require(operatorId, InventoryAction.STOCKTAKE_APPROVE, doc.warehouseId());
+        Long submitted = documents.submittedOperator(documentId);
+        if (operatorId == doc.operatorId() || (submitted != null && operatorId == submitted)) {
+            throw new BusinessException("盘点审核人不能与制单人/提交人相同。");
+        }
+        documentService.approve(documentId, operatorId, key);
+    }
+
+    public void postStocktake(long documentId, long operatorId, String key) {
+        TradeDocument doc = require(documentId);
+        access().require(operatorId, InventoryAction.STOCKTAKE_POST, doc.warehouseId());
+        documentService.post(documentId, operatorId, key);
     }
 
     // =====================================================================
@@ -506,7 +605,7 @@ public final class TradeInventoryOperationService {
         long id = documentService.createDraft(operatorId, command, key + ".create");
         documents.setSourceDocument(id, parent.id());
         documentService.submit(id, operatorId, key + ".submit");
-        documentService.approve(id, operatorId, key + ".approve");
+        documentService.approveInternal(id, operatorId, key + ".approve");
         documentService.post(id, operatorId, key + ".post");
         return id;
     }

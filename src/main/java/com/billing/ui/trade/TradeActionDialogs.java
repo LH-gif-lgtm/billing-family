@@ -40,6 +40,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.scene.Node;
@@ -55,6 +56,7 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -1546,6 +1548,56 @@ public final class TradeActionDialogs {
         }
     }
 
+    public static void newQualityScrap(TradeServices trade, TradeIdentityService identity,
+                                       TradeQualityRepository.Quality quality, Runnable done) {
+        if (quality == null) { ToastCenter.show("请选择质量记录。"); return; }
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("质量报损", e); return; }
+        long remaining;
+        try {
+            remaining = trade.inventoryOperationService().qualityScrapRemaining(op, quality.id());
+        } catch (RuntimeException e) { fail("质量报损", e); return; }
+        if (remaining <= 0) {
+            ToastCenter.show("该质量记录已无可报损数量。");
+            return;
+        }
+        Dialog<ButtonType> dialog = dialog("质量报损（部分数量）");
+        TextField quantity = new TextField(qty(remaining));
+        quantity.setId("qualityScrapQty");
+        TextField reason = new TextField("质量处置报损");
+        reason.setId("qualityScrapReason");
+        javafx.scene.control.CheckBox submitNow = new javafx.scene.control.CheckBox("创建后立即提交");
+        submitNow.setId("qualityScrapSubmitNow");
+        submitNow.setSelected(true);
+        form(dialog, "退货单", new Label(quality.returnDocumentNo()),
+                "商品数量", new Label(qty(quality.quantityScaled())),
+                "剩余可报损", new Label(qty(remaining)),
+                "本次数量", quantity, "原因", reason, "流程", submitNow);
+        if (!ok(dialog)) return;
+        try {
+            long qtyScaled = Quantity.of(quantity.getText()).toScaled();
+            if (qtyScaled <= 0 || qtyScaled > remaining) {
+                ToastCenter.show("质量报损数量必须大于 0 且不超过剩余可报损数量。");
+                return;
+            }
+            var sku = trade.masterData().listSkus().stream()
+                    .filter(value -> value.id() == quality.skuId()).findFirst()
+                    .orElseThrow(() -> new BusinessException("质量记录的商品不存在。"));
+            String key = "P4R5-QSCRAP-" + UUID.randomUUID();
+            long id = trade.inventoryOperationService().createScrap(op,
+                    quality.currentWarehouseId(), LocalDate.now(),
+                    List.of(new TradeDocumentCommands.Line(quality.skuId(), sku.baseUnitId(),
+                            1, 1, Quantity.ofScaled(qtyScaled), UnitPrice.ZERO, 0,
+                            "质量报损", null)),
+                    quality.id(), reason.getText(), key);
+            if (submitNow.isSelected()) {
+                trade.inventoryOperationService().submitScrap(id, op, key + ".submit");
+            }
+            success("质量报损单已创建：" + trade.documents().find(id).orElseThrow().documentNo()
+                    + "（数量 " + qty(qtyScaled) + "）", done);
+        } catch (RuntimeException e) { fail("质量报损", e); }
+    }
+
     public static void qualityDetail(TradeServices trade, TradeIdentityService identity,
                                      TradeQualityRepository.Quality quality) {
         if (quality == null) { ToastCenter.show("请选择质量记录。"); return; }
@@ -1623,7 +1675,7 @@ public final class TradeActionDialogs {
         try { op = operator(identity); } catch (RuntimeException e) { fail("调拨", e); return; }
         TradeDocument full = trade.documents().find(document.id()).orElseThrow();
         TradeDocumentLine line = full.lines().get(0);
-        var progress = trade.inventoryOperationService().progress(line.id());
+        var progress = trade.inventoryOperationService().progress(op, line.id());
         long remaining = ship ? line.quantityScaled() - progress.shippedScaled()
                 : progress.shippedScaled() - progress.receivedScaled();
         if (remaining <= 0) { ToastCenter.show(ship ? "没有可调出数量。" : "没有可调入数量。"); return; }
@@ -1660,8 +1712,9 @@ public final class TradeActionDialogs {
         form(dialog, "仓库", warehouse, "SKU", sku, "实盘数量", qty, "日期", date, "差异原因", reason);
         if (!ok(dialog)) return;
         try {
-            long id = trade.stocktakeService().createDraft(op, warehouse.getValue().id(),
-                    date.getValue(), List.of(new TradeStocktakeService.Count(
+            long id = trade.inventoryOperationService().createStocktake(op,
+                    warehouse.getValue().id(), date.getValue(),
+                    List.of(new TradeStocktakeService.Count(
                             sku.getValue().id(), sku.getValue().baseUnitId(),
                             Quantity.of(qty.getText()), reason.getText())),
                     "P4R5-BA-" + UUID.randomUUID());
@@ -1734,7 +1787,7 @@ public final class TradeActionDialogs {
         try { op = operator(identity); } catch (RuntimeException e) { fail("领料", e); return; }
         TradeDocument full = trade.documents().find(document.id()).orElseThrow();
         TradeDocumentLine line = full.lines().get(0);
-        var progress = trade.inventoryOperationService().progress(line.id());
+        var progress = trade.inventoryOperationService().progress(op, line.id());
         long remaining = issue ? line.quantityScaled() - progress.issuedScaled()
                 : progress.issuedScaled() - progress.returnedScaled();
         if (remaining <= 0) { ToastCenter.show(issue ? "没有可发料数量。" : "没有可退料数量。"); return; }
@@ -1944,6 +1997,369 @@ public final class TradeActionDialogs {
             }
         }
         return actor == null ? "" : actor;
+    }
+
+    public static void inventoryCard(TradeServices trade, TradeIdentityService identity,
+                                     com.billing.trade.repository.TradeInventoryLedgerRepository.OverviewRow row) {
+        if (row == null) { ToastCenter.show("请选择库存行。"); return; }
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("库存卡片", e); return; }
+        com.billing.trade.repository.TradeInventoryLedgerRepository.SkuCard card;
+        try {
+            card = trade.inventoryLedgerService().card(op, row.skuId());
+        } catch (RuntimeException e) { fail("库存卡片", e); return; }
+        var header = card.header();
+        List<Row> warehouses = new ArrayList<>();
+        for (var value : card.warehouses()) {
+            warehouses.add(new Row(value.warehouseCode() + " " + value.warehouseName(),
+                    qty(value.onHandScaled()), qty(value.availableScaled()),
+                    qty(value.inTransitScaled()), qty(value.pendingInspectionScaled()),
+                    qty(value.damagedScaled()), qty(value.unsaleableScaled()),
+                    money(value.costAmountMinor()), inventoryStatus(value.status())));
+        }
+        List<Row> documents = new ArrayList<>();
+        for (var value : card.documents()) {
+            documents.add(new Row(value.documentDate(), value.documentNo(),
+                    documentTypeLabel(value.documentType()), statusLabel(value.status()),
+                    qty(value.quantityScaled()), value.warehouseCode() == null ? "" : value.warehouseCode(),
+                    value.parentNo() == null ? "" : value.parentNo()));
+        }
+        List<Row> qualities = new ArrayList<>();
+        for (var value : card.qualities()) {
+            qualities.add(new Row(value.returnDocumentNo(), qualityStatusLabel(value.status()),
+                    qty(value.quantityScaled()), qty(value.scrappedScaled()),
+                    value.currentWarehouseCode()));
+        }
+        List<Row> transit = new ArrayList<>();
+        for (var value : card.transitProgress()) {
+            transit.add(new Row(value.documentNo(), qty(value.shippedScaled()),
+                    qty(value.receivedScaled()), qty(value.inTransitScaled()),
+                    money(value.inTransitCostMinor())));
+        }
+        ComboBox<String> warehouseChoice = new ComboBox<>(FXCollections.observableArrayList(
+                card.warehouses().stream().map(value -> value.warehouseCode() + " "
+                        + value.warehouseName() + "|" + value.warehouseId()).toList()));
+        warehouseChoice.setId("inventoryCardWarehouse");
+        if (!warehouseChoice.getItems().isEmpty()) warehouseChoice.getSelectionModel().selectFirst();
+        Button ledger = new Button("查看该仓库存流水");
+        ledger.setOnAction(e -> {
+            String selected = warehouseChoice.getValue();
+            if (selected == null) return;
+            long warehouseId = Long.parseLong(selected.substring(selected.lastIndexOf('|') + 1));
+            inventoryLedger(trade, identity, row, warehouseId);
+        });
+        VBox box = new VBox(12,
+                infoGrid(new String[][]{
+                        {"SKU", header.skuCode()},
+                        {"商品", header.goodsCode() + " " + header.goodsName()},
+                        {"规格", header.spec() == null ? "" : header.spec()},
+                        {"分类", header.categoryName() == null ? "" : header.categoryName()},
+                        {"条码", header.barcode() == null ? "" : header.barcode()},
+                        {"单位", header.unitCode()},
+                        {"SKU 状态", statusLabel(header.skuStatus())},
+                        {"商品状态", statusLabel(header.goodsStatus())}}),
+                title("仓库分布"),
+                table(warehouses, "仓库", "账面", "可用", "在途", "待检", "破损", "不可售",
+                        "金额", "状态"),
+                new HBox(8, new Label("选择仓库"), warehouseChoice, ledger),
+                title("最近业务单据"),
+                table(documents, "日期", "单据号", "类型", "状态", "数量", "仓库", "母单"),
+                title("质量记录"),
+                table(qualities, "退货单", "状态", "数量", "已报损", "当前仓"),
+                title("在途进度"),
+                table(transit, "调拨单", "已调出", "已调入", "在途", "在途成本"));
+        Dialog<ButtonType> dialog = detailDialog("SKU 库存卡片 · " + header.skuCode());
+        dialog.getDialogPane().setContent(box);
+        dialog.showAndWait();
+    }
+
+    public static void inventoryLedger(TradeServices trade, TradeIdentityService identity,
+                                       com.billing.trade.repository.TradeInventoryLedgerRepository.OverviewRow row,
+                                       Long warehouseId) {
+        if (row == null) { ToastCenter.show("请选择库存行。"); return; }
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("库存流水", e); return; }
+        long wh = warehouseId == null ? row.warehouseId() : warehouseId;
+        TextField documentNo = new TextField(); documentNo.setId("inventoryLedgerDocNo");
+        documentNo.setPromptText("单据号");
+        ComboBox<String> type = new ComboBox<>(FXCollections.observableArrayList(
+                "ALL", "PURCHASE", "SALE", "TRANSFER", "DAMAGE", "STOCKTAKE",
+                "MATERIAL_ISSUE", "OTHER_ISSUE", "OTHER_RECEIPT"));
+        type.setId("inventoryLedgerType");
+        type.getSelectionModel().select("ALL");
+        ComboBox<String> direction = new ComboBox<>(FXCollections.observableArrayList(
+                "ALL", "IN", "OUT"));
+        direction.setId("inventoryLedgerDirection");
+        direction.getSelectionModel().select("ALL");
+        DatePicker from = new DatePicker();
+        DatePicker to = new DatePicker();
+        ComboBox<Integer> sizes = new ComboBox<>(FXCollections.observableArrayList(20, 50, 100));
+        sizes.getStyleClass().add("page-size");
+        sizes.getSelectionModel().select(Integer.valueOf(20));
+        int[] page = {0};
+        int[] pageSize = {20};
+        TableView<com.billing.trade.repository.TradeInventoryLedgerRepository.InventoryLedgerRow> table =
+                new TableView<>();
+        table.setId("inventoryLedgerRows");
+        table.getColumns().add(inventoryColumn("日期", r -> r.documentDate()));
+        table.getColumns().add(inventoryColumn("单据号", r -> r.documentNo()));
+        table.getColumns().add(inventoryColumn("类型", r -> documentTypeLabel(r.documentType())));
+        table.getColumns().add(inventoryColumn("状态", r -> statusLabel(r.documentStatus())));
+        table.getColumns().add(inventoryColumn("方向", r -> "IN".equals(r.direction()) ? "入库" : "出库"));
+        table.getColumns().add(inventoryColumn("数量", r -> qty(r.quantityScaled())));
+        table.getColumns().add(inventoryColumn("单位成本", r -> price(r.unitCostScaled())));
+        table.getColumns().add(inventoryColumn("金额", r -> money(r.amountMinor())));
+        table.getColumns().add(inventoryColumn("来源母单", r -> r.parentDocumentNo() == null ? "" : r.parentDocumentNo()));
+        table.getColumns().add(inventoryColumn("操作员", r -> r.operatorName() == null ? "" : r.operatorName()));
+        table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        table.setPrefHeight(380);
+        table.setPlaceholder(new Label("暂无库存流水"));
+        Label pageLabel = new Label();
+        Runnable refresh = () -> {
+            try {
+                var result = trade.inventoryLedgerService().ledger(op, row.skuId(), wh,
+                        documentNo.getText(), type.getValue(), direction.getValue(),
+                        from.getValue() == null ? null : from.getValue().toString(),
+                        to.getValue() == null ? null : to.getValue().toString(),
+                        page[0] * pageSize[0], pageSize[0]);
+                table.setItems(FXCollections.observableArrayList(result.rows()));
+                int pages = Math.max(1, (int) ((result.total() + pageSize[0] - 1) / pageSize[0]));
+                if (page[0] >= pages) page[0] = pages - 1;
+                pageLabel.setText("第 " + (page[0] + 1) + " / " + pages + " 页 · 共 "
+                        + result.total() + " 条");
+            } catch (RuntimeException e) { fail("库存流水", e); }
+        };
+        Button query = new Button("查询");
+        query.setOnAction(e -> { page[0] = 0; refresh.run(); });
+        Button previous = new Button("上一页");
+        previous.setOnAction(e -> { page[0] = Math.max(0, page[0] - 1); refresh.run(); });
+        Button next = new Button("下一页");
+        next.setOnAction(e -> { page[0]++; refresh.run(); });
+        sizes.valueProperty().addListener((observable, old, value) -> {
+            if (value != null) { pageSize[0] = value; page[0] = 0; refresh.run(); }
+        });
+        table.setRowFactory(view -> {
+            javafx.scene.control.TableRow<
+                    com.billing.trade.repository.TradeInventoryLedgerRepository.InventoryLedgerRow> tableRow =
+                    new javafx.scene.control.TableRow<>();
+            tableRow.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2 && !tableRow.isEmpty()) {
+                    inventoryDocumentDetail(trade, tableRow.getItem().documentId());
+                }
+            });
+            return tableRow;
+        });
+        refresh.run();
+        FlowPane filters = new FlowPane(8, 8, new Label("单据号"), documentNo,
+                new Label("类型"), type, new Label("方向"), direction,
+                new Label("日期"), from, new Label("至"), to, query);
+        Button openDocument = new Button("查看原始单据");
+        openDocument.setOnAction(e -> {
+            var selected = table.getSelectionModel().getSelectedItem();
+            if (selected == null) { ToastCenter.show("请选择流水行。"); return; }
+            inventoryDocumentDetail(trade, selected.documentId());
+        });
+        FlowPane pager = new FlowPane(8, 8, previous, next, pageLabel, new Label("每页"), sizes,
+                openDocument);
+        VBox box = new VBox(10, new Label("SKU " + row.skuCode() + " · 仓库 "
+                + row.warehouseCode() + " " + row.warehouseName()), filters, pager, table,
+                new Label("双击流水行查看原始单据；母单和子单分别显示，不做重复汇总。"));
+        Dialog<ButtonType> dialog = detailDialog("库存流水穿透 · " + row.skuCode());
+        dialog.getDialogPane().setContent(box);
+        dialog.showAndWait();
+    }
+
+    public static void reverseScrap(TradeServices trade, TradeIdentityService identity,
+                                    TradeDocument document, Runnable done) {
+        if (document == null) { ToastCenter.show("请选择报损单。"); return; }
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("报损冲正", e); return; }
+        TradeDocument full = trade.documents().find(document.id()).orElseThrow();
+        if (full.status() != TradeDocumentStatus.POSTED) {
+            ToastCenter.show("只有已过账报损单可以冲正。");
+            return;
+        }
+        var moves = trade.inventoryOperationService().moves(op, full.id()).stream()
+                .filter(move -> "SCRAP".equals(move.moveType())).toList();
+        long quantity = moves.stream().mapToLong(m -> m.quantityScaled()).sum();
+        long cost = moves.stream().mapToLong(m -> m.costMinor()).sum();
+        List<Row> history = new ArrayList<>();
+        for (var event : trade.audit().history("DAMAGE", Long.toString(full.id()))) {
+            history.add(new Row(event.createdAt() == null ? "" : event.createdAt().toString(),
+                    event.action(), event.result(), event.reason() == null ? "" : event.reason()));
+        }
+        TextField reason = new TextField(); reason.setId("scrapReverseReason");
+        javafx.scene.control.CheckBox confirm = new javafx.scene.control.CheckBox(
+                "我确认冲正该报损单，系统将恢复库存并增加反向成本事实");
+        confirm.setId("scrapReverseConfirm");
+        VBox box = new VBox(10,
+                infoGrid(new String[][]{
+                        {"报损单", full.documentNo()},
+                        {"日期", full.documentDate().toString()},
+                        {"状态", statusLabel(full.status().name())},
+                        {"影响因素", "库存 +" + qty(quantity) + "；成本恢复 " + money(cost)},
+                        {"来源质量", full.sourceDocumentId() == null ? ""
+                                : documentNo(trade, full.sourceDocumentId())}}),
+                new Label("冲正不会物理删除原报损、库存流水或成本分录；原单据保留并置 VOIDED。"),
+                title("审计历史"), table(history, "时间", "动作", "结果", "原因"),
+                new Label("冲正原因"), reason, confirm);
+        Dialog<ButtonType> dialog = dialog("报损冲正二次确认");
+        dialog.getDialogPane().setContent(box);
+        if (!ok(dialog)) return;
+        if (!confirm.isSelected() || reason.getText().isBlank()) {
+            ToastCenter.show("必须勾选确认并填写冲正原因。");
+            return;
+        }
+        try {
+            trade.inventoryOperationService().voidScrap(full.id(), op, reason.getText(),
+                    "P4R5-SCRAP-REV-" + UUID.randomUUID());
+            success("报损已冲正，库存与成本事实已恢复。", done);
+        } catch (RuntimeException e) { fail("报损冲正", e); }
+    }
+
+    public static void reverseTransfer(TradeServices trade, TradeIdentityService identity,
+                                       TradeDocument document, Runnable done) {
+        if (document == null) { ToastCenter.show("请选择调拨单。"); return; }
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("调拨冲正", e); return; }
+        TradeDocument full = trade.documents().find(document.id()).orElseThrow();
+        if (full.status() != TradeDocumentStatus.POSTED
+                && full.status() != TradeDocumentStatus.APPROVED) {
+            ToastCenter.show("只有已审核/已完成调拨单可以冲正。");
+            return;
+        }
+        var moves = trade.inventoryOperationService().moves(op, full.id());
+        long shipped = moves.stream().filter(m -> "SHIP".equals(m.moveType()))
+                .mapToLong(m -> m.quantityScaled()).sum();
+        long received = moves.stream().filter(m -> "RECEIVE".equals(m.moveType()))
+                .mapToLong(m -> m.quantityScaled()).sum();
+        long shipCost = moves.stream().filter(m -> "SHIP".equals(m.moveType()))
+                .mapToLong(m -> m.costMinor()).sum();
+        long receiveCost = moves.stream().filter(m -> "RECEIVE".equals(m.moveType()))
+                .mapToLong(m -> m.costMinor()).sum();
+        List<Row> history = new ArrayList<>();
+        for (var event : trade.audit().history("TRANSFER", Long.toString(full.id()))) {
+            history.add(new Row(event.createdAt() == null ? "" : event.createdAt().toString(),
+                    event.action(), event.result(), event.reason() == null ? "" : event.reason()));
+        }
+        TextField reason = new TextField(); reason.setId("transferReverseReason");
+        javafx.scene.control.CheckBox confirm = new javafx.scene.control.CheckBox(
+                "我确认冲正该调拨单，系统将先反向调入、再反向调出并置原单 VOIDED");
+        confirm.setId("transferReverseConfirm");
+        VBox box = new VBox(10,
+                infoGrid(new String[][]{
+                        {"调拨单", full.documentNo()},
+                        {"日期", full.documentDate().toString()},
+                        {"状态", statusLabel(full.status().name())},
+                        {"已调出", qty(shipped) + "，成本 " + money(shipCost)},
+                        {"已调入", qty(received) + "，成本 " + money(receiveCost)},
+                        {"目标仓", full.id() > 0 ? "" : ""}}),
+                new Label(moves.isEmpty()
+                        ? "该调拨没有库存移动，冲正只取消已审核单据，不改库存/成本。"
+                        : "冲正按实际移动逆序执行；在途/目标/来源库存与成本会按原成本层恢复。"),
+                title("审计历史"), table(history, "时间", "动作", "结果", "原因"),
+                new Label("冲正原因"), reason, confirm);
+        Dialog<ButtonType> dialog = dialog("调拨冲正二次确认");
+        dialog.getDialogPane().setContent(box);
+        if (!ok(dialog)) return;
+        if (!confirm.isSelected() || reason.getText().isBlank()) {
+            ToastCenter.show("必须勾选确认并填写冲正原因。");
+            return;
+        }
+        try {
+            trade.inventoryOperationService().reverseTransfer(full.id(), op,
+                    reason.getText(), "P4R5-TR-REV-" + UUID.randomUUID());
+            success("调拨已冲正。", done);
+        } catch (RuntimeException e) { fail("调拨冲正", e); }
+    }
+
+    public static void inventoryReconcile(TradeServices trade, TradeIdentityService identity) {
+        long op;
+        try { op = operator(identity); } catch (RuntimeException e) { fail("独立复算", e); return; }
+        var report = trade.inventoryReconcileService().run(op);
+        List<Row> rows = new ArrayList<>();
+        for (var check : report.checks()) {
+            rows.add(new Row(check.code(), check.status(), Long.toString(check.expected()),
+                    Long.toString(check.actual()), check.detail()));
+        }
+        VBox box = new VBox(10,
+                new Label("状态：" + report.status() + " · 差异 " + report.differences()
+                        + " · 未验证 " + report.unverified() + " · " + report.generatedAt()),
+                table(rows, "检查项", "结果", "应有", "实际", "说明"),
+                new Label("复算器独立读取余额/流水/成本池/成本分录/成本层/进度/移动/质量/在途事实；"
+                        + "只读，不自动调整。"));
+        Dialog<ButtonType> dialog = detailDialog("独立库存复算");
+        dialog.getDialogPane().setContent(box);
+        dialog.showAndWait();
+    }
+
+    public static void inventoryDocumentDetail(TradeServices trade, long documentId) {
+        var document = trade.documents().find(documentId)
+                .orElseThrow(() -> new com.billing.infra.BusinessException("单据不存在。"));
+        List<Row> lines = new ArrayList<>();
+        for (var line : document.lines()) {
+            lines.add(new Row(Integer.toString(line.lineNo()), Long.toString(line.skuId()),
+                    qty(line.quantityScaled()), price(line.unitPriceScaled()),
+                    money(line.amountMinor()), line.descriptionSnapshot() == null
+                            ? "" : line.descriptionSnapshot()));
+        }
+        List<Row> costs = new ArrayList<>();
+        for (var entry : trade.costService().entriesForDocument(documentId)) {
+            costs.add(new Row(entry.direction(), qty(entry.quantityScaled()),
+                    money(entry.amountMinor()), price(entry.unitCostScaled()),
+                    entry.algorithm(), entry.status()));
+        }
+        VBox box = new VBox(12,
+                infoGrid(new String[][]{
+                        {"单据号", document.documentNo()},
+                        {"类型", documentTypeLabel(document.documentType().name())},
+                        {"子类型", document.documentSubtype().name()},
+                        {"日期", document.documentDate().toString()},
+                        {"状态", statusLabel(document.status().name())},
+                        {"仓库", document.warehouseId() == null ? "" : Long.toString(document.warehouseId())},
+                        {"来源单据", document.sourceDocumentId() == null ? ""
+                                : documentNo(trade, document.sourceDocumentId())},
+                        {"制单人", Long.toString(document.operatorId())},
+                        {"金额", money(document.totalAmountMinor())},
+                        {"备注", document.remark() == null ? "" : document.remark()}}),
+                title("单据明细"),
+                table(lines, "行号", "SKU", "数量", "单价", "金额", "说明"),
+                title("成本分录"),
+                table(costs, "方向", "数量", "金额", "单位成本", "算法", "状态"));
+        Dialog<ButtonType> dialog = detailDialog("原始单据 · " + document.documentNo());
+        dialog.getDialogPane().setContent(box);
+        dialog.showAndWait();
+    }
+
+    private static <T> TableColumn<T, String> inventoryColumn(String title,
+                                                              Function<T, String> value) {
+        TableColumn<T, String> column = new TableColumn<>(title);
+        column.setCellValueFactory(data -> new ReadOnlyStringWrapper(value.apply(data.getValue())));
+        return column;
+    }
+
+    private static String inventoryStatus(String status) {
+        return switch (status == null ? "" : status) {
+            case "ZERO" -> "零库存";
+            case "COST_MISSING" -> "缺成本";
+            case "COST_MISMATCH" -> "成本不符";
+            case "NORMAL" -> "正常";
+            default -> status == null ? "" : status;
+        };
+    }
+
+    private static String documentTypeLabel(String type) {
+        return switch (type == null ? "" : type) {
+            case "PURCHASE" -> "采购";
+            case "SALE" -> "销售";
+            case "TRANSFER" -> "调拨";
+            case "DAMAGE" -> "报损";
+            case "STOCKTAKE" -> "盘点";
+            case "MATERIAL_ISSUE" -> "领料";
+            case "OTHER_ISSUE" -> "其他出库";
+            case "OTHER_RECEIPT" -> "其他入库";
+            default -> type == null ? "" : type;
+        };
     }
 
     private static String actionLabel(String action) {

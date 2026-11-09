@@ -237,6 +237,16 @@ public final class TradeInventoryOperationRepository {
         } catch (SQLException e) { throw new DbException("读取累计质量报损数量失败", e); }
     }
 
+    /** Draft/submitted/approved quality scraps reserve quantity before posting. */
+    public long pendingScrappedQuantity(long qualityId, long excludeDocumentId) {
+        try (var ps = connections.writeConnection().prepareStatement(
+                "SELECT COALESCE(SUM(total_quantity_scaled),0) FROM biz_document WHERE source_quality_id=? AND document_type='DAMAGE' AND status IN ('DRAFT','SUBMITTED','APPROVED') AND id<>?")) {
+            ps.setLong(1, qualityId);
+            ps.setLong(2, excludeDocumentId);
+            try (var rs = ps.executeQuery()) { return rs.next() ? rs.getLong(1) : 0L; }
+        } catch (SQLException e) { throw new DbException("读取待过账质量报损数量失败", e); }
+    }
+
     public List<Long> qualityScrapDocuments(long qualityId) {
         List<Long> ids = new ArrayList<>();
         try (var ps = connections.writeConnection().prepareStatement(

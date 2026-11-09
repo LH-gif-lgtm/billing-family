@@ -30,6 +30,7 @@ public final class TradeStocktakeService {
     private final IdempotencyService idempotency;
     private final TxManager transactions;
     private final TradeCostService costs;
+    private final TradeInventoryAccessService access;
 
     public TradeStocktakeService(TradeStocktakeRepository stocktakes,
                                  TradeInventoryOperationRepository operations,
@@ -37,7 +38,7 @@ public final class TradeStocktakeService {
                                  TradeDocumentRepository documents,
                                  TradeDocumentService documentService,
                                  IdempotencyService idempotency, TxManager transactions,
-                                 TradeCostService costs) {
+                                 TradeCostService costs, TradeInventoryAccessService access) {
         this.stocktakes = Objects.requireNonNull(stocktakes);
         this.operations = Objects.requireNonNull(operations);
         this.stock = Objects.requireNonNull(stock);
@@ -46,6 +47,15 @@ public final class TradeStocktakeService {
         this.idempotency = Objects.requireNonNull(idempotency);
         this.transactions = Objects.requireNonNull(transactions);
         this.costs = Objects.requireNonNull(costs);
+        this.access = access;
+    }
+
+    private TradeInventoryAccessService access() {
+        if (access == null) {
+            throw new com.billing.trade.security.TradeAccessDeniedException(
+                    "库存盘点需要有效的当前登录会话和细粒度库存权限。");
+        }
+        return access;
     }
 
     public record Count(long skuId, long unitId, Quantity physicalQuantity, String reason) {
@@ -53,6 +63,8 @@ public final class TradeStocktakeService {
 
     public long createDraft(long operatorId, long warehouseId, LocalDate date,
                             List<Count> counts, String idempotencyKey) {
+        access().require(operatorId,
+                com.billing.trade.security.InventoryAction.STOCKTAKE_CREATE, warehouseId);
         if (counts == null || counts.isEmpty()) {
             throw new BusinessException("盘点至少需要一行。");
         }

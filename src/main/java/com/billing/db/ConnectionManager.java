@@ -219,6 +219,15 @@ public final class ConnectionManager implements AutoCloseable {
      * 因此读连接与其他连接使用完全相同的 PRAGMA，由"SQL 只出现在 repository/ 与 db/"
      * 的代码纪律加架构测试来保证读路径不写库。
      */
+    /** Runs a read-only query callback on a short-lived connection; no connection leaks out. */
+    public <T> T read(java.util.function.Function<Connection, T> work) {
+        try (Connection connection = newReadConnection()) {
+            return work.apply(connection);
+        } catch (SQLException e) {
+            throw new DbException("读取数据库失败：" + e.getMessage(), e);
+        }
+    }
+
     public Connection newReadConnection() {
         try {
             return createConnection();

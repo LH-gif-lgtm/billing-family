@@ -276,6 +276,15 @@ public final class TradeStockRepository {
         }
     }
 
+    /** Runs a read-only callback on a short-lived connection without exposing the manager. */
+    public <T> T read(java.util.function.Function<java.sql.Connection, T> work) {
+        try (java.sql.Connection connection = connections.newReadConnection()) {
+            return work.apply(connection);
+        } catch (SQLException e) {
+            throw new DbException("读取库存数据失败：" + e.getMessage(), e);
+        }
+    }
+
     public record StockBalance(long skuId, long warehouseId, long quantityScaled) {
     }
 

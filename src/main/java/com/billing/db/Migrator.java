@@ -101,7 +101,10 @@ public final class Migrator {
                     "8c64cb4d5e2b3d985cb33ccbfe5580ac08ef72a0d696e56a059275b30e3fe8c4"),
             new ScriptRef(16, "/db/migration/V16__p4r5_inventory_closure.sql",
                     "P4-R5 商品分类、仓库授权、盘点水位与部分质量报损",
-                    "f2204af855bc105f91dc40a289aa0e9b275eefd81667d84df5d0f3ff01afdb58"));
+                    "f2204af855bc105f91dc40a289aa0e9b275eefd81667d84df5d0f3ff01afdb58"),
+            new ScriptRef(17, "/db/migration/V17__p4r5_inventory_read_models.sql",
+                    "P4-R5 统一库存台账只读视图与细粒度权限默认种子",
+                    "fc7e9cd8f70255d136757b22b6c80f9ea08e21252c019fd0f778bad06be2e1e4"));
 
     private final ConnectionManager connections;
     private final TxManager transactions;
