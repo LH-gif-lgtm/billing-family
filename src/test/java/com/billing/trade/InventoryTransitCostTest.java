@@ -71,7 +71,7 @@ class InventoryTransitCostTest {
     }
 
     private void mixedReceipts(String algorithm, boolean expensiveFirst) {
-        trade.costService().setAlgorithm(sku, algorithm, 1);
+        com.billing.support.CostEngineFixture.from(db).setAlgorithm(sku, algorithm, 1);
         purchase(sourceA, "5", "5.00"); purchase(sourceB, "5", "15.00");
         long a = approved(sourceA, targetA, "5"), b = approved(sourceB, targetB, "5");
         ship(a, "5"); ship(b, "5");
@@ -85,7 +85,7 @@ class InventoryTransitCostTest {
         assertPool(targetA, 50_000, 2500); assertPool(targetB, 50_000, 7500);
         assertPool(transit, 0, 0);
         assertEquals(0, progress(a).inTransitCostMinor()); assertEquals(0, progress(b).inTransitCostMinor());
-        assertTrue(trade.costService().layers(sku, transit).isEmpty(), "来源层不能在收货后仍假装未消耗");
+        assertTrue(com.billing.support.CostEngineFixture.from(db).layers(sku, transit).isEmpty(), "来源层不能在收货后仍假装未消耗");
         trade.inventoryOperationService().reverseTransfer(a, as(approver), "独立冲正低成本单", key());
         assertPool(sourceA, 50_000, 2500); assertPool(targetA, 0, 0);
         assertPool(targetB, 50_000, 7500); assertPool(transit, 0, 0);
@@ -95,14 +95,14 @@ class InventoryTransitCostTest {
 
     @ParameterizedTest @ValueSource(strings = {"MOVING_AVERAGE", "FIFO"})
     void multipleShipmentsAllocateExactMinorUnitsAndReverseTheirOwnLayers(String algorithm) {
-        trade.costService().setAlgorithm(sku, algorithm, 1);
+        com.billing.support.CostEngineFixture.from(db).setAlgorithm(sku, algorithm, 1);
         purchase(sourceA, "3", "0.003333");
         long a = approved(sourceA, targetA, "6"); ship(a, "3");
         purchase(sourceA, "3", "0.006667"); ship(a, "3");
         assertPool(transit, 60_000, 3);
         receive(a, "4"); assertPool(targetA, 40_000, 2); assertPool(transit, 20_000, 1);
         var receipt = trade.inventoryOperationService().moves(as(creator), a).stream().filter(m -> "RECEIVE".equals(m.moveType())).findFirst().orElseThrow();
-        var out = trade.costService().entriesForDocument(receipt.childDocumentId()).stream().filter(e -> "OUT".equals(e.direction())).findFirst().orElseThrow();
+        var out = com.billing.support.CostEngineFixture.from(db).entriesForDocument(receipt.childDocumentId()).stream().filter(e -> "OUT".equals(e.direction())).findFirst().orElseThrow();
         assertEquals(2, new TradeCostRepository(db.connections()).entryLayers(out.id()).size());
         receive(a, "1"); receive(a, "1");
         assertPool(targetA, 60_000, 3); assertPool(transit, 0, 0);
@@ -192,7 +192,7 @@ class InventoryTransitCostTest {
 
     @ParameterizedTest @ValueSource(strings = {"MOVING_AVERAGE", "FIFO"})
     void partialReceiptReversalRestoresSourceAndDoesNotTouchOtherMother(String algorithm) throws Exception {
-        trade.costService().setAlgorithm(sku, algorithm, 1);
+        com.billing.support.CostEngineFixture.from(db).setAlgorithm(sku, algorithm, 1);
         purchase(sourceA, "5", "5"); purchase(sourceB, "5", "15");
         long a = approved(sourceA, targetA, "5"), b = approved(sourceB, targetB, "5");
         ship(a, "5"); ship(b, "5"); receive(a, "2");
@@ -246,7 +246,7 @@ class InventoryTransitCostTest {
     private void ship(long doc, String quantity) { trade.inventoryOperationService().ship(doc, as(creator), moves(doc, quantity), key()); }
     private void receive(long doc, String quantity) { trade.inventoryOperationService().receive(doc, as(creator), moves(doc, quantity), key()); }
     private com.billing.trade.repository.TradeInventoryOperationRepository.Progress progress(long doc) { return trade.inventoryOperationService().progress(as(creator), parentLine(doc)); }
-    private void assertPool(long wh, long qty, long amount) { var pool = trade.costService().pool(sku, wh).orElseThrow(); assertEquals(qty, pool.quantityScaled()); assertEquals(amount, pool.amountMinor()); assertEquals(qty, trade.stock().balance(sku, wh)); }
+    private void assertPool(long wh, long qty, long amount) { var pool = com.billing.support.CostEngineFixture.from(db).pool(sku, wh).orElseThrow(); assertEquals(qty, pool.quantityScaled()); assertEquals(amount, pool.amountMinor()); assertEquals(qty, trade.stock().balance(sku, wh)); }
     private String key() { return UUID.randomUUID().toString(); }
     private String facts() throws Exception {
         var text = new StringBuilder();

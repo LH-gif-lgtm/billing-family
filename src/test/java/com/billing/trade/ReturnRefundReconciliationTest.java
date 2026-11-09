@@ -213,13 +213,13 @@ class ReturnRefundReconciliationTest {
         assertEquals(80_000L, mainQty);
         assertEquals(20_000L, damageQty);
         assertEquals(100_000L, mainQty + damageQty);
-        assertEquals(mainQty, trade.costService().pool(skuId, warehouseId).orElseThrow()
+        assertEquals(mainQty, com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow()
                 .quantityScaled());
-        assertEquals(damageQty, trade.costService().pool(skuId, damageWarehouseId).orElseThrow()
+        assertEquals(damageQty, com.billing.support.CostEngineFixture.from(database).pool(skuId, damageWarehouseId).orElseThrow()
                 .quantityScaled());
-        assertEquals(4_000L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+        assertEquals(4_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow()
                 .amountMinor());
-        assertEquals(1_000L, trade.costService().pool(skuId, damageWarehouseId).orElseThrow()
+        assertEquals(1_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, damageWarehouseId).orElseThrow()
                 .amountMinor());
 
         assertEquals(1_000L, trade.refundService().find(creator, purchaseObligation2)

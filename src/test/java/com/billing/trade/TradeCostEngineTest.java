@@ -127,7 +127,7 @@ class TradeCostEngineTest {
         long sale = post(TradeDocumentType.SALE, TradeDocumentSubtype.SALE, skuMavg,
                 "20.00", "5", key("mav-sale"));
         assertPool(skuMavg, wh1, 150_000, 9_000);
-        var entry = trade.costService().entriesForDocument(sale).get(0);
+        var entry = com.billing.support.CostEngineFixture.from(database).entriesForDocument(sale).get(0);
         assertEquals("OUT", entry.direction());
         assertEquals(50_000, entry.quantityScaled());
         assertEquals(3_000, entry.amountMinor());
@@ -139,7 +139,7 @@ class TradeCostEngineTest {
     @Test
     @DisplayName("FIFO：跨两个成本层出库，耗层明细与剩余层正确")
     void fifoConsumesOldestLayers() {
-        trade.costService().setAlgorithm(skuFifo, "FIFO", 1);
+        com.billing.support.CostEngineFixture.from(database).setAlgorithm(skuFifo, "FIFO", 1);
         post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RECEIPT, skuFifo,
                 "5.00", "10", key("fifo-p1"));
         post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RECEIPT, skuFifo,
@@ -147,11 +147,11 @@ class TradeCostEngineTest {
         long sale = post(TradeDocumentType.SALE, TradeDocumentSubtype.SALE, skuFifo,
                 "20.00", "15", key("fifo-sale"));
 
-        var entry = trade.costService().entriesForDocument(sale).get(0);
+        var entry = com.billing.support.CostEngineFixture.from(database).entriesForDocument(sale).get(0);
         assertEquals("FIFO", entry.algorithm());
         assertEquals(150_000, entry.quantityScaled());
         assertEquals(8_500, entry.amountMinor(), "10×5 + 5×7");
-        var layers = trade.costService().layers(skuFifo, wh1);
+        var layers = com.billing.support.CostEngineFixture.from(database).layers(skuFifo, wh1);
         assertEquals(1, layers.size(), "第一层耗尽，只剩第二层 5 个");
         assertEquals(50_000, layers.get(0).remainingQuantityScaled());
         assertEquals(3_500, layers.get(0).remainingAmountMinor());
@@ -170,7 +170,7 @@ class TradeCostEngineTest {
         long returnDoc = post(TradeDocumentType.SALE, TradeDocumentSubtype.SALE_RETURN,
                 skuMavg, "10.00", "2", key("ret-sale-return"), sale, saleLine);
         assertPool(skuMavg, wh1, 80_000, 4_000);
-        var returnEntry = trade.costService().entriesForDocument(returnDoc).get(0);
+        var returnEntry = com.billing.support.CostEngineFixture.from(database).entriesForDocument(returnDoc).get(0);
         assertEquals("IN", returnEntry.direction());
         assertEquals(1_000, returnEntry.amountMinor());
 
@@ -180,7 +180,7 @@ class TradeCostEngineTest {
         long purchaseReturn = post(TradeDocumentType.PURCHASE,
                 TradeDocumentSubtype.PURCHASE_RETURN, skuMavg, "5.00", "3",
                 key("ret-purchase-return"), purchase, purchaseLine);
-        var outEntry = trade.costService().entriesForDocument(purchaseReturn).get(0);
+        var outEntry = com.billing.support.CostEngineFixture.from(database).entriesForDocument(purchaseReturn).get(0);
         assertEquals("OUT", outEntry.direction());
         assertEquals(1_500, outEntry.amountMinor());
         assertTrue(outEntry.sourceLayerId() != null);
@@ -197,12 +197,12 @@ class TradeCostEngineTest {
                 key("tr"));
         assertPool(skuMavg, wh1, 60_000, 3_000);
         assertPool(skuMavg, wh2, 40_000, 2_000);
-        var entries = trade.costService().entriesForDocument(transfer);
+        var entries = com.billing.support.CostEngineFixture.from(database).entriesForDocument(transfer);
         assertEquals(2, entries.size());
         assertEquals(2_000, entries.get(0).amountMinor());
         assertEquals(2_000, entries.get(1).amountMinor());
-        assertEquals(5_000, trade.costService().pool(skuMavg, wh1).orElseThrow()
-                .amountMinor() + trade.costService().pool(skuMavg, wh2).orElseThrow()
+        assertEquals(5_000, com.billing.support.CostEngineFixture.from(database).pool(skuMavg, wh1).orElseThrow()
+                .amountMinor() + com.billing.support.CostEngineFixture.from(database).pool(skuMavg, wh2).orElseThrow()
                 .amountMinor(), "调拨前后总成本守恒");
         assertTrue(trade.costReconciliationService().reconcile().isEmpty());
     }
@@ -219,14 +219,14 @@ class TradeCostEngineTest {
         trade.documentService().approve(stocktake, as(approver), key("st-approve"));
         trade.documentService().post(stocktake, as(operator), key("st-post"));
         assertPool(skuMavg, wh1, 80_000, 4_000);
-        var stocktakeEntry = trade.costService().entriesForDocument(stocktake).get(0);
+        var stocktakeEntry = com.billing.support.CostEngineFixture.from(database).entriesForDocument(stocktake).get(0);
         assertEquals("OUT", stocktakeEntry.direction());
         assertEquals(1_000, stocktakeEntry.amountMinor());
 
         long damage = post(TradeDocumentType.DAMAGE, TradeDocumentSubtype.DAMAGE, skuMavg,
                 "0.00", "1", key("damage"));
         assertPool(skuMavg, wh1, 70_000, 3_500);
-        var damageEntry = trade.costService().entriesForDocument(damage).get(0);
+        var damageEntry = com.billing.support.CostEngineFixture.from(database).entriesForDocument(damage).get(0);
         assertEquals("OUT", damageEntry.direction());
         assertEquals(500, damageEntry.amountMinor());
     }
@@ -281,7 +281,7 @@ class TradeCostEngineTest {
         assertEquals(TradeDocumentStatus.APPROVED,
                 trade.documents().find(sale).orElseThrow().status());
         assertTrue(trade.settlements().findReceivableByDocument(sale).isEmpty());
-        assertTrue(trade.costService().entriesForDocument(sale).isEmpty());
+        assertTrue(com.billing.support.CostEngineFixture.from(database).entriesForDocument(sale).isEmpty());
     }
 
     @Test
@@ -289,15 +289,15 @@ class TradeCostEngineTest {
     void algorithmSwitchBlockedWithStock() {
         post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RECEIPT, skuMavg,
                 "5.00", "1", key("switch-purchase"));
-        assertThrows(BusinessException.class, () -> trade.costService().setAlgorithm(
+        assertThrows(BusinessException.class, () -> com.billing.support.CostEngineFixture.from(database).setAlgorithm(
                 skuMavg, "FIFO", 2));
-        assertEquals("MOVING_AVERAGE", trade.costService().algorithm(skuMavg));
+        assertEquals("MOVING_AVERAGE", com.billing.support.CostEngineFixture.from(database).algorithm(skuMavg));
     }
 
     @Test
     @DisplayName("FIFO 销售退货按来源成本建新层；后续出库按层顺序消耗")
     void fifoSaleReturnUsesSourceCostLayer() {
-        trade.costService().setAlgorithm(skuFifo, "FIFO", 1);
+        com.billing.support.CostEngineFixture.from(database).setAlgorithm(skuFifo, "FIFO", 1);
         post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RECEIPT, skuFifo,
                 "5.00", "10", key("fifo-ret-purchase"));
         long sale = post(TradeDocumentType.SALE, TradeDocumentSubtype.SALE, skuFifo,
@@ -306,12 +306,12 @@ class TradeCostEngineTest {
         post(TradeDocumentType.SALE, TradeDocumentSubtype.SALE_RETURN, skuFifo,
                 "10.00", "2", key("fifo-ret-return"), sale, saleLine);
         assertPool(skuFifo, wh1, 80_000, 4_000);
-        assertEquals(2, trade.costService().layers(skuFifo, wh1).size());
+        assertEquals(2, com.billing.support.CostEngineFixture.from(database).layers(skuFifo, wh1).size());
 
         long finalSale = post(TradeDocumentType.SALE, TradeDocumentSubtype.SALE, skuFifo,
                 "10.00", "8", key("fifo-ret-final-sale"));
         assertPool(skuFifo, wh1, 0, 0);
-        assertEquals(4_000, trade.costService().entriesForDocument(finalSale).get(0)
+        assertEquals(4_000, com.billing.support.CostEngineFixture.from(database).entriesForDocument(finalSale).get(0)
                 .amountMinor());
     }
 
@@ -325,9 +325,9 @@ class TradeCostEngineTest {
         assertPool(skuMavg, wh1, 0, 0);
         trade.documentService().voidPosted(sale, operator, "成本撤销", key("void-cost"));
         assertPool(skuMavg, wh1, 40_000, 2_000);
-        var entries = trade.costService().entriesForDocument(sale);
+        var entries = com.billing.support.CostEngineFixture.from(database).entriesForDocument(sale);
         assertEquals("REVERSED", entries.get(0).status());
-        assertEquals(1, trade.costService().layers(skuMavg, wh1).size());
+        assertEquals(1, com.billing.support.CostEngineFixture.from(database).layers(skuMavg, wh1).size());
         assertEquals("POSTED", trade.documents().find(purchase).orElseThrow().status().name());
         assertTrue(trade.costReconciliationService().reconcile().isEmpty());
     }
@@ -335,7 +335,7 @@ class TradeCostEngineTest {
     @Test
     @DisplayName("FIFO 来源层已消耗：采购退货按当前 FIFO 层受控替代计价，不建负层")
     void fifoConsumedSourceLayerUsesControlledFallback() {
-        trade.costService().setAlgorithm(skuFifo, "FIFO", 1);
+        com.billing.support.CostEngineFixture.from(database).setAlgorithm(skuFifo, "FIFO", 1);
         long purchaseA = post(TradeDocumentType.PURCHASE,
                 TradeDocumentSubtype.PURCHASE_RECEIPT, skuFifo, "5.00", "2",
                 key("fb-purchase-a"));
@@ -348,19 +348,19 @@ class TradeCostEngineTest {
                 TradeDocumentSubtype.PURCHASE_RETURN, skuFifo, "5.00", "2",
                 key("fb-return"), purchaseA, sourceLine);
 
-        var entry = trade.costService().entriesForDocument(returned).get(0);
+        var entry = com.billing.support.CostEngineFixture.from(database).entriesForDocument(returned).get(0);
         assertEquals(1_400, entry.amountMinor(), "2×当前 FIFO 层 7.00");
         assertEquals("CURRENT_FIFO", entry.costBasis());
         assertTrue(entry.fallbackReason() != null && !entry.fallbackReason().isBlank());
         assertPool(skuFifo, wh1, 80_000, 5_600);
-        assertEquals(1, trade.costService().layers(skuFifo, wh1).size());
+        assertEquals(1, com.billing.support.CostEngineFixture.from(database).layers(skuFifo, wh1).size());
         assertTrue(trade.costReconciliationService().reconcile().isEmpty());
     }
 
     // ============================ helpers ============================
 
     private void assertPool(long skuId, long warehouseId, long quantity, long amount) {
-        var pool = trade.costService().pool(skuId, warehouseId).orElseThrow();
+        var pool = com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow();
         assertEquals(quantity, pool.quantityScaled());
         assertEquals(amount, pool.amountMinor());
     }

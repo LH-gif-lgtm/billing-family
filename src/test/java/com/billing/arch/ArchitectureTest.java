@@ -324,6 +324,22 @@ class ArchitectureTest {
     }
 
     @Test
+    @DisplayName("商贸 UI 不得绕过授权读取库存原始成本")
+    void tradeUiDoesNotUseRawCostReaders() throws IOException {
+        List<String> violations = new ArrayList<>();
+        for (Path file : javaFiles()) {
+            String path = file.toString().replace('\\', '/');
+            if (!path.contains("/ui/trade/")) continue;
+            String source = stripComments(Files.readString(file, StandardCharsets.UTF_8));
+            for (String token : List.of(".costService()", ".inventoryLedgerRepository()",
+                    "new TradeCostRepository", "new TradeInventoryLedgerRepository")) {
+                if (source.contains(token)) violations.add(path + " : " + token);
+            }
+        }
+        assertTrue(violations.isEmpty(), String.join("\n", violations));
+    }
+
+    @Test
     @DisplayName("src/main/java 存在且可扫描（防止测试因路径变化而假通过）")
     void sourcesAreScannable() throws IOException {
         List<Path> files = javaFiles();

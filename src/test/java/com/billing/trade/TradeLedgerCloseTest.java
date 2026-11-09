@@ -231,7 +231,7 @@ class TradeLedgerCloseTest {
         trade.documentService().submit(otherPurchase, operator, key("fr-other-submit"));
         trade.documentService().approve(otherPurchase, operator, key("fr-other-approve"));
         trade.documentService().post(otherPurchase, operator, key("fr-other-post"));
-        assertTrue(trade.costService().recentEntries(80).stream()
+        assertTrue(com.billing.support.CostEngineFixture.from(database).recentEntries(80).stream()
                 .anyMatch(entry -> entry.warehouseId() == otherWarehouse));
         assertTrue(reporting.financialReportService().recentCostEntries(reader, 80).stream()
                 .allMatch(entry -> entry.warehouseId() == wh));

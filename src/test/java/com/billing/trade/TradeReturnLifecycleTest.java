@@ -188,7 +188,7 @@ class TradeReturnLifecycleTest {
                 .refundType());
         assertEquals("OUT", trade.refundService().findByReturn(creator, returnId)
                 .refundDirection());
-        var pool = trade.costService().pool(skuId, warehouseId).orElseThrow();
+        var pool = com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow();
         assertEquals(130_000L, pool.quantityScaled());
         assertEquals(6_500L, pool.amountMinor());
     }
@@ -218,7 +218,7 @@ class TradeReturnLifecycleTest {
         assertEquals(0L, restored.returnedMinor());
         assertEquals(0L, restored.receivedMinor());
         assertEquals("OPEN", restored.status());
-        var pool = trade.costService().pool(skuId, warehouseId).orElseThrow();
+        var pool = com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow();
         assertEquals(100_000L, pool.quantityScaled());
         assertEquals(5_000L, pool.amountMinor());
     }
@@ -282,9 +282,9 @@ class TradeReturnLifecycleTest {
         trade.returnService().post(pending, creator, key("pp"));
         assertEquals(100_000L, trade.stock().balance(skuId, warehouseId));
         assertEquals(30_000L, trade.stock().balance(skuId, qcWarehouse));
-        assertEquals(5_000L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+        assertEquals(5_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow()
                 .amountMinor());
-        assertEquals(1_500L, trade.costService().pool(skuId, qcWarehouse).orElseThrow()
+        assertEquals(1_500L, com.billing.support.CostEngineFixture.from(database).pool(skuId, qcWarehouse).orElseThrow()
                 .amountMinor());
 
         long sellable = trade.returnService().createSaleReturn(creator, source, DATE, "可售退货",
@@ -294,7 +294,7 @@ class TradeReturnLifecycleTest {
         trade.returnService().approve(sellable, approver, key("sa"));
         trade.returnService().post(sellable, creator, key("sp"));
         assertEquals(120_000L, trade.stock().balance(skuId, warehouseId));
-        assertEquals(6_000L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+        assertEquals(6_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow()
                 .amountMinor());
         assertEquals(30_000L, trade.stock().balance(skuId, qcWarehouse));
     }

@@ -173,7 +173,7 @@ class TradeGuiE2ETest {
         assertEquals(19_000L, trade.payables().sumOpenPayableBalance());
         assertEquals(3, trade.payables().listAll(10).size());
         assertEquals(6, trade.orders().fulfillments(orderId).size());
-        assertEquals(6, trade.costService().recentEntries(20).size());
+        assertEquals(6, com.billing.support.CostEngineFixture.from(database).recentEntries(20).size());
 
         fxRun(stageB::close);
         database.close();
@@ -354,7 +354,7 @@ class TradeGuiE2ETest {
                 trade.masterData().findFundAccountByCode("RC-CASH").orElseThrow().id()));
         assertEquals(2, trade.settlements().listPayments(null, null, null, 10).size());
         assertEquals(6, trade.orders().fulfillments(orderId).size());
-        assertEquals(8, trade.costService().recentEntries(30).size());
+        assertEquals(8, com.billing.support.CostEngineFixture.from(database).recentEntries(30).size());
         database.close();
         System.out.println("P4-R2 sales GUI E2E 截图输出：" + out);
     }
@@ -1045,11 +1045,11 @@ class TradeGuiE2ETest {
         assertEquals(0L, trade.stock().balance(
                 trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id(),
                 qcWarehouse));
-        assertEquals(3_500L, trade.costService().pool(
+        assertEquals(3_500L, com.billing.support.CostEngineFixture.from(database).pool(
                 trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id(),
                 trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id())
                 .orElseThrow().amountMinor());
-        assertEquals(1_500L, trade.costService().pool(
+        assertEquals(1_500L, com.billing.support.CostEngineFixture.from(database).pool(
                 trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id(),
                 damageWarehouse).orElseThrow().amountMinor());
         assertEquals(-2_000L, trade.fundLedger().netAll());
@@ -1493,9 +1493,9 @@ class TradeGuiE2ETest {
         assertEquals(50_000L, trade.stock().balance(sku, target));
         assertEquals(0L, trade.stock().balance(sku,
                 trade.masterData().findWarehouseByCode("SYS-TRANSIT").orElseThrow().id()));
-        assertEquals(7_500L, trade.costService().pool(sku, source).orElseThrow()
+        assertEquals(7_500L, com.billing.support.CostEngineFixture.from(database).pool(sku, source).orElseThrow()
                 .amountMinor());
-        assertEquals(2_500L, trade.costService().pool(sku, target).orElseThrow()
+        assertEquals(2_500L, com.billing.support.CostEngineFixture.from(database).pool(sku, target).orElseThrow()
                 .amountMinor());
         assertEquals("POSTED", trade.inventoryOperationService().search(
                 trade.operators().findByIdentityId(sessionB.identityId()).orElseThrow().id(),
@@ -1859,8 +1859,9 @@ class TradeGuiE2ETest {
         trade.returnService().approve(returned, opBSeed, key + "-a");
         services.securitySession().switchTo(sessionA);
         trade.returnService().post(returned, opA, key + "-p");
-        assertEquals(1, trade.qualities().search(null, null, null, null, 0, 10).size());
-        long qualityId = trade.qualities().search(null, null, null, null, 0, 10).get(0).id();
+        var authorizedQuality = trade.qualityService().search(opA, null, null, null, null, 0, 10);
+        assertEquals(1, authorizedQuality.size());
+        long qualityId = authorizedQuality.get(0).id();
         assertEquals(100_000L, trade.qualityService().find(opA, qualityId).quantityScaled());
 
         AccessContext loginA = loginThroughUi("我", "135790",
@@ -2017,6 +2018,125 @@ class TradeGuiE2ETest {
         assertEquals(2, tableRowCount(stage, "库存", "库存"));
         fxRun(stage::close);
         database.close();
+    }
+
+    @Test
+    @DisplayName("P5-R4 工作台多身份库存与成本授权真实 JavaFX")
+    void workbenchWarehousePermissionsThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(), "未设置 " + OUTPUT_ENV);
+        Path out = Path.of(env).toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+        Path home = Files.createTempDirectory("billing-p5-r4-gui-");
+        try (Database database = TempDb.freshDatabase(home)) {
+            AppServices services = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+            AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null, database, services));
+            var auth = services.authenticationService();
+            long identityA = auth.identities().get(0).id();
+            String pin = Integer.toString(java.util.concurrent.ThreadLocalRandom.current().nextInt(100000, 999999));
+            auth.initializeCredential(identityA, "PIN", pin.toCharArray());
+            var sessionA = loginThroughUi("我", pin, out.resolve("r4-admin-login.png"));
+            services.securitySession().switchTo(sessionA);
+            TradeServices trade = TradeServices.create(database, services);
+            trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                    LocalDate.of(2026, 11, 30), "OPEN"));
+            seedReturnMasters(trade);
+            long warehouseA = trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id();
+            long warehouseB = trade.masterData().insertWarehouse(new Warehouse(0, "R4-WH-B", "R4 分仓",
+                    null, null, null, false, "ACTIVE"));
+            Stage admin = openShell();
+            long adminOperator;
+            try {
+                navigateToTrade(admin);
+                bindCurrentIdentity(admin, trade, sessionA);
+                adminOperator = trade.operators().findByIdentityId(identityA).orElseThrow().id();
+                seedPurchaseDoc(trade, adminOperator, "20", "5.00");
+                long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+                long unit = trade.masterData().findUnitByCode("PCS").orElseThrow().id();
+                trade.transferService().transfer(adminOperator, warehouseA, warehouseB, LocalDate.now(),
+                        List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1, Quantity.of("5"),
+                                UnitPrice.ZERO, 0, "R4 多仓", null)), "R4-" + java.util.UUID.randomUUID());
+                clickButton(admin, "刷新");
+                selectOuter(admin, "库存");
+                selectInner(admin, "库存");
+                assertEquals(2, tableRowCount(admin, "库存", "库存"));
+                cleanSnapshot(admin, out.resolve("r4-admin-inventory.png"), "库存", "库存");
+                selectInner(admin, "成本");
+                assertEquals(2, tableRowCount(admin, "库存", "成本"));
+                cleanSnapshot(admin, out.resolve("r4-admin-cost.png"), "库存", "成本");
+            } finally {
+                fxRun(admin::close);
+            }
+
+            var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
+                    database.connections());
+            var managerContext = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+            managerContext.securitySession().switchTo(sessionA);
+            var manager = TradeServices.create(database, managerContext).inventoryAccessService();
+            for (String role : List.of("B", "C", "D")) {
+                String name = "R4 " + role;
+                long id = managerContext.familyCollaborationService().createMember(sessionA, name, FamilyRole.MEMBER);
+                auth.initializeCredential(id, "PIN", pin.toCharArray());
+                long operator = trade.operators().insert("R4-" + role, name, id);
+                long warehouse = role.equals("C") ? warehouseB : warehouseA;
+                for (var action : List.of(com.billing.trade.security.InventoryAction.OVERVIEW,
+                        com.billing.trade.security.InventoryAction.DETAIL,
+                        com.billing.trade.security.InventoryAction.LEDGER)) {
+                    permissions.setAction(operator, action, true);
+                    permissions.setWarehouse(operator, warehouse, action, true);
+                }
+                if (!role.equals("D")) {
+                    permissions.setAction(operator, com.billing.trade.security.InventoryAction.COST, true);
+                    permissions.setWarehouse(operator, warehouse, com.billing.trade.security.InventoryAction.COST, true);
+                    trade.operators().grant(operator, com.billing.trade.security.TradeModule.RECEIVABLE_PAYABLE,
+                            com.billing.trade.security.TradeOperation.BROWSE, true);
+                }
+                var current = loginThroughUi(name, pin, out.resolve("r4-" + role + "-login.png"));
+                services.securitySession().switchTo(current);
+                Stage stage = openShell();
+                try {
+                    navigateToTrade(stage);
+                    cleanSnapshot(stage, out.resolve("r4-" + role + "-summary.png"));
+                    selectOuter(stage, "库存");
+                    selectInner(stage, "库存");
+                    Parent inventory = tabContent(stage, "库存", "库存");
+                    fxRun(() -> {
+                        var table = (TableView<?>) inventory.lookup("#inventoryLedgerTable");
+                        assertEquals(1, table.getItems().size());
+                        var row = (com.billing.trade.repository.TradeInventoryLedgerRepository.OverviewRow)
+                                table.getItems().get(0);
+                        assertEquals(warehouse, row.warehouseId());
+                        var warehouseFilter = (ComboBox<?>) inventory.lookup("#inventoryWarehouseFilter");
+                        assertEquals(1, warehouseFilter.getItems().stream().filter(java.util.Objects::nonNull).count());
+                        assertEquals(!role.equals("D"), table.getColumns().stream()
+                                .anyMatch(column -> "金额".equals(column.getText())));
+                    });
+                    cleanSnapshot(stage, out.resolve("r4-" + role + "-inventory.png"), "库存", "库存");
+                    selectInner(stage, "成本");
+                    if (!role.equals("D")) {
+                        assertEquals(1, tableRowCount(stage, "库存", "成本"));
+                    }
+                    cleanSnapshot(stage, out.resolve("r4-" + role + "-cost.png"), "库存", "成本");
+                    if (role.equals("B")) {
+                        for (var action : List.of(com.billing.trade.security.InventoryAction.DETAIL,
+                                com.billing.trade.security.InventoryAction.OVERVIEW,
+                                com.billing.trade.security.InventoryAction.COST)) {
+                            manager.setWarehouse(adminOperator, operator, warehouse, action, false);
+                        }
+                        clickButton(stage, "刷新");
+                        selectOuter(stage, "库存");
+                        selectInner(stage, "库存");
+                        assertEquals(0, tableRowCount(stage, "库存", "库存"));
+                        assertEquals(current.sessionId(), services.securitySession().requireCurrent().sessionId());
+                        cleanSnapshot(stage, out.resolve("r4-B-revoked.png"), "库存", "库存");
+                    }
+                } finally {
+                    fxRun(stage::close);
+                }
+            }
+        }
     }
 
     private static int tableRowCount(Stage stage, String outerTab, String innerTab) {

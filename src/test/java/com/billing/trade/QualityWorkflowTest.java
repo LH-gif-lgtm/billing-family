@@ -122,9 +122,9 @@ class QualityWorkflowTest {
         assertEquals(qcWarehouseId, quality.currentWarehouseId());
         assertEquals(100_000L, trade.stock().balance(skuId, warehouseId));
         assertEquals(40_000L, trade.stock().balance(skuId, qcWarehouseId));
-        assertEquals(5_000L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+        assertEquals(5_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow()
                 .amountMinor());
-        assertEquals(2_000L, trade.costService().pool(skuId, qcWarehouseId).orElseThrow()
+        assertEquals(2_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, qcWarehouseId).orElseThrow()
                 .amountMinor());
 
         long inspected = trade.qualityService().inspect(as(creator), quality.id(),
@@ -132,9 +132,9 @@ class QualityWorkflowTest {
         assertEquals(quality.id(), inspected);
         assertEquals(140_000L, trade.stock().balance(skuId, warehouseId));
         assertEquals(0L, trade.stock().balance(skuId, qcWarehouseId));
-        assertEquals(7_000L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+        assertEquals(7_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow()
                 .amountMinor());
-        assertEquals(0L, trade.costService().pool(skuId, qcWarehouseId).orElseThrow()
+        assertEquals(0L, com.billing.support.CostEngineFixture.from(database).pool(skuId, qcWarehouseId).orElseThrow()
                 .amountMinor());
         var passed = trade.qualityService().find(as(creator), quality.id());
         assertEquals("SALEABLE", passed.status());
@@ -159,7 +159,7 @@ class QualityWorkflowTest {
                 key("damage"));
         assertEquals(0L, trade.stock().balance(skuId, qcWarehouseId));
         assertEquals(40_000L, trade.stock().balance(skuId, damageWarehouseId));
-        assertEquals(2_000L, trade.costService().pool(skuId, damageWarehouseId).orElseThrow()
+        assertEquals(2_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, damageWarehouseId).orElseThrow()
                 .amountMinor());
         assertEquals("DAMAGED", trade.qualityService().find(as(creator), quality.id()).status());
 
@@ -227,14 +227,14 @@ class QualityWorkflowTest {
         assertEquals(100_000L, ops.activeScrappedQuantity(quality));
         assertEquals(List.of(three, two, five), ops.qualityScrapDocuments(quality));
         assertEquals(0L, trade.stock().balance(skuId, damageWarehouseId));
-        assertEquals(0L, trade.costService().pool(skuId, damageWarehouseId).orElseThrow().amountMinor());
+        assertEquals(0L, com.billing.support.CostEngineFixture.from(database).pool(skuId, damageWarehouseId).orElseThrow().amountMinor());
         assertThrows(BusinessException.class, () -> approvedScrap(quality, "1"));
         String reverse = key("reverse-three");
         trade.inventoryOperationService().voidScrap(three, as(approver), "误报损恢复", reverse);
         trade.inventoryOperationService().voidScrap(three, as(approver), "误报损恢复", reverse);
         assertEquals(70_000L, ops.activeScrappedQuantity(quality));
         assertEquals(30_000L, trade.stock().balance(skuId, damageWarehouseId));
-        assertEquals(1_500L, trade.costService().pool(skuId, damageWarehouseId).orElseThrow().amountMinor());
+        assertEquals(1_500L, com.billing.support.CostEngineFixture.from(database).pool(skuId, damageWarehouseId).orElseThrow().amountMinor());
         long replacement = approvedScrap(quality, "3");
         trade.inventoryOperationService().postScrap(replacement, as(creator), quality, key("replace"));
         assertEquals(100_000L, ops.activeScrappedQuantity(quality));
@@ -273,7 +273,7 @@ class QualityWorkflowTest {
         assertThrows(BusinessException.class, () -> trade.documentService().post(b, as(creator), key("generic-b")));
         assertEquals(watermark, trade.stock().ledgerWatermark(skuId, damageWarehouseId));
         assertEquals(60_000L, trade.stock().balance(skuId, damageWarehouseId));
-        assertEquals(3_000L, trade.costService().pool(skuId, damageWarehouseId).orElseThrow().amountMinor());
+        assertEquals(3_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, damageWarehouseId).orElseThrow().amountMinor());
         assertEquals("APPROVED", trade.documents().find(b).orElseThrow().status().name());
         assertEquals(0, trade.inventoryOperationService().moves(as(creator), b).size());
     }
@@ -325,7 +325,8 @@ class QualityWorkflowTest {
         }
         assertEquals(0L, ops.activeScrappedQuantity(quality));
         assertEquals(50_000L, trade.stock().balance(skuId, damageWarehouseId));
-        long pending = trade.documents().searchInventory(TradeDocumentType.DAMAGE, "DRAFT", false, 0, 10)
+        long pending = trade.inventoryOperationService().search(as(creator),
+                        TradeDocumentType.DAMAGE, "DRAFT", false, 0, 10)
                 .stream().filter(d -> quality == trade.documents().sourceQualityId(d.id()))
                 .findFirst().orElseThrow().id();
         trade.inventoryOperationService().submitScrap(pending, as(creator), key("race-submit"));
@@ -335,6 +336,22 @@ class QualityWorkflowTest {
         assertEquals(30_000L, ops.activeScrappedQuantity(quality));
         assertEquals(20_000L, trade.inventoryOperationService().qualityScrapRemaining(
                 as(creator), quality));
+    }
+
+    @Test
+    void qualitySearchAndCountDoNotRevealAnUnauthorizedWarehouse() {
+        long quality = damagedReturn("5");
+        as(creator);
+        assertEquals(1, trade.qualityService().count(creator, null, null, null, null));
+        assertEquals(quality, trade.qualityService().find(creator, quality).id());
+        var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
+                database.connections());
+        permissions.setWarehouse(creator, damageWarehouseId,
+                com.billing.trade.security.InventoryAction.DETAIL, false);
+        assertEquals(0, trade.qualityService().count(creator, null, null, null, null));
+        assertTrue(trade.qualityService().search(creator, null, null, null, null, 0, 20).isEmpty());
+        assertThrows(com.billing.trade.security.TradeAccessDeniedException.class,
+                () -> trade.qualityService().find(creator, quality));
     }
 
     @Test

@@ -173,6 +173,111 @@ class InventoryLedgerTest {
         assertFalse(text.contains("LEDGER-A"));
     }
 
+    @Test void exportCannotReplaceForeignWarehouseTarget() throws Exception {
+        var permissions = new TradeInventoryPermissionRepository(db.connections());
+        permissions.setAction(reader, InventoryAction.EXPORT, true);
+        permissions.setWarehouse(reader, wh1, InventoryAction.EXPORT, true);
+        family.securitySession().switchTo(readerSessionValue);
+        Path target = temp.resolve("protected.csv");
+        Files.writeString(target, "original");
+        assertThrows(TradeAccessDeniedException.class,
+                () -> trade.inventoryLedgerService().exportCsv(reader,
+                        new Filter(null, wh2, null, null, null, null, null, null, true), target));
+        assertEquals("original", Files.readString(target));
+        assertEquals(1, trade.inventoryLedgerService().exportCsv(reader, Filter.empty(), target));
+        assertTrue(Files.readString(target).contains("LEDGER-A"));
+        assertFalse(Files.readString(target).contains("LEDGER-B"));
+    }
+
+    @Test void costPredicateCannotRevealMaskedCostsThroughCount() {
+        family.securitySession().switchTo(readerSessionValue);
+        assertThrows(TradeAccessDeniedException.class,
+                () -> trade.inventoryLedgerService().overview(reader,
+                        new Filter(null, wh1, null, null, null, null, 1L, null, true), 0, 20));
+        for (String status : List.of("COST_MISSING", "COST_MISMATCH", "ANOMALY", "M", "X")) {
+            assertThrows(TradeAccessDeniedException.class,
+                    () -> trade.inventoryLedgerService().overview(reader,
+                            new Filter(null, wh1, null, status, null, null, null, null, true), 0, 20));
+        }
+        assertEquals(1, trade.inventoryLedgerService().overview(reader, Filter.empty(), 0, 20).total());
+    }
+
+    @Test void ledgerCostRequiresTheSpecificWarehouseGrant() {
+        var permissions = new TradeInventoryPermissionRepository(db.connections());
+        permissions.setAction(reader, InventoryAction.COST, true);
+        permissions.setWarehouse(reader, wh2, InventoryAction.COST, true);
+        family.securitySession().switchTo(readerSessionValue);
+        var page = trade.inventoryLedgerService().ledger(reader, sku, wh1, null, null,
+                null, null, null, 0, 20);
+        assertTrue(page.total() > 0);
+        assertTrue(page.rows().stream().allMatch(row -> row.amountMinor() == 0
+                && row.unitCostScaled() == 0));
+    }
+
+    @Test void cardDoesNotListDocumentsFromAnUnauthorizedWarehouse() {
+        family.securitySession().switchTo(readerSessionValue);
+        var card = trade.inventoryLedgerService().card(reader, sku);
+        assertEquals(1, card.warehouses().size());
+        assertFalse(card.documents().isEmpty());
+        assertTrue(card.documents().stream().allMatch(row -> "LEDGER-A".equals(row.warehouseCode())));
+    }
+
+    @Test void quantitySummaryAndStockReadRecheckWarehouseGrantsWithoutRelogin() {
+        assertEquals(200_000L, trade.inventoryLedgerService().totalQuantity(operator));
+        family.securitySession().switchTo(readerSessionValue);
+        assertEquals(150_000L, trade.inventoryLedgerService().totalQuantity(reader));
+        var administrator = AppServices.create(db, TempDb.paths(temp), AppVersion.VERSION);
+        administrator.securitySession().switchTo(adminSession);
+        var manager = TradeServices.create(db, administrator).inventoryAccessService();
+        manager.setWarehouse(operator, reader, wh1, InventoryAction.OVERVIEW, false);
+        manager.setWarehouse(operator, reader, wh1, InventoryAction.DETAIL, false);
+        assertEquals(readerSessionValue.sessionId(), family.securitySession().requireCurrent().sessionId());
+        assertThrows(TradeAccessDeniedException.class,
+                () -> trade.inventoryLedgerService().totalQuantity(reader));
+        assertThrows(TradeAccessDeniedException.class,
+                () -> trade.inventoryLedgerService().overview(reader, Filter.empty(), 0, 20));
+        assertThrows(TradeAccessDeniedException.class,
+                () -> trade.inventoryLedgerService().card(reader, sku));
+    }
+
+    @Test void workbenchSummaryAndCostLayersUseDifferentPermissions() {
+        assertNotNull(trade.workbenchReadService().summary(operator).receivable());
+        assertFalse(trade.financialReportService().costLayers(operator, sku, wh1).isEmpty());
+        trade.operators().grant(reader, com.billing.trade.security.TradeModule.RECEIVABLE_PAYABLE,
+                com.billing.trade.security.TradeOperation.BROWSE, false);
+        family.securitySession().switchTo(readerSessionValue);
+        var result = trade.workbenchReadService().summary(reader);
+        assertEquals(150_000L, result.quantity());
+        assertNull(result.receivable());
+        assertNull(result.payable());
+        assertThrows(TradeAccessDeniedException.class, () -> trade.workbenchReadService().summary(operator));
+        assertThrows(TradeAccessDeniedException.class,
+                () -> trade.financialReportService().costLayers(reader, sku, wh1));
+    }
+
+    @Test void oneWarehouseCostGrantDoesNotAuthorizeGlobalReconciliation() {
+        assertEquals("PASS", trade.inventoryReconcileService().run(operator).status());
+        var permissions = new TradeInventoryPermissionRepository(db.connections());
+        permissions.setWarehouse(operator, wh2, InventoryAction.COST, false);
+        assertThrows(TradeAccessDeniedException.class,
+                () -> trade.inventoryReconcileService().run(operator));
+    }
+
+    @Test void transferListCountAndDetailsRequireBothWarehouses() {
+        var operations = trade.inventoryOperationService();
+        var visible = operations.search(operator, TradeDocumentType.TRANSFER, null, true, 0, 20);
+        assertEquals(1, visible.size());
+        assertEquals(1, operations.count(operator, TradeDocumentType.TRANSFER, null, true));
+        long transfer = visible.get(0).id();
+        assertEquals(transfer, operations.requireVisible(operator, transfer).id());
+        family.securitySession().switchTo(readerSessionValue);
+        assertTrue(operations.search(reader, TradeDocumentType.TRANSFER, null, true, 0, 20).isEmpty());
+        assertEquals(0, operations.count(reader, TradeDocumentType.TRANSFER, null, true));
+        assertThrows(TradeAccessDeniedException.class, () -> operations.requireVisible(reader, transfer));
+        assertThrows(TradeAccessDeniedException.class,
+                () -> operations.search(reader, TradeDocumentType.PURCHASE, null, false, 0, 20));
+    }
+
     @Test void independentRecomputePassesAndDetectsTamperedFacts() throws Exception {
         var clean = trade.inventoryReconcileService().run(operator);
         assertEquals("PASS", clean.status(), clean.toString());

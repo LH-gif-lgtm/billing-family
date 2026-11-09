@@ -130,13 +130,13 @@ class TradePurchaseFulfillmentLifecycleTest {
         assertEquals(trade.stock().balance(skuB, warehouseId),
                 trade.stock().ledgerNet(skuB, warehouseId));
 
-        var poolA = trade.costService().pool(skuA, warehouseId).orElseThrow();
-        var poolB = trade.costService().pool(skuB, warehouseId).orElseThrow();
+        var poolA = com.billing.support.CostEngineFixture.from(database).pool(skuA, warehouseId).orElseThrow();
+        var poolB = com.billing.support.CostEngineFixture.from(database).pool(skuB, warehouseId).orElseThrow();
         assertEquals(100_000L, poolA.quantityScaled());
         assertEquals(5_000L, poolA.amountMinor());
         assertEquals(200_000L, poolB.quantityScaled());
         assertEquals(14_000L, poolB.amountMinor());
-        assertEquals(6, trade.costService().recentEntries(100).stream()
+        assertEquals(6, com.billing.support.CostEngineFixture.from(database).recentEntries(100).stream()
                 .filter(entry -> entry.status().equals("READY")).count());
 
         assertEquals(19_000L, trade.payables().sumOpenPayableBalance());
@@ -169,7 +169,7 @@ class TradePurchaseFulfillmentLifecycleTest {
         assertEquals(0L, trade.stock().balance(skuA, warehouseId));
         assertEquals(0L, trade.stock().balance(skuB, warehouseId));
         assertTrue(trade.payables().listAll(10).isEmpty());
-        assertTrue(trade.costService().recentEntries(20).isEmpty());
+        assertTrue(com.billing.support.CostEngineFixture.from(database).recentEntries(20).isEmpty());
         assertEquals(0L, trade.orderService().lines(draft).get(0).fulfilledQuantityScaled());
 
         long other = approvedOrder(false, "1", "5.00", "1", "7.00");
@@ -210,12 +210,12 @@ class TradePurchaseFulfillmentLifecycleTest {
         long stockABefore = trade.stock().balance(skuA, warehouseId);
         long stockBBefore = trade.stock().balance(skuB, warehouseId);
         long payableBefore = trade.payables().sumOpenPayableBalance();
-        long costBefore = trade.costService().recentEntries(50).size();
+        long costBefore = com.billing.support.CostEngineFixture.from(database).recentEntries(50).size();
         assertThrows(BusinessException.class, () -> receive(rollbackOrder, ra, "1", rb, "21"));
         assertEquals(stockABefore, trade.stock().balance(skuA, warehouseId));
         assertEquals(stockBBefore, trade.stock().balance(skuB, warehouseId));
         assertEquals(payableBefore, trade.payables().sumOpenPayableBalance());
-        assertEquals(costBefore, trade.costService().recentEntries(50).size());
+        assertEquals(costBefore, com.billing.support.CostEngineFixture.from(database).recentEntries(50).size());
         assertEquals(0L, trade.orderService().lines(rollbackOrder).get(0).fulfilledQuantityScaled());
         assertEquals("APPROVED", trade.orderService().require(rollbackOrder).status());
     }
@@ -252,10 +252,10 @@ class TradePurchaseFulfillmentLifecycleTest {
         assertEquals(100_000L, trade.stock().balance(skuA, warehouseId));
         assertEquals(200_000L, trade.stock().balance(skuB, warehouseId));
         assertEquals(19_000L, trade.payables().sumOpenPayableBalance());
-        assertEquals(2, trade.costService().recentEntries(20).size());
+        assertEquals(2, com.billing.support.CostEngineFixture.from(database).recentEntries(20).size());
         assertEquals(2, trade.orders().fulfillments(order).size());
         assertEquals("COMPLETED", trade.orderService().require(order).status());
-        assertFalse(trade.costService().recentEntries(20).isEmpty());
+        assertFalse(com.billing.support.CostEngineFixture.from(database).recentEntries(20).isEmpty());
     }
 
     private long approvedOrder(boolean basic, String qtyA, String priceA,

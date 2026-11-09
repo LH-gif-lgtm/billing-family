@@ -128,9 +128,9 @@ class InventoryOperationsTest {
         assertEquals(0L, trade.stock().balance(skuId, transit));
         assertEquals(50_000L, trade.stock().balance(skuId, targetWarehouseId));
         assertEquals(150_000L, trade.stock().balance(skuId, warehouseId));
-        assertEquals(7_500L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+        assertEquals(7_500L, com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow()
                 .amountMinor());
-        assertEquals(2_500L, trade.costService().pool(skuId, targetWarehouseId).orElseThrow()
+        assertEquals(2_500L, com.billing.support.CostEngineFixture.from(database).pool(skuId, targetWarehouseId).orElseThrow()
                 .amountMinor());
         assertEquals("POSTED", trade.documents().find(transfer).orElseThrow().status().name());
         trade.inventoryOperationService().reverseTransfer(transfer, as(approver), "调拨冲正",
@@ -138,7 +138,7 @@ class InventoryOperationsTest {
         assertEquals("VOIDED", trade.documents().find(transfer).orElseThrow().status().name());
         assertEquals(200_000L, trade.stock().balance(skuId, warehouseId));
         assertEquals(0L, trade.stock().balance(skuId, targetWarehouseId));
-        assertEquals(10_000L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+        assertEquals(10_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow()
                 .amountMinor());
     }
 
@@ -164,7 +164,7 @@ class InventoryOperationsTest {
         var returned = trade.inventoryOperationService().moves(as(creator), request).stream()
                 .filter(m -> "RETURN".equals(m.moveType())).findFirst().orElseThrow();
         assertEquals(500L, returned.costMinor(), "退料移动必须记录实际入库成本，不能记录为零");
-        assertEquals(returned.costMinor(), trade.costService().entriesForDocument(returned.childDocumentId())
+        assertEquals(returned.costMinor(), com.billing.support.CostEngineFixture.from(database).entriesForDocument(returned.childDocumentId())
                 .stream().filter(e -> "IN".equals(e.direction())).mapToLong(e -> e.amountMinor()).sum());
         trade.inventoryOperationService().issue(request, as(creator),
                 List.of(new TradeInventoryOperationService.MoveLine(line, Quantity.of("1"))),
@@ -190,7 +190,7 @@ class InventoryOperationsTest {
         trade.inventoryOperationService().approveScrap(scrap, as(approver), key("sa"));
         trade.inventoryOperationService().postScrap(scrap, as(creator), null, key("sp"));
         assertEquals(180_000L, trade.stock().balance(skuId, warehouseId));
-        assertEquals(9_000L, trade.costService().pool(skuId, warehouseId).orElseThrow()
+        assertEquals(9_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow()
                 .amountMinor());
 
         long count = trade.stocktakeService().createDraft(as(creator), warehouseId, DATE,
@@ -223,10 +223,10 @@ class InventoryOperationsTest {
         trade.inventoryOperationService().postScrap(scrap, as(creator), null, key("sp"));
         assertEquals(200_000L, trade.stock().balance(skuId, warehouseId));
         long watermark = trade.stock().ledgerWatermark(skuId, warehouseId);
-        long cost = trade.costService().pool(skuId, warehouseId).orElseThrow().amountMinor();
+        long cost = com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow().amountMinor();
         assertThrows(BusinessException.class, () -> trade.documentService().post(count, as(creator), key("stale-post")));
         assertEquals(watermark, trade.stock().ledgerWatermark(skuId, warehouseId));
-        assertEquals(cost, trade.costService().pool(skuId, warehouseId).orElseThrow().amountMinor());
+        assertEquals(cost, com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow().amountMinor());
         assertEquals("APPROVED", trade.documents().find(count).orElseThrow().status().name());
     }
 

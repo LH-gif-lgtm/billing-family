@@ -130,8 +130,8 @@ class SalesFulfillmentLifecycleTest {
         assertEquals(3, receivables.stream().filter(r -> "OPEN".equals(r.status())).count());
         assertEquals(6, trade.orders().fulfillments(order).size());
 
-        var poolA = trade.costService().pool(skuA, warehouseId).orElseThrow();
-        var poolB = trade.costService().pool(skuB, warehouseId).orElseThrow();
+        var poolA = com.billing.support.CostEngineFixture.from(database).pool(skuA, warehouseId).orElseThrow();
+        var poolB = com.billing.support.CostEngineFixture.from(database).pool(skuB, warehouseId).orElseThrow();
         assertEquals(100_000L, poolA.quantityScaled());
         assertEquals(5_000L, poolA.amountMinor());
         assertEquals(100_000L, poolB.quantityScaled());
@@ -140,7 +140,7 @@ class SalesFulfillmentLifecycleTest {
                 trade.stock().ledgerNet(skuA, warehouseId));
         assertEquals(trade.stock().balance(skuB, warehouseId),
                 trade.stock().ledgerNet(skuB, warehouseId));
-        assertEquals(8, trade.costService().recentEntries(20).size()); // 2 入库 + 6 出库
+        assertEquals(8, com.billing.support.CostEngineFixture.from(database).recentEntries(20).size()); // 2 入库 + 6 出库
     }
 
     @Test
