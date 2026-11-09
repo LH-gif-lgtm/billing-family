@@ -12,6 +12,7 @@ import com.billing.trade.repository.TradeInventoryLedgerRepository.SkuCard;
 import com.billing.trade.repository.TradeInventoryLedgerRepository.SkuHeader;
 import com.billing.trade.repository.TradeStockRepository;
 import com.billing.trade.security.InventoryAction;
+import com.billing.trade.security.TradeAccessDeniedException;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -46,6 +47,19 @@ public final class TradeInventoryLedgerService {
     }
 
     public OverviewPage overview(long operatorId, Filter filter, int offset, int limit) {
+        return access.readStable(operatorId, () -> overviewScoped(operatorId, filter, offset, limit));
+    }
+
+    public long totalQuantity(long operatorId) {
+        return access.readStable(operatorId, () -> {
+            if (access.visibleWarehouseIds(operatorId, InventoryAction.OVERVIEW).isEmpty()) {
+                throw new TradeAccessDeniedException("没有获准查看库存总量的仓库。");
+            }
+            return stock.read(connection -> ledger.totalQuantity(connection, operatorId));
+        });
+    }
+
+    private OverviewPage overviewScoped(long operatorId, Filter filter, int offset, int limit) {
         if (limit != 20 && limit != 50 && limit != 100) {
             throw new BusinessException("库存总览每页只能取 20、50 或 100 条。");
         }
@@ -55,7 +69,7 @@ public final class TradeInventoryLedgerService {
         Filter f = filter == null ? Filter.empty() : filter;
         List<Long> visible = access.visibleWarehouseIds(operatorId, InventoryAction.DETAIL);
         if (visible.isEmpty()) {
-            return new OverviewPage(List.of(), 0);
+            throw new TradeAccessDeniedException("没有获准查看库存的仓库。");
         }
         if (f.warehouseId() != null) {
             access.require(operatorId, InventoryAction.DETAIL, f.warehouseId());
@@ -64,11 +78,12 @@ public final class TradeInventoryLedgerService {
         Set<Long> costSet = canCost
                 ? new HashSet<>(access.visibleWarehouseIds(operatorId, InventoryAction.COST))
                 : Set.of();
+        requireCostFilter(f, f.warehouseId() == null ? visible : List.of(f.warehouseId()), costSet);
         List<OverviewRow> rows = new ArrayList<>();
         long total = 0L;
         if (f.warehouseId() != null) {
             OverviewPage page = stock.read(connection ->
-                    ledger.overviewPage(connection, f, offset, limit));
+                    ledger.overviewPage(connection, f, operatorId, offset, limit));
             rows.addAll(page.rows());
             total = page.total();
         } else {
@@ -78,7 +93,7 @@ public final class TradeInventoryLedgerService {
                         f.status(), f.minQuantityScaled(), f.maxQuantityScaled(),
                         f.minAmountMinor(), f.maxAmountMinor(), f.includeZero());
                 OverviewPage page = stock.read(connection ->
-                        ledger.overviewPage(connection, scoped, 0, fetch));
+                        ledger.overviewPage(connection, scoped, operatorId, 0, fetch));
                 rows.addAll(page.rows());
                 total = Math.addExact(total, page.total());
             }
@@ -97,8 +112,15 @@ public final class TradeInventoryLedgerService {
     }
 
     public SkuCard card(long operatorId, long skuId) {
+        return access.readStable(operatorId, () -> cardScoped(operatorId, skuId));
+    }
+
+    private SkuCard cardScoped(long operatorId, long skuId) {
         access.require(operatorId, InventoryAction.DETAIL);
         List<Long> visible = access.visibleWarehouseIds(operatorId, InventoryAction.DETAIL);
+        if (visible.isEmpty()) {
+            throw new TradeAccessDeniedException("没有获准查看库存的仓库。");
+        }
         boolean canCost = access.can(operatorId, InventoryAction.COST);
         Set<Long> costSet = canCost
                 ? new HashSet<>(access.visibleWarehouseIds(operatorId, InventoryAction.COST))
@@ -108,14 +130,13 @@ public final class TradeInventoryLedgerService {
             if (header == null) {
                 throw new BusinessException("SKU 不存在。");
             }
-            List<OverviewRow> warehouses = ledger.overviewForSku(connection, skuId).stream()
-                    .filter(row -> visible.contains(row.warehouseId()))
+            List<OverviewRow> warehouses = ledger.overviewForSku(connection, skuId, operatorId).stream()
                     .map(row -> costSet.contains(row.warehouseId()) ? row : maskCost(row))
                     .toList();
             return new SkuCard(header, warehouses,
-                    ledger.documentsForSku(connection, skuId, 50),
-                    ledger.qualitiesForSku(connection, skuId),
-                    ledger.transitProgressForSku(connection, skuId));
+                    ledger.documentsForSku(connection, skuId, operatorId, 50),
+                    ledger.qualitiesForSku(connection, skuId, operatorId),
+                    ledger.transitProgressForSku(connection, skuId, operatorId, canCost));
         });
     }
 
@@ -123,6 +144,14 @@ public final class TradeInventoryLedgerService {
                                       String documentNo, String documentType,
                                       String direction, String fromDate, String toDate,
                                       int offset, int limit) {
+        return access.readStable(operatorId, () -> ledgerScoped(operatorId, skuId, warehouseId,
+                documentNo, documentType, direction, fromDate, toDate, offset, limit));
+    }
+
+    private InventoryLedgerPage ledgerScoped(long operatorId, long skuId, long warehouseId,
+                                            String documentNo, String documentType,
+                                            String direction, String fromDate, String toDate,
+                                            int offset, int limit) {
         access.require(operatorId, InventoryAction.LEDGER, warehouseId);
         if (limit != 20 && limit != 50 && limit != 100) {
             throw new BusinessException("库存流水每页只能取 20、50 或 100 条。");
@@ -133,7 +162,8 @@ public final class TradeInventoryLedgerService {
         InventoryLedgerPage page = stock.read(connection -> ledger.ledger(connection, skuId,
                 warehouseId, documentNo, documentType, direction, fromDate, toDate,
                 offset, limit));
-        if (!access.can(operatorId, InventoryAction.COST)) {
+        if (!access.can(operatorId, InventoryAction.COST)
+                || !access.hasWarehouse(operatorId, warehouseId, InventoryAction.COST)) {
             List<InventoryLedgerRow> masked = page.rows().stream()
                     .map(TradeInventoryLedgerService::maskCost).toList();
             return new InventoryLedgerPage(masked, page.total());
@@ -142,8 +172,10 @@ public final class TradeInventoryLedgerService {
     }
 
     public List<TradeInventoryLedgerRepository.CategoryRow> categories(long operatorId) {
-        access.require(operatorId, InventoryAction.DETAIL);
-        return stock.read(ledger::categories);
+        return access.readStable(operatorId, () -> {
+            access.require(operatorId, InventoryAction.DETAIL);
+            return stock.read(ledger::categories);
+        });
     }
 
     /** Export exactly the filtered, warehouse-visible rows; cost columns require COST. */
@@ -152,16 +184,50 @@ public final class TradeInventoryLedgerService {
         if (target == null) {
             throw new BusinessException("请选择导出文件。");
         }
-        List<Long> visible = access.visibleWarehouseIds(operatorId, InventoryAction.DETAIL);
-        if (visible.isEmpty()) {
-            throw new BusinessException("没有可导出的库存仓范围。");
+        Path output = target.toAbsolutePath().normalize();
+        if (output.getFileName() == null || !output.getFileName().toString()
+                .toLowerCase(java.util.Locale.ROOT).endsWith(".csv")) {
+            throw new BusinessException("库存导出文件必须使用 .csv 扩展名。");
         }
+        Path temporary = null;
+        try {
+            temporary = Files.createTempFile(output.getParent(), ".inventory-", ".tmp");
+            Path pending = temporary;
+            long rows = access.readStable(operatorId, () -> exportScoped(operatorId, filter, pending));
+            Files.move(temporary, output, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            audit.recordSuccess("operator:" + operatorId, "inventory.ledger.export",
+                    "trade.inventory", "INVENTORY_LEDGER", Long.toString(rows),
+                    null, null, Map.of("rows", rows));
+            return rows;
+        } catch (IOException failure) {
+            throw new BusinessException("导出库存台账失败。");
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (IOException ignored) {
+                    // Preserve the original error if temporary file cleanup also fails.
+                }
+            }
+        }
+    }
+
+    private long exportScoped(long operatorId, Filter filter, Path target) {
+        access.require(operatorId, InventoryAction.EXPORT);
+        List<Long> visible = access.visibleWarehouseIds(operatorId, InventoryAction.DETAIL);
+        List<Long> exportScope = access.visibleWarehouseIds(operatorId, InventoryAction.EXPORT);
+        List<Long> exportable = visible.stream().filter(exportScope::contains).toList();
         boolean canCost = access.can(operatorId, InventoryAction.COST);
         Set<Long> costSet = canCost
                 ? new HashSet<>(access.visibleWarehouseIds(operatorId, InventoryAction.COST))
                 : Set.of();
         Filter f = filter == null ? Filter.empty() : filter;
-        List<Long> targets = f.warehouseId() == null ? visible : List.of(f.warehouseId());
+        if (exportable.isEmpty() || (f.warehouseId() != null && !exportable.contains(f.warehouseId()))) {
+            throw new TradeAccessDeniedException("没有获准导出所选仓库的库存。");
+        }
+        List<Long> targets = f.warehouseId() == null ? exportable : List.of(f.warehouseId());
+        requireCostFilter(f, targets, costSet);
         long exported = 0L;
         try (BufferedWriter writer = Files.newBufferedWriter(target, StandardCharsets.UTF_8)) {
             writer.write('\uFEFF');
@@ -176,7 +242,7 @@ public final class TradeInventoryLedgerService {
                 while (true) {
                     int pageOffset = offset;
                     OverviewPage page = stock.read(connection ->
-                            ledger.overviewPage(connection, scoped, pageOffset, 500));
+                            ledger.overviewPage(connection, scoped, operatorId, pageOffset, 500));
                     if (page.rows().isEmpty()) {
                         break;
                     }
@@ -190,13 +256,9 @@ public final class TradeInventoryLedgerService {
                 }
             }
         } catch (IOException e) {
-            throw new BusinessException("导出库存台账失败：" + e.getMessage());
+            throw new BusinessException("导出库存台账失败。");
         }
-        long rowCount = exported;
-        audit.recordSuccess("operator:" + operatorId, "inventory.ledger.export",
-                "trade.inventory", "INVENTORY_LEDGER", Long.toString(rowCount),
-                null, null, Map.of("rows", rowCount, "file", target.getFileName().toString()));
-        return rowCount;
+        return exported;
     }
 
     private static void writeCsvRow(BufferedWriter writer, OverviewRow row) throws IOException {
@@ -242,7 +304,16 @@ public final class TradeInventoryLedgerService {
                 row.categoryName(), row.barcode(), row.warehouseCode(), row.warehouseName(),
                 row.onHandScaled(), row.reservedScaled(), row.availableScaled(),
                 row.inTransitScaled(), row.pendingInspectionScaled(), row.damagedScaled(),
-                row.unsaleableScaled(), row.costQuantityScaled(), 0L, 0L, row.status());
+                row.unsaleableScaled(), 0L, 0L, 0L, row.onHandScaled() == 0 ? "ZERO" : "NORMAL");
+    }
+
+    private static void requireCostFilter(Filter filter, List<Long> targets, Set<Long> costScope) {
+        boolean costFilter = filter.minAmountMinor() != null || filter.maxAmountMinor() != null
+                || Set.of("COST_MISSING", "COST_MISMATCH", "ANOMALY", "M", "X").contains(
+                        filter.status() == null ? "" : filter.status().strip());
+        if (costFilter && !costScope.containsAll(targets)) {
+            throw new TradeAccessDeniedException("成本筛选要求所选仓库的成本查看权限。");
+        }
     }
 
     private static InventoryLedgerRow maskCost(InventoryLedgerRow row) {
@@ -257,6 +328,11 @@ public final class TradeInventoryLedgerService {
     private static String csv(String value) {
         if (value == null) {
             return "";
+        }
+        String first = value.stripLeading();
+        if ((!first.isEmpty() && "=+-@".indexOf(first.charAt(0)) >= 0)
+                || value.startsWith("\t") || value.startsWith("\r") || value.startsWith("\n")) {
+            value = "'" + value;
         }
         String escaped = value.replace("\"", "\"\"");
         return "\"" + escaped + "\"";

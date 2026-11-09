@@ -23,11 +23,11 @@ import com.billing.trade.repository.TradeRefundPaymentRepository;
 import com.billing.trade.repository.TradeRefundRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.repository.TradePayableRepository;
-import com.billing.trade.repository.TradeStockRepository;
 import com.billing.trade.repository.TradeVoucherRepository;
 import com.billing.trade.security.TradeAccessDeniedException;
 import com.billing.trade.security.TradeIdentityService;
 import com.billing.trade.security.TradeOperator;
+import com.billing.trade.security.TradeModule;
 import com.billing.trade.security.InventoryAction;
 import com.billing.trade.service.TradeFinancialReportService.InventoryValuation;
 import com.billing.trade.service.TradeQualityService;
@@ -42,6 +42,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
+import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.collections.FXCollections;
 import javafx.collections.transformation.FilteredList;
@@ -94,6 +96,9 @@ public final class TradeWorkbenchController implements PageController {
 
     private TradeServices trade;
     private TradeIdentityService identity;
+    private AutoCloseable permissionGuard;
+    private AutoCloseable identityGuard;
+    private boolean showing;
 
     private String goodsSearch = "";
     private String skuSearch = "";
@@ -289,7 +294,48 @@ public final class TradeWorkbenchController implements PageController {
 
     @Override
     public void onShow() {
+        showing = true;
+        if (permissionGuard == null) {
+            var session = AppContext.current().services().securitySession();
+            permissionGuard = session.onPermissionChanged(() -> invalidate(true));
+            identityGuard = session.onClearSensitiveState(() -> invalidate(false));
+        }
         reload();
+    }
+
+    @Override
+    public void onHide() {
+        showing = false;
+        closeGuard(permissionGuard);
+        closeGuard(identityGuard);
+        permissionGuard = null;
+        identityGuard = null;
+        clearProtectedView();
+    }
+
+    private static void closeGuard(AutoCloseable guard) {
+        if (guard != null) {
+            try {
+                guard.close();
+            } catch (Exception failure) {
+                throw new IllegalStateException("无法注销商贸页面授权监听。", failure);
+            }
+        }
+    }
+
+    private void invalidate(boolean refresh) {
+        Runnable refreshView = () -> {
+            if (!showing) return;
+            clearProtectedView();
+            if (refresh) reload();
+        };
+        if (Platform.isFxApplicationThread()) refreshView.run();
+        else Platform.runLater(refreshView);
+    }
+
+    private void clearProtectedView() {
+        statPane.getChildren().clear();
+        tabs.getTabs().forEach(tab -> tab.setContent(null));
     }
 
     private void reload() {
@@ -299,6 +345,7 @@ public final class TradeWorkbenchController implements PageController {
             statusLabel.setText("本地数据已刷新 · " + java.time.LocalDateTime.now().withNano(0)
                     + " · " + identityDescription());
         } catch (RuntimeException failure) {
+            clearProtectedView();
             statusLabel.setText("商贸数据读取失败：" + rootMessage(failure));
             ToastCenter.show("商贸工作台：" + rootMessage(failure));
         }
@@ -315,47 +362,73 @@ public final class TradeWorkbenchController implements PageController {
     }
 
     private void render() {
-        List<Goods> goods = trade.masterData().listGoods();
-        List<Sku> skus = trade.masterData().listSkus();
-        List<Party> parties = trade.masterData().listParties();
-        List<Unit> units = trade.masterData().listUnits();
-        List<Warehouse> warehouses = trade.masterData().listWarehouses();
-        List<FundAccount> accounts = trade.masterData().fundAccounts();
-        List<TradeOrderRepository.Order> orders = trade.orders().listRecent(200);
-        long stockQty = trade.stock().balances().stream().mapToLong(b -> b.quantityScaled()).sum();
-        long ar = trade.settlements().sumOpenReceivableBalance();
-        long ap = trade.payables().sumOpenPayableBalance();
+        Long operator = operatorId();
+        bindButton.setText(operator == null ? "绑定当前身份" : "商贸身份已绑定");
+        bindButton.setDisable(operator != null);
+        if (operator == null) {
+            clearProtectedView();
+            tabs.getTabs().forEach(tab -> tab.setContent(deniedView()));
+            return;
+        }
+        var summary = trade.workbenchReadService().summary(operator);
+        boolean master = canBrowse(TradeModule.MASTER_DATA);
+        boolean purchases = canBrowse(TradeModule.PURCHASE);
+        boolean sales = canBrowse(TradeModule.SALES);
+        boolean finance = canBrowse(TradeModule.RECEIVABLE_PAYABLE);
+        boolean fund = canBrowse(TradeModule.FUND);
+        boolean inventory = canBrowse(TradeModule.INVENTORY)
+                || trade.inventoryAccessService().can(operator, InventoryAction.DETAIL)
+                || trade.inventoryAccessService().can(operator, InventoryAction.COST);
+        List<Goods> goods = master || inventory ? trade.masterData().listGoods() : List.of();
+        List<Sku> skus = master || inventory ? trade.masterData().listSkus() : List.of();
+        List<Party> parties = master || purchases || sales || finance || fund
+                ? trade.masterData().listParties() : List.of();
+        List<Unit> units = master ? trade.masterData().listUnits() : List.of();
+        List<Warehouse> warehouses = master || inventory ? trade.masterData().listWarehouses() : List.of();
+        List<FundAccount> accounts = fund ? trade.masterData().fundAccounts() : List.of();
 
-        boolean bound = operatorId() != null;
-        bindButton.setText(bound ? "商贸身份已绑定" : "绑定当前身份");
-        bindButton.setDisable(bound);
-
-        renderStats(goods.size(), parties.size(), orders.stream()
-                        .filter(o -> "PURCHASE".equals(o.orderType())).count(),
-                orders.stream().filter(o -> "SALES".equals(o.orderType())).count(),
-                stockQty, ar, ap);
-        workbenchTab.setContent(workbench(orders, parties));
-        masterTab.setContent(masterView(goods, skus, parties, units, warehouses));
-        purchaseTab.setContent(purchaseView(parties));
-        approvalTab.setContent(approvalView("PURCHASE", parties, true));
-        receivingTab.setContent(receivingView("PURCHASE", parties, true));
-        salesTab.setContent(salesView(parties));
+        renderStats(master ? (long) goods.size() : null, master ? (long) parties.size() : null,
+                summary.purchases(), summary.sales(), summary.quantity(), summary.receivable(), summary.payable());
+        workbenchTab.setContent(workbench(summary.recentOrders(), parties));
+        masterTab.setContent(master ? masterView(goods, skus, parties, units, warehouses) : deniedView());
+        purchaseTab.setContent(purchases ? purchaseView(parties) : deniedView());
+        approvalTab.setContent(purchases ? approvalView("PURCHASE", parties, true) : deniedView());
+        receivingTab.setContent(purchases ? receivingView("PURCHASE", parties, true) : deniedView());
+        salesTab.setContent(sales ? salesView(parties) : deniedView());
         returnsTab.setContent(returnCenterView(parties));
-        inventoryTab.setContent(inventoryView(goods, skus, parties, warehouses));
-        fundTab.setContent(fundView(accounts, ar, ap, parties));
-        accountingTab.setContent(accounting());
+        inventoryTab.setContent(inventory ? inventoryView(goods, skus, parties, warehouses) : deniedView());
+        fundTab.setContent(finance || fund
+                ? fundView(accounts, summary.receivable(), summary.payable(), parties) : deniedView());
+        accountingTab.setContent(canBrowse(TradeModule.REPORT_FINANCE) ? accounting() : deniedView());
     }
 
-    private void renderStats(long goods, long parties, long purchases, long sales,
-                             long stockQty, long ar, long ap) {
+    private boolean canBrowse(TradeModule module) {
+        Long operator = operatorId();
+        return operator != null && trade.workbenchReadService().canBrowse(operator, module);
+    }
+
+    private static Label deniedView() {
+        return new Label("当前身份没有此项查看权限。");
+    }
+
+    private Tab browseTab(String title, TradeModule module, Supplier<Tab> create) {
+        return canBrowse(module) ? create.get() : new Tab(title, deniedView());
+    }
+
+    private static String statValue(Long value, java.util.function.LongFunction<String> format) {
+        return value == null ? "无查看权限" : format.apply(value);
+    }
+
+    private void renderStats(Long goods, Long parties, Long purchases, Long sales,
+                             Long stockQty, Long ar, Long ap) {
         statPane.getChildren().setAll(
-                stat("商品", Long.toString(goods), "SKU 主数据"),
-                stat("往来单位", Long.toString(parties), "客户 + 供应商"),
-                stat("采购订单", Long.toString(purchases), "最近 200 张"),
-                stat("销售订单", Long.toString(sales), "最近 200 张"),
-                stat("库存数量", qty(stockQty), "全部仓库合计"),
-                stat("应收余额", money(ar), "未核销"),
-                stat("应付余额", money(ap), "未核销"));
+                stat("商品", statValue(goods, Long::toString), "SKU 主数据"),
+                stat("往来单位", statValue(parties, Long::toString), "客户 + 供应商"),
+                stat("采购订单", statValue(purchases, Long::toString), "最近 200 张授权订单"),
+                stat("销售订单", statValue(sales, Long::toString), "最近 200 张授权订单"),
+                stat("库存数量", statValue(stockQty, this::qty), "授权仓库合计"),
+                stat("应收余额", statValue(ar, this::money), "未核销"),
+                stat("应付余额", statValue(ap, this::money), "未核销"));
     }
 
     private void bindCurrentIdentity() {
@@ -996,8 +1069,10 @@ public final class TradeWorkbenchController implements PageController {
 
     private Tab permissionTab(List<Warehouse> warehouses) {
         Long actor = operatorId();
-        if (actor == null) {
-            return new Tab("权限", new Label("请先绑定当前 Billing 身份。"));
+        if (actor == null || !canBrowse(TradeModule.SYSTEM)
+                || AppContext.current().services().securitySession().requireCurrent().role()
+                        != com.billing.domain.FamilyRole.ADMIN) {
+            return new Tab("权限", deniedView());
         }
         List<TradeOperator> operators = trade.operators().listAll().stream()
                 .filter(value -> value.identityId() != null && "ACTIVE".equals(value.status()))
@@ -1069,11 +1144,21 @@ public final class TradeWorkbenchController implements PageController {
         for (Warehouse w : warehouses) warehouseMap.put(w.id(), w);
         Map<Long, Party> partyMap = new HashMap<>();
         for (Party p : parties) partyMap.put(p.id(), p);
+        Long operator = operatorId();
+        List<Long> visible = operator != null
+                && trade.inventoryAccessService().can(operator, InventoryAction.DETAIL)
+                ? trade.inventoryAccessService().visibleWarehouseIds(operator, InventoryAction.DETAIL)
+                : List.of();
+        List<Warehouse> permittedWarehouses = warehouses.stream()
+                .filter(warehouse -> visible.contains(warehouse.id())).toList();
         TabPane pane = new TabPane(stockTab(skuMap, goodsMap, warehouseMap),
                 costTab(skuMap, goodsMap, warehouseMap),
-                transferTab(warehouses, skus), stocktakeTab(warehouses, skus),
-                scrapTab(warehouses, skus), materialTab(warehouses, skus),
-                payableTab(partyMap), permissionTab(warehouses));
+                visible.isEmpty() ? new Tab("调拨", deniedView()) : transferTab(permittedWarehouses, skus),
+                visible.isEmpty() ? new Tab("盘点", deniedView()) : stocktakeTab(permittedWarehouses, skus),
+                visible.isEmpty() ? new Tab("报损", deniedView()) : scrapTab(permittedWarehouses, skus),
+                visible.isEmpty() ? new Tab("领料", deniedView()) : materialTab(permittedWarehouses, skus),
+                browseTab("应付", TradeModule.RECEIVABLE_PAYABLE, () -> payableTab(partyMap)),
+                permissionTab(warehouses));
         pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         pane.setPrefHeight(600);
         VBox box = new VBox(8, new Label("库存、成本与应付均由采购入库过账事务生成；本页只读。"),
@@ -1088,6 +1173,13 @@ public final class TradeWorkbenchController implements PageController {
         if (op == null) {
             return new Tab("库存", new Label("请先绑定当前 Billing 身份为商贸操作员。"));
         }
+        if (!trade.inventoryAccessService().can(op, InventoryAction.DETAIL)) {
+            return new Tab("库存", deniedView());
+        }
+        List<Long> visible = trade.inventoryAccessService().visibleWarehouseIds(op, InventoryAction.DETAIL);
+        List<Long> costScope = trade.inventoryAccessService().can(op, InventoryAction.COST)
+                ? trade.inventoryAccessService().visibleWarehouseIds(op, InventoryAction.COST)
+                : List.of();
         TextField keyword = new TextField();
         keyword.setId("inventoryKeyword");
         keyword.setPromptText("SKU / 商品编码 / 商品名称 / 条码");
@@ -1096,7 +1188,7 @@ public final class TradeWorkbenchController implements PageController {
         List<Warehouse> choices = new ArrayList<>();
         choices.add(null);
         choices.addAll(warehouses.values().stream()
-                .filter(w -> !"SYS-TRANSIT".equals(w.code())).toList());
+                .filter(w -> visible.contains(w.id())).toList());
         warehouse.getItems().setAll(choices);
         warehouse.setConverter(new StringConverter<>() {
             @Override public String toString(Warehouse value) {
@@ -1127,7 +1219,10 @@ public final class TradeWorkbenchController implements PageController {
         });
         category.getSelectionModel().select(null);
         ComboBox<String> status = new ComboBox<>(FXCollections.observableArrayList(
-                "全部", "IN_STOCK", "ZERO", "COST_MISSING", "COST_MISMATCH", "ANOMALY", "TRANSIT"));
+                "全部", "IN_STOCK", "ZERO", "TRANSIT"));
+        if (!costScope.isEmpty()) {
+            status.getItems().addAll("COST_MISSING", "COST_MISMATCH", "ANOMALY");
+        }
         status.setId("inventoryStatusFilter");
         status.getSelectionModel().select("全部");
         TextField minQty = new TextField(); minQty.setId("inventoryMinQty");
@@ -1136,8 +1231,10 @@ public final class TradeWorkbenchController implements PageController {
         maxQty.setPromptText("数量≤");
         TextField minAmount = new TextField(); minAmount.setId("inventoryMinAmount");
         minAmount.setPromptText("金额≥");
+        minAmount.setDisable(costScope.isEmpty());
         TextField maxAmount = new TextField(); maxAmount.setId("inventoryMaxAmount");
         maxAmount.setPromptText("金额≤");
+        maxAmount.setDisable(costScope.isEmpty());
         javafx.scene.control.CheckBox includeZero =
                 new javafx.scene.control.CheckBox("含零库存");
         includeZero.setId("inventoryIncludeZero");
@@ -1161,8 +1258,12 @@ public final class TradeWorkbenchController implements PageController {
         table.getColumns().add(column("待检", r -> qty(r.pendingInspectionScaled())));
         table.getColumns().add(column("破损", r -> qty(r.damagedScaled())));
         table.getColumns().add(column("不可售", r -> qty(r.unsaleableScaled())));
-        table.getColumns().add(column("单位成本", r -> price(r.unitCostScaled())));
-        table.getColumns().add(column("金额", r -> money(r.costAmountMinor())));
+        if (!costScope.isEmpty()) {
+            table.getColumns().add(column("单位成本", r -> costScope.contains(r.warehouseId())
+                    ? price(r.unitCostScaled()) : ""));
+            table.getColumns().add(column("金额", r -> costScope.contains(r.warehouseId())
+                    ? money(r.costAmountMinor()) : ""));
+        }
         table.getColumns().add(column("状态", r -> inventoryStatusLabel(r.status())));
         prepare(table, "暂无库存台账。");
         table.setPrefHeight(420);
@@ -1202,9 +1303,11 @@ public final class TradeWorkbenchController implements PageController {
                 pageLabel.setText("第 " + (page[0] + 1) + " / " + pages + " 页 · 共 "
                         + result.total() + " 条");
                 summary.setText("口径：账面=库存结存；可用=账面-预留（当前无预留单据，预留=0）；"
-                        + "在途=SYS-TRANSIT；待检/破损/不可售来自质量记录剩余量。"
+                        + "在途按可查看的调拨来源仓统计；待检/破损/不可售来自质量记录剩余量。"
                         + "成本列按仓独立授权。");
             } catch (RuntimeException ex) {
+                table.getItems().clear();
+                pageLabel.setText("无可显示的授权记录");
                 ToastCenter.show("库存台账查询失败：" + ex.getMessage());
             }
         };
@@ -1248,6 +1351,12 @@ public final class TradeWorkbenchController implements PageController {
         Button reconcile = button("独立复算", e ->
                 TradeActionDialogs.inventoryReconcile(trade, identity));
         Button export = button("导出 CSV", e -> {
+            Long currentOperator = operatorId();
+            if (currentOperator == null || !trade.inventoryAccessService().can(currentOperator,
+                    InventoryAction.EXPORT)) {
+                ToastCenter.show("当前身份没有库存导出权限。");
+                return;
+            }
             javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
             chooser.setTitle("导出库存台账");
             chooser.setInitialFileName("inventory-ledger.csv");
@@ -1280,6 +1389,9 @@ public final class TradeWorkbenchController implements PageController {
                 ToastCenter.show("导出失败：" + ex.getMessage());
             }
         });
+        export.setDisable(!trade.inventoryAccessService().can(op, InventoryAction.EXPORT)
+                || trade.inventoryAccessService().visibleWarehouseIds(op, InventoryAction.EXPORT)
+                        .stream().noneMatch(visible::contains));
         sizes.valueProperty().addListener((observable, old, value) -> {
             if (value != null) {
                 pageSize[0] = value;
@@ -1375,9 +1487,18 @@ public final class TradeWorkbenchController implements PageController {
         TableView<TradeDocumentLine> lineTable = new TableView<>();
         lineTable.getColumns().add(column("SKU", l -> Long.toString(l.skuId())));
         lineTable.getColumns().add(column("数量", l -> qty(l.quantityScaled())));
-        table.getSelectionModel().selectedItemProperty().addListener((o, old, value) ->
-                lineTable.getItems().setAll(value == null ? List.of()
-                        : trade.documents().lines(value.id())));
+        table.getSelectionModel().selectedItemProperty().addListener((o, old, value) -> {
+            lineTable.getItems().clear();
+            Long operator = operatorId();
+            if (value != null && operator != null) {
+                try {
+                    lineTable.getItems().setAll(trade.inventoryOperationService()
+                            .visibleLines(operator, value.id()));
+                } catch (TradeAccessDeniedException denied) {
+                    ToastCenter.show(denied.getMessage());
+                }
+            }
+        });
         int[] page = {0};
         Runnable refresh = () -> {
             Long op = operatorId();
@@ -1554,22 +1675,24 @@ public final class TradeWorkbenchController implements PageController {
         return new VBox(10, summary, box);
     }
 
-    private VBox fundView(List<FundAccount> accounts, long ar, long ap, List<Party> parties) {
+    private VBox fundView(List<FundAccount> accounts, Long ar, Long ap, List<Party> parties) {
         TabPane pane = new TabPane();
+        boolean finance = canBrowse(TradeModule.RECEIVABLE_PAYABLE);
+        boolean fund = canBrowse(TradeModule.FUND);
         pane.getTabs().addAll(
-                receivableTab(parties),
-                receiptTab(parties),
-                payableCenterTab(parties),
-                disbursementTab(accounts, parties),
-                fundFlowTab(accounts, parties),
-                fundAccountTab(accounts),
-                partyCenterTab(parties),
-                reconciliationTab(accounts));
+                finance ? receivableTab(parties) : new Tab("应收", deniedView()),
+                finance && fund ? receiptTab(parties) : new Tab("收款/核销", deniedView()),
+                finance ? payableCenterTab(parties) : new Tab("应付", deniedView()),
+                finance && fund ? disbursementTab(accounts, parties) : new Tab("付款/核销", deniedView()),
+                fund ? fundFlowTab(accounts, parties) : new Tab("资金流水", deniedView()),
+                fund ? fundAccountTab(accounts) : new Tab("资金账户", deniedView()),
+                finance && canBrowse(TradeModule.PURCHASE) && canBrowse(TradeModule.SALES)
+                        ? partyCenterTab(parties) : new Tab("往来中心", deniedView()),
+                finance && fund ? reconciliationTab(accounts) : new Tab("对账", deniedView()));
         pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         pane.setPrefHeight(610);
-        Label summary = new Label("应收未核销 " + money(ar) + "　应付未核销 " + money(ap)
-                + "　未分配收款 " + money(trade.settlements().sumUnallocatedReceipts())
-                + "　未分配付款 " + money(trade.payables().sumUnallocatedDisbursements()));
+        Label summary = new Label("应收未核销 " + statValue(ar, this::money)
+                + "　应付未核销 " + statValue(ap, this::money));
         summary.getStyleClass().add("page-body");
         VBox box = new VBox(8, summary, pane);
         VBox.setVgrow(pane, Priority.ALWAYS);
@@ -2187,8 +2310,15 @@ public final class TradeWorkbenchController implements PageController {
 
     private VBox returnCenterView(List<Party> parties) {
         TabPane pane = new TabPane();
-        pane.getTabs().addAll(returnTab(parties, true), returnTab(parties, false),
-                refundTab(parties), refundPaymentTab(parties), qualityTab(parties));
+        Long operator = operatorId();
+        pane.getTabs().addAll(
+                browseTab("采购退货", TradeModule.PURCHASE, () -> returnTab(parties, true)),
+                browseTab("销售退货", TradeModule.SALES, () -> returnTab(parties, false)),
+                browseTab("退款", TradeModule.RECEIVABLE_PAYABLE, () -> refundTab(parties)),
+                browseTab("退款单", TradeModule.RECEIVABLE_PAYABLE, () -> refundPaymentTab(parties)),
+                operator != null && trade.inventoryAccessService().can(operator, InventoryAction.DETAIL)
+                        ? browseTab("质量处置", TradeModule.INVENTORY, () -> qualityTab(parties))
+                        : new Tab("质量处置", deniedView()));
         pane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         pane.setPrefHeight(670);
         Label hint = new Label("退货必须关联已过账来源单据；退货审核人不能是制单人/提交人；"

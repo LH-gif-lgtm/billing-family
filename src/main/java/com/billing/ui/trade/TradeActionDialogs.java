@@ -2070,7 +2070,7 @@ public final class TradeActionDialogs {
                 table(transit, "调拨单", "已调出", "已调入", "在途", "在途成本"));
         Dialog<ButtonType> dialog = detailDialog("SKU 库存卡片 · " + header.skuCode());
         dialog.getDialogPane().setContent(box);
-        dialog.showAndWait();
+        showInventoryProtected(dialog);
     }
 
     public static void inventoryLedger(TradeServices trade, TradeIdentityService identity,
@@ -2166,7 +2166,7 @@ public final class TradeActionDialogs {
                 new Label("双击流水行查看原始单据；母单和子单分别显示，不做重复汇总。"));
         Dialog<ButtonType> dialog = detailDialog("库存流水穿透 · " + row.skuCode());
         dialog.getDialogPane().setContent(box);
-        dialog.showAndWait();
+        showInventoryProtected(dialog);
     }
 
     public static void reverseScrap(TradeServices trade, TradeIdentityService identity,
@@ -2295,19 +2295,28 @@ public final class TradeActionDialogs {
 
     public static void inventoryDocumentDetail(TradeServices trade, TradeIdentityService identity,
                                                long documentId) {
-        var document = trade.documents().find(documentId)
-                .orElseThrow(() -> new com.billing.infra.BusinessException("单据不存在。"));
+        long operatorId;
+        TradeDocument document;
+        try {
+            operatorId = identity.currentOperator().id();
+            document = trade.inventoryOperationService().requireVisible(operatorId, documentId);
+        } catch (RuntimeException denied) {
+            fail("查看原始单据", denied);
+            return;
+        }
+        boolean canViewCost = document.warehouseId() != null
+                && trade.inventoryAccessService().can(operatorId,
+                        com.billing.trade.security.InventoryAction.COST)
+                && trade.inventoryAccessService().hasWarehouse(operatorId, document.warehouseId(),
+                        com.billing.trade.security.InventoryAction.COST);
         List<Row> lines = new ArrayList<>();
         for (var line : document.lines()) {
             lines.add(new Row(Integer.toString(line.lineNo()), Long.toString(line.skuId()),
-                    qty(line.quantityScaled()), price(line.unitPriceScaled()),
-                    money(line.amountMinor()), line.descriptionSnapshot() == null
+                    qty(line.quantityScaled()), canViewCost ? price(line.unitPriceScaled()) : "",
+                    canViewCost ? money(line.amountMinor()) : "", line.descriptionSnapshot() == null
                             ? "" : line.descriptionSnapshot()));
         }
         List<Row> costs = new ArrayList<>();
-        long operatorId = identity.currentOperator().id();
-        boolean canViewCost = trade.inventoryAccessService().can(operatorId,
-                com.billing.trade.security.InventoryAction.COST);
         if (canViewCost) {
             try {
                 for (var entry : trade.financialReportService().costEntriesForDocument(operatorId,
@@ -2329,10 +2338,9 @@ public final class TradeActionDialogs {
                         {"日期", document.documentDate().toString()},
                         {"状态", statusLabel(document.status().name())},
                         {"仓库", document.warehouseId() == null ? "" : Long.toString(document.warehouseId())},
-                        {"来源单据", document.sourceDocumentId() == null ? ""
-                                : documentNo(trade, document.sourceDocumentId())},
+                        {"来源单据", inventorySourceNumber(trade, operatorId, document)},
                         {"制单人", Long.toString(document.operatorId())},
-                        {"金额", money(document.totalAmountMinor())},
+                        {"金额", canViewCost ? money(document.totalAmountMinor()) : ""},
                         {"备注", document.remark() == null ? "" : document.remark()}}),
                 title("单据明细"),
                 table(lines, "行号", "SKU", "数量", "单价", "金额", "说明"),
@@ -2340,7 +2348,32 @@ public final class TradeActionDialogs {
                 table(costs, "方向", "数量", "金额", "单位成本", "算法", "状态"));
         Dialog<ButtonType> dialog = detailDialog("原始单据 · " + document.documentNo());
         dialog.getDialogPane().setContent(box);
-        dialog.showAndWait();
+        showInventoryProtected(dialog);
+    }
+
+    private static String inventorySourceNumber(TradeServices trade, long operatorId,
+                                                TradeDocument document) {
+        if (document.sourceDocumentId() == null) return "";
+        try {
+            return trade.inventoryOperationService().requireVisible(
+                    operatorId, document.sourceDocumentId()).documentNo();
+        } catch (com.billing.trade.security.TradeAccessDeniedException denied) {
+            return "";
+        }
+    }
+
+    private static void showInventoryProtected(Dialog<ButtonType> dialog) {
+        var session = com.billing.app.AppContext.current().services().securitySession();
+        Runnable close = () -> {
+            if (Platform.isFxApplicationThread()) dialog.close();
+            else Platform.runLater(dialog::close);
+        };
+        try (var identity = session.onClearSensitiveState(close);
+             var permission = session.onPermissionChanged(close)) {
+            dialog.showAndWait();
+        } catch (Exception failure) {
+            fail("库存详情", new BusinessException("库存详情操作失败。"));
+        }
     }
 
     private static <T> TableColumn<T, String> inventoryColumn(String title,

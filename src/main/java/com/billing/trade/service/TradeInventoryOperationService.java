@@ -131,20 +131,70 @@ public final class TradeInventoryOperationService {
 
     public List<TradeDocument> search(long operatorId, TradeDocumentType type, String status,
                                       boolean excludeSourced, int offset, int limit) {
-        access().require(operatorId, InventoryAction.DETAIL);
-        return documents.searchInventory(type, status, excludeSourced, offset, limit);
+        return access().readStable(operatorId, () -> {
+            requireInventoryDocumentType(type);
+            requireInventoryReadScope(operatorId);
+            return documents.searchInventory(operatorId, type, status, excludeSourced, offset, limit);
+        });
     }
 
     public long count(long operatorId, TradeDocumentType type, String status,
                       boolean excludeSourced) {
-        access().require(operatorId, InventoryAction.DETAIL);
-        return documents.countInventory(type, status, excludeSourced);
+        return access().readStable(operatorId, () -> {
+            requireInventoryDocumentType(type);
+            requireInventoryReadScope(operatorId);
+            return documents.countInventory(operatorId, type, status, excludeSourced);
+        });
     }
 
     public TradeDocument requireVisible(long operatorId, long documentId) {
+        return access().readStable(operatorId, () -> requireVisibleDocument(operatorId, documentId));
+    }
+
+    public List<TradeDocumentLine> visibleLines(long operatorId, long documentId) {
+        return access().readStable(operatorId, () -> {
+            requireVisibleDocument(operatorId, documentId);
+            return documents.lines(documentId);
+        });
+    }
+
+    private TradeDocument requireVisibleDocument(long operatorId, long documentId) {
+        List<Long> scope = requireInventoryReadScope(operatorId);
         TradeDocument doc = require(documentId);
-        access().require(operatorId, InventoryAction.DETAIL, doc.warehouseId());
+        if (doc.documentType().module() != TradeModule.INVENTORY) {
+            authorization.require(operatorId, doc.documentType().module(), TradeOperation.BROWSE);
+        }
+        Long target = documents.targetWarehouseId(documentId);
+        if (doc.documentType() == TradeDocumentType.TRANSFER && doc.sourceDocumentId() != null) {
+            TradeDocument parent = require(doc.sourceDocumentId());
+            Long parentTarget = documents.targetWarehouseId(parent.id());
+            if (scope.contains(parent.warehouseId()) && scope.contains(parentTarget)) {
+                return doc;
+            }
+            throw new TradeAccessDeniedException("没有获准查看调拨单据的完整仓范围。");
+        }
+        if (doc.warehouseId() == null || !scope.contains(doc.warehouseId())
+                || (target != null && !scope.contains(target))) {
+            throw new TradeAccessDeniedException("没有获准查看该库存单据。");
+        }
         return doc;
+    }
+
+    private static void requireInventoryDocumentType(TradeDocumentType type) {
+        if (type == null || switch (type) {
+            case TRANSFER, MATERIAL_ISSUE, DAMAGE, STOCKTAKE -> false;
+            default -> true;
+        }) {
+            throw new TradeAccessDeniedException("库存作业列表只允许查询库存作业类型。");
+        }
+    }
+
+    private List<Long> requireInventoryReadScope(long operatorId) {
+        List<Long> scope = access().visibleWarehouseIds(operatorId, InventoryAction.DETAIL);
+        if (scope.isEmpty()) {
+            throw new TradeAccessDeniedException("没有获准查看库存单据的仓库。");
+        }
+        return scope;
     }
 
     /** 通用库存作业审核：制单人/提交人不能自审，且按单据类型走对应动作权限。 */

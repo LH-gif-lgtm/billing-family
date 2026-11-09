@@ -132,6 +132,13 @@ public final class TradeFinancialReportService {
                 () -> costs.costEntriesForOperatorDocument(operatorId, documentId));
     }
 
+    public List<TradeCostRepository.Layer> costLayers(long operatorId, long skuId, long warehouseId) {
+        return readCostAuthorized(operatorId, () -> {
+            inventoryAccess.require(operatorId, InventoryAction.COST, warehouseId);
+            return List.copyOf(costs.openLayers(skuId, warehouseId));
+        });
+    }
+
     private <T> T readCostAuthorized(long operatorId, Supplier<T> query) {
         return readAuthorized(operatorId, () -> {
             if (inventoryAccess == null) {

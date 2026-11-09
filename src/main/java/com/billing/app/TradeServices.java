@@ -41,6 +41,7 @@ import com.billing.trade.service.TradeVoucherService;
 import com.billing.trade.service.TradeLedgerService;
 import com.billing.trade.service.TradeAccountingPolicyService;
 import com.billing.trade.service.TradeFinancialReportService;
+import com.billing.trade.service.TradeWorkbenchReadService;
 import com.billing.trade.service.TradeManualVoucherService;
 import com.billing.trade.service.TradeVoucherWorkflowService;
 import com.billing.trade.service.TradeDocumentNumberService;
@@ -106,7 +107,6 @@ public final class TradeServices {
     private final TradeReversalService reversalService;
     private final TradeAccountingEventService accountingEventService;
     private final TradeAccountingOperationEventService operationEventService;
-    private final TradeCostService costService;
     private final TradeCostAdjustmentService costAdjustmentService;
     private final TradeCostReconciliationService costReconciliationService;
     private final TradeAccountRepository accountRepository;
@@ -115,13 +115,13 @@ public final class TradeServices {
     private final TradeVoucherService voucherService;
     private final TradeLedgerService ledgerService;
     private final TradeFinancialReportService financialReportService;
+    private final TradeWorkbenchReadService workbenchReadService;
     private final TradeAccountingSettingRepository accountingSettingRepository;
     private final TradeVoucherWorkflowService voucherWorkflowService;
     private final TradeManualVoucherService manualVoucherService;
     private final TradeAccountingPolicyService accountingPolicyService;
     private final TradeGoodsCategoryService goodsCategoryService;
     private final TradeInventoryAccessService inventoryAccessService;
-    private final com.billing.trade.repository.TradeInventoryLedgerRepository inventoryLedgerRepository;
     private final com.billing.trade.service.TradeInventoryLedgerService inventoryLedgerService;
     private final com.billing.trade.repository.TradeInventoryReconcileRepository inventoryReconcileRepository;
     private final com.billing.trade.service.TradeInventoryReconcileService inventoryReconcileService;
@@ -152,7 +152,6 @@ public final class TradeServices {
                           TradeReversalService reversalService,
                           TradeAccountingEventService accountingEventService,
                           TradeAccountingOperationEventService operationEventService,
-                          TradeCostService costService,
                           TradeCostAdjustmentService costAdjustmentService,
                           TradeCostReconciliationService costReconciliationService,
                           TradeAccountRepository accountRepository,
@@ -161,13 +160,13 @@ public final class TradeServices {
                           TradeVoucherService voucherService,
                           TradeLedgerService ledgerService,
                           TradeFinancialReportService financialReportService,
+                          TradeWorkbenchReadService workbenchReadService,
                           TradeAccountingSettingRepository accountingSettingRepository,
                           TradeVoucherWorkflowService voucherWorkflowService,
                           TradeManualVoucherService manualVoucherService,
                           TradeAccountingPolicyService accountingPolicyService,
                           TradeGoodsCategoryService goodsCategoryService,
                           TradeInventoryAccessService inventoryAccessService,
-                          com.billing.trade.repository.TradeInventoryLedgerRepository inventoryLedgerRepository,
                           com.billing.trade.service.TradeInventoryLedgerService inventoryLedgerService,
                           com.billing.trade.repository.TradeInventoryReconcileRepository inventoryReconcileRepository,
                           com.billing.trade.service.TradeInventoryReconcileService inventoryReconcileService) {
@@ -204,7 +203,6 @@ public final class TradeServices {
         this.reversalService = reversalService;
         this.accountingEventService = accountingEventService;
         this.operationEventService = operationEventService;
-        this.costService = costService;
         this.costAdjustmentService = costAdjustmentService;
         this.costReconciliationService = costReconciliationService;
         this.accountRepository = accountRepository;
@@ -213,13 +211,13 @@ public final class TradeServices {
         this.voucherService = voucherService;
         this.ledgerService = ledgerService;
         this.financialReportService = financialReportService;
+        this.workbenchReadService = workbenchReadService;
         this.accountingSettingRepository = accountingSettingRepository;
         this.voucherWorkflowService = voucherWorkflowService;
         this.manualVoucherService = manualVoucherService;
         this.accountingPolicyService = accountingPolicyService;
         this.goodsCategoryService = goodsCategoryService;
         this.inventoryAccessService = inventoryAccessService;
-        this.inventoryLedgerRepository = inventoryLedgerRepository;
         this.inventoryLedgerService = inventoryLedgerService;
         this.inventoryReconcileRepository = inventoryReconcileRepository;
         this.inventoryReconcileService = inventoryReconcileService;
@@ -334,7 +332,7 @@ public final class TradeServices {
                 documentService, documents, idempotency, database.transactions());
         TradeQualityService qualityService = new TradeQualityService(qualities, documents,
                 masterData, transferService, periods, authorization, audit, idempotency,
-                database.transactions());
+                database.transactions(), inventoryAccess);
         TradeStocktakeService stocktakeService = new TradeStocktakeService(stocktakes,
                 inventoryOperations, stock, documents, documentService, idempotency,
                 database.transactions(), costService, inventoryAccess);
@@ -379,12 +377,15 @@ public final class TradeServices {
                 stocktakeService, masterDataService,
                 offsetService,
                 fundTransferService, reversalService, accountingEventService,
-                operationEventService, costService, costAdjustmentService,
+                operationEventService, costAdjustmentService,
                 costReconciliationService, accountRepository, voucherRepository,
                 periodCloseRepository, voucherService, ledgerService,
-                financialReportService, accountingSettingRepository, voucherWorkflowService,
+                financialReportService, family == null ? null : new TradeWorkbenchReadService(
+                        authorization, family.securitySession(), inventoryAccess, inventoryLedgerService,
+                        orders, settlements, payables),
+                accountingSettingRepository, voucherWorkflowService,
                 manualVoucherService, accountingPolicyService, categories, inventoryAccess,
-                inventoryLedgerRepository, inventoryLedgerService,
+                inventoryLedgerService,
                 inventoryReconcileRepository, inventoryReconcileService);
     }
 
@@ -520,10 +521,6 @@ public final class TradeServices {
         return operationEventService;
     }
 
-    public TradeCostService costService() {
-        return costService;
-    }
-
     public TradeCostAdjustmentService costAdjustmentService() {
         return costAdjustmentService;
     }
@@ -586,8 +583,11 @@ public final class TradeServices {
         return inventoryAccessService;
     }
 
-    public com.billing.trade.repository.TradeInventoryLedgerRepository inventoryLedgerRepository() {
-        return inventoryLedgerRepository;
+    public TradeWorkbenchReadService workbenchReadService() {
+        if (workbenchReadService == null) {
+            throw new com.billing.trade.security.TradeAccessDeniedException("工作台未绑定家庭登录会话。");
+        }
+        return workbenchReadService;
     }
 
     public com.billing.trade.service.TradeInventoryLedgerService inventoryLedgerService() {

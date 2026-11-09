@@ -87,21 +87,40 @@ public final class TradeQualityRepository {
         }
     }
 
-    public List<Quality> search(String status, Long partyId, LocalDate from, LocalDate to,
+    private static final String DETAIL_SCOPE = """
+            WITH scope AS (SELECT p.warehouse_id FROM biz_operator_warehouse_permission p
+                           JOIN biz_warehouse w ON w.id=p.warehouse_id AND w.code<>'SYS-TRANSIT'
+                           WHERE p.operator_id=? AND p.operation='DETAIL' AND p.allowed=1)
+            """;
+    private static final String VISIBLE_WAREHOUSES = """
+            AND q.initial_warehouse_id IN scope AND q.current_warehouse_id IN scope
+            AND q.source_warehouse_id IN scope
+            """;
+
+    public Optional<Quality> findVisible(long operatorId, long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(DETAIL_SCOPE + """
+                SELECT q.*,rd.document_no return_no,rd.party_id,rd.document_date,sd.document_no source_no
+                FROM biz_return_quality q JOIN biz_document rd ON rd.id=q.return_document_id
+                JOIN biz_document sd ON sd.id=q.source_document_id WHERE q.id=?
+                """ + VISIBLE_WAREHOUSES)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取授权范围内质量记录失败。", e);
+        }
+    }
+
+    public List<Quality> search(long operatorId, String status, Long partyId, LocalDate from, LocalDate to,
                                 int offset, int limit) {
         List<Quality> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT q.*,rd.document_no return_no,rd.party_id,rd.document_date,sd.document_no source_no FROM biz_return_quality q INNER JOIN biz_document rd ON rd.id=q.return_document_id INNER JOIN biz_document sd ON sd.id=q.source_document_id WHERE (? IS NULL OR q.status=?) AND (? IS NULL OR rd.party_id=?) AND (? IS NULL OR rd.document_date>=?) AND (? IS NULL OR rd.document_date<=?) ORDER BY q.id DESC LIMIT ? OFFSET ?")) {
-            ps.setString(1, status);
-            ps.setString(2, status);
-            setNullableLong(ps, 3, partyId);
-            setNullableLong(ps, 4, partyId);
-            ps.setString(5, from == null ? null : Formatters.toDb(from));
-            ps.setString(6, from == null ? null : Formatters.toDb(from));
-            ps.setString(7, to == null ? null : Formatters.toDb(to));
-            ps.setString(8, to == null ? null : Formatters.toDb(to));
-            ps.setInt(9, Math.max(1, limit));
-            ps.setInt(10, Math.max(0, offset));
+                DETAIL_SCOPE + "SELECT q.*,rd.document_no return_no,rd.party_id,rd.document_date,sd.document_no source_no FROM biz_return_quality q INNER JOIN biz_document rd ON rd.id=q.return_document_id INNER JOIN biz_document sd ON sd.id=q.source_document_id WHERE (? IS NULL OR q.status=?) AND (? IS NULL OR rd.party_id=?) AND (? IS NULL OR rd.document_date>=?) AND (? IS NULL OR rd.document_date<=?)" + VISIBLE_WAREHOUSES + " ORDER BY q.id DESC LIMIT ? OFFSET ?")) {
+            bindSearch(ps, operatorId, status, partyId, from, to);
+            ps.setInt(10, Math.max(1, limit));
+            ps.setInt(11, Math.max(0, offset));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) result.add(map(rs));
             }
@@ -111,23 +130,29 @@ public final class TradeQualityRepository {
         }
     }
 
-    public long count(String status, Long partyId, LocalDate from, LocalDate to) {
+    public long count(long operatorId, String status, Long partyId, LocalDate from, LocalDate to) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT COUNT(*) FROM biz_return_quality q INNER JOIN biz_document rd ON rd.id=q.return_document_id WHERE (? IS NULL OR q.status=?) AND (? IS NULL OR rd.party_id=?) AND (? IS NULL OR rd.document_date>=?) AND (? IS NULL OR rd.document_date<=?)")) {
-            ps.setString(1, status);
-            ps.setString(2, status);
-            setNullableLong(ps, 3, partyId);
-            setNullableLong(ps, 4, partyId);
-            ps.setString(5, from == null ? null : Formatters.toDb(from));
-            ps.setString(6, from == null ? null : Formatters.toDb(from));
-            ps.setString(7, to == null ? null : Formatters.toDb(to));
-            ps.setString(8, to == null ? null : Formatters.toDb(to));
+                DETAIL_SCOPE + "SELECT COUNT(*) FROM biz_return_quality q INNER JOIN biz_document rd ON rd.id=q.return_document_id WHERE (? IS NULL OR q.status=?) AND (? IS NULL OR rd.party_id=?) AND (? IS NULL OR rd.document_date>=?) AND (? IS NULL OR rd.document_date<=?)" + VISIBLE_WAREHOUSES)) {
+            bindSearch(ps, operatorId, status, partyId, from, to);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getLong(1) : 0L;
             }
         } catch (SQLException e) {
             throw new DbException("统计质量记录失败：" + e.getMessage(), e);
         }
+    }
+
+    private static void bindSearch(PreparedStatement ps, long operatorId, String status, Long partyId,
+                                   LocalDate from, LocalDate to) throws SQLException {
+        ps.setLong(1, operatorId);
+        ps.setString(2, status);
+        ps.setString(3, status);
+        setNullableLong(ps, 4, partyId);
+        setNullableLong(ps, 5, partyId);
+        ps.setString(6, from == null ? null : Formatters.toDb(from));
+        ps.setString(7, from == null ? null : Formatters.toDb(from));
+        ps.setString(8, to == null ? null : Formatters.toDb(to));
+        ps.setString(9, to == null ? null : Formatters.toDb(to));
     }
 
     public void markInspected(long qualityId, int expectedVersion, String status,

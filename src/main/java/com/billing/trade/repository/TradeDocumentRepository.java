@@ -435,18 +435,31 @@ public final class TradeDocumentRepository {
         }
     }
 
+    private static final String INVENTORY_READ_SCOPE = """
+            WITH scope AS (SELECT p.warehouse_id FROM biz_operator_warehouse_permission p
+                           JOIN biz_warehouse w ON w.id=p.warehouse_id AND w.code<>'SYS-TRANSIT'
+                           WHERE p.operator_id=? AND p.operation='DETAIL' AND p.allowed=1)
+            """;
+    private static final String INVENTORY_READ_FILTER = """
+            FROM biz_document WHERE document_type=? AND (? IS NULL OR status=?)
+              AND (?=0 OR source_document_id IS NULL) AND warehouse_id IN scope
+              AND (target_warehouse_id IS NULL OR target_warehouse_id IN scope)
+            """;
+
     /** 库存作业母单查询；excludeSourced=true 时排除由母单生成的子单据。 */
-    public List<TradeDocument> searchInventory(TradeDocumentType type, String status,
+    public List<TradeDocument> searchInventory(long operatorId, TradeDocumentType type, String status,
                                                boolean excludeSourced, int offset, int limit) {
         List<TradeDocument> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,document_no,document_type,document_subtype,status,document_date,posting_date,party_id,warehouse_id,currency,total_amount_minor,total_quantity_scaled,operator_id,source_document_id,business_event_id,remark,posted_at,posted_by,voided_at,voided_by,void_reason,version,created_at,updated_at FROM biz_document WHERE document_type=? AND (? IS NULL OR status=?) AND (?=0 OR source_document_id IS NULL) ORDER BY id DESC LIMIT ? OFFSET ?")) {
-            ps.setString(1, type.name());
-            ps.setString(2, status);
+                INVENTORY_READ_SCOPE + "SELECT * " + INVENTORY_READ_FILTER
+                        + " ORDER BY id DESC LIMIT ? OFFSET ?")) {
+            ps.setLong(1, operatorId);
+            ps.setString(2, type.name());
             ps.setString(3, status);
-            ps.setInt(4, excludeSourced ? 1 : 0);
-            ps.setInt(5, Math.max(1, limit));
-            ps.setInt(6, Math.max(0, offset));
+            ps.setString(4, status);
+            ps.setInt(5, excludeSourced ? 1 : 0);
+            ps.setInt(6, Math.max(1, limit));
+            ps.setInt(7, Math.max(0, offset));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) result.add(mapHeader(rs));
             }
@@ -456,13 +469,15 @@ public final class TradeDocumentRepository {
         }
     }
 
-    public long countInventory(TradeDocumentType type, String status, boolean excludeSourced) {
+    public long countInventory(long operatorId, TradeDocumentType type, String status,
+                               boolean excludeSourced) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT COUNT(*) FROM biz_document WHERE document_type=? AND (? IS NULL OR status=?) AND (?=0 OR source_document_id IS NULL)")) {
-            ps.setString(1, type.name());
-            ps.setString(2, status);
+                INVENTORY_READ_SCOPE + "SELECT COUNT(*) " + INVENTORY_READ_FILTER)) {
+            ps.setLong(1, operatorId);
+            ps.setString(2, type.name());
             ps.setString(3, status);
-            ps.setInt(4, excludeSourced ? 1 : 0);
+            ps.setString(4, status);
+            ps.setInt(5, excludeSourced ? 1 : 0);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getLong(1) : 0L;
             }

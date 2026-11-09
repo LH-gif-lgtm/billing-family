@@ -76,6 +76,29 @@ public final class TradeInventoryAccessService {
         return permissions.hasWarehouse(operatorId, warehouseId, action);
     }
 
+    /** Reject results collected across an identity or permission change. */
+    <T> T readStable(long operatorId, Supplier<T> work) {
+        long generation = sessions.generation();
+        long permissionGeneration = sessions.permissionGeneration();
+        AccessContext context = authorization.requireCurrentOperator(sessions, operatorId);
+        T result = work.get();
+        authorization.requireUnchangedSession(sessions, operatorId, context, generation);
+        if (sessions.permissionGeneration() != permissionGeneration) {
+            throw new TradeAccessDeniedException("库存读取期间授权已变化，请重新查询。");
+        }
+        return result;
+    }
+
+    void requireGlobalCostScope(long operatorId) {
+        AccessContext current = require(operatorId, InventoryAction.COST);
+        List<Long> scope = visibleWarehouseIds(operatorId, InventoryAction.COST);
+        if (current.role() != FamilyRole.ADMIN || scope.isEmpty() || master.listWarehouses()
+                .stream().filter(w -> !"SYS-TRANSIT".equals(w.code()))
+                .anyMatch(w -> !scope.contains(w.id()))) {
+            throw new TradeAccessDeniedException("全账套库存复算需要管理员和全部业务仓的成本授权。");
+        }
+    }
+
     /**
      * Seed the new fine-grained action/warehouse rows for the operator that is being bound
      * to the current administrator identity. The legacy module grant alone never implies a

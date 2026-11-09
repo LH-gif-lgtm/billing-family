@@ -14,6 +14,8 @@ import com.billing.trade.repository.TradeMasterDataRepository;
 import com.billing.trade.repository.TradePeriodRepository;
 import com.billing.trade.repository.TradeQualityRepository;
 import com.billing.trade.security.TradeAuthorizationService;
+import com.billing.trade.security.InventoryAction;
+import com.billing.trade.security.TradeAccessDeniedException;
 import com.billing.trade.security.TradeModule;
 import com.billing.trade.security.TradeOperation;
 import java.time.LocalDate;
@@ -34,6 +36,7 @@ public final class TradeQualityService {
     private final TradeAuditService audit;
     private final IdempotencyService idempotency;
     private final TxManager transactions;
+    private final TradeInventoryAccessService access;
 
     public TradeQualityService(TradeQualityRepository qualities,
                                TradeDocumentRepository documents,
@@ -41,7 +44,8 @@ public final class TradeQualityService {
                                TradeStockTransferService transferService,
                                TradePeriodRepository periods,
                                TradeAuthorizationService authorization, TradeAuditService audit,
-                               IdempotencyService idempotency, TxManager transactions) {
+                               IdempotencyService idempotency, TxManager transactions,
+                               TradeInventoryAccessService access) {
         this.qualities = Objects.requireNonNull(qualities);
         this.documents = Objects.requireNonNull(documents);
         this.master = Objects.requireNonNull(master);
@@ -51,6 +55,7 @@ public final class TradeQualityService {
         this.audit = Objects.requireNonNull(audit);
         this.idempotency = Objects.requireNonNull(idempotency);
         this.transactions = Objects.requireNonNull(transactions);
+        this.access = access;
     }
 
     public enum Result {
@@ -72,20 +77,28 @@ public final class TradeQualityService {
     public List<TradeQualityRepository.Quality> search(long operatorId, String status,
                                                         Long partyId, LocalDate from,
                                                         LocalDate to, int offset, int limit) {
-        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.BROWSE);
-        return qualities.search(status, partyId, from, to, offset, limit);
+        return read(operatorId, () -> qualities.search(operatorId, status, partyId, from, to, offset, limit));
     }
 
     public long count(long operatorId, String status, Long partyId, LocalDate from,
                       LocalDate to) {
-        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.BROWSE);
-        return qualities.count(status, partyId, from, to);
+        return read(operatorId, () -> qualities.count(operatorId, status, partyId, from, to));
     }
 
     public TradeQualityRepository.Quality find(long operatorId, long qualityId) {
-        authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.BROWSE);
-        return qualities.find(qualityId)
-                .orElseThrow(() -> new BusinessException("质量记录不存在。"));
+        return read(operatorId, () -> qualities.findVisible(operatorId, qualityId)
+                .orElseThrow(() -> new TradeAccessDeniedException("质量记录不可见。")));
+    }
+
+    private <T> T read(long operatorId, java.util.function.Supplier<T> query) {
+        if (access == null) {
+            throw new TradeAccessDeniedException("质量记录需要有效的库存授权会话。");
+        }
+        return access.readStable(operatorId, () -> {
+            authorization.require(operatorId, TradeModule.INVENTORY, TradeOperation.BROWSE);
+            access.require(operatorId, InventoryAction.DETAIL);
+            return query.get();
+        });
     }
 
     /**

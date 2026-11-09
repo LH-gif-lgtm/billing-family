@@ -43,11 +43,12 @@ public final class TradeInventoryReconcileService {
     }
 
     public Report run(long operatorId) {
-        access.require(operatorId, InventoryAction.COST);
-        boolean cost = true;
-        List<Check> checks = stock.read(connection -> checks(connection, cost));
-        boolean difference = checks.stream().anyMatch(c -> "DIFFERENCE".equals(c.status()));
-        return new Report(difference ? "DIFFERENCE" : "PASS", LocalDateTime.now(), checks);
+        return access.readStable(operatorId, () -> {
+            access.requireGlobalCostScope(operatorId);
+            List<Check> checks = stock.read(connection -> checks(connection, true));
+            boolean difference = checks.stream().anyMatch(c -> "DIFFERENCE".equals(c.status()));
+            return new Report(difference ? "DIFFERENCE" : "PASS", LocalDateTime.now(), checks);
+        });
     }
 
     private List<Check> checks(java.sql.Connection connection, boolean includeCost) {

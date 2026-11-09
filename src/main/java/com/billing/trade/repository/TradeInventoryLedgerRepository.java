@@ -84,6 +84,11 @@ public final class TradeInventoryLedgerRepository {
 
     /** SQL-side filtered page; the fixed query binds every filter as a SQL value. */
     public OverviewPage overviewPage(Connection connection, Filter filter, int offset, int limit) {
+        return overviewPage(connection, filter, null, offset, limit);
+    }
+
+    public OverviewPage overviewPage(Connection connection, Filter filter, Long operatorId,
+                                     int offset, int limit) {
         Filter f = filter == null ? Filter.empty() : filter;
         String status = blankToNull(f.status());
         if ("COST_MISSING".equals(status)) {
@@ -95,7 +100,7 @@ public final class TradeInventoryLedgerRepository {
         long[] total = {0L};
         try {
             new TradeInventoryOverviewQuery().page(connection,
-                    f.warehouseId(), f.keyword(), f.categoryCode(), status,
+                    operatorId, f.warehouseId(), f.keyword(), f.categoryCode(), status,
                     f.includeZero() ? 1 : 0, f.minQuantityScaled(), f.maxQuantityScaled(),
                     f.minAmountMinor(), f.maxAmountMinor(), limit, offset, raw, total);
         } catch (Exception e) {
@@ -108,10 +113,10 @@ public final class TradeInventoryLedgerRepository {
         return new OverviewPage(rows, total[0]);
     }
 
-    public List<OverviewRow> overviewForSku(Connection connection, long skuId) {
+    public List<OverviewRow> overviewForSku(Connection connection, long skuId, long operatorId) {
         List<Object[]> raw = new ArrayList<>();
         try {
-            new TradeInventoryOverviewQuery().forSku(connection, skuId, raw);
+            new TradeInventoryOverviewQuery().forSku(connection, skuId, operatorId, raw);
         } catch (Exception e) {
             throw new DbException("读取 SKU 库存分布失败：" + e.getMessage(), e);
         }
@@ -120,6 +125,24 @@ public final class TradeInventoryLedgerRepository {
             rows.add(mapArray(value));
         }
         return rows;
+    }
+
+    public long totalQuantity(Connection connection, long operatorId) {
+        try (PreparedStatement ps = connection.prepareStatement("""
+                SELECT COALESCE(SUM(b.quantity_scaled),0)
+                FROM biz_stock_balance b JOIN biz_warehouse w ON w.id=b.warehouse_id
+                WHERE w.code<>'SYS-TRANSIT' AND EXISTS (
+                    SELECT 1 FROM biz_operator_warehouse_permission p
+                    WHERE p.operator_id=? AND p.warehouse_id=b.warehouse_id
+                      AND p.operation='OVERVIEW' AND p.allowed=1)
+                """)) {
+            ps.setLong(1, operatorId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.getLong(1);
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取授权仓库存总量失败。", e);
+        }
     }
 
     private static OverviewRow mapArray(Object[] value) {
@@ -180,12 +203,28 @@ public final class TradeInventoryLedgerRepository {
         }
     }
 
-    public List<SkuDocumentRow> documentsForSku(Connection connection, long skuId, int limit) {
+    public List<SkuDocumentRow> documentsForSku(Connection connection, long skuId, long operatorId,
+                                               int limit) {
         List<SkuDocumentRow> rows = new ArrayList<>();
         try (PreparedStatement ps = connection.prepareStatement(
-                "SELECT d.id,d.document_no,d.document_type,d.document_subtype,d.status,d.document_date,SUM(l.quantity_scaled) quantity_scaled,w.code warehouse_code,p.document_no parent_no FROM biz_document d JOIN biz_document_line l ON l.document_id=d.id LEFT JOIN biz_warehouse w ON w.id=d.warehouse_id LEFT JOIN biz_document p ON p.id=d.source_document_id WHERE l.sku_id=? AND d.status IN ('APPROVED','POSTED','VOIDED') GROUP BY d.id ORDER BY d.document_date DESC,d.id DESC LIMIT ?")) {
-            ps.setLong(1, skuId);
-            ps.setInt(2, Math.max(1, limit));
+                """
+                WITH scope AS (SELECT warehouse_id FROM biz_operator_warehouse_permission
+                               WHERE operator_id=? AND operation='DETAIL' AND allowed=1)
+                SELECT d.id,d.document_no,d.document_type,d.document_subtype,d.status,d.document_date,
+                       SUM(l.quantity_scaled) quantity_scaled,w.code warehouse_code,p.document_no parent_no
+                FROM biz_document d JOIN biz_document_line l ON l.document_id=d.id
+                JOIN biz_warehouse w ON w.id=d.warehouse_id AND w.code<>'SYS-TRANSIT'
+                LEFT JOIN biz_document p ON p.id=d.source_document_id
+                  AND p.warehouse_id IN scope
+                  AND (p.target_warehouse_id IS NULL OR p.target_warehouse_id IN scope)
+                WHERE l.sku_id=? AND d.status IN ('APPROVED','POSTED','VOIDED')
+                  AND d.warehouse_id IN scope
+                  AND (d.target_warehouse_id IS NULL OR d.target_warehouse_id IN scope)
+                GROUP BY d.id ORDER BY d.document_date DESC,d.id DESC LIMIT ?
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, skuId);
+            ps.setInt(3, Math.max(1, limit));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     rows.add(new SkuDocumentRow(rs.getLong("id"), rs.getString("document_no"),
@@ -201,11 +240,23 @@ public final class TradeInventoryLedgerRepository {
         }
     }
 
-    public List<SkuQualityRow> qualitiesForSku(Connection connection, long skuId) {
+    public List<SkuQualityRow> qualitiesForSku(Connection connection, long skuId, long operatorId) {
         List<SkuQualityRow> rows = new ArrayList<>();
         try (PreparedStatement ps = connection.prepareStatement(
-                "SELECT q.id,q.return_document_id,d.document_no return_no,q.status,q.quantity_scaled,COALESCE((SELECT SUM(s.quantity_scaled) FROM biz_quality_scrap s WHERE s.quality_id=q.id AND s.status='ACTIVE'),0) scrapped,w.code warehouse_code FROM biz_return_quality q JOIN biz_document d ON d.id=q.return_document_id JOIN biz_warehouse w ON w.id=q.current_warehouse_id WHERE q.sku_id=? ORDER BY q.id DESC")) {
-            ps.setLong(1, skuId);
+                """
+                WITH scope AS (SELECT warehouse_id FROM biz_operator_warehouse_permission
+                               WHERE operator_id=? AND operation='DETAIL' AND allowed=1)
+                SELECT q.id,q.return_document_id,d.document_no return_no,q.status,q.quantity_scaled,
+                       COALESCE((SELECT SUM(s.quantity_scaled) FROM biz_quality_scrap s
+                                 WHERE s.quality_id=q.id AND s.status='ACTIVE'),0) scrapped,
+                       w.code warehouse_code
+                FROM biz_return_quality q JOIN biz_document d ON d.id=q.return_document_id
+                JOIN biz_warehouse w ON w.id=q.current_warehouse_id AND w.code<>'SYS-TRANSIT'
+                WHERE q.sku_id=? AND q.current_warehouse_id IN scope AND d.warehouse_id IN scope
+                ORDER BY q.id DESC
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, skuId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     rows.add(new SkuQualityRow(rs.getLong("id"), rs.getString("return_no"),
@@ -219,11 +270,29 @@ public final class TradeInventoryLedgerRepository {
         }
     }
 
-    public List<SkuProgressRow> transitProgressForSku(Connection connection, long skuId) {
+    public List<SkuProgressRow> transitProgressForSku(Connection connection, long skuId,
+                                                     long operatorId, boolean canCost) {
         List<SkuProgressRow> rows = new ArrayList<>();
         try (PreparedStatement ps = connection.prepareStatement(
-                "SELECT d.id document_id,d.document_no,p.shipped_scaled,p.received_scaled,p.shipped_scaled-p.received_scaled in_transit,p.in_transit_cost_minor FROM biz_inventory_progress p JOIN biz_document_line l ON l.id=p.document_line_id JOIN biz_document d ON d.id=l.document_id WHERE l.sku_id=? AND d.document_type='TRANSFER' AND d.status IN ('APPROVED','POSTED') AND p.shipped_scaled>p.received_scaled ORDER BY d.id DESC")) {
-            ps.setLong(1, skuId);
+                """
+                WITH scope AS (SELECT warehouse_id,operation FROM biz_operator_warehouse_permission
+                               WHERE operator_id=? AND allowed=1),
+                     detail AS (SELECT warehouse_id FROM scope WHERE operation='DETAIL'),
+                     cost AS (SELECT warehouse_id FROM scope WHERE operation='COST')
+                SELECT d.id document_id,d.document_no,p.shipped_scaled,p.received_scaled,
+                       p.shipped_scaled-p.received_scaled in_transit,
+                       CASE WHEN ?=1 AND d.warehouse_id IN cost AND d.target_warehouse_id IN cost
+                            THEN p.in_transit_cost_minor ELSE 0 END in_transit_cost_minor
+                FROM biz_inventory_progress p JOIN biz_document_line l ON l.id=p.document_line_id
+                JOIN biz_document d ON d.id=l.document_id
+                WHERE l.sku_id=? AND d.document_type='TRANSFER' AND d.status IN ('APPROVED','POSTED')
+                  AND p.shipped_scaled>p.received_scaled
+                  AND d.warehouse_id IN detail AND d.target_warehouse_id IN detail
+                ORDER BY d.id DESC
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setInt(2, canCost ? 1 : 0);
+            ps.setLong(3, skuId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     rows.add(new SkuProgressRow(rs.getLong("document_id"),
