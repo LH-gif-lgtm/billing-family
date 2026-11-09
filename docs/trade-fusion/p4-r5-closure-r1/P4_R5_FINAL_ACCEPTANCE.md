@@ -3,6 +3,7 @@
 - 日期：2026-11-09
 - 分支：`feature/trade-fusion-p4-r1-closure`
 - 起始 HEAD：`a898520f206a4afe2465f2e6a9ead379ff57139d`
+- 收口提交：`f40cd91`（实现）、`6212f87`（测试）、`495ab3b`（文档/证据）、最终 HEAD 见提交链
 - Schema：V17 / 93 表 / 4 视图
 - 全量回归：`1260 / 0 / 0 / 17`，BUILD SUCCESS，05:19
 - 真实 JavaFX：15/15 方法通过（7 组 R5 + 8 组既有业务）
