@@ -100,29 +100,29 @@ class TradeReturnLifecycleTest {
                 key("alloc"));
         long returnId = createReturn(true, purchase, List.of(new TradeReturnService.ReturnLine(
                 trade.documents().lines(purchase).get(0).id(), Quantity.of("3"))));
-        assertEquals("DRAFT", trade.returnService().require(returnId).status().name());
+        assertEquals("DRAFT", trade.documents().find(returnId).orElseThrow().status().name());
         trade.returnService().submit(returnId, creator, key("sub"));
         assertThrows(BusinessException.class, () -> trade.returnService().approve(returnId,
                 creator, key("self")));
         trade.returnService().approve(returnId, approver, key("apr"));
         trade.returnService().post(returnId, creator, key("post"));
 
-        assertEquals("POSTED", trade.returnService().require(returnId).status().name());
+        assertEquals("POSTED", trade.documents().find(returnId).orElseThrow().status().name());
         assertEquals(70_000L, trade.stock().balance(skuId, warehouseId));
         var payableAfter = trade.payables().findPayable(payable).orElseThrow();
         assertEquals(3_500L, payableAfter.originalAmountMinor());
         assertEquals(3_500L, payableAfter.paidMinor());
-        assertEquals(1_500L, trade.refundService().findByReturn(creator, returnId)
+        assertEquals(1_500L, trade.refunds().findByReturnDocument(returnId).orElseThrow()
                 .amountMinor());
-        assertEquals("SUPPLIER", trade.refundService().findByReturn(creator, returnId)
+        assertEquals("SUPPLIER", trade.refunds().findByReturnDocument(returnId).orElseThrow()
                 .refundType());
-        assertEquals("IN", trade.refundService().findByReturn(creator, returnId)
+        assertEquals("IN", trade.refunds().findByReturnDocument(returnId).orElseThrow()
                 .refundDirection());
 
-        long refundId = trade.refundService().findByReturn(creator, returnId).id();
+        long refundId = trade.refunds().findByReturnDocument(returnId).orElseThrow().id();
         trade.refundService().refund(refundId, creator, fundAccountId,
                 TradeAmount.ofYuan("10.00"), DATE.minusDays(1), "供应商退回部分", key("ref"));
-        var partial = trade.refundService().find(creator, refundId);
+        var partial = trade.refunds().find(refundId).orElseThrow();
         assertEquals(1_000L, partial.refundedMinor());
         assertEquals("PARTIAL", partial.status());
         var refundEntries = trade.fundLedger().listEntries(fundAccountId, "REFUND",
@@ -130,13 +130,12 @@ class TradeReturnLifecycleTest {
         assertEquals(1, refundEntries.size());
         assertTrue(refundEntries.get(0).occurredAt().startsWith(DATE.minusDays(1).toString()));
         trade.reversalService().reverseRefund(creator, refundId, "退款错误", key("revref"));
-        var reversed = trade.refundService().find(creator, refundId);
+        var reversed = trade.refunds().find(refundId).orElseThrow();
         assertEquals(0L, reversed.refundedMinor());
         assertEquals("PENDING", reversed.status());
 
         long sourceLine = trade.documents().lines(purchase).get(0).id();
-        long returned = trade.returnService().returnableLines(creator, purchase, true)
-                .get(0).returnedScaled();
+        long returned = trade.documents().postedReturnedQuantity(sourceLine);
         assertEquals(30_000L, returned);
         assertThrows(BusinessException.class, () -> createReturn(true, purchase,
                 List.of(new TradeReturnService.ReturnLine(sourceLine, Quantity.of("8")))));
@@ -154,7 +153,7 @@ class TradeReturnLifecycleTest {
         trade.returnService().post(returnId, creator, key("p"));
         assertEquals(70_000L, trade.stock().balance(skuId, warehouseId));
         trade.returnService().voidPosted(returnId, approver, "退货单录错", key("v"));
-        assertEquals("VOIDED", trade.returnService().require(returnId).status().name());
+        assertEquals("VOIDED", trade.documents().find(returnId).orElseThrow().status().name());
         assertEquals(100_000L, trade.stock().balance(skuId, warehouseId));
         var payable = trade.payables().findPayableByDocument(purchase).orElseThrow();
         assertEquals(5_000L, payable.originalAmountMinor());
@@ -177,16 +176,16 @@ class TradeReturnLifecycleTest {
         trade.returnService().approve(returnId, approver, key("apr"));
         trade.returnService().post(returnId, creator, key("post"));
 
-        assertEquals("POSTED", trade.returnService().require(returnId).status().name());
+        assertEquals("POSTED", trade.documents().find(returnId).orElseThrow().status().name());
         assertEquals(130_000L, trade.stock().balance(skuId, warehouseId));
         var ar = trade.settlements().findReceivable(receivable).orElseThrow();
         assertEquals(7_000L, ar.originalAmountMinor());
         assertEquals(7_000L, ar.receivedMinor());
-        assertEquals(3_000L, trade.refundService().findByReturn(creator, returnId)
+        assertEquals(3_000L, trade.refunds().findByReturnDocument(returnId).orElseThrow()
                 .amountMinor());
-        assertEquals("CUSTOMER", trade.refundService().findByReturn(creator, returnId)
+        assertEquals("CUSTOMER", trade.refunds().findByReturnDocument(returnId).orElseThrow()
                 .refundType());
-        assertEquals("OUT", trade.refundService().findByReturn(creator, returnId)
+        assertEquals("OUT", trade.refunds().findByReturnDocument(returnId).orElseThrow()
                 .refundDirection());
         var pool = com.billing.support.CostEngineFixture.from(database).pool(skuId, warehouseId).orElseThrow();
         assertEquals(130_000L, pool.quantityScaled());
@@ -211,7 +210,7 @@ class TradeReturnLifecycleTest {
         assertEquals(3_000L, ar.returnedMinor());
 
         trade.returnService().voidPosted(returnId, approver, "销售退货录错", key("v"));
-        assertEquals("VOIDED", trade.returnService().require(returnId).status().name());
+        assertEquals("VOIDED", trade.documents().find(returnId).orElseThrow().status().name());
         assertEquals(100_000L, trade.stock().balance(skuId, warehouseId));
         var restored = trade.settlements().findReceivable(ar.id()).orElseThrow();
         assertEquals(10_000L, restored.originalAmountMinor());
@@ -240,7 +239,7 @@ class TradeReturnLifecycleTest {
         trade.returnService().submit(returnId, creator, key("s"));
         trade.returnService().approve(returnId, approver, key("a"));
         trade.returnService().post(returnId, creator, key("p"));
-        var refund = trade.refundService().findByReturn(creator, returnId);
+        var refund = trade.refunds().findByReturnDocument(returnId).orElseThrow();
         assertEquals(3_000L, refund.amountMinor());
         trade.refundService().refund(refund.id(), creator, fundAccountId,
                 TradeAmount.ofYuan("10.00"), "部分退款", key("ref"));
@@ -254,7 +253,7 @@ class TradeReturnLifecycleTest {
         assertEquals(10_000L, restored.originalAmountMinor());
         assertEquals(10_000L, restored.receivedMinor());
         assertEquals(0L, restored.returnedMinor());
-        assertEquals("CANCELLED", trade.refundService().find(creator, refund.id()).status());
+        assertEquals("CANCELLED", trade.refunds().find(refund.id()).orElseThrow().status());
         assertEquals(100_000L, trade.stock().balance(skuId, warehouseId));
     }
 
@@ -362,7 +361,7 @@ class TradeReturnLifecycleTest {
                 key("sale-order"));
         trade.orderService().submit(order, creator);
         trade.orderService().approve(order, approver, "同意");
-        long line = trade.orderService().lines(order).get(0).id();
+        long line = trade.orders().lines(order).get(0).id();
         trade.fulfillmentService().ship(order, creator, DATE,
                 List.of(new com.billing.trade.service.TradeOrderFulfillmentService.FulfillLine(
                         line, Quantity.of(quantity))), key("ship"));

@@ -118,33 +118,33 @@ class TradeTwoIdentityApprovalTest {
                         Quantity.of("10"), UnitPrice.of("5.00"), 0, "双身份订单", null))),
                 "TWO-ID-ORDER");
         trade.orderService().submit(orderId, operatorA);
-        assertEquals("DRAFT", trade.orderService().require(orderId).status());
+        assertEquals("DRAFT", trade.orders().find(orderId).orElseThrow().status());
 
         assertThrows(BusinessException.class, () -> trade.orderService().approve(
                 orderId, operatorA, "A 自审"));
         assertThrows(TradeAccessDeniedException.class, () ->
                 identity.requireOperator(operatorB));
-        assertEquals("DRAFT", trade.orderService().require(orderId).status(),
+        assertEquals("DRAFT", trade.orders().find(orderId).orElseThrow().status(),
                 "自审失败不能改变订单状态");
 
         services.securitySession().switchTo(contextB);
         assertEquals(operatorB, identity.currentOperator().id());
-        TradeOrderRepository.Order pending = trade.orderService().require(orderId);
+        TradeOrderRepository.Order pending = trade.orders().find(orderId).orElseThrow();
         assertEquals(operatorA, pending.submittedBy());
         assertTrue(trade.orders().pendingApproval("PURCHASE").stream()
                 .anyMatch(order -> order.id() == orderId));
 
         trade.orderService().approve(orderId, operatorB, "B 已复核");
-        TradeOrderRepository.Order approved = trade.orderService().require(orderId);
+        TradeOrderRepository.Order approved = trade.orders().find(orderId).orElseThrow();
         assertEquals("APPROVED", approved.status());
         assertEquals(operatorA, approved.submittedBy());
         assertEquals(operatorB, approved.approvedBy());
         assertEquals("B 已复核", approved.approvalNote());
 
         services.securitySession().switchTo(contextA);
-        assertEquals("APPROVED", trade.orderService().require(orderId).status());
-        assertEquals(operatorB, trade.orderService().require(orderId).approvedBy());
-        assertTrue(trade.orderService().history(orderId).stream()
+        assertEquals("APPROVED", trade.orders().find(orderId).orElseThrow().status());
+        assertEquals(operatorB, trade.orders().find(orderId).orElseThrow().approvedBy());
+        assertTrue(trade.audit().history("PURCHASE_ORDER", Long.toString(orderId)).stream()
                 .anyMatch(event -> "order.approve".equals(event.action())
                         && event.actor().contains(Long.toString(operatorB))));
         assertTrue(contextA.identityId() != contextB.identityId());

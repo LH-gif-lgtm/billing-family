@@ -84,29 +84,29 @@ class SalesOrderManagementTest {
     @DisplayName("销售草稿编辑、提交、退回、再提交、异人审核、筛选与分页")
     void salesDraftReturnAndApproval() {
         long orderId = trade.orderService().create(creator, command("10", "10.00"), key("create"));
-        assertEquals("SALES", trade.orderService().require(orderId).orderType());
-        assertEquals(100_00L, trade.orderService().require(orderId).totalAmountMinor());
+        assertEquals("SALES", trade.orders().find(orderId).orElseThrow().orderType());
+        assertEquals(100_00L, trade.orders().find(orderId).orElseThrow().totalAmountMinor());
         trade.orderService().updateDraft(orderId, creator, command("12", "10.00"), key("edit"));
-        assertEquals(120_00L, trade.orderService().require(orderId).totalAmountMinor());
+        assertEquals(120_00L, trade.orders().find(orderId).orElseThrow().totalAmountMinor());
         trade.orderService().submit(orderId, creator);
         assertThrows(BusinessException.class, () -> trade.orderService().updateDraft(
                 orderId, creator, command("1", "1.00"), key("edit-submitted")));
         assertThrows(BusinessException.class, () -> trade.orderService().returnForRevision(
                 orderId, creator, "自退"));
         trade.orderService().returnForRevision(orderId, approver, "客户价格需复核");
-        assertEquals("DRAFT", trade.orderService().require(orderId).status());
-        assertTrue(trade.orderService().history(orderId).stream()
+        assertEquals("DRAFT", trade.orders().find(orderId).orElseThrow().status());
+        assertTrue(trade.audit().history("SALES_ORDER", Long.toString(orderId)).stream()
                 .anyMatch(event -> "order.return".equals(event.action())));
         trade.orderService().updateDraft(orderId, creator, command("10", "10.00"), key("edit2"));
         trade.orderService().submit(orderId, creator);
         assertThrows(BusinessException.class, () -> trade.orderService().approve(
                 orderId, creator, "自审"));
         trade.orderService().approve(orderId, approver, "销售审核通过");
-        assertEquals("APPROVED", trade.orderService().require(orderId).status());
-        assertEquals(approver, trade.orderService().require(orderId).approvedBy());
-        assertEquals(creator, trade.orderService().require(orderId).submittedBy());
+        assertEquals("APPROVED", trade.orders().find(orderId).orElseThrow().status());
+        assertEquals(approver, trade.orders().find(orderId).orElseThrow().approvedBy());
+        assertEquals(creator, trade.orders().find(orderId).orElseThrow().submittedBy());
 
-        String no = trade.orderService().require(orderId).orderNo();
+        String no = trade.orders().find(orderId).orElseThrow().orderNo();
         assertEquals(1, trade.orders().search("SALES", no, customerId, "APPROVED",
                 DATE, DATE, creator, approver, 0, 20).size());
         for (int i = 0; i < 24; i++) {
@@ -122,7 +122,7 @@ class SalesOrderManagementTest {
         trade.masterDataService().setPartyStatus("operator:" + creator, customerId, "INACTIVE");
         assertThrows(BusinessException.class, () -> trade.orderService().create(creator,
                 command("1", "1.00"), key("inactive-customer")));
-        assertEquals(orderId, trade.orderService().require(orderId).id());
+        assertEquals(orderId, trade.orders().find(orderId).orElseThrow().id());
         trade.masterDataService().setPartyStatus("operator:" + creator, customerId, "ACTIVE");
     }
 

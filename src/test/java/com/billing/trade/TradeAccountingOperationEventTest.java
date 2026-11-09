@@ -170,7 +170,7 @@ class TradeAccountingOperationEventTest {
         long line = trade.documents().find(purchase).orElseThrow().lines().get(0).id();
         long returned = post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RETURN,
                 supplier, "50.00", "1", key("ev-return"), purchase, line);
-        var refund = trade.refundService().findByReturn(operator, returned);
+        var refund = trade.refunds().findByReturnDocument(returned).orElseThrow();
         trade.refundService().refund(refund.id(), operator, cash, TradeAmount.ofYuan("50.00"),
                 key("ev-refund"));
         long refundLedgerId = findRefundLedgerId(refund.id());

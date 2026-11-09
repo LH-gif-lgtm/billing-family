@@ -89,7 +89,7 @@ class TradeOrderApprovalSeparationTest {
         assertThrows(BusinessException.class,
                 () -> trade.orderService().approve(order, creator, "自审"));
         trade.orderService().approve(order, approver, "同意");
-        var saved = trade.orderService().require(order);
+        var saved = trade.orders().find(order).orElseThrow();
         assertEquals("APPROVED", saved.status());
         assertEquals(approver, saved.approvedBy());
         assertEquals(creator, saved.submittedBy());

@@ -204,7 +204,7 @@ class TradeVoucherLifecycleTest {
                         new TradeManualVoucherService.Line("1001", "CREDIT", 1_000, null,
                                 cash, null, "现金")), key("control-ok"));
         assertTrue(trade.voucherRepository().findById(id).orElseThrow().controlAccountUsed());
-        assertFalse(trade.ledgerService().reconciliationIssues().isEmpty(),
+        assertFalse(LedgerReadFixture.connect(database, temp).ledgerService().reconciliationIssues().isEmpty(),
                 "手工现金凭证必须由对账暴露资金差异");
     }
 

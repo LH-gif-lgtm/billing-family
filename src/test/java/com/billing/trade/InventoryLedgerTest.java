@@ -255,6 +255,91 @@ class InventoryLedgerTest {
                 () -> trade.financialReportService().costLayers(reader, sku, wh1));
     }
 
+    @Test void workbenchOrderSummaryCannotReadForeignWarehouses() {
+        long local = trade.orders().insertOrder("CLOSURE-A", "PURCHASE", supplier, wh1, DATE, 100L, operator);
+        long foreign = trade.orders().insertOrder("CLOSURE-B", "PURCHASE", supplier, wh2, DATE, 200L, operator);
+        assertEquals(2L, trade.workbenchReadService().summary(operator).purchases());
+        family.securitySession().switchTo(readerSessionValue);
+        var summary = trade.workbenchReadService().summary(reader);
+        assertEquals(1L, summary.purchases());
+        assertEquals(List.of("CLOSURE-A"),
+                summary.recentOrders().stream().map(row -> row.orderNo()).toList());
+        assertEquals(local, trade.orderService().search("PURCHASE", null, null, null,
+                null, null, null, null, 0, 1).getFirst().id());
+        assertEquals(local, trade.orderService().require(local).id());
+        assertThrows(TradeAccessDeniedException.class, () -> trade.orderService().require(foreign));
+        assertThrows(TradeAccessDeniedException.class, () -> trade.orderService().lines(foreign));
+        assertThrows(TradeAccessDeniedException.class, () -> trade.orderService().history(foreign));
+        new TradeInventoryPermissionRepository(db.connections())
+                .setWarehouse(reader, wh1, InventoryAction.DETAIL, false);
+        assertEquals(0L, trade.workbenchReadService().summary(reader).purchases());
+        assertThrows(TradeAccessDeniedException.class, () -> trade.orderService().require(local));
+    }
+
+    @Test void legacyPaymentReadRejectsSpoofedOrMissingSession() {
+        assertEquals(0L, trade.settlementService().countPayments(operator, null, null, null, null, null));
+        family.securitySession().switchTo(readerSessionValue);
+        assertThrows(TradeAccessDeniedException.class,
+                () -> trade.settlementService().countPayments(operator, null, null, null, null, null));
+        family.securitySession().logout();
+        assertThrows(TradeAccessDeniedException.class,
+                () -> trade.settlementService().countPayments(reader, null, null, null, null, null));
+    }
+
+    @Test void fundAndVoucherReadsUseSeparateLiveModuleGrants() {
+        trade.voucherService().processAndPostPending(operator, 100);
+        var read = trade.workbenchReadService();
+        var vouchers = read.postedVouchers(100);
+        assertFalse(vouchers.isEmpty());
+        long voucher = vouchers.getFirst().id();
+        assertFalse(read.postedVoucherLines(voucher).isEmpty());
+        assertNotNull(read.fundAccounts());
+        family.securitySession().switchTo(readerSessionValue);
+        trade.operators().grant(reader, com.billing.trade.security.TradeModule.FUND,
+                com.billing.trade.security.TradeOperation.BROWSE, false);
+        assertThrows(TradeAccessDeniedException.class, read::fundAccounts);
+        assertThrows(TradeAccessDeniedException.class, () -> read.fundNet(null));
+        assertThrows(TradeAccessDeniedException.class, () -> read.fundEntries(null, null, null, null, 0, 10));
+        assertFalse(read.postedVoucherLines(voucher).isEmpty());
+        trade.operators().grant(reader, com.billing.trade.security.TradeModule.REPORT_FINANCE,
+                com.billing.trade.security.TradeOperation.BROWSE, false);
+        assertThrows(TradeAccessDeniedException.class, () -> read.postedVouchers(100));
+        assertThrows(TradeAccessDeniedException.class, () -> read.postedVoucherLines(voucher));
+        family.securitySession().logout();
+        assertThrows(TradeAccessDeniedException.class, () -> read.postedVoucherLines(voucher));
+    }
+
+    @Test void returnSourceListAndLinesFilterBeforeLimit() {
+        var returns = trade.returnService();
+        var source = returns.returnableSources(operator, true, 10).getFirst();
+        assertFalse(returns.returnableLines(operator, source.id(), true).isEmpty());
+        family.securitySession().switchTo(readerSessionValue);
+        assertEquals(source.id(), returns.returnableSources(reader, true, 1).getFirst().id());
+        assertThrows(TradeAccessDeniedException.class, () -> returns.returnableSources(operator, true, 10));
+        new TradeInventoryPermissionRepository(db.connections())
+                .setWarehouse(reader, wh1, InventoryAction.DETAIL, false);
+        assertTrue(returns.returnableSources(reader, true, 1).isEmpty());
+        assertThrows(TradeAccessDeniedException.class, () -> returns.returnableLines(reader, source.id(), true));
+    }
+
+    @Test void inventoryMoveAndProgressCannotReadForeignTransfer() {
+        var operations = trade.inventoryOperationService();
+        long transfer = operations.search(operator, TradeDocumentType.TRANSFER, null, true, 0, 20)
+                .getFirst().id();
+        long line = trade.documents().lines(transfer).getFirst().id();
+        assertFalse(operations.moves(operator, transfer).isEmpty());
+        family.securitySession().switchTo(readerSessionValue);
+        assertThrows(TradeAccessDeniedException.class, () -> operations.moves(reader, transfer));
+        assertThrows(TradeAccessDeniedException.class, () -> operations.progress(reader, line));
+        var grants = new TradeInventoryPermissionRepository(db.connections());
+        grants.setWarehouse(reader, wh2, InventoryAction.DETAIL, true);
+        grants.setWarehouse(reader, wh2, InventoryAction.LEDGER, true);
+        var redacted = operations.movementPreview(reader, transfer);
+        assertFalse(redacted.costsVisible());
+        assertFalse(redacted.moves().isEmpty());
+        assertTrue(redacted.moves().stream().allMatch(move -> move.costMinor() == 0L));
+    }
+
     @Test void oneWarehouseCostGrantDoesNotAuthorizeGlobalReconciliation() {
         assertEquals("PASS", trade.inventoryReconcileService().run(operator).status());
         var permissions = new TradeInventoryPermissionRepository(db.connections());

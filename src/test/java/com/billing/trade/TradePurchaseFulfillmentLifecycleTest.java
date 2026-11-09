@@ -99,7 +99,7 @@ class TradePurchaseFulfillmentLifecycleTest {
     @DisplayName("三次部分收货：订单完成、库存/成本/应付与来源入库单一致")
     void threePartialReceiptsReconcileStockCostAndPayable() {
         long order = approvedOrder(false, "10", "5.00", "20", "7.00");
-        List<TradeOrderRepository.OrderLine> lines = trade.orderService().lines(order);
+        List<TradeOrderRepository.OrderLine> lines = trade.orders().lines(order);
         long a = lines.get(0).id();
         long b = lines.get(1).id();
 
@@ -111,17 +111,17 @@ class TradePurchaseFulfillmentLifecycleTest {
                 .contains("第一批到货"));
         assertEquals(30_000L, trade.stock().balance(skuA, warehouseId));
         assertEquals(50_000L, trade.stock().balance(skuB, warehouseId));
-        assertEquals("PARTIAL", trade.orderService().require(order).status());
+        assertEquals("PARTIAL", trade.orders().find(order).orElseThrow().status());
 
         receive(order, a, "4", b, "10");
         assertEquals(70_000L, trade.stock().balance(skuA, warehouseId));
         assertEquals(150_000L, trade.stock().balance(skuB, warehouseId));
-        assertEquals("PARTIAL", trade.orderService().require(order).status());
+        assertEquals("PARTIAL", trade.orders().find(order).orElseThrow().status());
 
         receive(order, a, "3", b, "5");
         assertEquals(100_000L, trade.stock().balance(skuA, warehouseId));
         assertEquals(200_000L, trade.stock().balance(skuB, warehouseId));
-        assertEquals("COMPLETED", trade.orderService().require(order).status());
+        assertEquals("COMPLETED", trade.orders().find(order).orElseThrow().status());
 
         assertEquals(6, trade.stock().ledger(skuA, warehouseId, 20).size()
                 + trade.stock().ledger(skuB, warehouseId, 20).size());
@@ -143,7 +143,7 @@ class TradePurchaseFulfillmentLifecycleTest {
         assertEquals(3, trade.payables().listAll(10).size());
         assertEquals(19_000L, trade.payables().listAll(10).stream()
                 .mapToLong(p -> p.originalAmountMinor()).sum());
-        assertTrue(trade.orderService().require(order).approvedBy() == approver);
+        assertTrue(trade.orders().find(order).orElseThrow().approvedBy() == approver);
         assertEquals(6, trade.orders().fulfillments(order).size());
     }
 
@@ -152,13 +152,13 @@ class TradePurchaseFulfillmentLifecycleTest {
     void invalidReceiptsAreRejectedWithoutSideEffects() {
         long draft = trade.orderService().create(creator, order("10", "5.00", "20", "7.00"),
                 key("draft"));
-        List<TradeOrderRepository.OrderLine> draftLines = trade.orderService().lines(draft);
+        List<TradeOrderRepository.OrderLine> draftLines = trade.orders().lines(draft);
         assertThrows(BusinessException.class, () -> receive(draft, draftLines.get(0).id(), "1"));
         assertEquals(0L, trade.stock().balance(skuA, warehouseId));
 
         trade.orderService().submit(draft, creator);
         trade.orderService().approve(draft, approver, "同意");
-        List<TradeOrderRepository.OrderLine> lines = trade.orderService().lines(draft);
+        List<TradeOrderRepository.OrderLine> lines = trade.orders().lines(draft);
         long a = lines.get(0).id();
         long b = lines.get(1).id();
 
@@ -170,10 +170,10 @@ class TradePurchaseFulfillmentLifecycleTest {
         assertEquals(0L, trade.stock().balance(skuB, warehouseId));
         assertTrue(trade.payables().listAll(10).isEmpty());
         assertTrue(com.billing.support.CostEngineFixture.from(database).recentEntries(20).isEmpty());
-        assertEquals(0L, trade.orderService().lines(draft).get(0).fulfilledQuantityScaled());
+        assertEquals(0L, trade.orders().lines(draft).get(0).fulfilledQuantityScaled());
 
         long other = approvedOrder(false, "1", "5.00", "1", "7.00");
-        long otherLine = trade.orderService().lines(other).get(0).id();
+        long otherLine = trade.orders().lines(other).get(0).id();
         assertThrows(BusinessException.class, () -> receive(draft, otherLine, "1"));
 
         trade.masterDataService().setSkuStatus("operator:" + creator, skuA, "INACTIVE");
@@ -191,7 +191,7 @@ class TradePurchaseFulfillmentLifecycleTest {
     @DisplayName("重复幂等键不重复入库；多行超量在一个事务中完整回滚")
     void idempotentReplayAndTransactionRollback() {
         long order = approvedOrder(true, "10", "5.00", "20", "7.00");
-        List<TradeOrderRepository.OrderLine> lines = trade.orderService().lines(order);
+        List<TradeOrderRepository.OrderLine> lines = trade.orders().lines(order);
         long a = lines.get(0).id();
         long b = lines.get(1).id();
         String key = key("same-receipt");
@@ -204,7 +204,7 @@ class TradePurchaseFulfillmentLifecycleTest {
         assertEquals(30_000L, trade.stock().balance(skuB, warehouseId));
 
         long rollbackOrder = approvedOrder(true, "10", "5.00", "20", "7.00");
-        List<TradeOrderRepository.OrderLine> rollbackLines = trade.orderService().lines(rollbackOrder);
+        List<TradeOrderRepository.OrderLine> rollbackLines = trade.orders().lines(rollbackOrder);
         long ra = rollbackLines.get(0).id();
         long rb = rollbackLines.get(1).id();
         long stockABefore = trade.stock().balance(skuA, warehouseId);
@@ -216,15 +216,15 @@ class TradePurchaseFulfillmentLifecycleTest {
         assertEquals(stockBBefore, trade.stock().balance(skuB, warehouseId));
         assertEquals(payableBefore, trade.payables().sumOpenPayableBalance());
         assertEquals(costBefore, com.billing.support.CostEngineFixture.from(database).recentEntries(50).size());
-        assertEquals(0L, trade.orderService().lines(rollbackOrder).get(0).fulfilledQuantityScaled());
-        assertEquals("APPROVED", trade.orderService().require(rollbackOrder).status());
+        assertEquals(0L, trade.orders().lines(rollbackOrder).get(0).fulfilledQuantityScaled());
+        assertEquals("APPROVED", trade.orders().find(rollbackOrder).orElseThrow().status());
     }
 
     @Test
     @DisplayName("并发收货只有一个请求成功，库存/应付/成本不重复")
     void concurrentReceiptsOnlyOneSucceeds() throws Exception {
         long order = approvedOrder(true, "10", "5.00", "20", "7.00");
-        List<TradeOrderRepository.OrderLine> lines = trade.orderService().lines(order);
+        List<TradeOrderRepository.OrderLine> lines = trade.orders().lines(order);
         long a = lines.get(0).id();
         long b = lines.get(1).id();
         ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -254,7 +254,7 @@ class TradePurchaseFulfillmentLifecycleTest {
         assertEquals(19_000L, trade.payables().sumOpenPayableBalance());
         assertEquals(2, com.billing.support.CostEngineFixture.from(database).recentEntries(20).size());
         assertEquals(2, trade.orders().fulfillments(order).size());
-        assertEquals("COMPLETED", trade.orderService().require(order).status());
+        assertEquals("COMPLETED", trade.orders().find(order).orElseThrow().status());
         assertFalse(com.billing.support.CostEngineFixture.from(database).recentEntries(20).isEmpty());
     }
 

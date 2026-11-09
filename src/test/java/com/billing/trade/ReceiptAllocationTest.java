@@ -110,13 +110,13 @@ class ReceiptAllocationTest {
     void twoReceiptsAllocateMultipleReceivables() {
         seedPurchase("20", "5.00", "30", "7.00");
         long order = approvedSalesOrder("10", "10.00", "20", "12.00");
-        List<TradeOrderRepository.OrderLine> lines = trade.orderService().lines(order);
+        List<TradeOrderRepository.OrderLine> lines = trade.orders().lines(order);
         ship(order, lines.get(0).id(), "3", lines.get(1).id(), "5");
         ship(order, lines.get(0).id(), "4", lines.get(1).id(), "10");
         ship(order, lines.get(0).id(), "3", lines.get(1).id(), "5");
 
         List<TradeSettlementRepository.Receivable> open =
-                trade.settlementService().openReceivables(creator, customerId);
+                trade.settlements().openReceivables(customerId);
         assertEquals(3, open.size());
         long ar1 = open.get(0).id();
         long ar2 = open.get(1).id();
@@ -165,12 +165,12 @@ class ReceiptAllocationTest {
     void crossCustomerAndConcurrentAllocationRejected() throws Exception {
         seedPurchase("20", "5.00", "30", "7.00");
         long order = approvedSalesOrder("10", "10.00", "20", "12.00");
-        List<TradeOrderRepository.OrderLine> lines = trade.orderService().lines(order);
+        List<TradeOrderRepository.OrderLine> lines = trade.orders().lines(order);
         ship(order, lines.get(0).id(), "3", lines.get(1).id(), "5");
         ship(order, lines.get(0).id(), "4", lines.get(1).id(), "10");
         ship(order, lines.get(0).id(), "3", lines.get(1).id(), "5");
         List<TradeSettlementRepository.Receivable> open =
-                trade.settlementService().openReceivables(creator, customerId);
+                trade.settlements().openReceivables(customerId);
         long ar1 = open.get(0).id();
         long payment = trade.settlementService().recordReceipt(creator, customerId,
                 fundAccountId, TradeAmount.ofYuan("100.00"), DATE, null, key("p"));
@@ -184,17 +184,17 @@ class ReceiptAllocationTest {
                 key("other-order"));
         trade.orderService().submit(otherOrder, creator);
         trade.orderService().approve(otherOrder, approver, "同意");
-        long otherLine = trade.orderService().lines(otherOrder).get(0).id();
+        long otherLine = trade.orders().lines(otherOrder).get(0).id();
         ship(otherOrder, otherLine, "1");
-        long otherAr = trade.settlementService().openReceivables(creator, secondCustomerId)
+        long otherAr = trade.settlements().openReceivables(secondCustomerId)
                 .get(0).id();
         assertThrows(BusinessException.class, () -> trade.settlementService().allocate(
                 creator, payment, otherAr, TradeAmount.ofYuan("1.00"), key("cross")));
 
         long concurrentOrder = approvedSalesOrder("9", "10.00", "1", "12.00");
-        List<TradeOrderRepository.OrderLine> cl = trade.orderService().lines(concurrentOrder);
+        List<TradeOrderRepository.OrderLine> cl = trade.orders().lines(concurrentOrder);
         ship(concurrentOrder, cl.get(0).id(), "9", cl.get(1).id(), "1");
-        long ar = trade.settlementService().openReceivables(creator, customerId)
+        long ar = trade.settlements().openReceivables(customerId)
                 .stream().filter(r -> "OPEN".equals(r.status()) && r.balanceMinor() == 9_000L)
                 .findFirst().orElseThrow().id();
         long payment2 = trade.settlementService().recordReceipt(creator, customerId,
@@ -232,11 +232,11 @@ class ReceiptAllocationTest {
             trade.settlementService().recordReceipt(creator, customerId, fundAccountId,
                     TradeAmount.ofYuan("1.00"), DATE, "分页收款 " + i, key("page-" + i));
         }
-        assertEquals(25L, trade.settlementService().countPayments(creator, customerId,
+        assertEquals(25L, trade.settlements().countPayments(customerId,
                 null, null, null, null));
-        assertEquals(20, trade.settlementService().searchPayments(creator, customerId,
+        assertEquals(20, trade.settlements().searchPayments(customerId,
                 null, null, null, null, 0, 20).size());
-        assertEquals(5, trade.settlementService().searchPayments(creator, customerId,
+        assertEquals(5, trade.settlements().searchPayments(customerId,
                 null, null, null, null, 20, 20).size());
     }
 

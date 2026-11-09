@@ -104,8 +104,8 @@ class TradeLedgerCloseTest {
                 key("lc-alloc"));
         var posted = trade.voucherService().processAndPostPending(operator, 100);
         assertFalse(posted.hasErrors());
-        assertTrue(trade.ledgerService().reconciliationIssues().isEmpty(),
-                String.join("\n", trade.ledgerService().reconciliationIssues()));
+        var issues = LedgerReadFixture.connect(database, temp).ledgerService().reconciliationIssues();
+        assertTrue(issues.isEmpty(), String.join("\n", issues));
 
         long extraStock = post(TradeDocumentType.PURCHASE,
                 TradeDocumentSubtype.PURCHASE_RECEIPT, supplier, "5.00", "2", key("lc-extra"));

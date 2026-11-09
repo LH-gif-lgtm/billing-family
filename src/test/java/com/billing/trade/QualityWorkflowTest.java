@@ -428,7 +428,7 @@ class QualityWorkflowTest {
                 key("sale"));
         trade.orderService().submit(order, as(creator));
         trade.orderService().approve(order, as(approver), "同意");
-        long line = trade.orderService().lines(order).get(0).id();
+        long line = trade.orders().lines(order).get(0).id();
         trade.fulfillmentService().ship(order, as(creator), DATE,
                 List.of(new com.billing.trade.service.TradeOrderFulfillmentService.FulfillLine(
                         line, Quantity.of(quantity))), key("ship"));

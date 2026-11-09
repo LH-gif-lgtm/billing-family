@@ -86,20 +86,20 @@ class TradeOrderManagementTest {
     @DisplayName("草稿可改表头和明细；提交后禁止编辑；退回后可再改再提交")
     void draftEditAndReturnWorkflow() {
         long orderId = trade.orderService().create(creator, command("10", "5.00"), key("create"));
-        TradeOrderRepository.Order created = trade.orderService().require(orderId);
+        TradeOrderRepository.Order created = trade.orders().find(orderId).orElseThrow();
         assertEquals("DRAFT", created.status());
         assertEquals(50_00L, created.totalAmountMinor());
-        assertEquals(1, trade.orderService().lines(orderId).size());
+        assertEquals(1, trade.orders().lines(orderId).size());
 
         trade.orderService().updateDraft(orderId, creator, command("12", "6.50"), key("edit"));
-        TradeOrderRepository.Order edited = trade.orderService().require(orderId);
+        TradeOrderRepository.Order edited = trade.orders().find(orderId).orElseThrow();
         assertEquals(78_00L, edited.totalAmountMinor());
-        TradeOrderRepository.OrderLine line = trade.orderService().lines(orderId).get(0);
+        TradeOrderRepository.OrderLine line = trade.orders().lines(orderId).get(0);
         assertEquals(Quantity.of("12").toScaled(), line.orderedQuantityScaled());
         assertEquals(UnitPrice.of("6.50").toScaled(), line.unitPriceScaled());
 
         trade.orderService().submit(orderId, creator);
-        TradeOrderRepository.Order submitted = trade.orderService().require(orderId);
+        TradeOrderRepository.Order submitted = trade.orders().find(orderId).orElseThrow();
         assertNotNull(submitted.submittedBy());
         assertNotNull(submitted.submittedAt());
         assertThrows(BusinessException.class, () -> trade.orderService().updateDraft(
@@ -108,10 +108,10 @@ class TradeOrderManagementTest {
         assertThrows(BusinessException.class, () -> trade.orderService().returnForRevision(
                 orderId, creator, "制单人退回"));
         trade.orderService().returnForRevision(orderId, approver, "价格需要复核");
-        TradeOrderRepository.Order returned = trade.orderService().require(orderId);
+        TradeOrderRepository.Order returned = trade.orders().find(orderId).orElseThrow();
         assertEquals("DRAFT", returned.status());
         assertNull(returned.submittedBy());
-        assertTrue(trade.orderService().history(orderId).stream()
+        assertTrue(trade.audit().history("PURCHASE_ORDER", Long.toString(orderId)).stream()
                 .anyMatch(event -> "order.return".equals(event.action())
                         && event.changeSummary() != null
                         && event.changeSummary().contains("价格需要复核")));
@@ -121,14 +121,14 @@ class TradeOrderManagementTest {
         assertThrows(BusinessException.class, () -> trade.orderService().approve(
                 orderId, creator, "自审"));
         trade.orderService().approve(orderId, approver, "复核通过");
-        TradeOrderRepository.Order approved = trade.orderService().require(orderId);
+        TradeOrderRepository.Order approved = trade.orders().find(orderId).orElseThrow();
         assertEquals("APPROVED", approved.status());
         assertEquals(creator, approved.submittedBy());
         assertEquals(approver, approved.approvedBy());
         assertEquals("复核通过", approved.approvalNote());
-        assertTrue(trade.orderService().history(orderId).stream()
+        assertTrue(trade.audit().history("PURCHASE_ORDER", Long.toString(orderId)).stream()
                 .anyMatch(event -> "order.submit".equals(event.action())));
-        assertTrue(trade.orderService().history(orderId).stream()
+        assertTrue(trade.audit().history("PURCHASE_ORDER", Long.toString(orderId)).stream()
                 .anyMatch(event -> "order.approve".equals(event.action())));
     }
 
@@ -142,7 +142,7 @@ class TradeOrderManagementTest {
         trade.orderService().submit(first, creator);
         trade.orderService().approve(first, approver, "同意");
 
-        String orderNo = trade.orderService().require(first).orderNo();
+        String orderNo = trade.orders().find(first).orElseThrow().orderNo();
         List<TradeOrderRepository.Order> byNo = trade.orders().search("PURCHASE", orderNo,
                 null, null, null, null, null, null, 0, 20);
         assertEquals(1, byNo.size());

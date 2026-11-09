@@ -101,10 +101,10 @@ class MergedRefundTest {
                 key("alloc"));
         long firstReturn = purchaseReturn(purchase, "2");
         long secondReturn = purchaseReturn(purchase, "3");
-        long firstObligation = trade.refundService().findByReturn(creator, firstReturn).id();
-        long secondObligation = trade.refundService().findByReturn(creator, secondReturn).id();
-        assertEquals(1_000L, trade.refundService().find(creator, firstObligation).amountMinor());
-        assertEquals(1_500L, trade.refundService().find(creator, secondObligation).amountMinor());
+        long firstObligation = trade.refunds().findByReturnDocument(firstReturn).orElseThrow().id();
+        long secondObligation = trade.refunds().findByReturnDocument(secondReturn).orElseThrow().id();
+        assertEquals(1_000L, trade.refunds().find(firstObligation).orElseThrow().amountMinor());
+        assertEquals(1_500L, trade.refunds().find(secondObligation).orElseThrow().amountMinor());
 
         long refundId = trade.refundService().createMergedRefund(creator, "SUPPLIER", supplierId,
                 fundAccountId, DATE, "合并退供应商",
@@ -113,16 +113,16 @@ class MergedRefundTest {
                         new TradeRefundService.AllocationLine(secondObligation,
                                 TradeAmount.ofYuan("10.00"))),
                 key("merge"));
-        var header = trade.refundService().findPayment(creator, refundId);
+        var header = trade.refundPayments().findPayment(refundId).orElseThrow();
         assertEquals("SUPPLIER", header.refundType());
         assertEquals("IN", header.refundDirection());
         assertEquals(2_000L, header.totalAmountMinor());
         assertEquals(0L, header.unallocatedMinor());
-        assertEquals(2, trade.refundService().allocations(creator, refundId).size());
-        assertEquals("POSTED", trade.refundService().find(creator, firstObligation).status());
-        assertEquals("PARTIAL", trade.refundService().find(creator, secondObligation).status());
-        assertEquals(500L, trade.refundService().find(creator, secondObligation).amountMinor()
-                - trade.refundService().find(creator, secondObligation).refundedMinor());
+        assertEquals(2, trade.refundPayments().allocations(refundId).size());
+        assertEquals("POSTED", trade.refunds().find(firstObligation).orElseThrow().status());
+        assertEquals("PARTIAL", trade.refunds().find(secondObligation).orElseThrow().status());
+        assertEquals(500L, trade.refunds().find(secondObligation).orElseThrow().amountMinor()
+                - trade.refunds().find(secondObligation).orElseThrow().refundedMinor());
         var entries = trade.fundLedger().listEntries(fundAccountId, "REFUND_PAYMENT",
                 DATE, DATE, 0, 10);
         assertEquals(1, entries.size());
@@ -147,8 +147,8 @@ class MergedRefundTest {
                 TradeAmount.ofYuan("100.00"), key("ar-alloc"));
         long firstReturn = saleReturn(sale, "2");
         long secondReturn = saleReturn(sale, "3");
-        long firstObligation = trade.refundService().findByReturn(creator, firstReturn).id();
-        long secondObligation = trade.refundService().findByReturn(creator, secondReturn).id();
+        long firstObligation = trade.refunds().findByReturnDocument(firstReturn).orElseThrow().id();
+        long secondObligation = trade.refunds().findByReturnDocument(secondReturn).orElseThrow().id();
 
         long refundId = trade.refundService().createMergedRefund(creator, "CUSTOMER", customerId,
                 fundAccountId, DATE, "合并退客户",
@@ -157,21 +157,21 @@ class MergedRefundTest {
                         new TradeRefundService.AllocationLine(secondObligation,
                                 TradeAmount.ofYuan("20.00"))),
                 key("customer-merge"));
-        var header = trade.refundService().findPayment(creator, refundId);
+        var header = trade.refundPayments().findPayment(refundId).orElseThrow();
         assertEquals("OUT", header.refundDirection());
         assertEquals(4_000L, header.totalAmountMinor());
         assertEquals(6_000L, trade.fundLedger().netAll());
-        assertEquals(1_000L, trade.refundService().find(creator, secondObligation).amountMinor()
-                - trade.refundService().find(creator, secondObligation).refundedMinor());
+        assertEquals(1_000L, trade.refunds().find(secondObligation).orElseThrow().amountMinor()
+                - trade.refunds().find(secondObligation).orElseThrow().refundedMinor());
 
         long reversal = trade.reversalService().reverseRefundPayment(creator, refundId,
                 "客户合并退款冲正", key("reverse-payment"));
         assertTrue(reversal > 0);
-        assertEquals("VOID", trade.refundService().findPayment(creator, refundId).status());
-        assertEquals("PENDING", trade.refundService().find(creator, firstObligation).status());
-        assertEquals("PENDING", trade.refundService().find(creator, secondObligation).status());
-        assertEquals(0L, trade.refundService().find(creator, firstObligation).refundedMinor());
-        assertEquals(0L, trade.refundService().find(creator, secondObligation).refundedMinor());
+        assertEquals("VOID", trade.refundPayments().findPayment(refundId).orElseThrow().status());
+        assertEquals("PENDING", trade.refunds().find(firstObligation).orElseThrow().status());
+        assertEquals("PENDING", trade.refunds().find(secondObligation).orElseThrow().status());
+        assertEquals(0L, trade.refunds().find(firstObligation).orElseThrow().refundedMinor());
+        assertEquals(0L, trade.refunds().find(secondObligation).orElseThrow().refundedMinor());
         assertEquals(10_000L, trade.fundLedger().netAll());
         var reversalEntries = trade.fundLedger().listEntries(fundAccountId,
                 "REFUND_PAYMENT_REVERSAL", LocalDate.now(), LocalDate.now(), 0, 10);
@@ -191,8 +191,8 @@ class MergedRefundTest {
                 key("alloc2"));
         long firstReturn = purchaseReturn(purchase, "2");
         long secondReturn = purchaseReturn(purchase, "3");
-        long first = trade.refundService().findByReturn(creator, firstReturn).id();
-        long second = trade.refundService().findByReturn(creator, secondReturn).id();
+        long first = trade.refunds().findByReturnDocument(firstReturn).orElseThrow().id();
+        long second = trade.refunds().findByReturnDocument(secondReturn).orElseThrow().id();
 
         assertThrows(BusinessException.class, () -> trade.refundService().createMergedRefund(
                 creator, "CUSTOMER", supplierId, fundAccountId, DATE, "类型错误",
@@ -239,7 +239,7 @@ class MergedRefundTest {
         trade.payableService().allocate(creator, payment, payable, TradeAmount.ofYuan("100.00"),
                 key("alloc-idem"));
         long returnId = purchaseReturn(purchase, "2");
-        long obligation = trade.refundService().findByReturn(creator, returnId).id();
+        long obligation = trade.refunds().findByReturnDocument(returnId).orElseThrow().id();
         String sameKey = key("idem-merge");
         long first = trade.refundService().createMergedRefund(creator, "SUPPLIER", supplierId,
                 fundAccountId, DATE, "幂等退款",
@@ -250,9 +250,9 @@ class MergedRefundTest {
                 List.of(new TradeRefundService.AllocationLine(obligation,
                         TradeAmount.ofYuan("10.00"))), sameKey);
         assertEquals(first, second);
-        assertEquals(1, trade.refundService().payments(creator, supplierId, "SUPPLIER",
+        assertEquals(1, trade.refundPayments().searchPayments(supplierId, "SUPPLIER",
                 null, null, null, 0, 10).size());
-        assertEquals(1_000L, trade.refundService().find(creator, obligation).refundedMinor());
+        assertEquals(1_000L, trade.refunds().find(obligation).orElseThrow().refundedMinor());
     }
 
     @Test
@@ -265,7 +265,7 @@ class MergedRefundTest {
         trade.payableService().allocate(creator, payment, payable, TradeAmount.ofYuan("100.00"),
                 key("alloc-con"));
         long returnId = purchaseReturn(purchase, "2");
-        long obligation = trade.refundService().findByReturn(creator, returnId).id();
+        long obligation = trade.refunds().findByReturnDocument(returnId).orElseThrow().id();
         ExecutorService pool = Executors.newFixedThreadPool(2);
         CountDownLatch start = new CountDownLatch(1);
         List<Future<Boolean>> futures = new java.util.ArrayList<>();
@@ -291,9 +291,9 @@ class MergedRefundTest {
         }
         pool.shutdownNow();
         assertEquals(1, successes);
-        assertEquals(1, trade.refundService().payments(creator, supplierId, "SUPPLIER",
+        assertEquals(1, trade.refundPayments().searchPayments(supplierId, "SUPPLIER",
                 null, null, null, 0, 10).size());
-        assertEquals(1_000L, trade.refundService().find(creator, obligation).refundedMinor());
+        assertEquals(1_000L, trade.refunds().find(obligation).orElseThrow().refundedMinor());
     }
 
     private long purchaseReceipt(String quantity, String price) {
@@ -319,7 +319,7 @@ class MergedRefundTest {
                 key("sale-order"));
         trade.orderService().submit(order, creator);
         trade.orderService().approve(order, approver, "同意");
-        long line = trade.orderService().lines(order).get(0).id();
+        long line = trade.orders().lines(order).get(0).id();
         trade.fulfillmentService().ship(order, creator, DATE,
                 List.of(new com.billing.trade.service.TradeOrderFulfillmentService.FulfillLine(
                         line, Quantity.of(quantity))), key("ship"));

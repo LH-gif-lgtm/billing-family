@@ -111,7 +111,7 @@ class TradePayableRefundTest {
                 TradeAmount.ofYuan("20.00"), key("alloc2"));
         assertEquals("CLOSED",
                 trade.payables().findPayable(payable.id()).orElseThrow().status());
-        assertEquals(2_000, trade.payableService().disbursement(operator, second).allocatedMinor());
+        assertEquals(2_000, trade.payables().findDisbursement(second).orElseThrow().allocatedMinor());
     }
 
     @Test
@@ -151,7 +151,7 @@ class TradePayableRefundTest {
         assertEquals(500, reduced.originalAmountMinor());
         assertEquals(0, reduced.balanceMinor());
         assertEquals("CLOSED", reduced.status());
-        var supplierRefund = trade.refundService().findByReturn(operator, ret);
+        var supplierRefund = trade.refunds().findByReturnDocument(ret).orElseThrow();
         assertEquals("IN", supplierRefund.refundDirection());
         assertEquals("SUPPLIER", supplierRefund.refundType());
         assertEquals(500, supplierRefund.amountMinor(), "只应退多付的部分");
@@ -179,7 +179,7 @@ class TradePayableRefundTest {
         assertEquals(1_000, ar.originalAmountMinor());
         assertEquals(1_000, ar.receivedMinor());
         assertEquals(0, ar.balanceMinor());
-        var refund = trade.refundService().findByReturn(operator, returned);
+        var refund = trade.refunds().findByReturnDocument(returned).orElseThrow();
         assertEquals(1_000, refund.amountMinor());
         assertEquals(0, refund.refundedMinor());
 

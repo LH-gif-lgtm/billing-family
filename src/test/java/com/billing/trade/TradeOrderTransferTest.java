@@ -112,14 +112,14 @@ class TradeOrderTransferTest {
                 key("po"));
         approve(order);
         assertEquals(0, trade.stock().balance(sku, wh1), "订单审核不能直接入库");
-        long line = trade.orderService().lines(order).get(0).id();
+        long line = trade.orders().lines(order).get(0).id();
 
         String receiveKey = key("recv1");
         long first = trade.fulfillmentService().receive(order, operator, DATE,
                 List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("3"))),
                 receiveKey);
         assertEquals(30_000, trade.stock().balance(sku, wh1));
-        assertEquals("PARTIAL", trade.orderService().require(order).status());
+        assertEquals("PARTIAL", trade.orders().find(order).orElseThrow().status());
         long replay = trade.fulfillmentService().receive(order, operator, DATE,
                 List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("3"))),
                 receiveKey);
@@ -130,7 +130,7 @@ class TradeOrderTransferTest {
                 List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("7"))),
                 key("recv2"));
         assertEquals(100_000, trade.stock().balance(sku, wh1));
-        assertEquals("COMPLETED", trade.orderService().require(order).status());
+        assertEquals("COMPLETED", trade.orders().find(order).orElseThrow().status());
         assertThrows(BusinessException.class, () -> trade.fulfillmentService().receive(
                 order, operator, DATE,
                 List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("1"))),
@@ -144,18 +144,18 @@ class TradeOrderTransferTest {
         long order = trade.orderService().create(operator, order(false, customer, "5", "10.00"),
                 key("so"));
         approve(order);
-        long line = trade.orderService().lines(order).get(0).id();
+        long line = trade.orders().lines(order).get(0).id();
 
         trade.fulfillmentService().ship(order, operator, DATE,
                 List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("2"))),
                 key("ship1"));
         assertEquals(80_000, trade.stock().balance(sku, wh1));
-        assertEquals("PARTIAL", trade.orderService().require(order).status());
+        assertEquals("PARTIAL", trade.orders().find(order).orElseThrow().status());
         trade.fulfillmentService().ship(order, operator, DATE,
                 List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("3"))),
                 key("ship2"));
         assertEquals(50_000, trade.stock().balance(sku, wh1));
-        assertEquals("COMPLETED", trade.orderService().require(order).status());
+        assertEquals("COMPLETED", trade.orders().find(order).orElseThrow().status());
         assertThrows(BusinessException.class, () -> trade.fulfillmentService().ship(
                 order, operator, DATE,
                 List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("1"))),
@@ -168,12 +168,12 @@ class TradeOrderTransferTest {
         long order = trade.orderService().create(operator, order(true, supplier, "5", "5.00"),
                 key("close-po"));
         approve(order);
-        long line = trade.orderService().lines(order).get(0).id();
+        long line = trade.orders().lines(order).get(0).id();
         trade.fulfillmentService().receive(order, operator, DATE,
                 List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("2"))),
                 key("close-recv"));
         trade.orderService().close(order, operator);
-        assertEquals("CLOSED", trade.orderService().require(order).status());
+        assertEquals("CLOSED", trade.orders().find(order).orElseThrow().status());
         assertThrows(BusinessException.class, () -> trade.fulfillmentService().receive(
                 order, operator, DATE,
                 List.of(new TradeOrderFulfillmentService.FulfillLine(line, Quantity.of("1"))),

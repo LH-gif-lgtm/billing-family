@@ -124,7 +124,7 @@ class TradeMasterDataLifecycleTest {
                 List.of(new TradeDocumentCommands.Line(skuId, unitId, 1, 1,
                         Quantity.of("10"), UnitPrice.of("5.00"), 0, "历史订单", null))),
                 "MD-ORDER-1");
-        long lineId = trade.orderService().lines(orderId).get(0).id();
+        long lineId = trade.orders().lines(orderId).get(0).id();
 
         trade.masterDataService().setGoodsStatus(actor, goodsId, "INACTIVE");
         trade.masterDataService().setSkuStatus(actor, skuId, "INACTIVE");
@@ -139,8 +139,8 @@ class TradeMasterDataLifecycleTest {
         assertTrue(trade.masterData().findSkuById(skuId).isPresent(),
                 "停用不得物理删除 SKU");
 
-        assertEquals(orderId, trade.orderService().require(orderId).id());
-        assertEquals(lineId, trade.orderService().lines(orderId).get(0).id(),
+        assertEquals(orderId, trade.orders().find(orderId).orElseThrow().id());
+        assertEquals(lineId, trade.orders().lines(orderId).get(0).id(),
                 "历史订单行必须仍可读取");
 
         assertThrows(BusinessException.class, () -> trade.orderService().create(operator,

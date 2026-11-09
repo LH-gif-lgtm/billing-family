@@ -164,12 +164,12 @@ class ReturnRefundReconciliationTest {
                 com.billing.trade.service.TradeQualityService.Result.DAMAGED,
                 damageWarehouseId, "复算破损", key("q-damage"));
 
-        long purchaseObligation1 = trade.refundService().findByReturn(creator, purchaseReturn1)
+        long purchaseObligation1 = trade.refunds().findByReturnDocument(purchaseReturn1).orElseThrow()
                 .id();
-        long purchaseObligation2 = trade.refundService().findByReturn(creator, purchaseReturn2)
+        long purchaseObligation2 = trade.refunds().findByReturnDocument(purchaseReturn2).orElseThrow()
                 .id();
-        long saleObligation1 = trade.refundService().findByReturn(creator, saleReturn1).id();
-        long saleObligation2 = trade.refundService().findByReturn(creator, saleReturn2).id();
+        long saleObligation1 = trade.refunds().findByReturnDocument(saleReturn1).orElseThrow().id();
+        long saleObligation2 = trade.refunds().findByReturnDocument(saleReturn2).orElseThrow().id();
         trade.refundService().createMergedRefund(creator, "SUPPLIER", supplierId, fundAccountId,
                 DATE, "复算供应商退款",
                 List.of(new TradeRefundService.AllocationLine(purchaseObligation1,
@@ -222,9 +222,9 @@ class ReturnRefundReconciliationTest {
         assertEquals(1_000L, com.billing.support.CostEngineFixture.from(database).pool(skuId, damageWarehouseId).orElseThrow()
                 .amountMinor());
 
-        assertEquals(1_000L, trade.refundService().find(creator, purchaseObligation2)
+        assertEquals(1_000L, trade.refunds().find(purchaseObligation2).orElseThrow()
                 .refundedMinor());
-        assertEquals(2_000L, trade.refundService().find(creator, saleObligation2)
+        assertEquals(2_000L, trade.refunds().find(saleObligation2).orElseThrow()
                 .refundedMinor());
         assertEquals(-2_000L, trade.fundLedger().netAll());
         assertTrue(trade.fundLedger().netAll() == 2_000L - 4_000L);
@@ -254,7 +254,7 @@ class ReturnRefundReconciliationTest {
                 key("sale"));
         trade.orderService().submit(order, creator);
         trade.orderService().approve(order, approver, "同意");
-        long line = trade.orderService().lines(order).get(0).id();
+        long line = trade.orders().lines(order).get(0).id();
         trade.fulfillmentService().ship(order, creator, DATE,
                 List.of(new com.billing.trade.service.TradeOrderFulfillmentService.FulfillLine(
                         line, Quantity.of(quantity))), key("ship"));

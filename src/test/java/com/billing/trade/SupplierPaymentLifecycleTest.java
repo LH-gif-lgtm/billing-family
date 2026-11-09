@@ -115,9 +115,9 @@ class SupplierPaymentLifecycleTest {
         assertEquals(20_000L, trade.payables().sumOpenPayableBalance());
         assertEquals(0L, trade.payables().sumUnallocatedDisbursements());
         assertEquals(-130_000L, trade.fundLedger().netForAccount(fundAccountId));
-        assertEquals(2, trade.payableService().countDisbursements(operator, supplierId,
+        assertEquals(2, trade.payables().countDisbursements(supplierId,
                 null, null, null, null));
-        assertEquals(1, trade.payableService().countPayables(operator, supplierId,
+        assertEquals(1, trade.payables().countPayables(supplierId,
                 null, "PARTIAL", null, null));
         assertTrue(trade.audit().history("DISBURSEMENT", Long.toString(pay1)).stream()
                 .anyMatch(event -> event.changeSummary() != null
@@ -213,13 +213,13 @@ class SupplierPaymentLifecycleTest {
         for (int i = 0; i < 25; i++) {
             ids.add(payableFor(supplierId, "1.00"));
         }
-        assertEquals(25, trade.payableService().countPayables(operator, supplierId,
+        assertEquals(25, trade.payables().countPayables(supplierId,
                 null, null, null, null));
-        assertEquals(20, trade.payableService().payables(operator, supplierId,
+        assertEquals(20, trade.payables().searchPayables(supplierId,
                 null, null, null, null, 0, 20).size());
-        assertEquals(5, trade.payableService().payables(operator, supplierId,
+        assertEquals(5, trade.payables().searchPayables(supplierId,
                 null, null, null, null, 20, 20).size());
-        assertEquals(25, trade.payableService().countPayables(operator, supplierId,
+        assertEquals(25, trade.payables().countPayables(supplierId,
                 null, "OPEN", null, null));
     }
 

@@ -118,8 +118,8 @@ class TradeF2Test {
         trade.settlementService().allocate(operator, receipt, ar, TradeAmount.ofYuan("20.00"),
                 key("pre-alloc"));
         assertEquals("CLOSED", trade.settlements().findReceivable(ar).orElseThrow().status());
-        assertEquals(1_000, trade.settlementService().payment(operator, receipt).amountMinor()
-                - trade.settlementService().payment(operator, receipt).allocatedMinor());
+        assertEquals(1_000, trade.settlements().findPayment(receipt).orElseThrow().amountMinor()
+                - trade.settlements().findPayment(receipt).orElseThrow().allocatedMinor());
     }
 
     @Test
@@ -133,8 +133,8 @@ class TradeF2Test {
         trade.payableService().allocate(operator, disb, ap, TradeAmount.ofYuan("10.00"),
                 key("prepay-alloc"));
         assertEquals("CLOSED", trade.payables().findPayable(ap).orElseThrow().status());
-        assertEquals(2_000, trade.payableService().disbursement(operator, disb).amountMinor()
-                - trade.payableService().disbursement(operator, disb).allocatedMinor());
+        assertEquals(2_000, trade.payables().findDisbursement(disb).orElseThrow().amountMinor()
+                - trade.payables().findDisbursement(disb).orElseThrow().allocatedMinor());
     }
 
     // ============================ F2-B 供应商退款 / 原额留痕 ============================
@@ -152,7 +152,7 @@ class TradeF2Test {
         long line = trade.documents().find(purchase).orElseThrow().lines().get(0).id();
         long returned = post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RETURN,
                 supplier, "5.00", "1", key("paid-return"), purchase, line);
-        var refund = trade.refundService().findByReturn(operator, returned);
+        var refund = trade.refunds().findByReturnDocument(returned).orElseThrow();
         assertEquals("IN", refund.refundDirection());
         assertEquals("SUPPLIER", refund.refundType());
         assertEquals(500, refund.amountMinor());
@@ -194,7 +194,7 @@ class TradeF2Test {
         long line = trade.documents().find(purchase).orElseThrow().lines().get(0).id();
         long returned = post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RETURN,
                 supplier, "50.00", "1", key("void-return-return"), purchase, line);
-        var refund = trade.refundService().findByReturn(operator, returned);
+        var refund = trade.refunds().findByReturnDocument(returned).orElseThrow();
         assertEquals("PENDING", refund.status());
 
         trade.documentService().voidPosted(returned, operator, "退货取消",
@@ -223,7 +223,7 @@ class TradeF2Test {
         long line = trade.documents().find(purchase).orElseThrow().lines().get(0).id();
         long returned = post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RETURN,
                 supplier, "50.00", "1", key("block-void-return"), purchase, line);
-        var refund = trade.refundService().findByReturn(operator, returned);
+        var refund = trade.refunds().findByReturnDocument(returned).orElseThrow();
         trade.refundService().refund(refund.id(), operator, cash, TradeAmount.ofYuan("50.00"),
                 key("block-void-refund"));
 
@@ -248,7 +248,7 @@ class TradeF2Test {
         long line = trade.documents().find(purchase).orElseThrow().lines().get(0).id();
         long returned = post(TradeDocumentType.PURCHASE, TradeDocumentSubtype.PURCHASE_RETURN,
                 supplier, "50.00", "1", key("refund-rev-return"), purchase, line);
-        var refund = trade.refundService().findByReturn(operator, returned);
+        var refund = trade.refunds().findByReturnDocument(returned).orElseThrow();
         trade.refundService().refund(refund.id(), operator, cash, TradeAmount.ofYuan("50.00"),
                 key("refund-rev-execute"));
         assertEquals("POSTED", trade.refunds().find(refund.id()).orElseThrow().status());
@@ -397,13 +397,13 @@ class TradeF2Test {
         long reversal = reversals.reverseReceipt(operator, receipt, "收款错误",
                 key("rev-receipt-run"));
         assertTrue(reversal > 0);
-        assertEquals("VOID", trade.settlementService().payment(operator, receipt).status());
+        assertEquals("VOID", trade.settlements().findPayment(receipt).orElseThrow().status());
         assertEquals(-3_000, reversalLedgerNet(cash));
 
         long disb = trade.payableService().recordDisbursement(operator, supplier, cash,
                 TradeAmount.ofYuan("20.00"), DATE, key("rev-disb"));
         reversals.reverseDisbursement(operator, disb, "付款错误", key("rev-disb-run"));
-        assertEquals("VOID", trade.payableService().disbursement(operator, disb).status());
+        assertEquals("VOID", trade.payables().findDisbursement(disb).orElseThrow().status());
         assertEquals(-1_000, reversalLedgerNet(cash));
     }
 
@@ -423,7 +423,7 @@ class TradeF2Test {
 
         reversals.reverseReceipt(operator, receipt, "预收错账", key("part-reverse"));
 
-        var payment = trade.settlementService().payment(operator, receipt);
+        var payment = trade.settlements().findPayment(receipt).orElseThrow();
         assertEquals("VOID", payment.status());
         assertEquals(0, payment.allocatedMinor());
         var after = trade.settlements().findReceivable(ar).orElseThrow();
@@ -455,7 +455,7 @@ class TradeF2Test {
         assertEquals("OPEN", after.status());
         assertEquals(0, after.receivedMinor());
         assertEquals(10_000, after.balanceMinor());
-        assertEquals("VOID", trade.settlementService().payment(operator, receipt).status());
+        assertEquals("VOID", trade.settlements().findPayment(receipt).orElseThrow().status());
         assertEquals(1, trade.settlements().allocations(receipt).size(), "历史分配行不得删除");
         assertEquals(10_000,
                 trade.settlements().allocations(receipt).get(0).reversedMinor());
@@ -479,7 +479,7 @@ class TradeF2Test {
         assertEquals(0, after.paidMinor());
         assertEquals(10_000, after.balanceMinor());
         assertEquals("OPEN", after.status());
-        assertEquals("VOID", trade.payableService().disbursement(operator, disb).status());
+        assertEquals("VOID", trade.payables().findDisbursement(disb).orElseThrow().status());
         assertEquals(6_000,
                 trade.payables().allocations(disb).get(0).reversedMinor());
         assertEquals(10_000, reversalLedgerNet(cash));
@@ -503,7 +503,7 @@ class TradeF2Test {
         long denied = trade.operators().insert("OP4", "无权限", null);
         assertThrows(TradeAccessDeniedException.class, () -> reversals.reverseReceipt(denied,
                 otherReceipt, "权限", key("rev-denied")));
-        assertEquals("OPEN", trade.settlementService().payment(operator, otherReceipt).status());
+        assertEquals("OPEN", trade.settlements().findPayment(otherReceipt).orElseThrow().status());
     }
 
     @Test
@@ -513,7 +513,7 @@ class TradeF2Test {
                 TradeAmount.ofYuan("10.00"), CLOSED_DATE, key("rev-closed-receipt"));
         assertThrows(BusinessException.class, () -> reversals.reverseReceipt(operator, receipt,
                 "跨期", key("rev-closed")));
-        assertEquals("OPEN", trade.settlementService().payment(operator, receipt).status());
+        assertEquals("OPEN", trade.settlements().findPayment(receipt).orElseThrow().status());
         assertEquals(0, countReversals());
     }
 
@@ -546,12 +546,12 @@ class TradeF2Test {
                 "第一笔分配的冲回必须随事务回滚");
         assertEquals(5_000, trade.settlements().findReceivable(firstAr).orElseThrow()
                 .receivedMinor(), "应收恢复也必须回滚");
-        assertEquals("ALLOCATED", trade.settlementService().payment(operator, receipt).status());
+        assertEquals("ALLOCATED", trade.settlements().findPayment(receipt).orElseThrow().status());
         assertEquals(0, countReversals());
 
         setAllocationReversed(allocations.get(1).id(), 0);
         reversals.reverseReceipt(operator, receipt, "故障修复后重试", k);
-        assertEquals("VOID", trade.settlementService().payment(operator, receipt).status());
+        assertEquals("VOID", trade.settlements().findPayment(receipt).orElseThrow().status());
         assertEquals(10_000, trade.settlements().allocations(receipt).get(0).reversedMinor()
                 + trade.settlements().allocations(receipt).get(1).reversedMinor());
         assertEquals("OPEN", trade.settlements().findReceivable(firstAr).orElseThrow().status());

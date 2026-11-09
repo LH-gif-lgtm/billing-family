@@ -1,6 +1,7 @@
 package com.billing.ui.trade;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -123,6 +124,8 @@ class TradeGuiE2ETest {
         cleanSnapshot(stageA, out.resolve("01-workbench-a.png"));
 
         createMasterDataThroughGui(stageA, trade);
+        grantAllInventory(trade, database,
+                trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id());
         cleanSnapshot(stageA, out.resolve("02-goods-management.png"), "基础资料", "商品");
         cleanSnapshot(stageA, out.resolve("04-supplier-management.png"), "基础资料", "供应商/客户");
         cleanSnapshot(stageA, out.resolve("05-warehouse-management.png"), "基础资料", "仓库");
@@ -162,7 +165,7 @@ class TradeGuiE2ETest {
         disableAndEnableGoods(stageB, trade, out);
         visualMatrix(stageB, out);
 
-        TradeOrderRepository.Order completed = trade.orderService().require(orderId);
+        TradeOrderRepository.Order completed = trade.orders().find(orderId).orElseThrow();
         assertEquals("COMPLETED", completed.status());
         assertEquals(sessionB.identityId(), trade.operators()
                 .findById(completed.approvedBy()).orElseThrow().identityId());
@@ -288,6 +291,8 @@ class TradeGuiE2ETest {
         navigateToTrade(stageA);
         bindCurrentIdentity(stageA, trade, sessionA);
         createSalesMasterData(stageA, trade);
+        grantAllInventory(trade, database,
+                trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id());
         cleanSnapshot(stageA, out.resolve("s00-goods-management.png"), "基础资料", "商品");
         cleanSnapshot(stageA, out.resolve("s00-customer-management.png"), "基础资料", "供应商/客户");
         cleanSnapshot(stageA, out.resolve("s00-warehouse-management.png"), "基础资料", "仓库");
@@ -333,12 +338,12 @@ class TradeGuiE2ETest {
         selectOuter(stageC, "销售");
         selectInner(stageC, "销售订单");
         Thread.sleep(500);
-        assertEquals("COMPLETED", trade.orderService().require(orderId).status());
+        assertEquals("COMPLETED", trade.orders().find(orderId).orElseThrow().status());
         assertEquals(0L, trade.settlements().sumOpenReceivableBalance());
         snapshot(stageC, out.resolve("s22-persisted-sales.png"));
         fxRun(stageC::close);
 
-        var completed = trade.orderService().require(orderId);
+        var completed = trade.orders().find(orderId).orElseThrow();
         assertEquals(sessionA.identityId(), trade.operators()
                 .findById(completed.submittedBy()).orElseThrow().identityId());
         assertEquals(sessionB.identityId(), trade.operators()
@@ -431,7 +436,7 @@ class TradeGuiE2ETest {
 
     private static void filterSalesThroughGui(Stage stage, TradeServices trade, long orderId,
                                               Path out) throws Exception {
-        String no = trade.orderService().require(orderId).orderNo();
+        String no = trade.orders().find(orderId).orElseThrow().orderNo();
         setText(stage, "salesNoFilter", no);
         clickInTab(stage, "销售", "销售订单", "查询");
         Thread.sleep(700);
@@ -453,9 +458,9 @@ class TradeGuiE2ETest {
         setLineRows(edit, List.of("10", "20"), List.of("10.00", "12.00"));
         snapshot(edit, out.resolve("s02-sales-edit.png"));
         ok(edit);
-        waitFor(() -> trade.orderService().lines(orderId).get(0).orderedQuantityScaled()
+        waitFor(() -> trade.orders().lines(orderId).get(0).orderedQuantityScaled()
                 == 100_000L, 10_000, "销售草稿未保存");
-        assertEquals(34_000L, trade.orderService().require(orderId).totalAmountMinor());
+        assertEquals(34_000L, trade.orders().find(orderId).orElseThrow().totalAmountMinor());
     }
 
     private static void submitSales(Stage stage, TradeServices trade, long orderId)
@@ -464,7 +469,7 @@ class TradeGuiE2ETest {
         selectInner(stage, "销售订单");
         selectFirstRow(stage, "销售", "销售订单");
         clickInTab(stage, "销售", "销售订单", "提交审核");
-        waitFor(() -> trade.orderService().require(orderId).submittedBy() != null,
+        waitFor(() -> trade.orders().find(orderId).orElseThrow().submittedBy() != null,
                 10_000, "销售订单未提交");
     }
 
@@ -478,7 +483,7 @@ class TradeGuiE2ETest {
         setFirstTextField(note, "A 自审销售");
         ok(note);
         Thread.sleep(900);
-        assertEquals("DRAFT", trade.orderService().require(orderId).status());
+        assertEquals("DRAFT", trade.orders().find(orderId).orElseThrow().status());
         snapshot(stage, out.resolve("s03-sales-self-reject.png"));
     }
 
@@ -492,7 +497,7 @@ class TradeGuiE2ETest {
         Window note = awaitWindow("审核销售订单");
         setFirstTextField(note, "B 销售复核通过");
         ok(note);
-        waitFor(() -> "APPROVED".equals(trade.orderService().require(orderId).status()),
+        waitFor(() -> "APPROVED".equals(trade.orders().find(orderId).orElseThrow().status()),
                 10_000, "B 销售审核未生效");
     }
 
@@ -509,7 +514,7 @@ class TradeGuiE2ETest {
             snapshot(ship, out.resolve(String.format("s0%d-sales-ship-%d.png", 5 + i, i + 1)));
             ok(ship);
             String expected = i < 2 ? "PARTIAL" : "COMPLETED";
-            waitFor(() -> expected.equals(trade.orderService().require(orderId).status()),
+            waitFor(() -> expected.equals(trade.orders().find(orderId).orElseThrow().status()),
                     10_000, "第 " + (i + 1) + " 次销售出库后状态不正确");
         }
     }
@@ -652,7 +657,7 @@ class TradeGuiE2ETest {
 
         selectOuter(stage, "往来资金");
         selectInner(stage, "应付");
-        assertEquals(2, trade.payableService().countPayables(op, null, null, null, null, null));
+        assertEquals(2, trade.payables().countPayables(null, null, null, null, null));
         assertEquals(2, countRows(stage, "往来资金", "应付"));
         cleanSnapshot(stage, out.resolve("r3-01-ap-center.png"));
         selectFirstRow(stage, "往来资金", "应付");
@@ -703,7 +708,7 @@ class TradeGuiE2ETest {
         selectInner(stage, "对账");
         cleanSnapshot(stage, out.resolve("r3-08-reconciliation.png"));
 
-        assertEquals(3, trade.payableService().countDisbursements(op, null, null,
+        assertEquals(3, trade.payables().countDisbursements(null, null,
                 null, null, null));
         assertEquals(10_000L, trade.payables().sumUnallocatedDisbursements());
         settlementVisualMatrix(stage, out);
@@ -762,7 +767,7 @@ class TradeGuiE2ETest {
         setText(payment, "paymentNote", note);
         snapshot(payment, out.resolve("r3-02-payment-" + amount.replace(".", "_") + ".png"));
         ok(payment);
-        waitFor(() -> trade.payableService().countDisbursements(operator, null,
+        waitFor(() -> trade.payables().countDisbursements(null,
                 null, null, null, null) > 0, 10_000, "付款未登记");
     }
 
@@ -815,6 +820,7 @@ class TradeGuiE2ETest {
         bindCurrentIdentity(stageA, trade, sessionA);
         long opA = trade.operators().findByIdentityId(sessionA.identityId()).orElseThrow().id();
         seedReturnMasters(trade);
+        grantAllInventory(trade, database, opA);
         long purchase = seedPurchaseDoc(trade, opA, "20", "5.00");
         long sale = seedSaleDoc(trade, opA, "10", "10.00");
         seedPaymentAndReceipt(trade, opA, purchase, sale);
@@ -822,7 +828,7 @@ class TradeGuiE2ETest {
         createReturnThroughGui(stageA, trade, true, out, "3.00");
         submitReturnThroughGui(stageA, trade, true);
         assertThrows(BusinessException.class, () -> trade.returnService().approve(
-                trade.returnService().searchReturns(opA, true, null, "SUBMITTED", null, null,
+                trade.documents().searchReturns(TradeDocumentSubtype.PURCHASE_RETURN, null, "SUBMITTED", null, null,
                         0, 1).get(0).id(), opA, "self"));
         createReturnThroughGui(stageA, trade, false, out, "3.00");
         submitReturnThroughGui(stageA, trade, false);
@@ -840,11 +846,11 @@ class TradeGuiE2ETest {
         assertEquals(100_000L, trade.stock().balance(
                 trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id(),
                 trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id()));
-        var payables = trade.payableService().payables(opA, null, null, null,
+        var payables = trade.payables().searchPayables(null, null, null,
                 null, null, 0, 10);
         assertEquals(1, payables.size());
         assertEquals(8_500L, payables.get(0).originalAmountMinor());
-        var receivables = trade.settlementService().searchReceivables(opA, null, null,
+        var receivables = trade.settlements().searchReceivables(null, null,
                 null, null, null, null, null, 0, 10);
         assertEquals(1, receivables.size());
         assertEquals(7_000L, receivables.get(0).originalAmountMinor());
@@ -863,7 +869,7 @@ class TradeGuiE2ETest {
         ok(reverse);
         Thread.sleep(500);
 
-        var refunds = trade.refundService().refunds(opA, null, null, null, null, null, 0, 10);
+        var refunds = trade.refunds().searchRefunds(null, null, null, null, null, 0, 10);
         assertEquals(2, refunds.size());
         assertEquals(1, refunds.stream().filter(r -> "SUPPLIER".equals(r.refundType())).count());
         assertEquals(1, refunds.stream().filter(r -> "CUSTOMER".equals(r.refundType())).count());
@@ -922,9 +928,9 @@ class TradeGuiE2ETest {
                 "退货退款", "销售退货");
         fxRun(stageC::close);
 
-        assertEquals("POSTED", trade.returnService().searchReturns(opA, true, null,
+        assertEquals("POSTED", trade.documents().searchReturns(TradeDocumentSubtype.PURCHASE_RETURN, null,
                 "POSTED", null, null, 0, 1).get(0).status().name());
-        assertEquals("VOIDED", trade.returnService().searchReturns(opA, false, null,
+        assertEquals("VOIDED", trade.documents().searchReturns(TradeDocumentSubtype.SALE_RETURN, null,
                 "VOIDED", null, null, 0, 1).get(0).status().name());
         var saleAr = trade.settlements().findReceivableByDocument(sale).orElseThrow();
         assertEquals(10_000L, saleAr.originalAmountMinor());
@@ -933,7 +939,7 @@ class TradeGuiE2ETest {
         assertEquals(70_000L, trade.stock().balance(
                 trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id(),
                 trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id()));
-        assertEquals("CANCELLED", trade.refundService().refunds(opA, null, "CUSTOMER",
+        assertEquals("CANCELLED", trade.refunds().searchRefunds(null, "CUSTOMER",
                 null, null, null, 0, 1).get(0).status());
         assertEquals(1_000L, trade.fundLedger().netAll());
         database.close();
@@ -980,6 +986,7 @@ class TradeGuiE2ETest {
                 "退货待检仓", null, null, null, false, "ACTIVE"));
         long damageWarehouse = trade.masterData().insertWarehouse(new Warehouse(0, "RET-DM",
                 "退货破损仓", null, null, null, false, "ACTIVE"));
+        grantAllInventory(trade, database, opA);
         long purchase = seedPurchaseDoc(trade, opA, "20", "5.00");
         long sale = seedSaleDoc(trade, opA, "10", "10.00");
         seedPaymentAndReceipt(trade, opA, purchase, sale);
@@ -1025,7 +1032,7 @@ class TradeGuiE2ETest {
         cleanSnapshot(stageB, out.resolve("r1-refund-payments.png"),
                 "退货退款", "退款单");
 
-        var payments = trade.refundService().payments(opA, null, null, null,
+        var payments = trade.refundPayments().searchPayments(null, null, null,
                 null, null, 0, 20);
         assertEquals(2, payments.size());
         var supplierPayment = payments.stream().filter(p -> "SUPPLIER".equals(p.refundType()))
@@ -1034,8 +1041,8 @@ class TradeGuiE2ETest {
                 .findFirst().orElseThrow();
         assertEquals(2_000L, supplierPayment.totalAmountMinor());
         assertEquals(4_000L, customerPayment.totalAmountMinor());
-        assertEquals(2, trade.refundService().allocations(opA, supplierPayment.id()).size());
-        assertEquals(2, trade.refundService().allocations(opA, customerPayment.id()).size());
+        assertEquals(2, trade.refundPayments().allocations(supplierPayment.id()).size());
+        assertEquals(2, trade.refundPayments().allocations(customerPayment.id()).size());
         assertEquals(70_000L, trade.stock().balance(
                 trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id(),
                 trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id()));
@@ -1068,8 +1075,8 @@ class TradeGuiE2ETest {
         setFirstTextField(reverseCustomer, "客户合并退款冲正");
         ok(reverseCustomer);
         Thread.sleep(700);
-        assertEquals("VOID", trade.refundService().findPayment(opA,
-                customerPayment.id()).status());
+        assertEquals("VOID", trade.refundPayments().findPayment(
+                customerPayment.id()).orElseThrow().status());
         assertEquals(2_000L, trade.fundLedger().netAll());
 
         selectOuter(stageB, "退货退款");
@@ -1080,20 +1087,20 @@ class TradeGuiE2ETest {
         setFirstTextField(reverseSupplier, "供应商合并退款冲正");
         ok(reverseSupplier);
         Thread.sleep(700);
-        assertEquals("VOID", trade.refundService().findPayment(opA,
-                supplierPayment.id()).status());
+        assertEquals("VOID", trade.refundPayments().findPayment(
+                supplierPayment.id()).orElseThrow().status());
         assertEquals(0L, trade.fundLedger().netAll());
 
-        var saleReturns = trade.returnService().searchReturns(opA, false, null, "POSTED",
+        var saleReturns = trade.documents().searchReturns(TradeDocumentSubtype.SALE_RETURN, null, "POSTED",
                 null, null, 0, 10);
         assertThrows(BusinessException.class, () -> trade.returnService().voidPosted(
                 saleReturns.get(0).id(), opA, "质检后不能直接冲正", key("sale-void-blocked")));
-        var purchaseReturns = trade.returnService().searchReturns(opA, true, null, "POSTED",
+        var purchaseReturns = trade.documents().searchReturns(TradeDocumentSubtype.PURCHASE_RETURN, null, "POSTED",
                 null, null, 0, 10);
         long voidedReturn = purchaseReturns.get(0).id();
         trade.returnService().voidPosted(voidedReturn, opA, "合并退款冲正后退货冲正",
                 key("purchase-void"));
-        assertEquals("VOIDED", trade.returnService().require(voidedReturn).status().name());
+        assertEquals("VOIDED", trade.documents().find(voidedReturn).orElseThrow().status().name());
         assertEquals(100_000L, trade.stock().balance(
                 trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id(),
                 trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id()));
@@ -1178,7 +1185,7 @@ class TradeGuiE2ETest {
         long supplier = trade.masterData().findPartyByCode("RET-SUP").orElseThrow().id();
         long customer = trade.masterData().findPartyByCode("RET-CUS").orElseThrow().id();
         long fund = trade.masterData().findFundAccountByCode("RET-CASH").orElseThrow().id();
-        var supplierObligations = trade.refundService().openObligations(seedOp, supplier,
+        var supplierObligations = trade.refunds().openObligations(supplier,
                 "SUPPLIER");
         assertEquals(45, supplierObligations.size());
         for (var obligation : supplierObligations) {
@@ -1187,7 +1194,7 @@ class TradeGuiE2ETest {
                     List.of(new TradeRefundService.AllocationLine(obligation.id(),
                             TradeAmount.ofYuan("1.00"))), key("page-sup-ref"));
         }
-        var customerObligations = trade.refundService().openObligations(seedOp, customer,
+        var customerObligations = trade.refunds().openObligations(customer,
                 "CUSTOMER");
         assertEquals(45, customerObligations.size());
         for (var obligation : customerObligations) {
@@ -1196,7 +1203,7 @@ class TradeGuiE2ETest {
                     List.of(new TradeRefundService.AllocationLine(obligation.id(),
                             TradeAmount.ofYuan("1.00"))), key("page-cus-ref"));
         }
-        assertEquals(90, trade.refundService().countPayments(seedOp, null, null, null,
+        assertEquals(90, trade.refundPayments().countPayments(null, null, null,
                 null, null));
 
         AccessContext sessionA = loginThroughUi("我", "135790", out.resolve("r1-page-login.png"));
@@ -2147,6 +2154,244 @@ class TradeGuiE2ETest {
         });
     }
 
+    @Test
+    @DisplayName("Gate 0 真实 JavaFX 会计凭证页：管理员、授权成员、撤权、无会计权限")
+    void legacyPostedVoucherPageThroughRealWindows() throws Exception {
+        String folder = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(folder != null && !folder.isBlank(), "未设置 " + OUTPUT_ENV);
+        Path out = Files.createDirectories(Path.of(folder).toAbsolutePath());
+        startToolkit();
+        Platform.setImplicitExit(false);
+        Path home = Files.createTempDirectory("billing-p5-voucher-gui-");
+        var module = com.billing.trade.security.TradeModule.REPORT_FINANCE;
+        var browse = com.billing.trade.security.TradeOperation.BROWSE;
+        try (Database database = TempDb.freshDatabase(home)) {
+            var family = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+            AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null, database, family));
+            var auth = family.authenticationService();
+            long admin = auth.identities().getFirst().id();
+            String pin = Integer.toString(java.util.concurrent.ThreadLocalRandom.current().nextInt(100000, 999999));
+            auth.initializeCredential(admin, "PIN", pin.toCharArray());
+            var a = loginThroughUi("我", pin, out.resolve("closure-voucher-A-login.png"));
+            family.securitySession().switchTo(a);
+            var trade = TradeServices.create(database, family);
+            trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                    LocalDate.of(2026, 11, 30), "OPEN"));
+            seedReturnMasters(trade);
+            Stage first = openShell();
+            int count;
+            try {
+                navigateToTrade(first);
+                bindCurrentIdentity(first, trade, a);
+                long adminOperator = trade.operators().findByIdentityId(admin).orElseThrow().id();
+                seedPurchaseDoc(trade, adminOperator, "20", "5.00");
+                trade.voucherService().processAndPostPending(adminOperator, 50);
+                count = trade.workbenchReadService().postedVouchers(50).size();
+                assertTrue(count > 0);
+                clickButton(first, "刷新");
+                selectOuter(first, "会计");
+                assertEquals(count, tableRowCount(first, "会计", null));
+                snapshot(first, out.resolve("closure-voucher-A-posted.png"));
+            } finally {
+                fxRun(first::close);
+            }
+            for (boolean allowed : List.of(true, false)) {
+                String suffix = allowed ? "B" : "C";
+                String name = "凭证测试 " + suffix;
+                long id = family.familyCollaborationService().createMember(a, name, FamilyRole.MEMBER);
+                auth.initializeCredential(id, "PIN", pin.toCharArray());
+                long op = trade.operators().insert("CLOSURE-V-" + suffix, name, id);
+                trade.operators().grant(op, module, browse, allowed);
+                var current = loginThroughUi(name, pin, out.resolve("closure-voucher-" + suffix + "-login.png"));
+                family.securitySession().switchTo(current);
+                Stage stage = openShell();
+                try {
+                    navigateToTrade(stage);
+                    selectOuter(stage, "会计");
+                    assertEquals(allowed ? count : -1, tableRowCount(stage, "会计", null));
+                    snapshot(stage, out.resolve("closure-voucher-" + suffix + "-posted.png"));
+                    if (allowed) {
+                        trade.operators().grant(op, module, browse, false);
+                        family.securitySession().notifyPermissionsChanged();
+                        clickButton(stage, "刷新");
+                        selectOuter(stage, "会计");
+                        assertEquals(-1, tableRowCount(stage, "会计", null));
+                        assertEquals(current.sessionId(), family.securitySession().requireCurrent().sessionId());
+                        snapshot(stage, out.resolve("closure-voucher-B-revoked.png"));
+                    }
+                } finally {
+                    fxRun(stage::close);
+                }
+                family.securitySession().switchTo(a);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Gate 0 Windows 原生保存框：保存、取消、窗口仍打开时撤销导出权限")
+    void nativeInventorySaveThroughWindowsPicker() throws Exception {
+        String folder = System.getenv("BILLING_P5_NATIVE_EXPORT_DIR");
+        Assumptions.assumeTrue(folder != null && !folder.isBlank(),
+                "需独立 Windows 交互会话和 BILLING_P5_NATIVE_EXPORT_DIR");
+        Assumptions.assumeTrue(System.getProperty("os.name").startsWith("Windows"));
+        Path out = Files.createDirectories(Path.of(folder).toAbsolutePath());
+        startToolkit();
+        Platform.setImplicitExit(false);
+        Path home = Files.createTempDirectory("billing-p5-native-picker-");
+        try (Database database = TempDb.freshDatabase(home)) {
+            AppServices family = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+            AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null, database, family));
+            var auth = family.authenticationService();
+            long identity = auth.identities().getFirst().id();
+            String pin = Integer.toString(java.util.concurrent.ThreadLocalRandom.current().nextInt(100000, 999999));
+            auth.initializeCredential(identity, "PIN", pin.toCharArray());
+            var current = loginThroughUi("我", pin, out.resolve("login.png"));
+            family.securitySession().switchTo(current);
+            var trade = TradeServices.create(database, family);
+            trade.periods().upsert(new BusinessPeriod(0, "2026-11", LocalDate.of(2026, 11, 1),
+                    LocalDate.of(2026, 11, 30), "OPEN"));
+            seedReturnMasters(trade);
+            long visibleWarehouse = trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id();
+            long otherWarehouse = trade.masterData().insertWarehouse(new Warehouse(
+                    0, "EXPORT-OTHER", "非授权仓", null, null, null, false, "ACTIVE"));
+            Stage stage = openShell();
+            long adminOperator;
+            try {
+                navigateToTrade(stage);
+                bindCurrentIdentity(stage, trade, current);
+                adminOperator = trade.operators().findByIdentityId(identity).orElseThrow().id();
+                seedPurchaseDoc(trade, adminOperator, "20", "5.00");
+                clickButton(stage, "刷新");
+                selectOuter(stage, "库存");
+                selectInner(stage, "库存");
+                Parent pane = tabContent(stage, "库存", "库存");
+                Button export = fxGet(() -> findButton(pane, "导出 CSV"));
+                assertFalse(fxGet(export::isDisabled));
+                snapshot(stage, out.resolve("before.png"));
+                Path saved = nativePicker(export, out, "saved", false, null);
+                waitFor(() -> Files.isRegularFile(saved), 10_000, "实际 CSV 未生成");
+                var rows = Files.readAllLines(saved);
+                assertEquals(3, rows.size()); // All warehouses, including the zero-stock fixture warehouse.
+                assertEquals(17, rows.getFirst().split(",", -1).length);
+                assertTrue(rows.getFirst().contains("单位成本,库存金额"));
+                assertTrue(rows.stream().anyMatch(row -> row.contains("EXPORT-OTHER")));
+                String[] values = rows.stream().filter(row -> row.contains("RET-WH"))
+                        .findFirst().orElseThrow().split(",", -1);
+                assertEquals("\"RET-SKU\"", values[0]);
+                assertEquals("200000", values[8]);
+                assertEquals("500", values[14]);
+                assertEquals("10000", values[15]);
+                assertTrue(trade.audit().history("INVENTORY_LEDGER", "2").stream()
+                        .anyMatch(event -> "inventory.ledger.export".equals(event.action())));
+                snapshot(stage, out.resolve("saved-stage.png"));
+                clickButton(stage, "刷新");
+                Parent refreshed = tabContent(stage, "库存", "库存");
+                Button cancelExport = fxGet(() -> findButton(refreshed, "导出 CSV"));
+                assertFalse(Files.exists(nativePicker(cancelExport, out, "cancelled", true, null)));
+            } finally {
+                fxRun(stage::close);
+            }
+            long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+            long unit = trade.masterData().findUnitByCode("PCS").orElseThrow().id();
+            trade.transferService().transfer(adminOperator, visibleWarehouse, otherWarehouse,
+                    LocalDate.now(), List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                            Quantity.of("5"), UnitPrice.ZERO, 0, "导出隔离夹具", null)),
+                    "EXPORT-" + java.util.UUID.randomUUID());
+            var managerFamily = AppServices.create(database, TempDb.paths(home), AppVersion.VERSION);
+            managerFamily.securitySession().switchTo(current);
+            var manager = TradeServices.create(database, managerFamily).inventoryAccessService();
+            String memberName = "原生导出成员";
+            long memberId = managerFamily.familyCollaborationService().createMember(current, memberName, FamilyRole.MEMBER);
+            auth.initializeCredential(memberId, "PIN", pin.toCharArray());
+            long memberOperator = trade.operators().insert("EXPORT-MEMBER", memberName, memberId);
+            var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(database.connections());
+            for (var action : List.of(com.billing.trade.security.InventoryAction.OVERVIEW,
+                    com.billing.trade.security.InventoryAction.DETAIL)) {
+                permissions.setAction(memberOperator, action, true);
+                permissions.setWarehouse(memberOperator, visibleWarehouse, action, true);
+            }
+            var member = loginThroughUi(memberName, pin, out.resolve("member-login.png"));
+            family.securitySession().switchTo(member);
+            Stage memberStage = openShell();
+            try {
+                var exportAction = com.billing.trade.security.InventoryAction.EXPORT;
+                navigateToTrade(memberStage);
+                selectOuter(memberStage, "库存");
+                selectInner(memberStage, "库存");
+                Parent denied = tabContent(memberStage, "库存", "库存");
+                assertTrue(fxGet(() -> findButton(denied, "导出 CSV").isDisabled()));
+                snapshot(memberStage, out.resolve("member-denied.png"));
+                manager.setAction(adminOperator, memberOperator, exportAction, true);
+                manager.setWarehouse(adminOperator, memberOperator, visibleWarehouse, exportAction, true);
+                clickButton(memberStage, "刷新");
+                Parent allowed = tabContent(memberStage, "库存", "库存");
+                Button export = fxGet(() -> findButton(allowed, "导出 CSV"));
+                assertFalse(fxGet(export::isDisabled));
+                Path memberFile = nativePicker(export, out, "member-saved", false, null);
+                waitFor(() -> Files.isRegularFile(memberFile), 10_000, "授权仓 CSV 未生成");
+                var memberRows = Files.readAllLines(memberFile);
+                assertEquals(2, memberRows.size());
+                assertFalse(memberRows.get(1).contains("EXPORT-OTHER"));
+                assertTrue(memberRows.get(1).contains("RET-WH"));
+                assertEquals("150000", memberRows.get(1).split(",", -1)[8]);
+                assertEquals("0", memberRows.get(1).split(",", -1)[14]);
+                assertEquals("0", memberRows.get(1).split(",", -1)[15]);
+                clickButton(memberStage, "刷新");
+                Parent beforeRevoke = tabContent(memberStage, "库存", "库存");
+                Button staleExport = fxGet(() -> findButton(beforeRevoke, "导出 CSV"));
+                Path revoked = nativePicker(staleExport, out, "revoked", false, () -> manager.setAction(
+                        adminOperator, memberOperator, exportAction, false));
+                fxRun(() -> {});
+                assertFalse(Files.exists(revoked));
+                assertEquals(member.sessionId(), family.securitySession().requireCurrent().sessionId());
+                clickButton(memberStage, "刷新");
+                Parent refreshed = tabContent(memberStage, "库存", "库存");
+                assertTrue(fxGet(() -> findButton(refreshed, "导出 CSV").isDisabled()));
+                snapshot(memberStage, out.resolve("revoked-stage.png"));
+                try (var files = Files.list(out)) {
+                    assertFalse(files.anyMatch(path -> path.getFileName().toString().endsWith(".tmp")));
+                }
+            } finally {
+                fxRun(memberStage::close);
+            }
+        }
+    }
+
+    private static Path nativePicker(Button export, Path out, String name, boolean cancel,
+                                     Runnable beforeSave) throws Exception {
+        Path file = out.resolve(name + ".csv");
+        Path ready = out.resolve(name + ".handle");
+        Path proceed = out.resolve(name + ".proceed");
+        assertFalse(Files.exists(file) || Files.exists(ready) || Files.exists(proceed),
+                "原生测试需使用新输出目录");
+        String script = Path.of("src/test/resources/ui/native-save-picker.ps1").toAbsolutePath().toString();
+        var args = new ArrayList<>(List.of("powershell.exe", "-NoProfile", "-NonInteractive",
+                "-File", script, "-OwnerPid", Long.toString(ProcessHandle.current().pid()),
+                "-Title", "导出库存台账", "-Target", file.toString(), "-Ready", ready.toString()));
+        if (cancel) args.add("-Cancel");
+        if (beforeSave != null) args.addAll(List.of("-Proceed", proceed.toString()));
+        if (!cancel && beforeSave == null && "1".equals(System.getenv("BILLING_P5_NATIVE_CAPTURE"))) {
+            args.addAll(List.of("-Screenshot",
+                    out.resolve(name + "-native.png").toString()));
+        }
+        Path log = out.resolve(name + "-uia.txt");
+        assertFalse(fxGet(export::isDisabled));
+        assertNotNull(fxGet(export::getScene));
+        Process automation = new ProcessBuilder(args).redirectErrorStream(true)
+                .redirectOutput(log.toFile()).start();
+        Platform.runLater(export::fire);
+        if (beforeSave != null) {
+            waitFor(() -> Files.isRegularFile(ready) || !automation.isAlive(), 30_000,
+                    "原生保存框未就绪");
+            assertTrue(Files.isRegularFile(ready), Files.readString(log));
+            try { beforeSave.run(); } finally { Files.writeString(proceed, "continue"); }
+        }
+        assertTrue(automation.waitFor(55, TimeUnit.SECONDS), "原生保存框超时：" + log);
+        assertEquals(0, automation.exitValue(), () -> "原生保存框失败：" + log);
+        assertTrue(Files.isRegularFile(ready));
+        return file;
+    }
+
     private static void selectRowInWindow(Window window, int index) {
         fxRun(() -> {
             TableView<?> table = (TableView<?>) window.getScene().getRoot().lookup(".table-view");
@@ -2701,7 +2946,7 @@ class TradeGuiE2ETest {
 
     private static void filterPurchaseThroughGui(Stage stage, TradeServices trade, long orderId,
                                                  Path out) throws Exception {
-        String orderNo = trade.orderService().require(orderId).orderNo();
+        String orderNo = trade.orders().find(orderId).orElseThrow().orderNo();
         setText(stage, "purchaseNoFilter", orderNo);
         clickInTab(stage, "采购", null, "查询");
         Thread.sleep(700);
@@ -2730,9 +2975,9 @@ class TradeGuiE2ETest {
         setLineRows(edit, List.of("10", "20"), List.of("5.00", "7.00"));
         snapshot(edit, out.resolve("09-purchase-edit.png"));
         ok(edit);
-        waitFor(() -> trade.orderService().lines(orderId).get(0).orderedQuantityScaled() == 100_000L,
+        waitFor(() -> trade.orders().lines(orderId).get(0).orderedQuantityScaled() == 100_000L,
                 10_000, "草稿明细未保存");
-        assertEquals(19_000L, trade.orderService().require(orderId).totalAmountMinor());
+        assertEquals(19_000L, trade.orders().find(orderId).orElseThrow().totalAmountMinor());
     }
 
     private static void submitThroughGui(Stage stage, TradeServices trade, long orderId)
@@ -2740,7 +2985,7 @@ class TradeGuiE2ETest {
         selectOuter(stage, "采购");
         selectFirstRow(stage, "采购", null);
         clickInTab(stage, "采购", null, "提交审核");
-        waitFor(() -> trade.orderService().require(orderId).submittedBy() != null,
+        waitFor(() -> trade.orders().find(orderId).orElseThrow().submittedBy() != null,
                 10_000, "订单未提交");
     }
 
@@ -2753,9 +2998,9 @@ class TradeGuiE2ETest {
         setFirstTextField(note, "A 自审");
         ok(note);
         Thread.sleep(900);
-        assertEquals("DRAFT", trade.orderService().require(orderId).status(),
+        assertEquals("DRAFT", trade.orders().find(orderId).orElseThrow().status(),
                 "A 不能审核自己提交的订单");
-        assertNotNull(trade.orderService().require(orderId).submittedBy());
+        assertNotNull(trade.orders().find(orderId).orElseThrow().submittedBy());
         snapshot(stage, out.resolve("11-self-approve-rejected.png"));
     }
 
@@ -2768,7 +3013,7 @@ class TradeGuiE2ETest {
         Window note = awaitWindow("审核采购订单");
         setFirstTextField(note, "B 复核通过");
         ok(note);
-        waitFor(() -> "APPROVED".equals(trade.orderService().require(orderId).status()),
+        waitFor(() -> "APPROVED".equals(trade.orders().find(orderId).orElseThrow().status()),
                 10_000, "B 审核未生效");
     }
 
@@ -2784,7 +3029,7 @@ class TradeGuiE2ETest {
             snapshot(receive, out.resolve(String.format("1%d-receipt-%d.png", i + 4, i + 1)));
             ok(receive);
             String expected = i < 2 ? "PARTIAL" : "COMPLETED";
-            waitFor(() -> expected.equals(trade.orderService().require(orderId).status()),
+            waitFor(() -> expected.equals(trade.orders().find(orderId).orElseThrow().status()),
                     10_000, "第 " + (i + 1) + " 次收货后订单状态不正确");
         }
     }

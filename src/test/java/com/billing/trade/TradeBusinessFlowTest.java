@@ -189,7 +189,7 @@ class TradeBusinessFlowTest {
                 .findReceivable(receivable).orElseThrow();
         assertEquals(2_000, partial.balanceMinor());
         assertEquals("PARTIAL", partial.status());
-        assertEquals(1, trade.settlementService().allocations(operator, first).size());
+        assertEquals(1, trade.settlements().allocations(first).size());
 
         assertThrows(BusinessException.class, () -> trade.settlementService().allocate(
                 operator, first, receivable, TradeAmount.ofYuan("1.00"), KEY + ".over"));
@@ -293,8 +293,8 @@ class TradeBusinessFlowTest {
                 .orElseThrow().status());
         assertEquals("CLOSED", trade.settlements().findReceivable(receivable2)
                 .orElseThrow().status());
-        assertEquals("ALLOCATED", trade.settlementService().payment(operator, payment).status());
-        assertEquals(5_000, trade.settlementService().payment(operator, payment).allocatedMinor());
+        assertEquals("ALLOCATED", trade.settlements().findPayment(payment).orElseThrow().status());
+        assertEquals(5_000, trade.settlements().findPayment(payment).orElseThrow().allocatedMinor());
     }
 
     @Test

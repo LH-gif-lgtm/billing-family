@@ -102,25 +102,25 @@ class SalesFulfillmentLifecycleTest {
     void threePartialShipmentsReconcileStockCostAndAr() {
         seedPurchase("20", "5.00", "30", "7.00");
         long order = approvedSalesOrder("10", "10.00", "20", "12.00");
-        List<TradeOrderRepository.OrderLine> lines = trade.orderService().lines(order);
+        List<TradeOrderRepository.OrderLine> lines = trade.orders().lines(order);
         long a = lines.get(0).id();
         long b = lines.get(1).id();
 
         ship(order, a, "3", b, "5");
         assertEquals(170_000L, trade.stock().balance(skuA, warehouseId));
         assertEquals(250_000L, trade.stock().balance(skuB, warehouseId));
-        assertEquals("PARTIAL", trade.orderService().require(order).status());
+        assertEquals("PARTIAL", trade.orders().find(order).orElseThrow().status());
 
         ship(order, a, "4", b, "10");
         assertEquals(130_000L, trade.stock().balance(skuA, warehouseId));
         assertEquals(150_000L, trade.stock().balance(skuB, warehouseId));
-        assertEquals("PARTIAL", trade.orderService().require(order).status());
+        assertEquals("PARTIAL", trade.orders().find(order).orElseThrow().status());
 
         ship(order, a, "3", b, "5");
         assertEquals(100_000L, trade.stock().balance(skuA, warehouseId));
         assertEquals(100_000L, trade.stock().balance(skuB, warehouseId));
-        assertEquals("COMPLETED", trade.orderService().require(order).status());
-        assertEquals(34_000L, trade.orderService().require(order).totalAmountMinor());
+        assertEquals("COMPLETED", trade.orders().find(order).orElseThrow().status());
+        assertEquals(34_000L, trade.orders().find(order).orElseThrow().totalAmountMinor());
 
         var receivables = trade.settlements().listReceivables(customerId, null, null, null, 20);
         assertEquals(3, receivables.size());
@@ -149,7 +149,7 @@ class SalesFulfillmentLifecycleTest {
         seedPurchase("20", "5.00", "30", "7.00");
         long draft = trade.orderService().create(creator, salesCommand("10", "10.00", "20", "12.00"),
                 key("draft"));
-        List<TradeOrderRepository.OrderLine> lines = trade.orderService().lines(draft);
+        List<TradeOrderRepository.OrderLine> lines = trade.orders().lines(draft);
         long a = lines.get(0).id();
         long b = lines.get(1).id();
         assertThrows(BusinessException.class, () -> ship(draft, a, "1"));
@@ -163,10 +163,10 @@ class SalesFulfillmentLifecycleTest {
         assertThrows(BusinessException.class, () -> ship(draft, a, "11"));
         assertThrows(BusinessException.class, () -> ship(draft, a, "1", b, "21"));
         assertTrue(trade.settlements().listReceivables(customerId, null, null, null, 10).isEmpty());
-        assertEquals(0L, trade.orderService().lines(draft).get(0).fulfilledQuantityScaled());
+        assertEquals(0L, trade.orders().lines(draft).get(0).fulfilledQuantityScaled());
 
         long other = approvedSalesOrder("1", "10.00", "1", "12.00");
-        long otherLine = trade.orderService().lines(other).get(0).id();
+        long otherLine = trade.orders().lines(other).get(0).id();
         assertThrows(BusinessException.class, () -> ship(draft, otherLine, "1"));
 
         trade.masterDataService().setSkuStatus("operator:" + creator, skuA, "INACTIVE");
@@ -189,7 +189,7 @@ class SalesFulfillmentLifecycleTest {
     void idempotentAndConcurrentShipments() throws Exception {
         seedPurchase("20", "5.00", "30", "7.00");
         long order = approvedSalesOrder("10", "10.00", "20", "12.00");
-        List<TradeOrderRepository.OrderLine> lines = trade.orderService().lines(order);
+        List<TradeOrderRepository.OrderLine> lines = trade.orders().lines(order);
         long a = lines.get(0).id();
         long b = lines.get(1).id();
         String key = key("same-ship");
@@ -201,7 +201,7 @@ class SalesFulfillmentLifecycleTest {
         assertEquals(1, trade.settlements().listReceivables(customerId, null, null, null, 10).size());
 
         long concurrentOrder = approvedSalesOrder("10", "10.00", "20", "12.00");
-        List<TradeOrderRepository.OrderLine> cl = trade.orderService().lines(concurrentOrder);
+        List<TradeOrderRepository.OrderLine> cl = trade.orders().lines(concurrentOrder);
         long ca = cl.get(0).id();
         long cb = cl.get(1).id();
         ExecutorService pool = Executors.newFixedThreadPool(2);
@@ -226,7 +226,7 @@ class SalesFulfillmentLifecycleTest {
         }
         pool.shutdownNow();
         assertEquals(1, successes);
-        assertEquals("COMPLETED", trade.orderService().require(concurrentOrder).status());
+        assertEquals("COMPLETED", trade.orders().find(concurrentOrder).orElseThrow().status());
         assertEquals(2, trade.settlements().listReceivables(customerId, null, null, null, 20).size());
     }
 
