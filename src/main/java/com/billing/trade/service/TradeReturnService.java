@@ -10,8 +10,9 @@ import com.billing.trade.domain.TradeDocumentSubtype;
 import com.billing.trade.domain.TradeDocumentType;
 import com.billing.trade.repository.TradeDocumentRepository;
 import com.billing.trade.repository.TradeMasterDataRepository;
-import com.billing.trade.security.TradeAuthorizationService;
-import com.billing.trade.security.TradeOperation;
+import com.billing.trade.security.TradeAccessDeniedException;
+import com.billing.trade.security.InventoryAction;
+import com.billing.trade.security.TradeModule;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,18 +27,21 @@ public final class TradeReturnService {
     private final TradeDocumentRepository documents;
     private final TradeMasterDataRepository master;
     private final TradeDocumentService documentService;
-    private final TradeAuthorizationService authorization;
     private final TxManager transactions;
+    private final TradeReadAccess reads;
+    private final TradeInventoryAccessService inventory;
 
     public TradeReturnService(TradeDocumentRepository documents,
                               TradeMasterDataRepository master,
                               TradeDocumentService documentService,
-                              TradeAuthorizationService authorization, TxManager transactions) {
+                              TxManager transactions,
+                              TradeReadAccess reads, TradeInventoryAccessService inventory) {
         this.documents = Objects.requireNonNull(documents);
         this.master = Objects.requireNonNull(master);
         this.documentService = Objects.requireNonNull(documentService);
-        this.authorization = Objects.requireNonNull(authorization);
         this.transactions = Objects.requireNonNull(transactions);
+        this.reads = Objects.requireNonNull(reads);
+        this.inventory = inventory;
     }
 
     public record ReturnLine(long sourceLineId, Quantity quantity) {
@@ -75,26 +79,23 @@ public final class TradeReturnService {
     }
 
     public List<TradeDocument> returnableSources(long operatorId, boolean purchase, int limit) {
-        authorization.require(operatorId, purchase ? com.billing.trade.security.TradeModule.PURCHASE
-                : com.billing.trade.security.TradeModule.SALES, TradeOperation.BROWSE);
-        return documents.listPosted(purchase ? TradeDocumentType.PURCHASE
-                : TradeDocumentType.SALE, limit).stream()
-                .filter(doc -> purchase
-                        ? doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RECEIPT
-                        : doc.documentSubtype() == TradeDocumentSubtype.SALE)
-                .toList();
+        return read(operatorId, purchase, () -> documents.searchReturns(operatorId,
+                purchase ? TradeDocumentSubtype.PURCHASE_RECEIPT : TradeDocumentSubtype.SALE,
+                null, "POSTED", null, null, 0, limit));
     }
 
     public List<ReturnableLine> returnableLines(long operatorId, long sourceDocumentId,
                                                 boolean purchase) {
-        requireSource(sourceDocumentId, purchase);
-        List<ReturnableLine> result = new ArrayList<>();
-        for (TradeDocumentLine line : documents.lines(sourceDocumentId)) {
-            long returned = documents.postedReturnedQuantity(line.id());
-            result.add(new ReturnableLine(line, returned,
-                    Math.max(0, line.quantityScaled() - returned)));
-        }
-        return result;
+        return read(operatorId, purchase, () -> {
+            requireWarehouse(operatorId, requireSource(sourceDocumentId, purchase));
+            List<ReturnableLine> result = new ArrayList<>();
+            for (TradeDocumentLine line : documents.lines(sourceDocumentId)) {
+                long returned = documents.visiblePostedReturnedQuantity(line.id(), operatorId);
+                result.add(new ReturnableLine(line, returned,
+                        Math.max(0, line.quantityScaled() - returned)));
+            }
+            return List.copyOf(result);
+        });
     }
 
     public long createPurchaseReturn(long operatorId, long sourceDocumentId, LocalDate date,
@@ -232,23 +233,53 @@ public final class TradeReturnService {
     public List<TradeDocument> searchReturns(long operatorId, boolean purchase, Long partyId,
                                              String status, LocalDate from, LocalDate to,
                                              int offset, int limit) {
-        authorization.require(operatorId, purchase ? com.billing.trade.security.TradeModule.PURCHASE
-                : com.billing.trade.security.TradeModule.SALES, TradeOperation.BROWSE);
-        return documents.searchReturns(purchase ? TradeDocumentSubtype.PURCHASE_RETURN
-                : TradeDocumentSubtype.SALE_RETURN, partyId, status, from, to, offset, limit);
+        return read(operatorId, purchase, () -> documents.searchReturns(operatorId,
+                subtype(purchase), partyId, status, from, to, offset, limit));
     }
 
     public long countReturns(long operatorId, boolean purchase, Long partyId, String status,
                              LocalDate from, LocalDate to) {
-        authorization.require(operatorId, purchase ? com.billing.trade.security.TradeModule.PURCHASE
-                : com.billing.trade.security.TradeModule.SALES, TradeOperation.BROWSE);
-        return documents.countReturns(purchase ? TradeDocumentSubtype.PURCHASE_RETURN
-                : TradeDocumentSubtype.SALE_RETURN, partyId, status, from, to);
+        return read(operatorId, purchase, () -> documents.countReturns(operatorId,
+                subtype(purchase), partyId, status, from, to));
     }
 
-    public TradeDocument require(long returnDocumentId) {
-        return documents.find(returnDocumentId)
-                .orElseThrow(() -> new BusinessException("退货单不存在。"));
+    public ReturnDetail detail(long returnDocumentId, boolean purchase) {
+        long operatorId = reads.operatorId();
+        return read(operatorId, purchase, () -> {
+            TradeDocument doc = documents.find(returnDocumentId)
+                    .filter(d -> d.documentSubtype() == subtype(purchase))
+                    .orElseThrow(TradeReturnService::hiddenReturn);
+            requireWarehouse(operatorId, doc);
+            TradeDocument source = doc.sourceDocumentId() == null ? null
+                    : documents.find(doc.sourceDocumentId()).orElseThrow(TradeReturnService::hiddenReturn);
+            if (source != null) requireWarehouse(operatorId, source);
+            return new ReturnDetail(doc, source, List.copyOf(documents.lines(doc.id())));
+        });
+    }
+
+    public record ReturnDetail(TradeDocument document, TradeDocument source,
+                               List<TradeDocumentLine> lines) {}
+
+    private static TradeDocumentSubtype subtype(boolean purchase) {
+        return purchase ? TradeDocumentSubtype.PURCHASE_RETURN : TradeDocumentSubtype.SALE_RETURN;
+    }
+
+    private <T> T read(long operatorId, boolean purchase, java.util.function.Supplier<T> query) {
+        return reads.read(operatorId, purchase ? TradeModule.PURCHASE : TradeModule.SALES, () -> {
+            if (inventory == null) throw hiddenReturn();
+            return inventory.readStable(operatorId, query);
+        });
+    }
+
+    private void requireWarehouse(long operatorId, TradeDocument doc) {
+        if (doc.warehouseId() == null
+                || !inventory.visibleWarehouseIds(operatorId, InventoryAction.DETAIL).contains(doc.warehouseId())) {
+            throw hiddenReturn();
+        }
+    }
+
+    private static TradeAccessDeniedException hiddenReturn() {
+        return new TradeAccessDeniedException("该退货单据不可见。");
     }
 
     private TradeDocument requireSource(long sourceDocumentId, boolean purchase) {

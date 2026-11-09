@@ -42,6 +42,8 @@ public final class TradeLedgerService {
     private final TradeAuthorizationService authorization;
     private final TradeAuditService audit;
     private final TxManager transactions;
+    private final TradeReadAccess reads;
+    private final TradeInventoryAccessService inventoryAccess;
 
     public TradeLedgerService(TradeVoucherRepository vouchers,
                               TradeVoucherFailureRepository failures,
@@ -54,7 +56,8 @@ public final class TradeLedgerService {
                               TradeMasterDataRepository masterData,
                               TradeCostReconciliationService costReconciliation,
                               TradeAuthorizationService authorization,
-                              TradeAuditService audit, TxManager transactions) {
+                              TradeAuditService audit, TxManager transactions, TradeReadAccess reads,
+                              TradeInventoryAccessService inventoryAccess) {
         this.vouchers = Objects.requireNonNull(vouchers);
         this.failures = Objects.requireNonNull(failures);
         this.voucherService = Objects.requireNonNull(voucherService);
@@ -68,19 +71,33 @@ public final class TradeLedgerService {
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
         this.transactions = Objects.requireNonNull(transactions);
+        this.reads = Objects.requireNonNull(reads);
+        this.inventoryAccess = inventoryAccess;
     }
 
     public List<TradeVoucherRepository.AccountBalance> trialBalance(String periodKey) {
-        return vouchers.trialBalance(periodKey);
+        return reads.read(reads.operatorId(), TradeModule.REPORT_FINANCE,
+                () -> vouchers.trialBalance(periodKey));
     }
 
     public List<TradeVoucherRepository.LedgerLine> ledger(String accountCode,
                                                           java.time.LocalDate from,
                                                           java.time.LocalDate to) {
-        return vouchers.ledgerLines(accountCode, from, to);
+        return reads.read(reads.operatorId(), TradeModule.REPORT_FINANCE,
+                () -> vouchers.ledgerLines(accountCode, from, to));
     }
 
     public List<String> reconciliationIssues() {
+        long operator = reads.operatorId();
+        return reads.read(operator, TradeModule.REPORT_FINANCE, () -> {
+            reads.require(operator, TradeModule.RECEIVABLE_PAYABLE);
+            reads.require(operator, TradeModule.FUND);
+            inventoryAccess.requireGlobalCostScope(operator);
+            return storedReconciliationIssues();
+        });
+    }
+
+    private List<String> storedReconciliationIssues() {
         List<String> issues = new ArrayList<>();
         long arGl = vouchers.accountSignedBalance("1101");
         long arSub = receivables.sumOpenReceivableBalance();
@@ -149,7 +166,7 @@ public final class TradeLedgerService {
             if (debit != credit) {
                 blockers.add("试算不平衡：借 " + debit + " / 贷 " + credit);
             }
-            blockers.addAll(reconciliationIssues());
+            blockers.addAll(storedReconciliationIssues());
             if (!blockers.isEmpty()) {
                 throw new BusinessException("结账被阻断：" + String.join("；", blockers));
             }

@@ -24,6 +24,7 @@ public final class TradePayableService {
     private final TradePayableRepository payables;
     private final TradeMasterDataRepository master;
     private final TradeAuthorizationService authorization;
+    private final TradeReadAccess reads;
     private final TradeAuditService audit;
     private final TradeDocumentNumberService numbers;
     private final IdempotencyService idempotency;
@@ -34,10 +35,11 @@ public final class TradePayableService {
                                TradeAuthorizationService authorization,
                                TradeAuditService audit, TradeDocumentNumberService numbers,
                                IdempotencyService idempotency,
-                               TradeAccountingOperationEventService operationEvents) {
+                               TradeAccountingOperationEventService operationEvents, TradeReadAccess reads) {
         this.payables = Objects.requireNonNull(payables);
         this.master = Objects.requireNonNull(master);
         this.authorization = Objects.requireNonNull(authorization);
+        this.reads = Objects.requireNonNull(reads);
         this.audit = Objects.requireNonNull(audit);
         this.numbers = Objects.requireNonNull(numbers);
         this.idempotency = Objects.requireNonNull(idempotency);
@@ -108,16 +110,12 @@ public final class TradePayableService {
                                                           String orderNo, String status,
                                                           LocalDate from, LocalDate to,
                                                           int offset, int limit) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payables.searchPayables(partyId, orderNo, status, from, to, offset, limit);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payables.searchPayables(partyId, orderNo, status, from, to, offset, limit));
     }
 
     public long countPayables(long operatorId, Long partyId, String orderNo, String status,
                               LocalDate from, LocalDate to) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payables.countPayables(partyId, orderNo, status, from, to);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payables.countPayables(partyId, orderNo, status, from, to));
     }
 
     public List<TradePayableRepository.Disbursement> disbursements(long operatorId,
@@ -127,38 +125,35 @@ public final class TradePayableService {
                                                                    LocalDate from,
                                                                    LocalDate to,
                                                                    int offset, int limit) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payables.searchDisbursements(partyId, fundAccountId, status, from, to,
-                offset, limit);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payables.searchDisbursements(partyId, fundAccountId, status, from, to,
+                offset, limit));
     }
 
     public long countDisbursements(long operatorId, Long partyId, Long fundAccountId,
                                    String status, LocalDate from, LocalDate to) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payables.countDisbursements(partyId, fundAccountId, status, from, to);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payables.countDisbursements(partyId, fundAccountId, status, from, to));
     }
 
     public TradePayableRepository.Payable payable(long operatorId, long payableId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payables.findPayable(payableId)
-                .orElseThrow(() -> new BusinessException("应付不存在。"));
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payables.findPayable(payableId)
+                .orElseThrow(() -> new BusinessException("应付不存在。")));
     }
 
     public List<TradePayableRepository.PayableAllocation> allocationsForPayable(
             long operatorId, long payableId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payables.allocationsForPayable(payableId);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payables.allocationsForPayable(payableId));
     }
 
     public List<TradePayableRepository.PayableAllocation> allocationsForDisbursement(
             long operatorId, long disbursementId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payables.allocations(disbursementId);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payables.allocations(disbursementId));
+    }
+
+    public List<com.billing.trade.audit.TradeAuditEvent> disbursementHistory(long operatorId, long paymentId) {
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> {
+            payables.findDisbursement(paymentId).orElseThrow(() -> new BusinessException("付款不存在。"));
+            return audit.history("DISBURSEMENT", Long.toString(paymentId));
+        });
     }
 
     public void allocate(long operatorId, long disbursementId, long payableId,
@@ -210,15 +205,11 @@ public final class TradePayableService {
     }
 
     public List<TradePayableRepository.Payable> openPayables(long operatorId, long partyId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payables.openPayables(partyId);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payables.openPayables(partyId));
     }
 
     public TradePayableRepository.Disbursement disbursement(long operatorId, long id) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payables.findDisbursement(id)
-                .orElseThrow(() -> new BusinessException("付款单不存在。"));
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payables.findDisbursement(id)
+                .orElseThrow(() -> new BusinessException("付款单不存在。")));
     }
 }

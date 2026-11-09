@@ -31,6 +31,21 @@ public final class TradeAuthorizationService {
                 .orElseThrow(() -> new TradeAccessDeniedException("商贸操作员不存在。"));
     }
 
+    public TradeOperator currentOperator(SecuritySession sessions) {
+        if (sessions == null) {
+            throw new TradeAccessDeniedException("商贸读取需要有效的当前登录会话。");
+        }
+        AccessContext context;
+        try {
+            context = sessions.requireCurrent();
+        } catch (com.billing.infra.BusinessException denied) {
+            throw new TradeAccessDeniedException("当前登录会话无效，请重新登录。");
+        }
+        return operators.findByIdentityId(context.identityId())
+                .filter(operator -> "ACTIVE".equals(operator.status()))
+                .orElseThrow(() -> new TradeAccessDeniedException("当前身份未绑定有效商贸操作员。"));
+    }
+
     /** Strict boundary for R5 services. A caller-supplied operator is never a login. */
     public AccessContext requireCurrentOperator(SecuritySession sessions, long operatorId) {
         if (sessions == null) {

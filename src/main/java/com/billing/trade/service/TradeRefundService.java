@@ -27,6 +27,7 @@ public final class TradeRefundService {
     private final TradeRefundPaymentRepository payments;
     private final TradeMasterDataRepository master;
     private final TradeAuthorizationService authorization;
+    private final TradeReadAccess reads;
     private final TradeAuditService audit;
     private final IdempotencyService idempotency;
     private final TradeAccountingOperationEventService operationEvents;
@@ -39,11 +40,12 @@ public final class TradeRefundService {
                               TradeAuthorizationService authorization, TradeAuditService audit,
                               IdempotencyService idempotency,
                               TradeAccountingOperationEventService operationEvents,
-                              TradeDocumentNumberService numbers, TxManager transactions) {
+                              TradeDocumentNumberService numbers, TxManager transactions, TradeReadAccess reads) {
         this.refunds = Objects.requireNonNull(refunds);
         this.payments = Objects.requireNonNull(payments);
         this.master = Objects.requireNonNull(master);
         this.authorization = Objects.requireNonNull(authorization);
+        this.reads = Objects.requireNonNull(reads);
         this.audit = Objects.requireNonNull(audit);
         this.idempotency = Objects.requireNonNull(idempotency);
         this.operationEvents = Objects.requireNonNull(operationEvents);
@@ -237,38 +239,28 @@ public final class TradeRefundService {
                                                                       LocalDate from,
                                                                       LocalDate to,
                                                                       int offset, int limit) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payments.searchPayments(partyId, type, status, from, to, offset, limit);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payments.searchPayments(partyId, type, status, from, to, offset, limit));
     }
 
     public long countPayments(long operatorId, Long partyId, String type, String status,
                               LocalDate from, LocalDate to) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payments.countPayments(partyId, type, status, from, to);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payments.countPayments(partyId, type, status, from, to));
     }
 
     public TradeRefundPaymentRepository.RefundPayment findPayment(long operatorId,
                                                                   long paymentId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payments.findPayment(paymentId)
-                .orElseThrow(() -> new BusinessException("退款单不存在。"));
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payments.findPayment(paymentId)
+                .orElseThrow(() -> new BusinessException("退款单不存在。")));
     }
 
     public List<TradeRefundPaymentRepository.Allocation> allocations(long operatorId,
                                                                      long paymentId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return payments.allocations(paymentId);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> payments.allocations(paymentId));
     }
 
     public List<TradeRefundRepository.Refund> openObligations(long operatorId, Long partyId,
                                                                String type) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return refunds.openObligations(partyId, type);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> refunds.openObligations(partyId, type));
     }
 
     public List<TradeRefundRepository.Refund> refunds(long operatorId, Long partyId,
@@ -276,29 +268,39 @@ public final class TradeRefundService {
                                                        java.time.LocalDate from,
                                                        java.time.LocalDate to,
                                                        int offset, int limit) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return refunds.searchRefunds(partyId, type, status, from, to, offset, limit);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> refunds.searchRefunds(partyId, type, status, from, to, offset, limit));
     }
 
     public long countRefunds(long operatorId, Long partyId, String type, String status,
                              java.time.LocalDate from, java.time.LocalDate to) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return refunds.countRefunds(partyId, type, status, from, to);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> refunds.countRefunds(partyId, type, status, from, to));
     }
 
     public TradeRefundRepository.Refund find(long operatorId, long refundId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return refunds.find(refundId)
-                .orElseThrow(() -> new BusinessException("退款义务不存在。"));
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> refunds.find(refundId)
+                .orElseThrow(() -> new BusinessException("退款义务不存在。")));
     }
 
     public TradeRefundRepository.Refund findByReturn(long operatorId, long returnDocumentId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return refunds.findByReturnDocument(returnDocumentId)
+        return refundForReturn(operatorId, returnDocumentId)
                 .orElseThrow(() -> new BusinessException("该退货单没有退款义务。"));
+    }
+
+    public java.util.Optional<TradeRefundRepository.Refund> refundForReturn(long operatorId,
+                                                                            long returnDocumentId) {
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                () -> refunds.findByReturnDocument(returnDocumentId));
+    }
+
+    public List<com.billing.trade.audit.TradeAuditEvent> history(long operatorId, long refundId) {
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> {
+            refunds.find(refundId).orElseThrow(() -> new BusinessException("退款义务不存在。"));
+            return audit.history("REFUND", Long.toString(refundId));
+        });
+    }
+
+    public boolean hasMergedAllocation(long operatorId, long refundId) {
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                () -> payments.findAllocationByObligation(refundId).isPresent());
     }
 }

@@ -1,6 +1,7 @@
 package com.billing.trade.service;
 
 import com.billing.db.TxManager;
+import com.billing.infra.BusinessException;
 import com.billing.platform.event.BusinessEventId;
 import com.billing.platform.idempotency.IdempotencyKey;
 import com.billing.platform.idempotency.IdempotencyRequest;
@@ -29,6 +30,7 @@ public final class TradeSettlementService {
     private final TradeSettlementRepository settlements;
     private final TradeMasterDataRepository master;
     private final TradeAuthorizationService authorization;
+    private final TradeReadAccess reads;
     private final TradeAuditService audit;
     private final TradeDocumentNumberService numbers;
     private final IdempotencyService idempotency;
@@ -42,10 +44,11 @@ public final class TradeSettlementService {
                                   TradeDocumentNumberService numbers,
                                   IdempotencyService idempotency,
                                   TxManager transactions,
-                                  TradeAccountingOperationEventService operationEvents) {
+                                  TradeAccountingOperationEventService operationEvents, TradeReadAccess reads) {
         this.settlements = Objects.requireNonNull(settlements);
         this.master = Objects.requireNonNull(master);
         this.authorization = Objects.requireNonNull(authorization);
+        this.reads = Objects.requireNonNull(reads);
         this.audit = Objects.requireNonNull(audit);
         this.numbers = Objects.requireNonNull(numbers);
         this.idempotency = Objects.requireNonNull(idempotency);
@@ -118,25 +121,32 @@ public final class TradeSettlementService {
                                                                    java.time.LocalDate from,
                                                                    java.time.LocalDate to,
                                                                    int limit) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.listReceivables(partyId, status, from, to, limit);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.listReceivables(partyId, status, from, to, limit));
     }
 
     public List<TradeSettlementRepository.Payment> payments(long operatorId, Long partyId,
                                                              java.time.LocalDate from,
                                                              java.time.LocalDate to,
                                                              int limit) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.listPayments(partyId, from, to, limit);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.listPayments(partyId, from, to, limit));
     }
 
     public TradeSettlementRepository.Receivable receivable(long operatorId, long receivableId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.findReceivable(receivableId)
-                .orElseThrow(() -> new com.billing.infra.BusinessException("应收不存在。"));
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.findReceivable(receivableId)
+                .orElseThrow(() -> new com.billing.infra.BusinessException("应收不存在。")));
+    }
+
+    public java.util.Optional<TradeSettlementRepository.Receivable> receivableByDocument(
+            long operatorId, long documentId) {
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE,
+                () -> settlements.findReceivableByDocument(documentId));
+    }
+
+    public List<com.billing.trade.audit.TradeAuditEvent> paymentHistory(long operatorId, long paymentId) {
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> {
+            settlements.findPayment(paymentId).orElseThrow(() -> new BusinessException("收款不存在。"));
+            return audit.history("PAYMENT", Long.toString(paymentId));
+        });
     }
 
     public List<TradeSettlementRepository.Receivable> searchReceivables(long operatorId,
@@ -148,20 +158,16 @@ public final class TradeSettlementService {
                                                                          Long minBalance,
                                                                          Long maxBalance,
                                                                          int offset, int limit) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.searchReceivables(partyId, orderNo, status, from, to,
-                minBalance, maxBalance, offset, limit);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.searchReceivables(partyId, orderNo, status, from, to,
+                minBalance, maxBalance, offset, limit));
     }
 
     public long countReceivables(long operatorId, Long partyId, String orderNo,
                                  String status, java.time.LocalDate from,
                                  java.time.LocalDate to, Long minBalance,
                                  Long maxBalance) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.countReceivables(partyId, orderNo, status, from, to,
-                minBalance, maxBalance);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.countReceivables(partyId, orderNo, status, from, to,
+                minBalance, maxBalance));
     }
 
     public List<TradeSettlementRepository.Payment> searchPayments(long operatorId,
@@ -171,25 +177,19 @@ public final class TradeSettlementService {
                                                                    java.time.LocalDate from,
                                                                    java.time.LocalDate to,
                                                                    int offset, int limit) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.searchPayments(partyId, fundAccountId, status, from, to,
-                offset, limit);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.searchPayments(partyId, fundAccountId, status, from, to,
+                offset, limit));
     }
 
     public long countPayments(long operatorId, Long partyId, Long fundAccountId,
                               String status, java.time.LocalDate from,
                               java.time.LocalDate to) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.countPayments(partyId, fundAccountId, status, from, to);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.countPayments(partyId, fundAccountId, status, from, to));
     }
 
     public List<TradeSettlementRepository.Allocation> allocationsForReceivable(
             long operatorId, long receivableId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.allocationsForReceivable(receivableId);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.allocationsForReceivable(receivableId));
     }
 
     /** 一笔收款核销一张应收；多次调用可核销多张，核销额受收款余额与应收余额双约束。 */
@@ -242,21 +242,15 @@ public final class TradeSettlementService {
     }
 
     public List<TradeSettlementRepository.Receivable> openReceivables(long operatorId, long partyId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.openReceivables(partyId);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.openReceivables(partyId));
     }
 
     public TradeSettlementRepository.Payment payment(long operatorId, long paymentId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.findPayment(paymentId)
-                .orElseThrow(() -> new com.billing.infra.BusinessException("收款单不存在。"));
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.findPayment(paymentId)
+                .orElseThrow(() -> new com.billing.infra.BusinessException("收款单不存在。")));
     }
 
     public List<TradeSettlementRepository.Allocation> allocations(long operatorId, long paymentId) {
-        authorization.require(operatorId, TradeModule.RECEIVABLE_PAYABLE,
-                TradeOperation.BROWSE);
-        return settlements.allocations(paymentId);
+        return reads.read(operatorId, TradeModule.RECEIVABLE_PAYABLE, () -> settlements.allocations(paymentId));
     }
 }

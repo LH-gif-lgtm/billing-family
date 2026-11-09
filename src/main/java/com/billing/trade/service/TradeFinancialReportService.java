@@ -22,7 +22,6 @@ import java.util.function.Supplier;
  */
 public final class TradeFinancialReportService {
 
-    private final TradeLedgerService ledger;
     private final TradeVoucherRepository vouchers;
     private final TradeCostRepository costs;
     private final TradeAuthorizationService authorization;
@@ -30,14 +29,12 @@ public final class TradeFinancialReportService {
     private final TradeInventoryAccessService inventoryAccess;
     private final TxManager transactions;
 
-    public TradeFinancialReportService(TradeLedgerService ledger,
-                                       TradeVoucherRepository vouchers,
+    public TradeFinancialReportService(TradeVoucherRepository vouchers,
                                        TradeCostRepository costs,
                                        TradeAuthorizationService authorization,
                                        SecuritySession sessions,
                                        TradeInventoryAccessService inventoryAccess,
                                        TxManager transactions) {
-        this.ledger = Objects.requireNonNull(ledger);
         this.vouchers = Objects.requireNonNull(vouchers);
         this.costs = Objects.requireNonNull(costs);
         this.authorization = Objects.requireNonNull(authorization);
@@ -48,7 +45,7 @@ public final class TradeFinancialReportService {
 
     public TrialBalanceReport trialBalance(long operatorId, String periodKey) {
         return readAuthorized(operatorId, () -> {
-            List<TradeVoucherRepository.AccountBalance> rows = ledger.trialBalance(periodKey);
+            List<TradeVoucherRepository.AccountBalance> rows = vouchers.trialBalance(periodKey);
             long debit = rows.stream().mapToLong(TradeVoucherRepository.AccountBalance::debitMinor)
                     .sum();
             long credit = rows.stream().mapToLong(TradeVoucherRepository.AccountBalance::creditMinor)

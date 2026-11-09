@@ -16,6 +16,7 @@ import java.util.Optional;
 public final class TradeOrderRepository {
 
     private final ConnectionManager connections;
+    private static final String READ_SCOPE = " AND (? IS NULL OR EXISTS (SELECT 1 FROM biz_operator_warehouse_permission p JOIN biz_warehouse w ON w.id=p.warehouse_id WHERE p.operator_id=? AND p.warehouse_id=biz_order.warehouse_id AND p.operation='DETAIL' AND p.allowed=1 AND w.code<>'SYS-TRANSIT'))";
 
     public TradeOrderRepository(ConnectionManager connections) {
         this.connections = connections;
@@ -83,6 +84,20 @@ public final class TradeOrderRepository {
         }
     }
 
+    public Optional<Order> findVisible(long operatorId, long orderId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT * FROM biz_order WHERE id=?" + READ_SCOPE)) {
+            ps.setLong(1, orderId);
+            ps.setLong(2, operatorId);
+            ps.setLong(3, operatorId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapOrder(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取授权订单失败。", e);
+        }
+    }
+
     public List<Order> listRecent(int limit) {
         List<Order> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement("SELECT id,order_no,order_type,party_id,warehouse_id,status,order_date,total_amount_minor,operator_id,submitted_by,submitted_at,approved_by,approved_at,approval_note FROM biz_order ORDER BY order_date DESC,id DESC LIMIT ?")) {
@@ -130,15 +145,31 @@ public final class TradeOrderRepository {
     public List<Order> search(String orderType, String orderNo, Long partyId, String status,
                               LocalDate dateFrom, LocalDate dateTo, Long creator,
                               Long approver, int offset, int limit) {
+        return searchWithinScope(null, orderType, orderNo, partyId, status,
+                dateFrom, dateTo, creator, approver, offset, limit);
+    }
+
+    public List<Order> searchVisible(long operatorId, String orderType, String orderNo, Long partyId,
+                                     String status, LocalDate dateFrom, LocalDate dateTo, Long creator,
+                                     Long approver, int offset, int limit) {
+        return searchWithinScope(operatorId, orderType, orderNo, partyId, status,
+                dateFrom, dateTo, creator, approver, offset, limit);
+    }
+
+    private List<Order> searchWithinScope(Long operatorId, String orderType, String orderNo,
+                                          Long partyId, String status, LocalDate dateFrom, LocalDate dateTo,
+                                          Long creator, Long approver, int offset, int limit) {
         String search = orderNo == null || orderNo.isBlank() ? null : orderNo.strip();
         String from = dateFrom == null ? null : Formatters.toDb(dateFrom);
         String to = dateTo == null ? null : Formatters.toDb(dateTo);
         List<Order> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,order_no,order_type,party_id,warehouse_id,status,order_date,total_amount_minor,operator_id,submitted_by,submitted_at,approved_by,approved_at,approval_note FROM biz_order WHERE order_type=? AND (? IS NULL OR order_no LIKE '%' || ? || '%') AND (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR order_date>=?) AND (? IS NULL OR order_date<=?) AND (? IS NULL OR operator_id=?) AND (? IS NULL OR approved_by=?) ORDER BY order_date DESC,id DESC LIMIT ? OFFSET ?")) {
+                "SELECT id,order_no,order_type,party_id,warehouse_id,status,order_date,total_amount_minor,operator_id,submitted_by,submitted_at,approved_by,approved_at,approval_note FROM biz_order WHERE order_type=? AND (? IS NULL OR order_no LIKE '%' || ? || '%') AND (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR order_date>=?) AND (? IS NULL OR order_date<=?) AND (? IS NULL OR operator_id=?) AND (? IS NULL OR approved_by=?)" + READ_SCOPE + " ORDER BY order_date DESC,id DESC LIMIT ? OFFSET ?")) {
             bindSearch(ps, orderType, search, partyId, status, from, to, creator, approver);
-            ps.setInt(16, Math.max(1, limit));
-            ps.setInt(17, Math.max(0, offset));
+            setNullableLong(ps, 16, operatorId);
+            setNullableLong(ps, 17, operatorId);
+            ps.setInt(18, Math.max(1, limit));
+            ps.setInt(19, Math.max(0, offset));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     result.add(mapOrder(rs));
@@ -152,12 +183,28 @@ public final class TradeOrderRepository {
 
     public long countSearch(String orderType, String orderNo, Long partyId, String status,
                             LocalDate dateFrom, LocalDate dateTo, Long creator, Long approver) {
+        return countWithinScope(null, orderType, orderNo, partyId, status, dateFrom, dateTo,
+                creator, approver);
+    }
+
+    public long countVisible(long operatorId, String orderType, String orderNo, Long partyId,
+                             String status, LocalDate dateFrom, LocalDate dateTo, Long creator,
+                             Long approver) {
+        return countWithinScope(operatorId, orderType, orderNo, partyId, status, dateFrom, dateTo,
+                creator, approver);
+    }
+
+    private long countWithinScope(Long operatorId, String orderType, String orderNo, Long partyId,
+                                  String status, LocalDate dateFrom, LocalDate dateTo, Long creator,
+                                  Long approver) {
         String search = orderNo == null || orderNo.isBlank() ? null : orderNo.strip();
         String from = dateFrom == null ? null : Formatters.toDb(dateFrom);
         String to = dateTo == null ? null : Formatters.toDb(dateTo);
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT COUNT(*) FROM biz_order WHERE order_type=? AND (? IS NULL OR order_no LIKE '%' || ? || '%') AND (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR order_date>=?) AND (? IS NULL OR order_date<=?) AND (? IS NULL OR operator_id=?) AND (? IS NULL OR approved_by=?)")) {
+                "SELECT COUNT(*) FROM biz_order WHERE order_type=? AND (? IS NULL OR order_no LIKE '%' || ? || '%') AND (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR order_date>=?) AND (? IS NULL OR order_date<=?) AND (? IS NULL OR operator_id=?) AND (? IS NULL OR approved_by=?)" + READ_SCOPE)) {
             bindSearch(ps, orderType, search, partyId, status, from, to, creator, approver);
+            setNullableLong(ps, 16, operatorId);
+            setNullableLong(ps, 17, operatorId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getLong(1) : 0L;
             }
@@ -188,10 +235,20 @@ public final class TradeOrderRepository {
 
     /** 待审核：已提交但尚未审核的草稿。 */
     public List<Order> pendingApproval(String orderType) {
+        return pendingWithinScope(null, orderType);
+    }
+
+    public List<Order> pendingVisible(long operatorId, String orderType) {
+        return pendingWithinScope(operatorId, orderType);
+    }
+
+    private List<Order> pendingWithinScope(Long operatorId, String orderType) {
         List<Order> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,order_no,order_type,party_id,warehouse_id,status,order_date,total_amount_minor,operator_id,submitted_by,submitted_at,approved_by,approved_at,approval_note FROM biz_order WHERE order_type=? AND status='DRAFT' AND submitted_by IS NOT NULL ORDER BY submitted_at,id")) {
+                "SELECT id,order_no,order_type,party_id,warehouse_id,status,order_date,total_amount_minor,operator_id,submitted_by,submitted_at,approved_by,approved_at,approval_note FROM biz_order WHERE order_type=? AND status='DRAFT' AND submitted_by IS NOT NULL" + READ_SCOPE + " ORDER BY submitted_at,id")) {
             ps.setString(1, orderType);
+            setNullableLong(ps, 2, operatorId);
+            setNullableLong(ps, 3, operatorId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     result.add(mapOrder(rs));

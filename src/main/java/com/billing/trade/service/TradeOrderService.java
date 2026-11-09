@@ -38,11 +38,14 @@ public final class TradeOrderService {
     private final TradeDocumentNumberService numbers;
     private final IdempotencyService idempotency;
     private final TxManager transactions;
+    private final TradeReadAccess reads;
+    private final TradeInventoryAccessService inventoryAccess;
 
     public TradeOrderService(TradeOrderRepository orders, TradeMasterDataRepository master,
                              TradeAuthorizationService authorization, TradeAuditService audit,
                              TradeDocumentNumberService numbers, IdempotencyService idempotency,
-                             TxManager transactions) {
+                             TxManager transactions, TradeReadAccess reads,
+                             TradeInventoryAccessService inventoryAccess) {
         this.orders = Objects.requireNonNull(orders);
         this.master = Objects.requireNonNull(master);
         this.authorization = Objects.requireNonNull(authorization);
@@ -50,6 +53,8 @@ public final class TradeOrderService {
         this.numbers = Objects.requireNonNull(numbers);
         this.idempotency = Objects.requireNonNull(idempotency);
         this.transactions = Objects.requireNonNull(transactions);
+        this.reads = Objects.requireNonNull(reads);
+        this.inventoryAccess = inventoryAccess;
     }
 
     public record Create(boolean purchase, long partyId, long warehouseId, LocalDate orderDate,
@@ -91,7 +96,7 @@ public final class TradeOrderService {
     public void updateDraft(long orderId, long operatorId, Create command,
                             String idempotencyKey) {
         Objects.requireNonNull(command);
-        TradeOrderRepository.Order order = require(orderId);
+        TradeOrderRepository.Order order = requireStored(orderId);
         authorization.require(operatorId, module(order), TradeOperation.EDIT);
         if (!"DRAFT".equals(order.status())) {
             throw new BusinessException("只有草稿订单可以编辑。");
@@ -127,7 +132,7 @@ public final class TradeOrderService {
     }
 
     public void submit(long orderId, long operatorId) {
-        TradeOrderRepository.Order order = require(orderId);
+        TradeOrderRepository.Order order = requireStored(orderId);
         authorization.require(operatorId, module(order), TradeOperation.EDIT);
         transactions.inTransaction(() -> {
             orders.submit(orderId, operatorId);
@@ -140,7 +145,7 @@ public final class TradeOrderService {
     }
 
     public void approve(long orderId, long operatorId, String note) {
-        TradeOrderRepository.Order order = require(orderId);
+        TradeOrderRepository.Order order = requireStored(orderId);
         authorization.require(operatorId, module(order), TradeOperation.AUDIT);
         String normalizedNote = note == null ? null : note.strip();
         if (normalizedNote != null && normalizedNote.length() > 500) {
@@ -164,7 +169,7 @@ public final class TradeOrderService {
 
     /** 审核退回：订单回到未提交草稿；退回人、时间、原因进入审计历史。 */
     public void returnForRevision(long orderId, long operatorId, String reason) {
-        TradeOrderRepository.Order order = require(orderId);
+        TradeOrderRepository.Order order = requireStored(orderId);
         authorization.require(operatorId, module(order), TradeOperation.AUDIT);
         String normalized = reason == null ? "" : reason.strip();
         if (normalized.isEmpty()) {
@@ -185,7 +190,7 @@ public final class TradeOrderService {
     }
 
     public void cancel(long orderId, long operatorId) {
-        TradeOrderRepository.Order order = require(orderId);
+        TradeOrderRepository.Order order = requireStored(orderId);
         authorization.require(operatorId, module(order), TradeOperation.EDIT);
         transactions.inTransaction(() -> {
             orders.cancel(orderId);
@@ -197,7 +202,7 @@ public final class TradeOrderService {
     }
 
     public void close(long orderId, long operatorId) {
-        TradeOrderRepository.Order order = require(orderId);
+        TradeOrderRepository.Order order = requireStored(orderId);
         authorization.require(operatorId, module(order), TradeOperation.EDIT);
         transactions.inTransaction(() -> {
             orders.close(orderId);
@@ -209,17 +214,79 @@ public final class TradeOrderService {
     }
 
     public TradeOrderRepository.Order require(long orderId) {
+        return readDetails(orderId, java.util.function.Function.identity());
+    }
+
+    private TradeOrderRepository.Order requireStored(long orderId) {
         return orders.find(orderId)
                 .orElseThrow(() -> new BusinessException("订单不存在：" + orderId));
     }
 
     public List<TradeOrderRepository.OrderLine> lines(long orderId) {
-        return orders.lines(orderId);
+        return readDetails(orderId, order -> orders.lines(order.id()));
     }
 
     public List<TradeAuditEvent> history(long orderId) {
-        TradeOrderRepository.Order order = require(orderId);
-        return audit.history(objectType(order), Long.toString(orderId));
+        return readDetails(orderId, order -> audit.history(objectType(order), Long.toString(order.id())));
+    }
+
+    public List<TradeOrderRepository.Fulfillment> fulfillments(long orderId) {
+        return readDetails(orderId, order -> orders.fulfillments(order.id()));
+    }
+
+    public List<TradeOrderRepository.Order> search(String type, String no, Long party, String status,
+                                                  LocalDate from, LocalDate to, Long creator,
+                                                  Long approver, int offset, int limit) {
+        long operator = reads.operatorId();
+        return reads.read(operator, readModule(type), () -> hasWarehouseRead(operator)
+                ? orders.searchVisible(operator, type, no, party, status, from, to,
+                        creator, approver, offset, limit) : List.of());
+    }
+
+    public long countSearch(String type, String no, Long party, String status,
+                            LocalDate from, LocalDate to, Long creator, Long approver) {
+        long operator = reads.operatorId();
+        return reads.read(operator, readModule(type), () -> hasWarehouseRead(operator)
+                ? orders.countVisible(operator, type, no, party, status, from, to, creator, approver) : 0L);
+    }
+
+    public List<TradeOrderRepository.Order> pendingApproval(String type) {
+        long operator = reads.operatorId();
+        return reads.read(operator, readModule(type), () -> hasWarehouseRead(operator)
+                ? orders.pendingVisible(operator, type) : List.of());
+    }
+
+    private <T> T readDetails(long orderId, java.util.function.Function<TradeOrderRepository.Order, T> query) {
+        long operator = reads.operatorId();
+        TradeModule module = readModule(visibleOrder(operator, orderId).orderType());
+        return reads.read(operator, module, () -> {
+            var order = visibleOrder(operator, orderId);
+            if (readModule(order.orderType()) != module) {
+                throw new com.billing.trade.security.TradeAccessDeniedException("订单授权已改变。");
+            }
+            return query.apply(order);
+        });
+    }
+
+    private TradeOrderRepository.Order visibleOrder(long operator, long orderId) {
+        if (hasWarehouseRead(operator)) {
+            return orders.findVisible(operator, orderId).orElseThrow(
+                    () -> new com.billing.trade.security.TradeAccessDeniedException("订单不可见。"));
+        }
+        throw new com.billing.trade.security.TradeAccessDeniedException("订单不可见。");
+    }
+
+    private boolean hasWarehouseRead(long operator) {
+        return inventoryAccess != null
+                && inventoryAccess.can(operator, com.billing.trade.security.InventoryAction.DETAIL);
+    }
+
+    private static TradeModule readModule(String type) {
+        return switch (type) {
+            case "PURCHASE" -> TradeModule.PURCHASE;
+            case "SALES" -> TradeModule.SALES;
+            default -> throw new com.billing.trade.security.TradeAccessDeniedException("未知订单类型。");
+        };
     }
 
     private void insertLines(long orderId, List<TradeDocumentCommands.Line> lines) {

@@ -42,6 +42,7 @@ import com.billing.trade.service.TradeLedgerService;
 import com.billing.trade.service.TradeAccountingPolicyService;
 import com.billing.trade.service.TradeFinancialReportService;
 import com.billing.trade.service.TradeWorkbenchReadService;
+import com.billing.trade.service.TradeReadAccess;
 import com.billing.trade.service.TradeManualVoucherService;
 import com.billing.trade.service.TradeVoucherWorkflowService;
 import com.billing.trade.service.TradeDocumentNumberService;
@@ -284,11 +285,18 @@ public final class TradeServices {
                 database.transactions(), authorization, accountingSettingRepository);
         TradeFundLedgerRepository fundLedgerRepository =
                 new TradeFundLedgerRepository(database.connections());
+        TradeReadAccess readAccess = new TradeReadAccess(authorization,
+                family == null ? null : family.securitySession(), database.transactions());
+        TradeInventoryAccessService inventoryAccess = family == null ? null
+                : new TradeInventoryAccessService(
+                        new TradeInventoryPermissionRepository(database.connections()), masterData,
+                        authorization, family.securitySession(),
+                        family.authenticationService(), database.transactions(), audit);
         TradeLedgerService ledgerService = new TradeLedgerService(voucherRepository,
                 voucherFailureRepository, voucherService, periods, periodCloseRepository,
                 settlements, payables, fundLedgerRepository,
                 masterData, costReconciliationService, authorization, audit,
-                database.transactions());
+                database.transactions(), readAccess, inventoryAccess);
         TradeVoucherWorkflowService voucherWorkflowService = new TradeVoucherWorkflowService(
                 voucherRepository, accountRepository, periods, voucherService, authorization,
                 audit, database.transactions());
@@ -300,13 +308,8 @@ public final class TradeServices {
                 new TradeAccountingPolicyService(accountingSettingRepository);
         TradeInventoryOperationRepository inventoryOperations =
                 new TradeInventoryOperationRepository(database.connections());
-        TradeInventoryAccessService inventoryAccess = family == null ? null
-                : new TradeInventoryAccessService(
-                        new TradeInventoryPermissionRepository(database.connections()), masterData,
-                        authorization, family.securitySession(),
-                        family.authenticationService(), database.transactions(), audit);
         TradeFinancialReportService financialReportService = new TradeFinancialReportService(
-                ledgerService, voucherRepository, costRepository, authorization,
+                voucherRepository, costRepository, authorization,
                 family == null ? null : family.securitySession(), inventoryAccess,
                 database.transactions());
         TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
@@ -315,19 +318,19 @@ public final class TradeServices {
                 family == null ? null : family.securitySession());
         TradeSettlementService settlementService = new TradeSettlementService(settlements,
                 masterData, authorization, audit, numbers, idempotency,
-                database.transactions(), operationEventService);
+                database.transactions(), operationEventService, readAccess);
         TradePayableService payableService = new TradePayableService(payables, masterData,
-                authorization, audit, numbers, idempotency, operationEventService);
+                authorization, audit, numbers, idempotency, operationEventService, readAccess);
         TradeRefundService refundService = new TradeRefundService(refunds, refundPayments,
                 masterData, authorization, audit, idempotency, operationEventService, numbers,
-                database.transactions());
+                database.transactions(), readAccess);
         TradeOrderService orderService = new TradeOrderService(orders, masterData,
-                authorization, audit, numbers, idempotency, database.transactions());
+                authorization, audit, numbers, idempotency, database.transactions(), readAccess, inventoryAccess);
         TradeOrderFulfillmentService fulfillmentService = new TradeOrderFulfillmentService(
                 orders, masterData, documents, documentService, idempotency,
                 database.transactions());
         TradeReturnService returnService = new TradeReturnService(documents, masterData,
-                documentService, authorization, database.transactions());
+                documentService, database.transactions(), readAccess, inventoryAccess);
         TradeStockTransferService transferService = new TradeStockTransferService(
                 documentService, documents, idempotency, database.transactions());
         TradeQualityService qualityService = new TradeQualityService(qualities, documents,
@@ -382,7 +385,8 @@ public final class TradeServices {
                 periodCloseRepository, voucherService, ledgerService,
                 financialReportService, family == null ? null : new TradeWorkbenchReadService(
                         authorization, family.securitySession(), inventoryAccess, inventoryLedgerService,
-                        orders, settlements, payables),
+                        orderService, settlements, payables, readAccess, masterData, fundLedgerRepository,
+                        voucherRepository),
                 accountingSettingRepository, voucherWorkflowService,
                 manualVoucherService, accountingPolicyService, categories, inventoryAccess,
                 inventoryLedgerService,

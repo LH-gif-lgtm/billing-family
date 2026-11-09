@@ -158,9 +158,24 @@ public final class TradeInventoryOperationService {
         });
     }
 
+    public Long visibleOrderId(long operatorId, long documentId) {
+        return access().readStable(operatorId, () -> {
+            requireVisibleDocument(operatorId, documentId);
+            return documents.orderId(documentId);
+        });
+    }
+
+    public Long visibleSourceQualityId(long operatorId, long documentId) {
+        return access().readStable(operatorId, () -> {
+            requireVisibleDocument(operatorId, documentId);
+            return documents.sourceQualityId(documentId);
+        });
+    }
+
     private TradeDocument requireVisibleDocument(long operatorId, long documentId) {
         List<Long> scope = requireInventoryReadScope(operatorId);
-        TradeDocument doc = require(documentId);
+        TradeDocument doc = documents.find(documentId).orElseThrow(
+                () -> new TradeAccessDeniedException("没有获准查看该库存单据。"));
         if (doc.documentType().module() != TradeModule.INVENTORY) {
             authorization.require(operatorId, doc.documentType().module(), TradeOperation.BROWSE);
         }
@@ -176,6 +191,14 @@ public final class TradeInventoryOperationService {
         if (doc.warehouseId() == null || !scope.contains(doc.warehouseId())
                 || (target != null && !scope.contains(target))) {
             throw new TradeAccessDeniedException("没有获准查看该库存单据。");
+        }
+        if ((doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RETURN
+                || doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN)
+                && doc.sourceDocumentId() != null
+                && documents.find(doc.sourceDocumentId())
+                        .filter(source -> source.warehouseId() != null
+                                && scope.contains(source.warehouseId())).isEmpty()) {
+            throw new TradeAccessDeniedException("没有获准查看退货单据的完整仓范围。");
         }
         return doc;
     }
@@ -219,13 +242,68 @@ public final class TradeInventoryOperationService {
     }
 
     public TradeInventoryOperationRepository.Progress progress(long operatorId, long documentLineId) {
-        access().require(operatorId, InventoryAction.DETAIL);
-        return progressInternal(documentLineId);
+        return access().readStable(operatorId, () -> {
+            var line = documents.line(documentLineId).orElseThrow(
+                    () -> new TradeAccessDeniedException("该库存明细不可见。"));
+            var doc = requireVisibleDocument(operatorId, line.documentId());
+            var result = progressInternal(documentLineId);
+            return movementCostsVisible(operatorId, doc) ? result
+                    : new TradeInventoryOperationRepository.Progress(documentLineId,
+                            result.shippedScaled(), result.receivedScaled(), result.issuedScaled(),
+                            result.returnedScaled(), result.scrappedScaled(), 0L, result.version());
+        });
     }
 
     public List<TradeInventoryOperationRepository.Move> moves(long operatorId, long documentId) {
-        access().require(operatorId, InventoryAction.LEDGER);
-        return operations.moves(documentId);
+        return movementPreview(operatorId, documentId).moves();
+    }
+
+    public MovementPreview movementPreview(long operatorId, long documentId) {
+        return access().readStable(operatorId, () -> {
+            var doc = requireVisibleDocument(operatorId, documentId);
+            requireMovementScope(operatorId, doc, InventoryAction.LEDGER);
+            boolean costs = movementCostsVisible(operatorId, doc);
+            var moves = operations.moves(documentId);
+            return new MovementPreview(costs, costs ? List.copyOf(moves) : moves.stream()
+                    .map(m -> new TradeInventoryOperationRepository.Move(m.id(), m.parentDocumentId(),
+                            m.parentLineId(), m.moveType(), m.quantityScaled(), 0L,
+                            m.childDocumentId(), m.childLineId(), m.sourceQualityId(),
+                            m.businessEventId(), m.createdAt())).toList());
+        });
+    }
+
+    public record MovementPreview(boolean costsVisible,
+                                  List<TradeInventoryOperationRepository.Move> moves) {}
+
+    public List<com.billing.trade.audit.TradeAuditEvent> visibleHistory(long operatorId, long documentId) {
+        return access().readStable(operatorId, () -> {
+            var doc = requireVisibleDocument(operatorId, documentId);
+            return audit.history(doc.documentType().name(), Long.toString(documentId));
+        });
+    }
+
+    private boolean movementCostsVisible(long operatorId, TradeDocument doc) {
+        if (!access().can(operatorId, InventoryAction.COST)) return false;
+        var scope = access().visibleWarehouseIds(operatorId, InventoryAction.COST);
+        return scope.containsAll(movementWarehouses(doc));
+    }
+
+    private void requireMovementScope(long operatorId, TradeDocument doc, InventoryAction action) {
+        if (!access().visibleWarehouseIds(operatorId, action).containsAll(movementWarehouses(doc))) {
+            throw new TradeAccessDeniedException("未获得库存流水对应的完整仓范围。");
+        }
+    }
+
+    private List<Long> movementWarehouses(TradeDocument doc) {
+        if (doc.documentType() == TradeDocumentType.TRANSFER && doc.sourceDocumentId() != null) {
+            doc = require(doc.sourceDocumentId());
+        }
+        Long source = doc.warehouseId();
+        Long target = documents.targetWarehouseId(doc.id());
+        if (source == null || (doc.documentType() == TradeDocumentType.TRANSFER && target == null)) {
+            throw new TradeAccessDeniedException("库存单据仓范围不完整。");
+        }
+        return target == null ? List.of(source) : List.of(source, target);
     }
 
     private TradeInventoryOperationRepository.Progress progressInternal(long documentLineId) {

@@ -486,13 +486,33 @@ public final class TradeDocumentRepository {
         }
     }
 
-    /** 退货行已过账数量（按 source_line_id 汇总）。 */
+    private static final String RETURN_SCOPE = """
+             AND (? IS NULL OR EXISTS (
+               SELECT 1 FROM biz_operator_warehouse_permission p JOIN biz_warehouse w ON w.id=p.warehouse_id
+               WHERE p.operator_id=? AND p.operation='DETAIL' AND p.allowed=1
+               AND p.warehouse_id=biz_document.warehouse_id AND w.code<>'SYS-TRANSIT'
+             ) AND (source_document_id IS NULL OR EXISTS (
+               SELECT 1 FROM biz_document source
+               JOIN biz_operator_warehouse_permission p ON p.warehouse_id=source.warehouse_id
+               JOIN biz_warehouse w ON w.id=p.warehouse_id
+               WHERE source.id=biz_document.source_document_id AND p.operator_id=?
+               AND p.operation='DETAIL' AND p.allowed=1 AND w.code<>'SYS-TRANSIT'
+             )))
+            """;
+
     public List<TradeDocument> searchReturns(TradeDocumentSubtype subtype, Long partyId,
                                               String status, LocalDate from, LocalDate to,
                                               int offset, int limit) {
+        return searchReturns(null, subtype, partyId, status, from, to, offset, limit);
+    }
+
+    public List<TradeDocument> searchReturns(Long operatorId, TradeDocumentSubtype subtype,
+                                             Long partyId, String status, LocalDate from,
+                                             LocalDate to, int offset, int limit) {
         List<TradeDocument> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT id,document_no,document_type,document_subtype,status,document_date,posting_date,party_id,warehouse_id,currency,total_amount_minor,total_quantity_scaled,operator_id,source_document_id,business_event_id,remark,posted_at,posted_by,voided_at,voided_by,void_reason,version,created_at,updated_at FROM biz_document WHERE document_subtype=? AND (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR document_date>=?) AND (? IS NULL OR document_date<=?) ORDER BY id DESC LIMIT ? OFFSET ?")) {
+                "SELECT * FROM biz_document WHERE document_subtype=? AND (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR document_date>=?) AND (? IS NULL OR document_date<=?)"
+                        + RETURN_SCOPE + " ORDER BY id DESC LIMIT ? OFFSET ?")) {
             ps.setString(1, subtype.name());
             if (partyId == null) { ps.setNull(2, java.sql.Types.INTEGER); ps.setNull(3, java.sql.Types.INTEGER); }
             else { ps.setLong(2, partyId); ps.setLong(3, partyId); }
@@ -501,8 +521,9 @@ public final class TradeDocumentRepository {
             ps.setString(7, from == null ? null : Formatters.toDb(from));
             ps.setString(8, to == null ? null : Formatters.toDb(to));
             ps.setString(9, to == null ? null : Formatters.toDb(to));
-            ps.setInt(10, Math.max(1, limit));
-            ps.setInt(11, Math.max(0, offset));
+            bindReturnScope(ps, operatorId);
+            ps.setInt(13, Math.max(1, limit));
+            ps.setInt(14, Math.max(0, offset));
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) result.add(mapHeader(rs));
             }
@@ -514,8 +535,14 @@ public final class TradeDocumentRepository {
 
     public long countReturns(TradeDocumentSubtype subtype, Long partyId, String status,
                              LocalDate from, LocalDate to) {
+        return countReturns(null, subtype, partyId, status, from, to);
+    }
+
+    public long countReturns(Long operatorId, TradeDocumentSubtype subtype, Long partyId,
+                             String status, LocalDate from, LocalDate to) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT COUNT(*) FROM biz_document WHERE document_subtype=? AND (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR document_date>=?) AND (? IS NULL OR document_date<=?)")) {
+                "SELECT COUNT(*) FROM biz_document WHERE document_subtype=? AND (? IS NULL OR party_id=?) AND (? IS NULL OR status=?) AND (? IS NULL OR document_date>=?) AND (? IS NULL OR document_date<=?)"
+                        + RETURN_SCOPE)) {
             ps.setString(1, subtype.name());
             if (partyId == null) { ps.setNull(2, java.sql.Types.INTEGER); ps.setNull(3, java.sql.Types.INTEGER); }
             else { ps.setLong(2, partyId); ps.setLong(3, partyId); }
@@ -524,11 +551,41 @@ public final class TradeDocumentRepository {
             ps.setString(7, from == null ? null : Formatters.toDb(from));
             ps.setString(8, to == null ? null : Formatters.toDb(to));
             ps.setString(9, to == null ? null : Formatters.toDb(to));
+            bindReturnScope(ps, operatorId);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getLong(1) : 0L;
             }
         } catch (SQLException e) {
             throw new DbException("统计退货单失败：" + e.getMessage(), e);
+        }
+    }
+
+    private static void bindReturnScope(PreparedStatement ps, Long operatorId) throws SQLException {
+        for (int index = 10; index <= 12; index++) {
+            if (operatorId == null) ps.setNull(index, java.sql.Types.INTEGER);
+            else ps.setLong(index, operatorId);
+        }
+    }
+
+    public long visiblePostedReturnedQuantity(long sourceLineId, long operatorId) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement("""
+                SELECT IFNULL(SUM(dl.quantity_scaled),0)
+                FROM biz_document_line dl JOIN biz_document d ON d.id=dl.document_id
+                JOIN biz_document_link l ON l.from_document_id=d.id AND l.link_type='RETURN_OF'
+                WHERE dl.source_line_id=? AND d.status='POSTED' AND EXISTS (
+                    SELECT 1 FROM biz_operator_warehouse_permission p
+                    JOIN biz_warehouse w ON w.id=p.warehouse_id
+                    WHERE p.operator_id=? AND p.warehouse_id=d.warehouse_id
+                    AND p.operation='DETAIL' AND p.allowed=1 AND w.code<>'SYS-TRANSIT'
+                )
+                """)) {
+            ps.setLong(1, sourceLineId);
+            ps.setLong(2, operatorId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("统计可见退货数量失败。", e);
         }
     }
 

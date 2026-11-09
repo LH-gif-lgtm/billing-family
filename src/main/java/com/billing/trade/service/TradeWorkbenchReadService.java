@@ -1,6 +1,9 @@
 package com.billing.trade.service;
 
 import com.billing.trade.repository.TradeOrderRepository;
+import com.billing.trade.repository.TradeFundLedgerRepository;
+import com.billing.trade.repository.TradeMasterDataRepository;
+import com.billing.trade.repository.TradeVoucherRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
 import com.billing.trade.security.InventoryAction;
@@ -9,6 +12,7 @@ import com.billing.trade.security.TradeAuthorizationService;
 import com.billing.trade.security.TradeModule;
 import com.billing.trade.security.TradeOperation;
 import com.billing.security.SecuritySession;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -19,14 +23,20 @@ public final class TradeWorkbenchReadService {
     private final SecuritySession sessions;
     private final TradeInventoryAccessService access;
     private final TradeInventoryLedgerService inventory;
-    private final TradeOrderRepository orders;
+    private final TradeOrderService orders;
     private final TradeSettlementRepository settlements;
     private final TradePayableRepository payables;
+    private final TradeReadAccess reads;
+    private final TradeMasterDataRepository master;
+    private final TradeFundLedgerRepository funds;
+    private final TradeVoucherRepository vouchers;
 
     public TradeWorkbenchReadService(TradeAuthorizationService authorization, SecuritySession sessions,
                                      TradeInventoryAccessService access, TradeInventoryLedgerService inventory,
-                                     TradeOrderRepository orders, TradeSettlementRepository settlements,
-                                     TradePayableRepository payables) {
+                                     TradeOrderService orders, TradeSettlementRepository settlements,
+                                     TradePayableRepository payables, TradeReadAccess reads,
+                                     TradeMasterDataRepository master, TradeFundLedgerRepository funds,
+                                     TradeVoucherRepository vouchers) {
         this.authorization = authorization;
         this.sessions = sessions;
         this.access = access;
@@ -34,6 +44,10 @@ public final class TradeWorkbenchReadService {
         this.orders = orders;
         this.settlements = settlements;
         this.payables = payables;
+        this.reads = reads;
+        this.master = master;
+        this.funds = funds;
+        this.vouchers = vouchers;
     }
 
     public boolean canBrowse(long operatorId, TradeModule module) {
@@ -71,6 +85,66 @@ public final class TradeWorkbenchReadService {
 
     private List<TradeOrderRepository.Order> recent(String type) {
         return orders.search(type, null, null, null, null, null, null, null, 0, 200);
+    }
+
+    public List<com.billing.trade.domain.FundAccount> fundAccounts() {
+        return read(TradeModule.FUND, master::fundAccounts);
+    }
+
+    public long fundNet(Long accountId) {
+        return read(TradeModule.FUND, () -> accountId == null ? funds.netAll()
+                : funds.netForAccount(accountId));
+    }
+
+    public List<TradeFundLedgerRepository.FundEntry> fundEntries(Long accountId, String type,
+                                                                 LocalDate from, LocalDate to,
+                                                                 int offset, int limit) {
+        return read(TradeModule.FUND, () -> funds.listEntries(accountId, type, from, to, offset, limit));
+    }
+
+    public long currentOperatorId() {
+        return reads.operatorId();
+    }
+
+    public boolean canBrowse(TradeModule module) {
+        return canBrowse(reads.operatorId(), module);
+    }
+
+    public List<TradePayableRepository.Payable> recentPayables(int limit) {
+        return read(TradeModule.RECEIVABLE_PAYABLE, () -> payables.listAll(limit));
+    }
+
+    public TradeSettlementRepository.ReceivableTotals receivableTotals() {
+        return read(TradeModule.RECEIVABLE_PAYABLE, settlements::receivableTotals);
+    }
+
+    public TradePayableRepository.PayableTotals payableTotals() {
+        return read(TradeModule.RECEIVABLE_PAYABLE, payables::payableTotals);
+    }
+
+    public long unallocatedReceipts() {
+        return read(TradeModule.RECEIVABLE_PAYABLE, settlements::sumUnallocatedReceipts);
+    }
+
+    public long unallocatedPayments() {
+        return read(TradeModule.RECEIVABLE_PAYABLE, payables::sumUnallocatedDisbursements);
+    }
+
+    public List<TradeVoucherRepository.Voucher> postedVouchers(int limit) {
+        return read(TradeModule.REPORT_FINANCE, () -> vouchers.findByStatus("POSTED", limit));
+    }
+
+    public List<TradeVoucherRepository.VoucherLine> postedVoucherLines(long voucherId) {
+        return read(TradeModule.REPORT_FINANCE, () -> {
+            var voucher = vouchers.findById(voucherId)
+                    .filter(v -> "POSTED".equals(v.status()))
+                    .orElseThrow(() -> new TradeAccessDeniedException("该凭证不可见。"));
+            return List.copyOf(vouchers.lines(voucher.id()));
+        });
+    }
+
+    private <T> T read(TradeModule module, java.util.function.Supplier<T> query) {
+        return reads.read(reads.operatorId(), module, query);
     }
 
     public record Summary(List<TradeOrderRepository.Order> recentOrders, Long purchases, Long sales,

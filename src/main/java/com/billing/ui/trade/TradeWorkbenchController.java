@@ -385,7 +385,7 @@ public final class TradeWorkbenchController implements PageController {
                 ? trade.masterData().listParties() : List.of();
         List<Unit> units = master ? trade.masterData().listUnits() : List.of();
         List<Warehouse> warehouses = master || inventory ? trade.masterData().listWarehouses() : List.of();
-        List<FundAccount> accounts = fund ? trade.masterData().fundAccounts() : List.of();
+        List<FundAccount> accounts = fund ? trade.workbenchReadService().fundAccounts() : List.of();
 
         renderStats(master ? (long) goods.size() : null, master ? (long) parties.size() : null,
                 summary.purchases(), summary.sales(), summary.quantity(), summary.receivable(), summary.payable());
@@ -752,12 +752,12 @@ public final class TradeWorkbenchController implements PageController {
         String no = purchaseNoFilter.getText();
         LocalDate from = purchaseFrom.getValue();
         LocalDate to = purchaseTo.getValue();
-        long total = trade.orders().countSearch("PURCHASE", no, party == null ? null : party.id(),
+        long total = trade.orderService().countSearch("PURCHASE", no, party == null ? null : party.id(),
                 "全部".equals(status) ? null : status, from, to, null, null);
         int pages = Math.max(1, (int) ((total + PAGE_SIZE - 1) / PAGE_SIZE));
         if (purchasePage >= pages) purchasePage = pages - 1;
         if (purchasePage < 0) purchasePage = 0;
-        List<TradeOrderRepository.Order> orders = trade.orders().search("PURCHASE", no,
+        List<TradeOrderRepository.Order> orders = trade.orderService().search("PURCHASE", no,
                 party == null ? null : party.id(), "全部".equals(status) ? null : status,
                 from, to, null, null, purchasePage * PAGE_SIZE, PAGE_SIZE);
         TableView<TradeOrderRepository.Order> table = orderTable(orders, allParties, true, "供应商");
@@ -869,13 +869,13 @@ public final class TradeWorkbenchController implements PageController {
         String no = salesNoFilter.getText();
         LocalDate from = salesFrom.getValue();
         LocalDate to = salesTo.getValue();
-        long total = trade.orders().countSearch("SALES", no,
+        long total = trade.orderService().countSearch("SALES", no,
                 customer == null ? null : customer.id(),
                 "全部".equals(status) ? null : status, from, to, null, null);
         int pages = Math.max(1, (int) ((total + PAGE_SIZE - 1) / PAGE_SIZE));
         if (salesPage >= pages) salesPage = pages - 1;
         if (salesPage < 0) salesPage = 0;
-        List<TradeOrderRepository.Order> orders = trade.orders().search("SALES", no,
+        List<TradeOrderRepository.Order> orders = trade.orderService().search("SALES", no,
                 customer == null ? null : customer.id(),
                 "全部".equals(status) ? null : status, from, to, null, null,
                 salesPage * PAGE_SIZE, PAGE_SIZE);
@@ -946,7 +946,7 @@ public final class TradeWorkbenchController implements PageController {
     }
 
     private VBox approvalView(String orderType, List<Party> parties, boolean purchase) {
-        List<TradeOrderRepository.Order> pending = trade.orders().pendingApproval(orderType);
+        List<TradeOrderRepository.Order> pending = trade.orderService().pendingApproval(orderType);
         TableView<TradeOrderRepository.Order> table = orderTable(pending, parties, false,
                 purchase ? "供应商" : "客户");
         Map<Long, String> operatorNames = operatorNames();
@@ -984,9 +984,9 @@ public final class TradeWorkbenchController implements PageController {
     private VBox receivingView(String orderType, List<Party> parties, boolean purchase) {
         String label = purchase ? "采购" : "销售";
         String action = purchase ? "入库" : "出库";
-        List<TradeOrderRepository.Order> approved = trade.orders().search(orderType, null,
+        List<TradeOrderRepository.Order> approved = trade.orderService().search(orderType, null,
                 null, "APPROVED", null, null, null, null, 0, 200);
-        List<TradeOrderRepository.Order> partial = trade.orders().search(orderType, null,
+        List<TradeOrderRepository.Order> partial = trade.orderService().search(orderType, null,
                 null, "PARTIAL", null, null, null, null, 0, 200);
         Map<Long, TradeOrderRepository.Order> distinct = new LinkedHashMap<>();
         approved.forEach(o -> distinct.put(o.id(), o));
@@ -1627,7 +1627,8 @@ public final class TradeWorkbenchController implements PageController {
         if (doc == null || op == null) { ToastCenter.show("请选择报损单。"); return; }
         try {
             trade.inventoryOperationService().postScrap(doc.id(), op,
-                    trade.documents().sourceQualityId(doc.id()),
+                    trade.inventoryOperationService().visibleSourceQualityId(
+                            trade.workbenchReadService().currentOperatorId(), doc.id()),
                     "P4R5-UI-SCRAP-" + java.util.UUID.randomUUID());
             ToastCenter.show("报损已过账。");
             reload();
@@ -1652,7 +1653,7 @@ public final class TradeWorkbenchController implements PageController {
         table.getColumns().add(column("已核销", p -> money(p.offsetMinor())));
         table.getColumns().add(column("未付款", p -> money(p.balanceMinor())));
         table.getColumns().add(column("状态", p -> payableStatusLabel(p.status())));
-        table.setItems(FXCollections.observableArrayList(trade.payables().listAll(200)));
+        table.setItems(FXCollections.observableArrayList(trade.workbenchReadService().recentPayables(200)));
         prepare(table, "暂无应付。采购入库过账时才生成应付。");
         Label hint = new Label("应付生成时点：采购入库单过账成功时，按入库单金额生成应付；"
                 + "订单创建/审核本身不生成应付。");
@@ -1808,7 +1809,7 @@ public final class TradeWorkbenchController implements PageController {
             partiesById.put(party.id(), party);
         }
         Map<Long, com.billing.trade.domain.FundAccount> accounts = new HashMap<>();
-        for (var account : trade.masterData().fundAccounts()) {
+        for (var account : trade.workbenchReadService().fundAccounts()) {
             accounts.put(account.id(), account);
         }
         table.getColumns().add(column("收款单号", TradeSettlementRepository.Payment::paymentNo));
@@ -2133,7 +2134,7 @@ public final class TradeWorkbenchController implements PageController {
         FundAccount account = fundFlowAccountFilter.getValue();
         String type = fundFlowTypeFilter.getValue();
         List<com.billing.trade.repository.TradeFundLedgerRepository.FundEntry> entries =
-                trade.fundLedger().listEntries(
+                trade.workbenchReadService().fundEntries(
                         account == null ? null : account.id(),
                         "全部".equals(type) ? null : type,
                         fundFlowFrom.getValue(), fundFlowTo.getValue(),
@@ -2206,12 +2207,12 @@ public final class TradeWorkbenchController implements PageController {
     private VBox partyCenterBody(Party party) {
         if (party == null) return new VBox(new Label("请选择客户或供应商。"));
         List<Row> orders = new ArrayList<>();
-        for (var order : trade.orders().search("PURCHASE", null, party.id(), null,
+        for (var order : trade.orderService().search("PURCHASE", null, party.id(), null,
                 null, null, null, null, 0, 10)) {
             orders.add(new Row("采购", order.orderNo(), order.orderDate().toString(),
                     money(order.totalAmountMinor()), statusLabel(order.status())));
         }
-        for (var order : trade.orders().search("SALES", null, party.id(), null,
+        for (var order : trade.orderService().search("SALES", null, party.id(), null,
                 null, null, null, null, 0, 10)) {
             orders.add(new Row("销售", order.orderNo(), order.orderDate().toString(),
                     money(order.totalAmountMinor()), statusLabel(order.status())));
@@ -2263,13 +2264,13 @@ public final class TradeWorkbenchController implements PageController {
     }
 
     private Tab reconciliationTab(List<FundAccount> accounts) {
-        var ar = trade.settlements().receivableTotals();
-        var ap = trade.payables().payableTotals();
-        long unallocatedReceipts = trade.settlements().sumUnallocatedReceipts();
-        long unallocatedPayments = trade.payables().sumUnallocatedDisbursements();
-        long fundNet = trade.fundLedger().netAll();
+        var ar = trade.workbenchReadService().receivableTotals();
+        var ap = trade.workbenchReadService().payableTotals();
+        long unallocatedReceipts = trade.workbenchReadService().unallocatedReceipts();
+        long unallocatedPayments = trade.workbenchReadService().unallocatedPayments();
+        long fundNet = trade.workbenchReadService().fundNet(null);
         long accountNet = accounts.stream().mapToLong(
-                a -> trade.fundLedger().netForAccount(a.id())).sum();
+                a -> trade.workbenchReadService().fundNet(a.id())).sum();
         long arGross = ar.originalMinor() + ar.returnedMinor() + ar.offsetMinor();
         long apGross = ap.originalMinor() + ap.returnedMinor() + ap.offsetMinor();
         long arExpected = arGross - ar.receivedMinor() - ar.returnedMinor()
@@ -2427,8 +2428,10 @@ public final class TradeWorkbenchController implements PageController {
                     != com.billing.trade.domain.TradeDocumentStatus.APPROVED);
             boolean qualityBlocked = selected != null && !purchase
                     && !trade.qualities().isReturnReversible(selected.id());
-            boolean refundExecuted = selected != null && trade.refunds()
-                    .findByReturnDocument(selected.id())
+            boolean refundExecuted = selected != null
+                    && trade.workbenchReadService().canBrowse(TradeModule.RECEIVABLE_PAYABLE)
+                    && trade.refundService().refundForReturn(
+                            trade.workbenchReadService().currentOperatorId(), selected.id())
                     .filter(refund -> refund.refundedMinor() > 0).isPresent();
             voidIt.setDisable(selected == null || selected.status()
                     != com.billing.trade.domain.TradeDocumentStatus.POSTED
@@ -2589,8 +2592,8 @@ public final class TradeWorkbenchController implements PageController {
             TradeRefundRepository.Refund selected = table.getSelectionModel().getSelectedItem();
             boolean payable = selected != null && ("PENDING".equals(selected.status())
                     || "PARTIAL".equals(selected.status()));
-            boolean merged = selected != null && trade.refundPayments()
-                    .findAllocationByObligation(selected.id()).isPresent();
+            boolean merged = selected != null && trade.refundService().hasMergedAllocation(
+                    trade.workbenchReadService().currentOperatorId(), selected.id());
             execute.setDisable(!payable || merged);
             reverse.setDisable(selected == null || selected.refundedMinor() <= 0 || merged);
         };
@@ -2976,7 +2979,7 @@ public final class TradeWorkbenchController implements PageController {
         table.getColumns().add(column("名称", FundAccount::name));
         table.getColumns().add(column("类型", FundAccount::accountType));
         table.getColumns().add(column("币种", FundAccount::currency));
-        table.getColumns().add(column("净额", a -> money(trade.fundLedger().netForAccount(a.id()))));
+        table.getColumns().add(column("净额", a -> money(trade.workbenchReadService().fundNet(a.id()))));
         table.getColumns().add(column("状态", a -> statusLabel(a.status())));
         table.setItems(FXCollections.observableArrayList(accounts));
         prepare(table, "暂无资金账户。");
@@ -3059,8 +3062,7 @@ public final class TradeWorkbenchController implements PageController {
     }
 
     private VBox accounting() {
-        List<TradeVoucherRepository.Voucher> vouchers = trade.voucherRepository()
-                .findByStatus("POSTED", 50);
+        List<TradeVoucherRepository.Voucher> vouchers = trade.workbenchReadService().postedVouchers(50);
         List<Row> rows = new ArrayList<>();
         for (TradeVoucherRepository.Voucher v : vouchers) {
             rows.add(new Row(v.voucherNo(), v.voucherDate().toString(), v.periodKey(),
@@ -3222,15 +3224,11 @@ public final class TradeWorkbenchController implements PageController {
     }
 
     private String orderNoForDocument(long documentId) {
-        Long orderId = trade.documents().orderId(documentId);
-        if (orderId == null) return "";
-        return trade.orderService().require(orderId).orderNo();
+        return TradeActionDialogs.orderNoForDocument(trade, documentId);
     }
 
     private String documentNo(long documentId) {
-        return trade.documents().find(documentId)
-                .map(com.billing.trade.domain.TradeDocument::documentNo)
-                .orElse(Long.toString(documentId));
+        return TradeActionDialogs.documentNo(trade, documentId);
     }
 
     private String money(long minor) {

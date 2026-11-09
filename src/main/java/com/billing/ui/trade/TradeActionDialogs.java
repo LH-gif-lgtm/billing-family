@@ -31,6 +31,7 @@ import com.billing.trade.service.TradeQualityService;
 import com.billing.trade.service.TradeRefundService;
 import com.billing.trade.service.TradeStocktakeService;
 import com.billing.trade.service.TradeReturnService;
+import com.billing.trade.security.TradeModule;
 import com.billing.ui.ToastCenter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -275,13 +276,13 @@ public final class TradeActionDialogs {
 
     public static void showParty(TradeServices trade, Party party) {
         List<Row> history = new ArrayList<>();
-        for (TradeOrderRepository.Order order : trade.orders().search("PURCHASE", null,
+        for (TradeOrderRepository.Order order : trade.orderService().search("PURCHASE", null,
                 party.id(), null, null, null, null, null, 0, 10)) {
             history.add(new Row(order.orderNo(), order.orderDate().toString(),
                     money(order.totalAmountMinor()), statusLabel(order.status())));
         }
         List<Row> salesHistory = new ArrayList<>();
-        for (TradeOrderRepository.Order order : trade.orders().search("SALES", null,
+        for (TradeOrderRepository.Order order : trade.orderService().search("SALES", null,
                 party.id(), null, null, null, null, null, 0, 10)) {
             salesHistory.add(new Row(order.orderNo(), order.orderDate().toString(),
                     money(order.totalAmountMinor()), statusLabel(order.status())));
@@ -391,7 +392,7 @@ public final class TradeActionDialogs {
     public static void newReceipt(TradeServices trade, TradeIdentityService identity,
                                   Runnable done) {
         List<Party> customers = trade.masterData().listPartiesByRole("CUSTOMER");
-        List<com.billing.trade.domain.FundAccount> accounts = trade.masterData().fundAccounts()
+        List<com.billing.trade.domain.FundAccount> accounts = trade.workbenchReadService().fundAccounts()
                 .stream().filter(a -> "ACTIVE".equals(a.status())).toList();
         if (customers.isEmpty() || accounts.isEmpty()) {
             ToastCenter.show("请先创建有效的客户和资金账户。");
@@ -463,13 +464,15 @@ public final class TradeActionDialogs {
     public static void receivableDetail(TradeServices trade,
                                         TradeSettlementRepository.Receivable receivable) {
         if (receivable == null) { ToastCenter.show("请选择应收。"); return; }
+        long actor = trade.workbenchReadService().currentOperatorId();
+        receivable = trade.settlementService().receivable(actor, receivable.id());
         Map<Long, Party> parties = partyMap(trade);
         Dialog<ButtonType> dialog = detailDialog("应收详情 · #" + receivable.id());
         List<Row> allocations = new ArrayList<>();
         for (TradeSettlementRepository.Allocation allocation
-                : trade.settlements().allocationsForReceivable(receivable.id())) {
+                : trade.settlementService().allocationsForReceivable(actor, receivable.id())) {
             TradeSettlementRepository.Payment payment =
-                    trade.settlements().findPayment(allocation.paymentId()).orElse(null);
+                    trade.settlementService().payment(actor, allocation.paymentId());
             allocations.add(new Row(payment == null ? Long.toString(allocation.paymentId())
                             : payment.paymentNo(),
                     money(allocation.amountMinor()), money(allocation.reversedMinor())));
@@ -489,31 +492,32 @@ public final class TradeActionDialogs {
                 title("核销历史"),
                 table(allocations, "收款单号", "核销金额", "已冲回"));
         dialog.getDialogPane().setContent(box);
-        dialog.showAndWait();
+        showInventoryProtected(dialog);
     }
 
     public static void paymentDetail(TradeServices trade,
                                      TradeSettlementRepository.Payment payment) {
         if (payment == null) { ToastCenter.show("请选择收款单。"); return; }
+        long actor = trade.workbenchReadService().currentOperatorId();
+        payment = trade.settlementService().payment(actor, payment.id());
         Map<Long, Party> parties = partyMap(trade);
         Map<Long, String> operators = operatorMap(trade);
         Map<Long, com.billing.trade.domain.FundAccount> accounts = new HashMap<>();
-        for (var account : trade.masterData().fundAccounts()) {
+        for (var account : trade.workbenchReadService().fundAccounts()) {
             accounts.put(account.id(), account);
         }
         List<Row> allocations = new ArrayList<>();
-        for (TradeSettlementRepository.Allocation allocation : trade.settlements()
-                .allocations(payment.id())) {
+        for (TradeSettlementRepository.Allocation allocation : trade.settlementService()
+                .allocations(actor, payment.id())) {
             TradeSettlementRepository.Receivable receivable =
-                    trade.settlements().findReceivable(allocation.receivableId()).orElse(null);
+                    trade.settlementService().receivable(actor, allocation.receivableId());
             allocations.add(new Row(receivable == null
                             ? Long.toString(allocation.receivableId())
                             : documentNo(trade, receivable.documentId()),
                     money(allocation.amountMinor()), money(allocation.reversedMinor())));
         }
         String note = "";
-        for (TradeAuditEvent event : trade.audit().history("PAYMENT",
-                Long.toString(payment.id()))) {
+        for (TradeAuditEvent event : trade.settlementService().paymentHistory(actor, payment.id())) {
             if (event.changeSummary() != null && event.changeSummary().contains("\"note\"")) {
                 note = receiptNote(event.changeSummary());
             }
@@ -540,13 +544,13 @@ public final class TradeActionDialogs {
                 table(allocations, "应收来源出库单", "核销金额", "已冲回"));
         Dialog<ButtonType> dialog = detailDialog("收款详情 · " + payment.paymentNo());
         dialog.getDialogPane().setContent(box);
-        dialog.showAndWait();
+        showInventoryProtected(dialog);
     }
 
     public static void newPayment(TradeServices trade, TradeIdentityService identity,
                                   Runnable done) {
         List<Party> suppliers = trade.masterData().listPartiesByRole("SUPPLIER");
-        List<com.billing.trade.domain.FundAccount> accounts = trade.masterData().fundAccounts()
+        List<com.billing.trade.domain.FundAccount> accounts = trade.workbenchReadService().fundAccounts()
                 .stream().filter(a -> "ACTIVE".equals(a.status())).toList();
         if (suppliers.isEmpty() || accounts.isEmpty()) {
             ToastCenter.show("请先创建有效的供应商和资金账户。");
@@ -619,12 +623,14 @@ public final class TradeActionDialogs {
 
     public static void payableDetail(TradeServices trade, TradePayableRepository.Payable payable) {
         if (payable == null) { ToastCenter.show("请选择应付。"); return; }
+        long actor = trade.workbenchReadService().currentOperatorId();
+        payable = trade.payableService().payable(actor, payable.id());
         Map<Long, Party> parties = partyMap(trade);
         List<Row> allocations = new ArrayList<>();
         for (TradePayableRepository.PayableAllocation allocation
-                : trade.payables().allocationsForPayable(payable.id())) {
+                : trade.payableService().allocationsForPayable(actor, payable.id())) {
             TradePayableRepository.Disbursement payment =
-                    trade.payables().findDisbursement(allocation.disbursementId()).orElse(null);
+                    trade.payableService().disbursement(actor, allocation.disbursementId());
             allocations.add(new Row(payment == null
                             ? Long.toString(allocation.disbursementId())
                             : payment.disbursementNo(),
@@ -646,31 +652,32 @@ public final class TradeActionDialogs {
                 table(allocations, "付款单号", "核销金额", "已冲回"));
         Dialog<ButtonType> dialog = detailDialog("应付详情 · #" + payable.id());
         dialog.getDialogPane().setContent(box);
-        dialog.showAndWait();
+        showInventoryProtected(dialog);
     }
 
     public static void disbursementDetail(TradeServices trade,
                                           TradePayableRepository.Disbursement payment) {
         if (payment == null) { ToastCenter.show("请选择付款单。"); return; }
+        long actor = trade.workbenchReadService().currentOperatorId();
+        payment = trade.payableService().disbursement(actor, payment.id());
         Map<Long, Party> parties = partyMap(trade);
         Map<Long, String> operators = operatorMap(trade);
         Map<Long, com.billing.trade.domain.FundAccount> accounts = new HashMap<>();
-        for (var account : trade.masterData().fundAccounts()) {
+        for (var account : trade.workbenchReadService().fundAccounts()) {
             accounts.put(account.id(), account);
         }
         List<Row> allocations = new ArrayList<>();
         for (TradePayableRepository.PayableAllocation allocation
-                : trade.payables().allocations(payment.id())) {
+                : trade.payableService().allocationsForDisbursement(actor, payment.id())) {
             TradePayableRepository.Payable payable =
-                    trade.payables().findPayable(allocation.payableId()).orElse(null);
+                    trade.payableService().payable(actor, allocation.payableId());
             allocations.add(new Row(payable == null
                             ? Long.toString(allocation.payableId())
                             : orderNoForDocument(trade, payable.documentId()),
                     money(allocation.amountMinor()), money(allocation.reversedMinor())));
         }
         String note = "";
-        for (TradeAuditEvent event : trade.audit().history("DISBURSEMENT",
-                Long.toString(payment.id()))) {
+        for (TradeAuditEvent event : trade.payableService().disbursementHistory(actor, payment.id())) {
             if (event.changeSummary() != null && event.changeSummary().contains("\"note\"")) {
                 note = receiptNote(event.changeSummary());
             }
@@ -695,7 +702,7 @@ public final class TradeActionDialogs {
                 table(allocations, "采购订单", "核销金额", "已冲回"));
         Dialog<ButtonType> dialog = detailDialog("付款详情 · " + payment.disbursementNo());
         dialog.getDialogPane().setContent(box);
-        dialog.showAndWait();
+        showInventoryProtected(dialog);
     }
 
     // =====================================================================
@@ -968,6 +975,15 @@ public final class TradeActionDialogs {
                                     boolean purchase) {
         String label = purchase ? "采购" : "销售";
         if (order == null) { ToastCenter.show("请选择" + label + "订单。"); return; }
+        try {
+            order = trade.orderService().require(order.id());
+        } catch (RuntimeException denied) {
+            fail("查看订单", denied);
+            return;
+        }
+        long actor = trade.workbenchReadService().currentOperatorId();
+        boolean canReceivable = !purchase && trade.workbenchReadService().canBrowse(actor,
+                com.billing.trade.security.TradeModule.RECEIVABLE_PAYABLE);
         Map<Long, Party> parties = partyMap(trade);
         Map<Long, Warehouse> warehouses = warehouseMap(trade);
         Map<Long, Sku> skus = skuMap(trade);
@@ -986,7 +1002,7 @@ public final class TradeActionDialogs {
         List<Row> receiveRows = new ArrayList<>();
         Map<Long, List<TradeOrderRepository.Fulfillment>> byDocument = new LinkedHashMap<>();
         for (TradeOrderRepository.Fulfillment fulfillment
-                : trade.orders().fulfillments(order.id())) {
+                : trade.orderService().fulfillments(order.id())) {
             byDocument.computeIfAbsent(fulfillment.documentId(), key -> new ArrayList<>())
                     .add(fulfillment);
         }
@@ -1001,8 +1017,8 @@ public final class TradeActionDialogs {
                     TradeOrderRepository.Fulfillment::quantityScaled).sum();
             receiveRows.add(new Row(first.documentNo(), first.documentDate().toString(),
                     statusLabel(first.documentStatus()), qty(total)));
-            if (!purchase) {
-                var receivable = trade.settlements().findReceivableByDocument(first.documentId());
+            if (canReceivable) {
+                var receivable = trade.settlementService().receivableByDocument(actor, first.documentId());
                 if (receivable.isPresent()) {
                     var ar = receivable.get();
                     arOriginal += ar.originalAmountMinor();
@@ -1011,10 +1027,9 @@ public final class TradeActionDialogs {
                     arRows.add(new Row(first.documentNo(), money(ar.originalAmountMinor()),
                             money(ar.receivedMinor()), money(ar.balanceMinor()),
                             payableStatusLabel(ar.status())));
-                    for (var allocation : trade.settlements()
-                            .allocationsForReceivable(ar.id())) {
-                        var payment = trade.settlements().findPayment(allocation.paymentId())
-                                .orElse(null);
+                    for (var allocation : trade.settlementService()
+                            .allocationsForReceivable(actor, ar.id())) {
+                        var payment = trade.settlementService().payment(actor, allocation.paymentId());
                         if (payment != null) {
                             paymentRows.add(new Row(payment.paymentNo(),
                                     payment.paymentDate().toString(),
@@ -1053,7 +1068,7 @@ public final class TradeActionDialogs {
                 {"审核时间", order.approvedAt() == null ? "" : order.approvedAt()},
                 {"审核意见", order.approvalNote() == null ? "" : order.approvalNote()},
                 {"订单总额", money(order.totalAmountMinor())},
-                {"应收/已收/未收", purchase ? "不适用"
+                {"应收/已收/未收", purchase ? "不适用" : !canReceivable ? "无查看权限"
                         : money(arOriginal) + " / " + money(arReceived) + " / "
                                 + money(arBalance)}}));
         blocks.add(title("商品明细"));
@@ -1062,7 +1077,7 @@ public final class TradeActionDialogs {
         blocks.add(title(purchase ? "收货历史" : "出库历史"));
         blocks.add(table(receiveRows, purchase ? "入库单号" : "出库单号", "日期",
                 "单据状态", purchase ? "收货数量" : "出库数量"));
-        if (!purchase) {
+        if (canReceivable) {
             blocks.add(title("应收明细"));
             blocks.add(table(arRows, "出库单号", "应收金额", "已收", "未收", "状态"));
             blocks.add(title("收款历史"));
@@ -1076,7 +1091,7 @@ public final class TradeActionDialogs {
         scroll.setFitToWidth(true);
         scroll.setPrefViewportHeight(680);
         dialog.getDialogPane().setContent(scroll);
-        dialog.showAndWait();
+        showInventoryProtected(dialog);
     }
 
     // =====================================================================
@@ -1133,8 +1148,8 @@ public final class TradeActionDialogs {
                 if (line.remainingScaled() <= 0) continue;
                 String label = nameOfSku(skuMap(trade).get(line.sourceLine().skuId()))
                         + " · 原数量 " + qty(line.sourceLine().quantityScaled())
-                        + " · 已退 " + qty(line.returnedScaled())
-                        + " · 可退 " + qty(line.remainingScaled());
+                        + " · 可见已退 " + qty(line.returnedScaled())
+                        + " · 提交时校验余量";
                 TextField quantity = new TextField("0");
                 quantity.getStyleClass().add("return-qty");
                 inputs.add(new ReturnInput(line.sourceLine().id(), quantity));
@@ -1171,7 +1186,7 @@ public final class TradeActionDialogs {
                             qualityWarehouse.getValue() == null ? null
                                     : qualityWarehouse.getValue().id(),
                             lines, "P4-UI-SRET-" + UUID.randomUUID());
-            success("退货草稿已创建，单号 " + trade.returnService().require(id).documentNo()
+            success("退货草稿已创建，单号 " + documentNo(trade, id)
                     + "。", done);
         } catch (RuntimeException e) {
             fail("新建退货失败", e);
@@ -1180,24 +1195,27 @@ public final class TradeActionDialogs {
 
     public static void returnDetail(TradeServices trade, TradeDocument document, boolean purchase) {
         if (document == null) { ToastCenter.show("请选择退货单。"); return; }
+        var detail = trade.returnService().detail(document.id(), purchase);
+        document = detail.document();
         Map<Long, Party> parties = partyMap(trade);
         Map<Long, Sku> skus = skuMap(trade);
         Map<Long, String> operators = operatorMap(trade);
         List<Row> lines = new ArrayList<>();
-        for (TradeDocumentLine line : trade.documents().lines(document.id())) {
+        for (TradeDocumentLine line : detail.lines()) {
             lines.add(new Row(Integer.toString(line.lineNo()),
                     nameOfSku(skus.get(line.skuId())), qty(line.quantityScaled()),
                     price(line.unitPriceScaled()), money(line.amountMinor())));
         }
-        TradeDocument source = document.sourceDocumentId() == null ? null
-                : trade.documents().find(document.sourceDocumentId()).orElse(null);
+        TradeDocument source = detail.source();
         Map<Long, Warehouse> warehouses = warehouseMap(trade);
         boolean sellableReturn = source != null && source.warehouseId() != null
                 && source.warehouseId().equals(document.warehouseId());
         String quality = purchase ? "不适用（退回供应商）"
                 : sellableReturn ? "可售 / 回来源仓" : "待检、破损或不可售 / 独立处置仓";
-        TradeRefundRepository.Refund refund = trade.refunds()
-                .findByReturnDocument(document.id()).orElse(null);
+        boolean showRefund = trade.workbenchReadService().canBrowse(TradeModule.RECEIVABLE_PAYABLE);
+        TradeRefundRepository.Refund refund = showRefund ? trade.refundService()
+                .refundForReturn(trade.workbenchReadService().currentOperatorId(),
+                        document.id()).orElse(null) : null;
         String[][] header = {
                 {"退货单号", document.documentNo()},
                 {purchase ? "供应商" : "客户", nameOf(parties.get(document.partyId()))},
@@ -1210,14 +1228,14 @@ public final class TradeActionDialogs {
                         Long.toString(document.operatorId()))},
                 {"退货原因", document.remark() == null ? "" : document.remark()},
                 {"退货金额", money(document.totalAmountMinor())},
-                {"退款义务", refund == null ? "无（原往来未多收/多付）"
+                {"退款义务", !showRefund ? "无权查看" : refund == null ? "无（原往来未多收/多付）"
                         : refund.refundType() + " / " + refund.refundDirection()
                                 + " / 可退 " + money(refund.amountMinor() - refund.refundedMinor())}};
         Dialog<ButtonType> dialog = detailDialog((purchase ? "采购" : "销售") + "退货详情 · "
                 + document.documentNo());
         dialog.getDialogPane().setContent(new VBox(12, infoGrid(header),
                 title("退货明细"), table(lines, "行", "商品/SKU", "数量", "原单价", "金额")));
-        dialog.showAndWait();
+        showInventoryProtected(dialog);
     }
 
     public static void submitReturn(TradeServices trade, TradeIdentityService identity,
@@ -1276,7 +1294,7 @@ public final class TradeActionDialogs {
     public static void executeRefund(TradeServices trade, TradeIdentityService identity,
                                      TradeRefundRepository.Refund refund, Runnable done) {
         if (refund == null) { ToastCenter.show("请选择退款义务。"); return; }
-        List<com.billing.trade.domain.FundAccount> accounts = trade.masterData().fundAccounts()
+        List<com.billing.trade.domain.FundAccount> accounts = trade.workbenchReadService().fundAccounts()
                 .stream().filter(a -> "ACTIVE".equals(a.status())).toList();
         if (accounts.isEmpty()) { ToastCenter.show("请先创建有效的资金账户。"); return; }
         Dialog<ButtonType> dialog = dialog("执行" + (refund.refundType().equals("SUPPLIER")
@@ -1305,13 +1323,16 @@ public final class TradeActionDialogs {
 
     public static void refundDetail(TradeServices trade, TradeRefundRepository.Refund refund) {
         if (refund == null) { ToastCenter.show("请选择退款义务。"); return; }
+        long operatorId = trade.workbenchReadService().currentOperatorId();
+        refund = trade.refundService().find(operatorId, refund.id());
         Map<Long, Party> parties = partyMap(trade);
-        TradeDocument source = trade.documents().find(refund.returnDocumentId()).orElse(null);
+        TradeDocument source = visibleDocument(trade, refund.returnDocumentId());
         Map<Long, com.billing.trade.domain.FundAccount> accounts = new HashMap<>();
-        for (var account : trade.masterData().fundAccounts()) accounts.put(account.id(), account);
+        if (trade.workbenchReadService().canBrowse(TradeModule.FUND)) {
+            for (var account : trade.workbenchReadService().fundAccounts()) accounts.put(account.id(), account);
+        }
         String note = "";
-        for (TradeAuditEvent event : trade.audit().history("REFUND",
-                Long.toString(refund.id()))) {
+        for (TradeAuditEvent event : trade.refundService().history(operatorId, refund.id())) {
             if (event.changeSummary() != null && event.changeSummary().contains("\"reason\"")) {
                 note = receiptNote(event.changeSummary());
             }
@@ -1375,7 +1396,7 @@ public final class TradeActionDialogs {
                 return;
             }
         }
-        List<com.billing.trade.domain.FundAccount> accounts = trade.masterData().fundAccounts()
+        List<com.billing.trade.domain.FundAccount> accounts = trade.workbenchReadService().fundAccounts()
                 .stream().filter(a -> "ACTIVE".equals(a.status())).toList();
         if (accounts.isEmpty()) { ToastCenter.show("请先创建有效的资金账户。"); return; }
         Dialog<ButtonType> dialog = dialog("合并" + ("SUPPLIER".equals(first.refundType())
@@ -1391,7 +1412,7 @@ public final class TradeActionDialogs {
         VBox rows = new VBox(6);
         for (TradeRefundRepository.Refund refund : selected) {
             long remaining = refund.amountMinor() - refund.refundedMinor();
-            TradeDocument source = trade.documents().find(refund.returnDocumentId()).orElse(null);
+            TradeDocument source = visibleDocument(trade, refund.returnDocumentId());
             TextField amount = new TextField(TradeAmount.ofMinor(remaining).toPlainString());
             amount.getStyleClass().add("merge-amount");
             amount.setPrefWidth(130);
@@ -1453,13 +1474,12 @@ public final class TradeActionDialogs {
         }
         Map<Long, Party> parties = partyMap(trade);
         Map<Long, com.billing.trade.domain.FundAccount> accounts = new HashMap<>();
-        for (var account : trade.masterData().fundAccounts()) accounts.put(account.id(), account);
+        for (var account : trade.workbenchReadService().fundAccounts()) accounts.put(account.id(), account);
         List<Row> rows = new ArrayList<>();
         for (var allocation : trade.refundService().allocations(op, payment.id())) {
             TradeRefundRepository.Refund obligation = trade.refundService().find(
                     op, allocation.refundObligationId());
-            TradeDocument source = trade.documents().find(obligation.returnDocumentId())
-                    .orElse(null);
+            TradeDocument source = visibleDocument(trade, obligation.returnDocumentId());
             rows.add(new Row(source == null ? "" : source.documentNo(),
                     money(obligation.amountMinor()), money(allocation.amountMinor()),
                     money(allocation.reversedMinor())));
@@ -1593,7 +1613,7 @@ public final class TradeActionDialogs {
             if (submitNow.isSelected()) {
                 trade.inventoryOperationService().submitScrap(id, op, key + ".submit");
             }
-            success("质量报损单已创建：" + trade.documents().find(id).orElseThrow().documentNo()
+            success("质量报损单已创建：" + documentNo(trade, id)
                     + "（数量 " + qty(qtyScaled) + "）", done);
         } catch (RuntimeException e) { fail("质量报损", e); }
     }
@@ -1673,7 +1693,7 @@ public final class TradeActionDialogs {
         if (document == null) { ToastCenter.show("请选择调拨单。"); return; }
         long op;
         try { op = operator(identity); } catch (RuntimeException e) { fail("调拨", e); return; }
-        TradeDocument full = trade.documents().find(document.id()).orElseThrow();
+        TradeDocument full = trade.inventoryOperationService().requireVisible(op, document.id());
         TradeDocumentLine line = full.lines().get(0);
         var progress = trade.inventoryOperationService().progress(op, line.id());
         long remaining = ship ? line.quantityScaled() - progress.shippedScaled()
@@ -1718,7 +1738,7 @@ public final class TradeActionDialogs {
                             sku.getValue().id(), sku.getValue().baseUnitId(),
                             Quantity.of(qty.getText()), reason.getText())),
                     "P4R5-BA-" + UUID.randomUUID());
-            success("盘点单已创建：" + trade.documents().find(id).orElseThrow().documentNo(), done);
+            success("盘点单已创建：" + documentNo(trade, id), done);
         } catch (RuntimeException e) { fail("新建盘点失败", e); }
     }
 
@@ -1744,7 +1764,7 @@ public final class TradeActionDialogs {
                             sku.getValue().baseUnitId(), 1, 1, Quantity.of(qty.getText()),
                             UnitPrice.ZERO, 0, "库存报损", null)),
                     null, reason.getText(), "P4R5-AR-" + UUID.randomUUID());
-            success("报损单已创建：" + trade.documents().find(id).orElseThrow().documentNo(), done);
+            success("报损单已创建：" + documentNo(trade, id), done);
         } catch (RuntimeException e) { fail("新建报损失败", e); }
     }
 
@@ -1776,7 +1796,7 @@ public final class TradeActionDialogs {
                             sku.getValue().baseUnitId(), 1, 1, Quantity.of(qty.getText()),
                             UnitPrice.ZERO, 0, "内部领料", null)),
                     "P4R5-DR-" + UUID.randomUUID());
-            success("领料单已创建：" + trade.documents().find(id).orElseThrow().documentNo(), done);
+            success("领料单已创建：" + documentNo(trade, id), done);
         } catch (RuntimeException e) { fail("新建领料失败", e); }
     }
 
@@ -1785,7 +1805,7 @@ public final class TradeActionDialogs {
         if (document == null) { ToastCenter.show("请选择领料单。"); return; }
         long op;
         try { op = operator(identity); } catch (RuntimeException e) { fail("领料", e); return; }
-        TradeDocument full = trade.documents().find(document.id()).orElseThrow();
+        TradeDocument full = trade.inventoryOperationService().requireVisible(op, document.id());
         TradeDocumentLine line = full.lines().get(0);
         var progress = trade.inventoryOperationService().progress(op, line.id());
         long remaining = issue ? line.quantityScaled() - progress.issuedScaled()
@@ -2174,17 +2194,18 @@ public final class TradeActionDialogs {
         if (document == null) { ToastCenter.show("请选择报损单。"); return; }
         long op;
         try { op = operator(identity); } catch (RuntimeException e) { fail("报损冲正", e); return; }
-        TradeDocument full = trade.documents().find(document.id()).orElseThrow();
+        TradeDocument full = trade.inventoryOperationService().requireVisible(op, document.id());
         if (full.status() != TradeDocumentStatus.POSTED) {
             ToastCenter.show("只有已过账报损单可以冲正。");
             return;
         }
-        var moves = trade.inventoryOperationService().moves(op, full.id()).stream()
+        var preview = trade.inventoryOperationService().movementPreview(op, full.id());
+        var moves = preview.moves().stream()
                 .filter(move -> "SCRAP".equals(move.moveType())).toList();
         long quantity = moves.stream().mapToLong(m -> m.quantityScaled()).sum();
         long cost = moves.stream().mapToLong(m -> m.costMinor()).sum();
         List<Row> history = new ArrayList<>();
-        for (var event : trade.audit().history("DAMAGE", Long.toString(full.id()))) {
+        for (var event : trade.inventoryOperationService().visibleHistory(op, full.id())) {
             history.add(new Row(event.createdAt() == null ? "" : event.createdAt().toString(),
                     event.action(), event.result(), event.reason() == null ? "" : event.reason()));
         }
@@ -2197,7 +2218,8 @@ public final class TradeActionDialogs {
                         {"报损单", full.documentNo()},
                         {"日期", full.documentDate().toString()},
                         {"状态", statusLabel(full.status().name())},
-                        {"影响因素", "库存 +" + qty(quantity) + "；成本恢复 " + money(cost)},
+                        {"影响因素", "库存 +" + qty(quantity) + "；成本恢复 "
+                                + (preview.costsVisible() ? money(cost) : "无权查看")},
                         {"来源质量", full.sourceDocumentId() == null ? ""
                                 : documentNo(trade, full.sourceDocumentId())}}),
                 new Label("冲正不会物理删除原报损、库存流水或成本分录；原单据保留并置 VOIDED。"),
@@ -2222,13 +2244,14 @@ public final class TradeActionDialogs {
         if (document == null) { ToastCenter.show("请选择调拨单。"); return; }
         long op;
         try { op = operator(identity); } catch (RuntimeException e) { fail("调拨冲正", e); return; }
-        TradeDocument full = trade.documents().find(document.id()).orElseThrow();
+        TradeDocument full = trade.inventoryOperationService().requireVisible(op, document.id());
         if (full.status() != TradeDocumentStatus.POSTED
                 && full.status() != TradeDocumentStatus.APPROVED) {
             ToastCenter.show("只有已审核/已完成调拨单可以冲正。");
             return;
         }
-        var moves = trade.inventoryOperationService().moves(op, full.id());
+        var preview = trade.inventoryOperationService().movementPreview(op, full.id());
+        var moves = preview.moves();
         long shipped = moves.stream().filter(m -> "SHIP".equals(m.moveType()))
                 .mapToLong(m -> m.quantityScaled()).sum();
         long received = moves.stream().filter(m -> "RECEIVE".equals(m.moveType()))
@@ -2238,7 +2261,7 @@ public final class TradeActionDialogs {
         long receiveCost = moves.stream().filter(m -> "RECEIVE".equals(m.moveType()))
                 .mapToLong(m -> m.costMinor()).sum();
         List<Row> history = new ArrayList<>();
-        for (var event : trade.audit().history("TRANSFER", Long.toString(full.id()))) {
+        for (var event : trade.inventoryOperationService().visibleHistory(op, full.id())) {
             history.add(new Row(event.createdAt() == null ? "" : event.createdAt().toString(),
                     event.action(), event.result(), event.reason() == null ? "" : event.reason()));
         }
@@ -2251,8 +2274,8 @@ public final class TradeActionDialogs {
                         {"调拨单", full.documentNo()},
                         {"日期", full.documentDate().toString()},
                         {"状态", statusLabel(full.status().name())},
-                        {"已调出", qty(shipped) + "，成本 " + money(shipCost)},
-                        {"已调入", qty(received) + "，成本 " + money(receiveCost)},
+                        {"已调出", qty(shipped) + "，成本 " + (preview.costsVisible() ? money(shipCost) : "无权查看")},
+                        {"已调入", qty(received) + "，成本 " + (preview.costsVisible() ? money(receiveCost) : "无权查看")},
                         {"目标仓", full.id() > 0 ? "" : ""}}),
                 new Label(moves.isEmpty()
                         ? "该调拨没有库存移动，冲正只取消已审核单据，不改库存/成本。"
@@ -2429,16 +2452,28 @@ public final class TradeActionDialogs {
         return summary.substring(start, end).replace("\\\"", "\"");
     }
 
-    private static String orderNoForDocument(TradeServices trade, long documentId) {
-        Long orderId = trade.documents().orderId(documentId);
-        if (orderId == null) return "";
-        return trade.orderService().require(orderId).orderNo();
+    static String orderNoForDocument(TradeServices trade, long documentId) {
+        try {
+            Long orderId = trade.inventoryOperationService().visibleOrderId(
+                    trade.workbenchReadService().currentOperatorId(), documentId);
+            return orderId == null ? "" : trade.orderService().require(orderId).orderNo();
+        } catch (com.billing.trade.security.TradeAccessDeniedException denied) {
+            return "";
+        }
     }
 
-    private static String documentNo(TradeServices trade, long documentId) {
-        return trade.documents().find(documentId)
-                .map(com.billing.trade.domain.TradeDocument::documentNo)
-                .orElse(Long.toString(documentId));
+    static String documentNo(TradeServices trade, long documentId) {
+        TradeDocument document = visibleDocument(trade, documentId);
+        return document == null ? "—" : document.documentNo();
+    }
+
+    private static TradeDocument visibleDocument(TradeServices trade, long documentId) {
+        try {
+            return trade.inventoryOperationService().requireVisible(
+                    trade.workbenchReadService().currentOperatorId(), documentId);
+        } catch (com.billing.trade.security.TradeAccessDeniedException denied) {
+            return null;
+        }
     }
 
     private static String nameOf(Party party) {
