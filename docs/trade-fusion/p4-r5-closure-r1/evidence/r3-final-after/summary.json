@@ -1,8 +1,8 @@
 {
-  "capturedAtUtc": "2026-11-09T05:55:12.807670Z",
+  "capturedAtUtc": "2026-11-09T05:58:52.542373Z",
   "branch": "feature/trade-fusion-p4-r1-closure",
-  "codeHead": "242db5e8428fdac2cdd16d45a0623bbaa89891d4",
-  "note": "Asset audit captured at code HEAD. A later docs/evidence-only commit does not change these files.",
+  "codeHead": "c69cabe31554dc10e6e95d43296494902a869f20",
+  "note": "Captured at the final code/docs HEAD. The subsequent commit only stores this audit evidence.",
   "schemaVersion": 17,
   "protectedAssets": 6,
   "rootLogs": 31,

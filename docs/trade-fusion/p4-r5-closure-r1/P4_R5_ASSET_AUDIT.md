@@ -11,7 +11,7 @@
 | `dist/Billing/data/billing.db` | `dffde84c9e756813eefaee1e156354e813ce77c9c32655db247363e97bf54be3` |
 | `data/billing.db` | `c00d90654b99fe554d7622395f654b1ba0b983fbe5c076a0478e7bf63ea9d5ae` |
 
-6/6 与起始基线一致；审计在代码 HEAD `242db5e` 生成，详见 `evidence/r3-final-after/protected-assets.csv`。
+6/6 与起始基线一致；审计在代码/文档 HEAD `c69cabe` 生成，详见 `evidence/r3-final-after/protected-assets.csv`。
 
 ## 2. 旧系统原件
 

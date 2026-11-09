@@ -18,10 +18,11 @@ f40cd91 feat(p4-r5): complete inventory ledger, permissions and reconciliation
 6212f87 test(p4-r5): add ledger, quality, performance and seven GUI E2E
 495ab3b docs(p4-r5): record closure acceptance, security and evidence
 242db5e fix(p4-r5): keep warehouse scope deny-by-default and push ledger pagination into SQL
+c69cabe docs(p4-r5): re-audit deny-by-default permissions and SQL pagination
 5d55300 docs(p4-r5): record final closure head
 ```
 
-复核修复后的资产审计在代码 HEAD `242db5e` 生成；之后只新增文档/证据。最终 HEAD 以 `git rev-parse HEAD` 为准。
+复核修复后的资产审计在代码/文档 HEAD `c69cabe` 重新生成；最后一条提交只保存该审计证据。最终 HEAD 以 `git rev-parse HEAD` 为准。
 
 ## 3. 边界
 
