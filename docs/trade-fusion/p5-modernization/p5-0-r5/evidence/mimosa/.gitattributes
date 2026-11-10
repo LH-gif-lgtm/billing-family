@@ -1,0 +1,2 @@
+# Preserve the exact bytes covered by the scanner's semantic artifact seal.
+*.json -text
