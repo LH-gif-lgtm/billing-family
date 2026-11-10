@@ -276,6 +276,9 @@ final class AnalysisPages {
                 body.getChildren().add(previewTable);
                 if (sum.isSelected()) body.getChildren().add(text("小计 " + money(total(orders)), "value"));
             });
+            if (sum.isSelected() && !matching.isEmpty() && active.contains("金额")) {
+                body.getChildren().add(text("合计 " + matching.size() + " 条 · " + money(total(matching)), "value"));
+            }
             app.showReport(mode, "仅预览 · 不打印，不生成或保存任何业务文件", actions, body);
         };
         layout.getChildren().add(flow(button("预览报表", "report-preview", "primary", () -> preview.accept("报表预览")),

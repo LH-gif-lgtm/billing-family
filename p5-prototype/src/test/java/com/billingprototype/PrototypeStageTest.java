@@ -118,6 +118,10 @@ final class PrototypeStageTest {
                 click(scene, "nav-reports"); shot(scene, "centers/reports-default"); click(scene, "report-designer");
                 select(scene, "report-group", 1); text(scene, "report-condition", "DEMO-SO");
                 shot(scene, "centers/reports-interaction"); click(scene, "report-preview");
+                var drawerTexts = scene.getRoot().lookupAll(".value").stream()
+                        .map(n -> ((Label) n).getText()).toList();
+                assertTrue(drawerTexts.stream().anyMatch(t -> t.startsWith("合计 ") && t.contains("条 · ")),
+                        "合计行缺失：" + drawerTexts);
                 shot(scene, "centers/reports-detail"); click(scene, "report-save");
                 assertEquals(1, rig.repo().reports().size());
                 detail(scene); click(scene, "report-restore");
