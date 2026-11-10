@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { strict as assert } from "node:assert";
 
-// Run only in a new disposable directory. The dangerous source is never run or committed.
+// Dangerous fixtures are never executed or added to Billing; the disposable repo tests real commits.
 const [cliArg] = process.argv.slice(2);
 const root = mkdtempSync(join(tmpdir(), "billing-r6-gitstress-"));
 const cli = resolve(cliArg);
