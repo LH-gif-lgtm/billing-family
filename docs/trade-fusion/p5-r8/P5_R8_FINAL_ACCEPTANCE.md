@@ -9,7 +9,9 @@
 | R8-1 | 10 个隔离演示场景（管理员专用切换、状态重建、NORMAL 恢复） | 边界测试 + 真实 Stage 测试 + 截图 |
 | R8-2 | 智能经营分析中心：9 条固定阈值规则、严重度分级、触发数据/规则/阈值卡片、建议动作路由抽屉 | 真实 Stage 抽屉测试 + 视觉矩阵覆盖 + 截图 |
 | R8-3 | 全局搜索扩展：订单/库存/调拨/退货/未结往来/资金流水/往来单位七类对象，权限过滤详情直达 | 编译 + 离线/Stage 全过 |
-| 回归 | 正式 1297 全过；原型 17/17（Stage 全过） | [P5_R8_TEST_REPORT.md](P5_R8_TEST_REPORT.md) |
+| R8-4 | 驾驶舱待办队列 7 项（新增应收催款/退货审核/在途调拨）+ 智能分析联动入口 | 真实 Stage 断言 + 截图 |
+| R8-5 | 合成体积性能基准：2,000 订单规模仓层管道与场景重建全部毫秒级 | PrototypePerformanceTest + 报告 |
+| 回归 | 正式 1297 全过；原型 19/19（Stage 7 + 边界 11 + 性能 1） | [P5_R8_TEST_REPORT.md](P5_R8_TEST_REPORT.md) |
 
 产品化后续批次（驾驶舱升级、报表设计器增强、性能基准、21+ 交付文档全集）仍在路线图上，见 [P5_R8_BASELINE_AUDIT.md](P5_R8_BASELINE_AUDIT.md) 与 P5-R8 任务书附录；本轮按"持续推进、每批可验收"执行，未等待确认。
 
@@ -30,7 +32,7 @@
 
 ## 提交链与资产
 
-- 提交链：`1869225 → 4dcb0af → 4807791 → 887019e → 174590c`，全部本地提交，未 push。
+- 提交链：`1869225 → 4dcb0af → 4807791 → 887019e → 174590c → 6499530 → e84f748 → 69023c3`，全部本地提交，未 push。
 - 每次提交只包含本轮归属文件；R6/R7 遗留修改（3 个文件）与用户目录（billing-acceptance/、docs/merge-analysis/、docs/project-cleanup/）原样保留。
 - 未执行 reset、clean、push；未触碰 `%LOCALAPPDATA%\Billing`、`data/billing.db`、`dist/Billing`、`release-personal/Billing`、112 个旧系统原始资产、根 logs。
 - 174590c 起所有提交经过仓库级 Mimosa pre-commit 门禁。
