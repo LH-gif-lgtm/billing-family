@@ -53,3 +53,14 @@ mvn -f p5-prototype/pom.xml javafx:run
 真实 Stage 测试：16 项，16 通过，0 失败，0 错误，0 跳过，BUILD SUCCESS。
 
 新增 `scenarioMenuRebuildsIsolatedDemoStateAndRestoresNormalData` 通过真实 JavaFX 控件事件切换场景，断言库存、方案和调拨状态重建，并恢复 NORMAL 基线数据。截图：`scenarios-reorder.png`、`scenarios-normal-restored.png`。
+
+## 2026-11-11 R8-R2 数字复核
+
+智能分析与全局搜索合入后（提交 887019e），原型测试基线更新为：
+
+```text
+离线（默认）：11 边界 + 6 真实 Stage 跳过 = Tests run 17, Skipped 5, BUILD SUCCESS
+真实 Stage（P5_PROTOTYPE_STAGE=true）：17 项全过，0 跳过，BUILD SUCCESS
+```
+
+上文的 15/16 为当时树状态的记录，保留不改写；以本节为最终口径。
