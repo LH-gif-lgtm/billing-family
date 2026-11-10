@@ -6,6 +6,7 @@ import com.billing.app.AppServices;
 import com.billing.app.AppVersion;
 import com.billing.app.TradeServices;
 import com.billing.domain.FamilyRole;
+import com.billing.infra.BusinessException;
 import com.billing.security.AccessContext;
 import com.billing.support.TempDb;
 import com.billing.trade.domain.BusinessPeriod;
@@ -25,12 +26,16 @@ import com.billing.trade.service.TradeDocumentCommands;
 import com.billing.trade.service.TradeInventoryOperationService;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
+import java.nio.channels.FileChannel;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /** Unified inventory ledger: database facts, warehouse/cost/export permissions, pagination. */
@@ -171,6 +176,66 @@ class InventoryLedgerTest {
         assertTrue(text.contains("LEDGER-SKU"));
         assertTrue(text.contains("LEDGER-B"));
         assertFalse(text.contains("LEDGER-A"));
+    }
+
+    @Test void exportReplacesExistingFileWithCompleteCsv() throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("overwrite"));
+        Path target = Files.writeString(directory.resolve("existing.csv"), "old,contents\n");
+        assertEquals(1, trade.inventoryLedgerService().exportCsv(operator,
+                new Filter(null, wh2, null, null, null, null, null, null, true), target));
+        String csv = Files.readString(target);
+        assertTrue(csv.startsWith("\uFEFFSKU,"));
+        assertEquals(2, csv.lines().count());
+        assertTrue(csv.contains("LEDGER-B"));
+        assertFalse(csv.contains("old,contents"));
+        assertEquals(List.of("existing.csv"), exportEntries(directory));
+    }
+
+    @Test void exportIoFailureBeforeStagingLeavesUnwritableParentUntouched() throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("invalid-parent"));
+        Path parent = Files.writeString(directory.resolve("regular-file"), "keep");
+        var failure = assertThrows(BusinessException.class, () ->
+                trade.inventoryLedgerService().exportCsv(operator, Filter.empty(), parent.resolve("new.csv")));
+        assertEquals("导出库存台账失败。", failure.getMessage());
+        assertEquals("keep", Files.readString(parent));
+        assertEquals(List.of("regular-file"), exportEntries(directory));
+    }
+
+    @Test void exportMoveIoFailurePreservesDestinationAndCleansStagedCsv() throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("move-failure"));
+        Path target = Files.createDirectory(directory.resolve("occupied.csv"));
+        Path sentinel = Files.writeString(target.resolve("keep.txt"), "untouched");
+        var failure = assertThrows(BusinessException.class, () ->
+                trade.inventoryLedgerService().exportCsv(operator, Filter.empty(), target));
+        assertEquals("导出库存台账失败。", failure.getMessage());
+        assertTrue(Files.isDirectory(target));
+        assertEquals("untouched", Files.readString(sentinel));
+        assertEquals(List.of("keep.txt"), exportEntries(target));
+        assertEquals(List.of("occupied.csv"), exportEntries(directory));
+        assertTrue(trade.audit().history("INVENTORY_LEDGER", "2").stream()
+                .noneMatch(event -> "inventory.ledger.export".equals(event.action())));
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void exportCannotReplaceFileLockedAgainstDeletion() throws Exception {
+        Path directory = Files.createDirectory(temp.resolve("locked-target"));
+        Path target = Files.writeString(directory.resolve("locked.csv"), "keep-original");
+        try (var lock = FileChannel.open(target, StandardOpenOption.READ,
+                com.sun.nio.file.ExtendedOpenOption.NOSHARE_DELETE)) {
+            var failure = assertThrows(BusinessException.class, () ->
+                    trade.inventoryLedgerService().exportCsv(operator, Filter.empty(), target));
+            assertEquals("导出库存台账失败。", failure.getMessage());
+            assertTrue(lock.isOpen());
+            assertEquals("keep-original", Files.readString(target));
+            assertEquals(List.of("locked.csv"), exportEntries(directory));
+        }
+    }
+
+    private static List<String> exportEntries(Path directory) throws Exception {
+        try (var entries = Files.list(directory)) {
+            return entries.map(path -> path.getFileName().toString()).sorted().toList();
+        }
     }
 
     @Test void exportCannotReplaceForeignWarehouseTarget() throws Exception {
