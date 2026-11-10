@@ -1,0 +1,60 @@
+package com.billingprototype;
+
+import static com.billingprototype.Model.*;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+final class SyntheticDataProvider {
+    static final String DATE = "2026-11-10";
+    static final String[] SKU = {"DEMO-SKU-01", "DEMO-SKU-02", "DEMO-SKU-03", "DEMO-SKU-04", "DEMO-SKU-05", "DEMO-SKU-06"};
+    static final String[] GOODS = {"折叠周转箱", "缓冲蜂窝纸", "晨雾保温杯", "便携打包机", "防潮收纳袋", "原木展示架"};
+    static final String[] SUPPLIERS = {"北屿物料（演示）", "澄禾包装（演示）", "栖湾器具（演示）"};
+    static final String[] CUSTOMERS = {"云岫零售（演示）", "谷雨集市（演示）", "青麓工坊（演示）"};
+
+    PrototypeStateStore fresh() {
+        var state = new PrototypeStateStore();
+        for (Warehouse wh : Warehouse.values()) {
+            for (String name : SUPPLIERS) state.suppliers.add(new Contact(name, wh, "演示供货伙伴"));
+            for (String name : CUSTOMERS) state.customers.add(new Contact(name, wh, "演示零售伙伴"));
+            for (int i = 0; i < SKU.length; i++) {
+                int available = (wh == Warehouse.A ? 1 : 2) * (i == 4 ? 8 : 48 - 5 * i);
+                state.stock.add(new Stock(SKU[i], GOODS[i], wh, available, i % 3, i % 2, i == 3 ? 2 : 0, money(16 + 8 * i)));
+            }
+        }
+        for (int i = 0; i < 15; i++) {
+            Warehouse warehouse = Warehouse.values()[i % 2];
+            Status status = List.of(Status.REVIEW, Status.PARTIAL, Status.APPROVED, Status.DRAFT, Status.DONE).get(i % 5);
+            int done = status == Status.DONE ? 24 : status == Status.PARTIAL ? 8 : 0;
+            String sequence = String.format("%03d", 108 - i);
+            state.orders.add(new Order("DEMO-PO-" + sequence, Center.PURCHASE, SUPPLIERS[i % 3], warehouse, DATE, status,
+                    List.of(new Line(SKU[i % 6], 24, money(30 + i * 3), done))));
+            state.orders.add(new Order("DEMO-SO-" + sequence, Center.SALES, CUSTOMERS[i % 3], warehouse, DATE, status,
+                    List.of(new Line(SKU[(i + 1) % 6], 24, money(65 + i * 5), done))));
+        }
+        state.transfers.add(new Transfer("DEMO-TR-042", SKU[0], Warehouse.A, Warehouse.B, 12, false));
+        state.moves.add(new Move("DEMO-MV-041", SKU[0], Warehouse.A, Warehouse.B, "DEMO-TR-042", "调拨出库", -12));
+        state.moves.add(new Move("DEMO-MV-031", SKU[0], Warehouse.A, null, "DEMO-PO-104", "采购入库", 24));
+        state.moves.add(new Move("DEMO-MV-027", SKU[1], Warehouse.B, null, "DEMO-SO-107", "销售出库", -8));
+        state.openItems.add(new OpenItem("DEMO-AR-106", CUSTOMERS[0], true, money(12400), money(8400)));
+        state.openItems.add(new OpenItem("DEMO-AR-105", CUSTOMERS[1], true, money(18400), money(18400)));
+        state.openItems.add(new OpenItem("DEMO-AP-034", SUPPLIERS[0], false, money(9800), money(9800)));
+        state.openItems.add(new OpenItem("DEMO-AP-033", SUPPLIERS[1], false, money(15260), money(6260)));
+        state.funds.add(new FundFlow("DEMO-FD-018", "DEMO · 经营账户", "DEMO-AR-106", money(4000), "客户收款"));
+        state.funds.add(new FundFlow("DEMO-FD-017", "DEMO · 经营账户", "DEMO-AP-033", money(-9000), "供应商付款"));
+        state.prepayments.add(new Prepayment("DEMO-ADV-031", CUSTOMERS[2], "预收款", money(3500), money(2300)));
+        state.prepayments.add(new Prepayment("DEMO-ADV-030", SUPPLIERS[2], "预付款", money(7000), money(3200)));
+        state.returns.add(new ReturnItem("DEMO-RT-028", "销售退货", CUSTOMERS[0], SKU[2], Warehouse.A, 5, money(840), Status.REVIEW));
+        state.returns.add(new ReturnItem("DEMO-RT-027", "采购退货", SUPPLIERS[0], SKU[0], Warehouse.B, 4, money(480), Status.PARTIAL));
+        state.returns.add(new ReturnItem("DEMO-RT-026", "销售退货", CUSTOMERS[1], SKU[4], Warehouse.B, 3, money(360), Status.DONE));
+        state.refunds.add(new RefundBatch("DEMO-RF-006", List.of(new Allocation("DEMO-RT-026", money(360))), false));
+        return state;
+    }
+
+    static BigDecimal money(long amount) { return BigDecimal.valueOf(amount).setScale(2); }
+
+    static String name(String sku) {
+        for (int i = 0; i < SKU.length; i++) if (SKU[i].equals(sku)) return GOODS[i];
+        return sku;
+    }
+}

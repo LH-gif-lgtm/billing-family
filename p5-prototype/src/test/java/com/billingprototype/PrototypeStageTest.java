@@ -1,0 +1,286 @@
+package com.billingprototype;
+
+import static com.billingprototype.Model.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import javafx.application.Platform;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.*;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+
+/** Real JavaFX windows, actual controls; no OS input injection or official application classpath. */
+@EnabledIfEnvironmentVariable(named = "P5_PROTOTYPE_STAGE", matches = "true")
+final class PrototypeStageTest {
+    private static final String CAPTURES = System.getenv("P5_PROTOTYPE_CAPTURES");
+
+    @BeforeAll static void start() throws Exception {
+        var latch = new CountDownLatch(1);
+        Platform.startup(() -> {
+            Platform.setImplicitExit(false);
+            latch.countDown();
+        });
+        assertTrue(latch.await(15, TimeUnit.SECONDS), "JavaFX did not start");
+    }
+
+    @AfterAll static void stop() { Platform.exit(); }
+
+    @Test void realControlsExercisePurchaseSalesInventoryFundsReturnsAndReports() throws Exception {
+        fx(() -> {
+            var rig = open(1440, 900);
+            try {
+                var scene = rig.stage().getScene();
+                shot(scene, "centers/home-default");
+                select(scene, "trend-period", 1);
+                shot(scene, "centers/home-interaction");
+                click(scene, "trend-detail"); shot(scene, "centers/home-detail"); click(scene, "close-drawer");
+                for (Center center : List.of(Center.PURCHASE, Center.SALES)) {
+                    String key = center.name().toLowerCase(Locale.ROOT);
+                    click(scene, "nav-" + key); shot(scene, "centers/" + key + "-default");
+                    if (center == Center.PURCHASE) {
+                        click(scene, "tab-供应商"); click(scene, "primary-action");
+                        text(scene, "contact-name", "黎川演示物料"); click(scene, "form-save");
+                        assertTrue(rig.repo().contacts(Center.PURCHASE).stream().anyMatch(c -> c.name().equals("黎川演示物料（演示）")));
+                        click(scene, "tab-订单");
+                    }
+                    int originalRows = table(scene).getItems().size();
+                    assertEquals(6, originalRows);
+                    click(scene, "page-next");
+                    assertFalse(button(scene, "page-prev").isDisabled());
+                    text(scene, "list-search", "no-such-demo");
+                    assertTrue(table(scene).getItems().isEmpty());
+                    click(scene, "list-clear");
+                    assertEquals(6, table(scene).getItems().size());
+                    select(scene, "list-filter", 2);
+                    assertTrue(table(scene).getItems().stream().allMatch(r -> r.values().contains("待审核")));
+                    click(scene, "list-clear");
+                    click(scene, "primary-action");
+                    click(scene, "form-save"); // blank fields, form stays open
+                    assertFalse(node(scene, "form-error", Label.class).getText().isBlank());
+                    text(scene, "line-qty-0", "5"); text(scene, "line-price-0", "42.50");
+                    click(scene, "add-line"); select(scene, "line-sku-1", 1);
+                    text(scene, "line-qty-1", "2"); text(scene, "line-price-1", "22.00");
+                    shot(scene, "centers/" + key + "-interaction");
+                    click(scene, "form-save");
+                    var order = rig.repo().orders(center).getFirst();
+                    assertEquals(2, order.lines().size());
+                    click(scene, "order-submit");
+                    click(scene, "order-withdraw");
+                    assertEquals(Status.DRAFT, rig.repo().order(center, order.id()).status());
+                    click(scene, "order-submit"); click(scene, "order-approve"); click(scene, "order-fulfill");
+                    text(scene, "fulfill-qty", "2"); click(scene, "form-save");
+                    assertEquals(Status.PARTIAL, rig.repo().order(center, order.id()).status());
+                    assertEquals(2, rig.repo().order(center, order.id()).completed());
+                    shot(scene, "centers/" + key + "-detail");
+                    click(scene, "close-drawer");
+                }
+                click(scene, "nav-inventory"); shot(scene, "centers/inventory-default");
+                detail(scene); click(scene, "sku-ledger"); shot(scene, "centers/inventory-ledger"); click(scene, "close-drawer");
+                click(scene, "tab-质量"); detail(scene); click(scene, "inspect-stock");
+                text(scene, "inspect-qty", "1"); click(scene, "form-save");
+                assertTrue(rig.repo().ledger().stream().anyMatch(v -> v.type().equals("质检转可用")));
+                click(scene, "close-drawer");
+                click(scene, "tab-调拨"); click(scene, "primary-action"); text(scene, "transfer-qty", "5");
+                shot(scene, "centers/inventory-interaction"); click(scene, "form-save");
+                assertFalse(rig.repo().transfers().getFirst().arrived());
+                shot(scene, "centers/inventory-detail"); click(scene, "transfer-receive");
+                assertTrue(rig.repo().transfers().getFirst().arrived()); click(scene, "close-drawer");
+                click(scene, "nav-funds"); shot(scene, "centers/funds-default");
+                detail(scene); click(scene, "settle"); text(scene, "settle-amount", "10.00");
+                shot(scene, "centers/funds-interaction");
+                var prior = rig.repo().openItems().stream().filter(OpenItem::receivable).findFirst().orElseThrow();
+                click(scene, "form-save");
+                assertEquals(prior.remaining().subtract(new java.math.BigDecimal("10.00")),
+                        rig.repo().openItems().stream().filter(i -> i.id().equals(prior.id())).findFirst().orElseThrow().remaining());
+                shot(scene, "centers/funds-detail"); click(scene, "close-drawer");
+                click(scene, "tab-预收预付"); assertEquals(2, table(scene).getItems().size());
+                detail(scene); click(scene, "close-drawer");
+                click(scene, "nav-returns"); shot(scene, "centers/returns-default"); click(scene, "primary-action");
+                text(scene, "return-qty", "2"); shot(scene, "centers/returns-interaction"); click(scene, "form-save");
+                click(scene, "return-review"); click(scene, "return-approved"); click(scene, "return-partial"); click(scene, "return-refund");
+                click(scene, "form-save"); shot(scene, "centers/returns-detail"); click(scene, "return-reversed"); click(scene, "form-save");
+                assertEquals(Status.REVERSED, rig.repo().returns().getFirst().status()); click(scene, "close-drawer");
+                click(scene, "nav-finance"); shot(scene, "centers/finance-default"); click(scene, "tab-试算平衡");
+                shot(scene, "centers/finance-interaction"); detail(scene); shot(scene, "centers/finance-detail"); click(scene, "close-drawer");
+                click(scene, "nav-reports"); shot(scene, "centers/reports-default"); click(scene, "report-designer");
+                select(scene, "report-group", 1); text(scene, "report-condition", "DEMO-SO");
+                shot(scene, "centers/reports-interaction"); click(scene, "report-preview");
+                shot(scene, "centers/reports-detail"); click(scene, "report-save");
+                assertEquals(1, rig.repo().reports().size());
+                detail(scene); click(scene, "report-restore");
+                assertEquals("DEMO-SO", node(scene, "report-condition", TextField.class).getText());
+                assertEquals("按仓库", node(scene, "report-group", ComboBox.class).getValue());
+                click(scene, "report-export"); click(scene, "close-drawer");
+                click(scene, "report-print"); click(scene, "close-drawer");
+                text(scene, "global-search", "DEMO-PO-108"); click(scene, "global-search-go");
+                assertTrue(node(scene, "detail-drawer", Node.class).isVisible()); click(scene, "close-drawer");
+                click(scene, "notification"); click(scene, "close-drawer");
+                return null;
+            } finally { rig.stage().close(); }
+        });
+    }
+
+    @Test void independentApplicationEntryAndDensePagesAtLargeFont() throws Exception {
+        fx(() -> {
+            var stage = new Stage(StageStyle.UNDECORATED);
+            try {
+                new PrototypeApp().start(stage);
+                assertTrue(stage.isShowing());
+                assertTrue(stage.getTitle().contains("合成数据原型"));
+                var scene = stage.getScene();
+                assertEquals("经营总览", node(scene, "page-title", Label.class).getText());
+            } finally { stage.close(); }
+            var compact = open(1280, 720);
+            try {
+                var scene = compact.stage().getScene();
+                click(scene, "theme-toggle");
+                node(scene, "font-menu", MenuButton.class).getItems().getLast().fire();
+                click(scene, "nav-purchase"); shot(scene, "states/compact-dark-purchase");
+                click(scene, "primary-action"); shot(scene, "states/compact-dark-order-form"); click(scene, "close-drawer");
+                click(scene, "nav-inventory"); shot(scene, "states/compact-dark-inventory");
+                click(scene, "nav-funds"); shot(scene, "states/compact-dark-funds");
+                click(scene, "nav-reports"); click(scene, "report-designer"); shot(scene, "states/compact-dark-report");
+            } finally { compact.stage().close(); }
+            return null;
+        });
+    }
+
+    @Test void switchingIdentityRemovesSensitiveRowsAndActionsAndResetsOnFreshLaunch() throws Exception {
+        fx(() -> {
+            var rig = open(1280, 720);
+            try {
+                var scene = rig.stage().getScene();
+                click(scene, "nav-inventory"); detail(scene);
+                role(scene, Role.A);
+                assertFalse(node(scene, "detail-drawer", Node.class).getParent().isVisible());
+                click(scene, "tab-库存流水");
+                var values = table(scene).getItems().stream().flatMap(r -> r.values().stream()).toList();
+                assertTrue(values.contains("受限业务单据"));
+                assertTrue(values.stream().noneMatch(v -> v.contains("DEMO-TR-042") || v.contains("云桥")));
+                shot(scene, "states/a-warehouse");
+                role(scene, Role.B); click(scene, "tab-库存查询");
+                assertTrue(table(scene).getItems().stream().allMatch(r -> r.values().contains(Warehouse.B.title)));
+                role(scene, Role.NO_COST);
+                assertTrue(table(scene).getItems().stream().allMatch(r -> r.values().getLast().equals("—")));
+                role(scene, Role.A); click(scene, "nav-funds"); shot(scene, "states/denied");
+                assertNull(scene.lookup("#data-table"));
+                role(scene, Role.READ_ONLY); click(scene, "nav-purchase");
+                assertNull(scene.lookup("#primary-action"));
+                detail(scene); assertNull(scene.lookup("#order-approve")); click(scene, "close-drawer");
+                role(scene, Role.BUSINESS); assertNotNull(scene.lookup("#primary-action"));
+                text(scene, "list-search", "没有这个演示单据"); shot(scene, "states/empty");
+                menu(scene, "demo-error").fire(); assertNull(scene.lookup("#data-table"));
+                shot(scene, "states/error");
+                click(scene, "refresh"); shot(scene, "states/loading");
+                rig.repo().saveReport(new ReportPlan(List.of("金额"), "", "全部状态", "单号升序", "不分组", true));
+                assertFalse(rig.repo().reports().isEmpty());
+            } finally { rig.stage().close(); }
+            var fresh = open(1280, 720);
+            try { assertTrue(fresh.repo().reports().isEmpty()); }
+            finally { fresh.stage().close(); }
+            return null;
+        });
+    }
+
+    @Test void visualMatrixRunsEightRoutesAtThirtyWindowConfigurations() throws Exception {
+        for (int[] dims : new int[][]{{1280,720}, {1366,768}, {1440,900}, {1600,900}, {1920,1080}}) {
+            fx(() -> {
+                var rig = open(dims[0], dims[1]);
+                try {
+                    var scene = rig.stage().getScene();
+                    assertEquals(dims[0], scene.getWidth(), 1);
+                    assertEquals(dims[1], scene.getHeight(), 1);
+                    for (boolean dark : List.of(false, true)) {
+                        if (dark) click(scene, "theme-toggle");
+                        for (int scale : List.of(100,125,150)) {
+                            node(scene, "font-menu", MenuButton.class).getItems().stream()
+                                    .filter(i -> i.getText().equals(scale + "%")).findFirst().orElseThrow().fire();
+                            for (Center center : Center.values()) {
+                                click(scene, "nav-" + center.name().toLowerCase(Locale.ROOT));
+                                assertEquals(center.heading, node(scene, "page-title", Label.class).getText());
+                                assertNotNull(scene.lookup(".demo-message"));
+                                assertTrue(scene.getRoot().lookupAll(".empty-state").isEmpty(), center + " failed at " + scale);
+                            }
+                            click(scene, "nav-home");
+                            shot(scene, "matrix/" + dims[0] + "x" + dims[1] + "-" + (dark ? "dark" : "light") + "-" + scale);
+                        }
+                    }
+                } finally { rig.stage().close(); }
+                return null;
+            });
+        }
+    }
+
+    private record Rig(Stage stage, SyntheticBusinessRepository repo) {}
+    private static Rig open(int width, int height) {
+        var session = new SyntheticSessionProvider();
+        session.switchTo(Role.ADMIN);
+        var repo = new SyntheticBusinessRepository(new SyntheticDataProvider(), new SyntheticPermissionProvider(), session);
+        var stage = new Stage(StageStyle.UNDECORATED);
+        new Workbench(repo, session).attach(stage, width, height);
+        return new Rig(stage, repo);
+    }
+
+    private static void detail(Scene scene) {
+        table(scene).getSelectionModel().selectFirst();
+        click(scene, "list-detail");
+    }
+    @SuppressWarnings("unchecked")
+    private static TableView<Ui.Record> table(Scene scene) {
+        return (TableView<Ui.Record>) node(scene, "data-table", TableView.class);
+    }
+    private static void role(Scene scene, Role role) { menu(scene, "role-" + role.name()).fire(); }
+    private static MenuItem menu(Scene scene, String id) {
+        return node(scene, "role-menu", MenuButton.class).getItems().stream().filter(item -> id.equals(item.getId()))
+                .findFirst().orElseThrow();
+    }
+    private static void click(Scene scene, String id) {
+        var button = button(scene, id);
+        assertFalse(button.isDisabled(), id);
+        button.fire();
+        scene.getRoot().applyCss(); scene.getRoot().layout();
+    }
+    private static Button button(Scene scene, String id) { return node(scene, id, Button.class); }
+    private static void text(Scene scene, String id, String value) { node(scene, id, TextField.class).setText(value); }
+    private static void select(Scene scene, String id, int index) { node(scene, id, ComboBox.class).getSelectionModel().select(index); }
+    private static <T> T node(Scene scene, String id, Class<T> type) {
+        scene.getRoot().applyCss(); scene.getRoot().layout();
+        return type.cast(assertNotNullReturning(scene.lookup("#" + id), id));
+    }
+    private static Node assertNotNullReturning(Node value, String id) { assertNotNull(value, id); return value; }
+
+    private static void shot(Scene scene, String name) throws Exception {
+        scene.getRoot().applyCss(); scene.getRoot().layout();
+        if (CAPTURES == null || CAPTURES.isBlank()) return;
+        var pixels = scene.snapshot(null);
+        int width = (int) pixels.getWidth(), height = (int) pixels.getHeight();
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        int[] row = new int[width];
+        for (int y = 0; y < height; y++) {
+            pixels.getPixelReader().getPixels(0, y, width, 1, javafx.scene.image.PixelFormat.getIntArgbInstance(), row, 0, width);
+            image.setRGB(0, y, width, 1, row, 0, width);
+        }
+        Path destination = Path.of(CAPTURES).resolve(name + ".png");
+        Files.createDirectories(destination.getParent());
+        assertTrue(ImageIO.write(image, "png", destination.toFile()));
+    }
+
+    private static <T> T fx(Callable<T> action) throws Exception {
+        var run = new FutureTask<>(action);
+        Platform.runLater(run);
+        return run.get(90, TimeUnit.SECONDS);
+    }
+}
