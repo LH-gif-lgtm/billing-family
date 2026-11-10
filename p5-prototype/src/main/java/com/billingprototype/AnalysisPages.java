@@ -55,11 +55,23 @@ final class AnalysisPages {
         long approval = purchases.stream().filter(o -> o.status() == Status.REVIEW).count();
         long inbound = purchases.stream().filter(AnalysisPages::awaiting).count();
         long outbound = sales.stream().filter(AnalysisPages::awaiting).count();
+        long receivable = repo.readable(Center.FUNDS) ? repo.openItems().stream()
+                .filter(OpenItem::receivable).filter(i -> i.remaining().signum() > 0).count() : 0;
+        long reviewReturns = repo.readable(Center.RETURNS) ? repo.returns().stream()
+                .filter(r -> r.status() == Status.REVIEW).count() : 0;
+        long transit = repo.readable(Center.INVENTORY) ? repo.transfers().stream()
+                .filter(t -> !t.arrived()).count() : 0;
         var todo = box(8, "panel", row(8, text("业务待办", "section-title"), stretch(), badge("当前仓范围", "neutral")),
                 task("待审核采购", "确认采购后才能入库", approval, Center.PURCHASE, "审核"),
                 task("待处理收货", "含已部分收货订单", inbound, Center.PURCHASE, "入库"),
                 task("待处理出库", "跟进销售分批履约", outbound, Center.SALES, "出库"),
-                task("库存异常", "检查低于演示阈值的商品", stock.stream().filter(s -> s.available() < 16).count(), Center.INVENTORY, "异常"));
+                task("库存异常", "检查低于演示阈值的商品", stock.stream().filter(s -> s.available() < 16).count(), Center.INVENTORY, "异常"),
+                task("应收催款", "未收余额大于零的往来", receivable, Center.FUNDS, "应收"),
+                task("退货审核", "等待审核的退货单", reviewReturns, Center.RETURNS, "审核"),
+                task("在途调拨", "尚未到达的分仓调拨", transit, Center.INVENTORY, "调拨"));
+        var insightLink = app.notificationLink("智能分析 · " + insightCount() + " 条规则命中", Center.INTELLIGENCE, "洞察");
+        insightLink.getStyleClass().add("todo-insight-link");
+        todo.getChildren().add(insightLink);
         todo.setPrefWidth(330);
         todo.setMinWidth(245);
         var split = row(16, chart, todo);
@@ -308,6 +320,8 @@ final class AnalysisPages {
                                 "muted")),
                 cards);
     }
+
+    long insightCount() { return insights().size(); }
 
     private List<Insight> insights() {
         var result = new ArrayList<Insight>();

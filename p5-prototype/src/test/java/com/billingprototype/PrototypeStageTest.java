@@ -158,6 +158,30 @@ final class PrototypeStageTest {
         });
     }
 
+    @Test void dashboardTodoQueueCoversQueuesAndLinksIntelligence() throws Exception {
+        fx(() -> {
+            var rig = open(1280, 720);
+            try {
+                var scene = rig.stage().getScene();
+                var labels = scene.getRoot().lookupAll(".task-title").stream()
+                        .map(n -> ((Label) n).getText()).toList();
+                for (String title : List.of("待审核采购", "待处理收货", "待处理出库", "库存异常",
+                        "应收催款", "退货审核", "在途调拨")) {
+                    assertTrue(labels.contains(title), title);
+                }
+                var insight = scene.getRoot().lookupAll(".todo-insight-link").stream()
+                        .map(n -> (Button) n).findFirst().orElseThrow();
+                assertTrue(insight.getText().contains("智能分析")
+                        && insight.getText().contains("条规则命中"), insight.getText());
+                shot(scene, "dashboard/todo-queue");
+                insight.fire();
+                scene.getRoot().applyCss(); scene.getRoot().layout();
+                assertEquals("智能经营分析", node(scene, "page-title", Label.class).getText());
+            } finally { rig.stage().close(); }
+            return null;
+        });
+    }
+
     @Test void intelligencePageExplainsRulesAndRoutesSuggestedAction() throws Exception {
         fx(() -> {
             var rig = open(1280, 720);
