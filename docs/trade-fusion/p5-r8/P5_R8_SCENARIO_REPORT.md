@@ -49,3 +49,7 @@ mvn -f p5-prototype/pom.xml javafx:run
 - 切回正常经营后，基础库存和调拨演示数据恢复。
 
 离线原型测试：15 项，0 失败，0 错误，4 项真实 Stage 按环境变量跳过。
+
+真实 Stage 测试：16 项，16 通过，0 失败，0 错误，0 跳过，BUILD SUCCESS。
+
+新增 `scenarioMenuRebuildsIsolatedDemoStateAndRestoresNormalData` 通过真实 JavaFX 控件事件切换场景，断言库存、方案和调拨状态重建，并恢复 NORMAL 基线数据。截图：`scenarios-reorder.png`、`scenarios-normal-restored.png`。

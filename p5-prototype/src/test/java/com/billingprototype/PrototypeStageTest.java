@@ -133,6 +133,31 @@ final class PrototypeStageTest {
         });
     }
 
+    @Test void scenarioMenuRebuildsIsolatedDemoStateAndRestoresNormalData() throws Exception {
+        fx(() -> {
+            var rig = open(1280, 720);
+            try {
+                var scene = rig.stage().getScene();
+                var menu = node(scene, "scenario-menu", MenuButton.class);
+                assertEquals("场景：正常经营", menu.getText());
+                menu.getItems().stream().filter(item -> "低库存补货".equals(item.getText()))
+                        .findFirst().orElseThrow().fire();
+                assertEquals("场景：低库存补货", menu.getText());
+                assertTrue(rig.repo().stock().stream().allMatch(stock -> stock.available() <= 6));
+                assertTrue(rig.repo().reports().isEmpty());
+                assertTrue(rig.repo().transfers().isEmpty());
+                shot(scene, "scenarios/reorder");
+                menu.getItems().stream().filter(item -> "正常经营".equals(item.getText()))
+                        .findFirst().orElseThrow().fire();
+                assertEquals("场景：正常经营", menu.getText());
+                assertEquals(48, rig.repo().stock().getFirst().available());
+                assertEquals("DEMO-TR-042", rig.repo().transfers().getFirst().id());
+                shot(scene, "scenarios/normal-restored");
+            } finally { rig.stage().close(); }
+            return null;
+        });
+    }
+
     @Test void independentApplicationEntryAndDensePagesAtLargeFont() throws Exception {
         fx(() -> {
             var stage = new Stage(StageStyle.UNDECORATED);
