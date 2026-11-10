@@ -19,3 +19,19 @@
 使用 JDK `javap -c -p` 独立核对编译后的若干实际调用边：Workbench → WorkbenchReadService.postedVouchers；OrderService → OrderRepository.findVisible/searchVisible → JDBC prepareStatement；TradeReadAccess → TradeAuthorizationService.requireBound → SecuritySession.requireCurrent / TradeOperatorRepository.findByIdentityId。源码按入口复核见[授权报告](P5_CLOSURE_LEGACY_READ_AUTH_REPORT.md)。字节码核查不是全应用调用图，不解析所有回调、反射、跨线程调用或污点；不能替代 Mimosa 的缺口。
 
 [最终清单](evidence/mimosa/head-0d5e4b5/scan-manifest.json) · [覆盖](evidence/mimosa/head-0d5e4b5/coverage.json) · [发现](evidence/mimosa/head-0d5e4b5/findings.json) · [封印](evidence/mimosa/head-0d5e4b5/seal.json) · [扫描原报](evidence/mimosa/head-0d5e4b5/report.md)。前两次扫描原件保留于本地证据目录。
+
+
+## R2 最终 HEAD 复核
+
+在 `d8f9995` 源码快照上再次执行 Mimosa deep（`focusFiles` 指向读取授权与工作台路径）：
+
+```text
+scanId：scan-2026-11-10T01-08-42.576Z-2a9fdeac319e
+seal：sha256:16c6e2e535854db82d2c49822a4d0967beba16073f065bab1704fbeef9191365
+selectedFiles：644；parsedFiles：644；readFailures：0；parseFailures：0
+completeness：partial；runStatus：inconclusive
+pathAnalysis：not_applicable；functions=0；callEdges=0；traces=0
+findings：0；依赖受影响包：0
+```
+
+结论不变：**PARTIAL / INCONCLUSIVE**。文件全部解析不等于跨文件调用路径覆盖；扫描器仍报告动态派发/规模边界。没有把 `javap` 人工抽样或 0 findings 包装成 Mimosa 完整通过。原始 coverage/findings/manifest/seal 已保存到 `evidence/mimosa/head-d8f9995-r2/`。

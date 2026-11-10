@@ -1,0 +1,579 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------------< com.billing:billing >-------------------------
+[INFO] Building Billing 2.1.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ billing ---
+[INFO] Copying 54 resources from src\main\resources to target\classes
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] The encoding used to copy filtered properties files have not been set. This means that the same encoding will be used to copy filtered properties files as when copying other filtered resources. This might not be what you want! Run your build with --debug to see which files might be affected. Read more at https://maven.apache.org/plugins/maven-resources-plugin/examples/filtering-properties-files.html
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ billing ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ billing ---
+[INFO] Copying 1 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ billing ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ billing ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.billing.ui.trade.TradeGuiE2ETest
+11月 10, 2026 8:59:02 上午 com.sun.javafx.application.PlatformImpl startup
+警告: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @799d4f69'
+2026-11-10 08:59:04.000 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r5-ledger-3237223857245699669\prog\data\billing.db
+2026-11-10 08:59:04.045 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 08:59:04.051 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 08:59:04.060 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 08:59:04.067 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 08:59:04.080 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 08:59:04.089 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 08:59:04.106 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 08:59:04.109 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 08:59:04.114 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 08:59:04.119 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 08:59:04.128 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 08:59:04.135 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 08:59:04.145 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 08:59:04.156 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 08:59:04.167 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 08:59:04.177 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 08:59:04.181 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 08:59:04.182 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 08:59:04.190 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 08:59:06.520 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 08:59:06.603 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=36ms
+2026-11-10 08:59:06.631 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=26ms
+2026-11-10 08:59:07.279 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 08:59:17.003 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-10 08:59:17.025 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r5-material-13420000139544707224\prog\data\billing.db
+2026-11-10 08:59:17.041 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 08:59:17.045 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 08:59:17.052 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 08:59:17.059 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 08:59:17.069 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 08:59:17.075 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 08:59:17.090 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 08:59:17.093 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 08:59:17.095 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 08:59:17.100 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 08:59:17.108 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 08:59:17.114 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 08:59:17.123 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 08:59:17.131 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 08:59:17.139 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 08:59:17.147 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 08:59:17.151 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 08:59:17.151 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 08:59:17.152 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 08:59:17.922 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 08:59:17.941 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 08:59:17.945 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=4ms
+2026-11-10 08:59:18.066 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 08:59:22.131 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 08:59:22.146 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 08:59:22.151 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=4ms
+2026-11-10 08:59:22.263 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 08:59:29.834 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-10 08:59:29.849 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r1-page-gui-7780819005198507046\prog\data\billing.db
+2026-11-10 08:59:29.858 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 08:59:29.859 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 08:59:29.863 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 08:59:29.867 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 08:59:29.875 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 08:59:29.881 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 08:59:29.895 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 08:59:29.932 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 08:59:29.935 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 08:59:29.939 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 08:59:29.946 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 08:59:29.950 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 08:59:29.960 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 08:59:29.966 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 08:59:29.974 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 08:59:29.982 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 08:59:29.984 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 08:59:29.985 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 08:59:29.985 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 08:59:31.747 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 08:59:31.764 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 08:59:31.767 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 08:59:31.871 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 08:59:49.595 INFO  [main] com.billing.db.Database - 数据库已关闭
+P4-R4-R1 分页 GUI E2E 截图输出：C:\Users\L.L\Desktop\billing\target\p5-r2-gui
+2026-11-10 08:59:49.611 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-p5-voucher-gui-361163537592858128\prog\data\billing.db
+2026-11-10 08:59:49.618 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 08:59:49.621 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 08:59:49.624 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 08:59:49.628 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 08:59:49.637 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 08:59:49.642 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 08:59:49.656 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 08:59:49.658 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 08:59:49.661 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 08:59:49.663 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 08:59:49.670 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 08:59:49.674 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 08:59:49.681 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 08:59:49.689 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 08:59:49.695 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 08:59:49.703 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 08:59:49.705 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 08:59:49.705 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 08:59:49.706 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 08:59:50.397 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 08:59:50.414 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 08:59:50.417 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 08:59:50.525 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 08:59:53.143 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 08:59:53.158 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 08:59:53.161 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 08:59:53.272 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 08:59:54.751 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 08:59:54.766 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 08:59:54.770 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 08:59:54.874 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 08:59:55.528 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-10 08:59:55.541 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r5-material-9714413747513776115\prog\data\billing.db
+2026-11-10 08:59:55.549 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 08:59:55.550 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 08:59:55.553 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 08:59:55.558 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 08:59:55.565 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 08:59:55.571 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 08:59:55.583 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 08:59:55.585 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 08:59:55.587 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 08:59:55.589 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 08:59:55.596 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 08:59:55.600 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 08:59:55.608 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 08:59:55.616 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 08:59:55.622 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 08:59:55.630 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 08:59:55.633 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 08:59:55.633 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 08:59:55.634 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 08:59:56.436 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 08:59:56.452 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 08:59:56.455 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 08:59:56.587 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:00:00.176 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:00:00.193 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 09:00:00.197 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 09:00:00.321 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:00:10.009 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-10 09:00:10.023 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-payment-gui-1685508844512647435\prog\data\billing.db
+2026-11-10 09:00:10.030 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:00:10.033 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:00:10.036 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:00:10.040 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:00:10.048 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:00:10.053 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:00:10.066 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:00:10.068 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:00:10.070 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:00:10.073 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:00:10.078 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:00:10.084 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:00:10.091 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:00:10.099 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:00:10.105 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:00:10.112 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:00:10.114 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:00:10.114 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:00:10.115 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:00:10.242 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:00:10.256 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:00:10.260 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 09:00:10.395 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:00:11.245 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:11.769 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:11.993 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:12.232 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:12.493 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:12.951 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:13.379 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:13.800 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:18.089 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:18.604 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:19.317 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:19.767 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:20.592 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:21.309 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:21.778 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:00:42.148 INFO  [main] com.billing.db.Database - 数据库已关闭
+P4-R3 payment GUI E2E 截图输出：C:\Users\L.L\Desktop\billing\target\p5-r2-gui
+2026-11-10 09:00:42.160 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r5-stocktake-15743802867791366036\prog\data\billing.db
+2026-11-10 09:00:42.168 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:00:42.170 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:00:42.174 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:00:42.177 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:00:42.186 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:00:42.190 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:00:42.204 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:00:42.206 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:00:42.209 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:00:42.212 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:00:42.218 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:00:42.223 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:00:42.231 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:00:42.238 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:00:42.245 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:00:42.251 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:00:42.254 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:00:42.254 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:00:42.255 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:00:43.087 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:00:43.102 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:00:43.104 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 09:00:43.260 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:00:46.910 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:00:46.925 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 09:00:46.928 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 09:00:47.015 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:00:53.002 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-10 09:00:53.016 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r5-visual-15460775769202346207\prog\data\billing.db
+2026-11-10 09:00:53.023 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:00:53.025 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:00:53.028 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:00:53.031 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:00:53.039 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:00:53.044 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:00:53.058 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:00:53.060 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:00:53.063 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:00:53.066 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:00:53.073 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:00:53.078 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:00:53.085 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:00:53.092 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:00:53.099 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:00:53.107 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:00:53.110 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:00:53.110 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:00:53.111 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:00:53.857 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:00:53.872 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 09:00:53.875 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 09:00:53.963 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:01:21.298 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-10 09:01:21.311 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-return-gui-4507343984717950099\prog\data\billing.db
+2026-11-10 09:01:21.317 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:01:21.320 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:01:21.323 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:01:21.326 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:01:21.335 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:01:21.339 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:01:21.353 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:01:21.355 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:01:21.358 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:01:21.360 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:01:21.367 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:01:21.372 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:01:21.380 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:01:21.387 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:01:21.394 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:01:21.400 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:01:21.402 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:01:21.403 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:01:21.403 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:01:22.186 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:01:22.201 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:01:22.204 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 09:01:22.291 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:01:23.229 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:01:33.232 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:01:33.247 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 09:01:33.250 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 09:01:33.337 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:02:13.404 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:02:13.418 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:02:13.422 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 09:02:13.509 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:02:19.542 INFO  [main] com.billing.db.Database - 数据库已关闭
+P4-R4 return/refund GUI E2E 截图输出：C:\Users\L.L\Desktop\billing\target\p5-r2-gui
+2026-11-10 09:02:19.554 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-sales-gui-8531524485436168820\prog\data\billing.db
+2026-11-10 09:02:19.560 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:02:19.563 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:02:19.567 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:02:19.570 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:02:19.578 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:02:19.584 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:02:19.597 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:02:19.599 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:02:19.602 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:02:19.605 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:02:19.611 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:02:19.616 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:02:19.622 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:02:19.629 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:02:19.634 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:02:19.642 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:02:19.644 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:02:19.644 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:02:19.645 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:02:20.316 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:02:20.330 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:02:20.333 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:02:20.409 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:02:21.260 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:02:21.769 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:02:21.982 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:02:22.199 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:02:22.490 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:02:22.920 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:02:23.276 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:02:23.638 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:02:23.902 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:02:44.512 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.infra.BusinessException: 审核人不能与制单人或提交人相同。
+2026-11-10 09:02:46.203 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:02:46.217 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=3ms
+2026-11-10 09:02:46.221 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:02:46.297 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:03:17.194 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:03:17.206 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:03:17.209 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:03:17.289 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:03:18.974 INFO  [main] com.billing.db.Database - 数据库已关闭
+P4-R2 sales GUI E2E 截图输出：C:\Users\L.L\Desktop\billing\target\p5-r2-gui
+2026-11-10 09:03:18.991 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r5-transfer-11211901249862555891\prog\data\billing.db
+2026-11-10 09:03:18.998 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:03:19.001 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:03:19.004 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:03:19.007 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:03:19.014 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:03:19.019 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:03:19.031 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:03:19.033 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:03:19.036 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:03:19.039 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:03:19.045 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:03:19.050 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:03:19.058 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:03:19.064 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:03:19.071 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:03:19.078 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:03:19.081 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:03:19.081 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:03:19.085 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:03:19.820 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:03:19.833 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:03:19.836 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:03:19.916 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:03:22.847 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:03:22.861 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:03:22.864 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:03:22.947 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:03:32.976 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-10 09:03:32.990 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r1-gui-10798756025839564911\prog\data\billing.db
+2026-11-10 09:03:32.997 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:03:33.000 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:03:33.003 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:03:33.007 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:03:33.015 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:03:33.020 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:03:33.033 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:03:33.035 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:03:33.037 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:03:33.039 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:03:33.047 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:03:33.051 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:03:33.059 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:03:33.065 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:03:33.073 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:03:33.079 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:03:33.082 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:03:33.082 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:03:33.083 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:03:33.881 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:03:33.895 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:03:33.898 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:03:33.979 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:03:34.821 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:03:48.171 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:03:48.184 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:03:48.187 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:03:48.270 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:04:26.600 WARN  [main] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.infra.BusinessException: 退货质量处置已转仓、已质检或已报损，不能直接冲正退货。
+2026-11-10 09:04:45.011 INFO  [main] com.billing.db.Database - 数据库已关闭
+P4-R4-R1 合并退款/质检 GUI E2E 截图输出：C:\Users\L.L\Desktop\billing\target\p5-r2-gui
+2026-11-10 09:04:45.023 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r5-quality-scrap-16883540019235310146\prog\data\billing.db
+2026-11-10 09:04:45.030 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:04:45.032 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:04:45.036 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:04:45.039 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:04:45.045 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:04:45.052 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:04:45.064 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:04:45.066 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:04:45.068 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:04:45.071 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:04:45.077 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:04:45.082 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:04:45.089 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:04:45.095 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:04:45.102 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:04:45.108 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:04:45.110 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:04:45.110 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:04:45.111 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:04:46.092 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:04:46.106 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:04:46.109 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:04:46.188 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:04:51.488 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:04:51.501 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:04:51.505 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:04:51.584 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:04:59.061 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-10 09:04:59.075 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-p5-r4-gui-286075020295476953\prog\data\billing.db
+2026-11-10 09:04:59.090 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:04:59.092 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:04:59.095 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:04:59.098 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:04:59.106 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:04:59.112 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:04:59.126 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:04:59.129 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:04:59.132 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:04:59.135 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:04:59.142 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:04:59.147 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:04:59.155 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:04:59.162 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:04:59.169 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:04:59.175 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:04:59.177 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:04:59.177 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:04:59.178 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:04:59.927 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:04:59.941 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:04:59.944 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:05:00.029 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:05:08.273 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:05:08.288 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:05:08.290 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 09:05:08.370 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:05:17.841 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:05:21.445 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:05:21.459 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:05:21.462 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:05:21.540 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:05:31.541 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:05:31.555 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:05:31.558 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=3ms
+2026-11-10 09:05:31.636 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:05:40.951 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-10 09:05:40.963 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r5-scrap-12636782002955155664\prog\data\billing.db
+2026-11-10 09:05:40.970 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:05:40.972 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:05:40.975 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:05:40.978 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:05:40.986 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:05:40.991 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:05:41.004 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:05:41.006 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:05:41.009 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:05:41.011 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:05:41.018 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:05:41.022 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:05:41.030 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:05:41.036 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:05:41.043 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:05:41.049 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:05:41.052 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:05:41.052 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:05:41.053 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:05:41.830 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:05:41.845 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:05:41.847 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:05:41.925 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:05:45.438 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:05:45.450 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:05:45.453 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:05:45.529 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:05:55.334 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-10 09:05:55.347 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-p4r2-gui-3381402521343995824\prog\data\billing.db
+2026-11-10 09:05:55.353 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:05:55.356 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:05:55.358 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:05:55.362 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:05:55.369 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:05:55.374 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:05:55.386 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:05:55.389 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:05:55.391 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:05:55.393 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:05:55.399 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:05:55.404 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:05:55.411 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:05:55.418 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:05:55.424 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:05:55.430 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:05:55.433 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:05:55.433 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:05:55.434 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:05:56.140 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:05:56.152 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:05:56.156 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:05:56.235 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:05:57.078 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:06:00.419 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:06:00.751 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:06:00.949 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:06:01.164 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:06:01.569 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:06:01.912 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.trade.security.TradeAccessDeniedException: 当前身份没有获准查看成本的仓库。
+2026-11-10 09:06:21.837 WARN  [JavaFX Application Thread] com.billing.db.TxManager - 事务已回滚，数据未被修改：com.billing.infra.BusinessException: 审核人不能与制单人或提交人相同。
+2026-11-10 09:06:23.710 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:06:23.723 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:06:23.727 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:06:23.805 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:06:56.773 INFO  [main] com.billing.db.Database - 数据库已关闭
+P4-R2 GUI E2E 截图输出：C:\Users\L.L\Desktop\billing\target\p5-r2-gui
+2026-11-10 09:06:56.785 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-r1-fund-gui-1538194100538463867\prog\data\billing.db
+2026-11-10 09:06:56.793 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:06:56.795 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:06:56.798 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:06:56.801 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:06:56.808 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:06:56.813 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:06:56.825 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:06:56.828 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:06:56.830 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:06:56.832 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:06:56.838 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:06:56.842 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:06:56.850 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:06:56.857 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:06:56.864 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:06:56.870 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:06:56.873 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:06:56.873 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:06:56.874 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:06:57.804 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:06:57.819 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=2ms
+2026-11-10 09:06:57.821 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=2ms
+2026-11-10 09:06:57.902 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+PERF_GUI_FUND rows=10000 openMs=882 tabMs=99 heapDeltaBytes=645922816
+2026-11-10 09:07:02.464 INFO  [main] com.billing.db.Database - 数据库已关闭
+[WARNING] Tests run: 18, Failures: 0, Errors: 0, Skipped: 1, Time elapsed: 479.5 s -- in com.billing.ui.trade.TradeGuiE2ETest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[WARNING] Tests run: 18, Failures: 0, Errors: 0, Skipped: 1
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  08:02 min
+[INFO] Finished at: 2026-11-10T09:07:03+08:00
+[INFO] ------------------------------------------------------------------------

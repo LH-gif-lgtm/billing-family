@@ -1,0 +1,71 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------------< com.billing:billing >-------------------------
+[INFO] Building Billing 2.1.0
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ billing ---
+[INFO] Copying 54 resources from src\main\resources to target\classes
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] The encoding used to copy filtered properties files have not been set. This means that the same encoding will be used to copy filtered properties files as when copying other filtered resources. This might not be what you want! Run your build with --debug to see which files might be affected. Read more at https://maven.apache.org/plugins/maven-resources-plugin/examples/filtering-properties-files.html
+[INFO] 
+[INFO] --- compiler:3.13.0:compile (default-compile) @ billing ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ billing ---
+[INFO] Copying 1 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.13.0:testCompile (default-testCompile) @ billing ---
+[INFO] Nothing to compile - all classes are up to date.
+[INFO] 
+[INFO] --- surefire:3.5.2:test (default-test) @ billing ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running com.billing.ui.trade.TradeGuiE2ETest
+11月 10, 2026 9:07:17 上午 com.sun.javafx.application.PlatformImpl startup
+警告: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @799d4f69'
+2026-11-10 09:07:18.227 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\billing-p5-native-picker-3453303333612677766\prog\data\billing.db
+2026-11-10 09:07:18.269 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-10 09:07:18.279 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-10 09:07:18.289 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-10 09:07:18.298 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-10 09:07:18.311 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-10 09:07:18.319 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-10 09:07:18.335 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-10 09:07:18.338 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-10 09:07:18.341 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-10 09:07:18.346 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-10 09:07:18.355 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-10 09:07:18.361 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-10 09:07:18.372 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-10 09:07:18.382 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-10 09:07:18.391 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-10 09:07:18.401 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-10 09:07:18.404 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-10 09:07:18.405 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-10 09:07:18.420 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-10 09:07:20.354 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:07:20.452 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=50ms
+2026-11-10 09:07:20.488 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=33ms
+2026-11-10 09:07:21.158 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:07:44.008 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-10 09:07:44.029 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=5ms
+2026-11-10 09:07:44.035 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=4ms
+2026-11-10 09:07:44.331 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-10 09:08:12.635 INFO  [main] com.billing.db.Database - 数据库已关闭
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 55.62 s -- in com.billing.ui.trade.TradeGuiE2ETest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  58.602 s
+[INFO] Finished at: 2026-11-10T09:08:13+08:00
+[INFO] ------------------------------------------------------------------------

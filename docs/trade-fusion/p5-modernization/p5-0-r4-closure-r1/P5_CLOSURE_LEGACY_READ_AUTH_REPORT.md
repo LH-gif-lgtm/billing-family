@@ -19,3 +19,15 @@
 旧业务测试仍核对原有数据库事实；以前无登录的夹具不再调用面向用户的受保护读 API。对账断言继续调用 Service，改用独立真实登录夹具。新增专项负责验证受保护 API 的正反例；不把夹具查询当作权限证据。
 
 边界：本轮不是对整个商贸系统所有主数据、写入口或账套主体 ACL 的重新认证。资金/会计复用既有账套模块授权，不新增主体授权表。数据库级 Repository 仍承担内部写事务、诊断和测试读取，不构成 UI 权限入口。完整跨文件静态证明见扫描报告。
+
+
+## R2 追加：新仓默认拒绝
+
+新增 `InventoryLedgerTest.newlyCreatedWarehouseStaysHiddenUntilExplicitGrant`：
+
+1. 在旧操作员已有 `LEDGER-A` 授权后新建 `LEDGER-NEW`；
+2. `visibleWarehouseIds(DETAIL)` 不包含新仓；
+3. 首页订单计数、订单列表和订单详情均看不到新仓订单；
+4. 通过现有 `TradeInventoryAccessService.setWarehouse(operator, operator, newWh, DETAIL, true)` 显式授权后，新仓订单才可见。
+
+该测试证明“新仓不自动授权”是产品策略，不是 UI 隐藏；也验证授权服务而非直接 UPDATE 权限表。完整回归 1288/0/0/20。
