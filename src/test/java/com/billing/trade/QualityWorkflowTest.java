@@ -1,6 +1,7 @@
 package com.billing.trade;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -344,6 +345,7 @@ class QualityWorkflowTest {
         as(creator);
         assertEquals(1, trade.qualityService().count(creator, null, null, null, null));
         assertEquals(quality, trade.qualityService().find(creator, quality).id());
+        assertFalse(trade.qualityService().detail(creator, quality).events().isEmpty());
         var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
                 database.connections());
         permissions.setWarehouse(creator, damageWarehouseId,
@@ -352,6 +354,10 @@ class QualityWorkflowTest {
         assertTrue(trade.qualityService().search(creator, null, null, null, null, 0, 20).isEmpty());
         assertThrows(com.billing.trade.security.TradeAccessDeniedException.class,
                 () -> trade.qualityService().find(creator, quality));
+        assertThrows(com.billing.trade.security.TradeAccessDeniedException.class,
+                () -> trade.qualityService().detail(creator, quality));
+        assertThrows(com.billing.trade.security.TradeAccessDeniedException.class,
+                () -> trade.inventoryOperationService().qualityScrapRemaining(creator, quality));
     }
 
     @Test

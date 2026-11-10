@@ -85,10 +85,10 @@ class ArchitectureTest {
     private List<String> sqlLiterals(String source) {
         List<String> literals = new ArrayList<>();
         java.util.regex.Matcher matcher = Pattern
-                .compile("\"((?:[^\"\\\\]|\\\\.)*)\"")
+                .compile("(?s)\"\"\"(.*?)\"\"\"|\"((?:[^\"\\\\]|\\\\.)*+)\"")
                 .matcher(source);
         while (matcher.find()) {
-            literals.add(matcher.group(1));
+            literals.add(matcher.group(1) == null ? matcher.group(2) : matcher.group(1));
         }
         return literals;
     }

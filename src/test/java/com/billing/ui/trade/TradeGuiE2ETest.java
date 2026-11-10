@@ -2028,6 +2028,178 @@ class TradeGuiE2ETest {
     }
 
     @Test
+    @DisplayName("P5-R5 库存流水跨仓关联：真实窗口登录、调拨、检索、下钻与同会话撤权")
+    void inventorySourceLinkAuthorizationThroughRealWindows() throws Exception {
+        String env = System.getenv(OUTPUT_ENV);
+        Assumptions.assumeTrue(env != null && !env.isBlank(), "未设置 " + OUTPUT_ENV);
+        Path out = Path.of(env).resolve("link-authorization").toAbsolutePath();
+        Files.createDirectories(out);
+        startToolkit();
+        Platform.setImplicitExit(false);
+        Path home = Files.createTempDirectory("billing-p5-r5-link-gui-");
+        try (Database db = TempDb.freshDatabase(home)) {
+            AppServices family = AppServices.create(db, TempDb.paths(home), AppVersion.VERSION);
+            AppContext.install(AppContext.normal(TempDb.paths(home), AppConfig.empty(), null, db, family));
+            var auth = family.authenticationService();
+            String pin = Integer.toString(java.util.concurrent.ThreadLocalRandom.current().nextInt(100000, 999999));
+            long adminIdentity = auth.identities().getFirst().id();
+            auth.initializeCredential(adminIdentity, "PIN", pin.toCharArray());
+            var admin = loginThroughUi("我", pin, out.resolve("01-admin-login.png"));
+            family.securitySession().switchTo(admin);
+            long reviewer = family.familyCollaborationService().createMember(admin, "调拨审核", FamilyRole.ADMIN);
+            auth.initializeCredential(reviewer, "PIN", pin.toCharArray());
+            var trade = TradeServices.create(db, family);
+            LocalDate date = LocalDate.now();
+            trade.periods().upsert(new BusinessPeriod(0, java.time.YearMonth.from(date).toString(),
+                    date.withDayOfMonth(1), java.time.YearMonth.from(date).atEndOfMonth(), "OPEN"));
+            seedReturnMasters(trade);
+            long a = trade.masterData().findWarehouseByCode("RET-WH").orElseThrow().id();
+            long b = trade.masterData().insertWarehouse(new Warehouse(0, "LINK-GUI-B", "隔离目标仓",
+                    null, null, null, false, "ACTIVE"));
+            long sku = trade.masterData().findSkuByCode("RET-SKU").orElseThrow().id();
+            Stage draft = openShell();
+            long operator;
+            try {
+                navigateToTrade(draft);
+                bindCurrentIdentity(draft, trade, admin);
+                operator = trade.operators().findByIdentityId(adminIdentity).orElseThrow().id();
+                seedPurchaseDoc(trade, operator, "20", "5.00");
+                selectOuter(draft, "库存");
+                selectInner(draft, "调拨");
+                clickButton(draft, "新建调拨");
+                Window form = awaitWindow("新建仓库调拨");
+                selectComboByCode(form, "transferSource", "RET-WH");
+                selectComboByCode(form, "transferTarget", "LINK-GUI-B");
+                setText(form, "inventoryQty", "8");
+                ok(form);
+                selectOuter(draft, "库存");
+                selectInner(draft, "调拨");
+                selectRow(draft, "库存", "调拨", 0);
+                clickInTab(draft, "库存", "调拨", "提交");
+            } finally {
+                fxRun(draft::close);
+            }
+            var reviewerSession = loginThroughUi("调拨审核", pin, out.resolve("02-reviewer-login.png"));
+            family.securitySession().switchTo(reviewerSession);
+            Stage shipping = openShell();
+            long parent;
+            String parentNo;
+            long parentLine;
+            try {
+                navigateToTrade(shipping);
+                bindCurrentIdentity(shipping, trade, reviewerSession);
+                long reviewerOperator = trade.operators().findByIdentityId(reviewer).orElseThrow().id();
+                selectOuter(shipping, "库存");
+                selectInner(shipping, "调拨");
+                selectRow(shipping, "库存", "调拨", 0);
+                clickInTab(shipping, "库存", "调拨", "审核");
+                awaitFx(() -> findButton(tabContent(shipping, "库存", "调拨"), "调出") != null,
+                        10_000, "未找到调出入口");
+                moveTransferThroughGui(shipping, "调出", "5", out, "03-partial-ship.png");
+                moveTransferThroughGui(shipping, "调入", "2", out, "04-partial-receive.png");
+                var document = trade.inventoryOperationService()
+                        .search(reviewerOperator, TradeDocumentType.TRANSFER, null, true, 0, 20).getFirst();
+                parent = document.id();
+                parentNo = document.documentNo();
+                parentLine = trade.documents().lines(parent).getFirst().id();
+                assertEquals(2, trade.inventoryOperationService().moves(reviewerOperator, parent).size());
+            } finally {
+                fxRun(shipping::close);
+            }
+            var manager = AppServices.create(db, TempDb.paths(home), AppVersion.VERSION);
+            manager.securitySession().switchTo(admin);
+            var managerTrade = TradeServices.create(db, manager);
+            var grants = new com.billing.trade.repository.TradeInventoryPermissionRepository(db.connections());
+            for (String role : List.of("A", "B", "AB")) {
+                String name = "仓范围 " + role;
+                long identity = manager.familyCollaborationService().createMember(admin, name, FamilyRole.MEMBER);
+                auth.initializeCredential(identity, "PIN", pin.toCharArray());
+                long reader = trade.operators().insert("LINK-GUI-" + role, name, identity);
+                trade.operators().grant(reader, com.billing.trade.security.TradeModule.INVENTORY,
+                        com.billing.trade.security.TradeOperation.BROWSE, true);
+                List<Long> warehouses = role.equals("A") ? List.of(a) : role.equals("B") ? List.of(b) : List.of(a, b);
+                var readActions = List.of(com.billing.trade.security.InventoryAction.OVERVIEW,
+                        com.billing.trade.security.InventoryAction.DETAIL,
+                        com.billing.trade.security.InventoryAction.LEDGER);
+                for (var action : readActions) {
+                    grants.setAction(reader, action, true);
+                    for (long wh : warehouses) grants.setWarehouse(reader, wh, action, true);
+                }
+                var session = loginThroughUi(name, pin, out.resolve(role + "-login.png"));
+                family.securitySession().switchTo(session);
+                Stage viewer = openShell();
+                try {
+                    navigateToTrade(viewer);
+                    selectOuter(viewer, "库存");
+                    selectInner(viewer, "库存");
+                    assertEquals(warehouses.size(), tableRowCount(viewer, "库存", "库存"));
+                    selectRow(viewer, "库存", "库存", 0);
+                    clickInTab(viewer, "库存", "库存", "库存流水");
+                    Window ledger = awaitWindow("库存流水穿透");
+                    try {
+                        boolean full = role.equals("AB");
+                        fxRun(() -> {
+                            var table = sourceLinkTable(ledger);
+                            var row = table.getItems().stream().filter(r -> "TRANSFER".equals(r.documentType()))
+                                    .findFirst().orElseThrow();
+                            table.getSelectionModel().select(row);
+                            assertEquals(full ? parentNo : null, row.parentDocumentNo());
+                            assertEquals(full ? Long.valueOf(parent) : null, row.sourceDocumentId());
+                            assertEquals(full, row.documentId() != null);
+                            assertEquals(role.equals("B") ? "IN" : full ? row.direction() : "OUT", row.direction());
+                            assertEquals(full ? row.documentNo() : "受限业务单据",
+                                    table.getColumns().get(1).getCellData(row));
+                        });
+                        snapshot(ledger, out.resolve(role + "-ledger.png"));
+                        setText(ledger, "inventoryLedgerDocNo", parentNo);
+                        clickWindowButton(ledger, "查询");
+                        assertEquals(full ? 1 : 0, fxGet(() -> sourceLinkTable(ledger).getItems().size()));
+                        snapshot(ledger, out.resolve(role + "-search.png"));
+                        if (full) {
+                            selectRowInWindow(ledger, 0);
+                            clickWindowButtonOpeningDialog(ledger, "查看原始单据");
+                            Window original = awaitWindow("原始单据 · ");
+                            snapshot(original, out.resolve("AB-original.png"));
+                            fxRun(original::hide);
+                            assertEquals(parentNo, trade.inventoryOperationService().requireVisible(reader, parent).documentNo());
+                        }
+                    } finally {
+                        fxRun(ledger::hide);
+                    }
+                    if (role.equals("A")) {
+                        for (var action : readActions) {
+                            managerTrade.inventoryAccessService().setWarehouse(operator, reader, a, action, false);
+                        }
+                        clickButton(viewer, "刷新");
+                        selectOuter(viewer, "库存");
+                        selectInner(viewer, "库存");
+                        assertEquals(0, tableRowCount(viewer, "库存", "库存"));
+                        assertEquals(session.sessionId(), family.securitySession().requireCurrent().sessionId());
+                        cleanSnapshot(viewer, out.resolve("A-revoked.png"), "库存", "库存");
+                    }
+                } finally {
+                    fxRun(viewer::close);
+                }
+            }
+            assertEquals(150_000, trade.stock().balance(sku, a));
+            assertEquals(20_000, trade.stock().balance(sku, b));
+            assertEquals(30_000, trade.stock().balance(sku,
+                    trade.masterData().findWarehouseByCode("SYS-TRANSIT").orElseThrow().id()));
+            family.securitySession().switchTo(reviewerSession);
+            long reviewerOperator = trade.operators().findByIdentityId(reviewer).orElseThrow().id();
+            assertEquals(50_000, trade.inventoryOperationService().progress(reviewerOperator, parentLine).shippedScaled());
+            assertEquals(20_000, trade.inventoryOperationService().progress(reviewerOperator, parentLine).receivedScaled());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static TableView<com.billing.trade.repository.TradeInventoryLedgerRepository.InventoryLedgerRow>
+    sourceLinkTable(Window ledger) {
+        return (TableView<com.billing.trade.repository.TradeInventoryLedgerRepository.InventoryLedgerRow>)
+                ledger.getScene().getRoot().lookup("#inventoryLedgerRows");
+    }
+
+    @Test
     @DisplayName("P5-R4 工作台多身份库存与成本授权真实 JavaFX")
     void workbenchWarehousePermissionsThroughRealWindows() throws Exception {
         String env = System.getenv(OUTPUT_ENV);

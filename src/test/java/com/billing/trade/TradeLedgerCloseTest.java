@@ -190,6 +190,10 @@ class TradeLedgerCloseTest {
         reporting.operators().grant(reader, TradeModule.RECEIVABLE_PAYABLE,
                 TradeOperation.BROWSE, true);
         reporting.operators().grant(reader, TradeModule.SYSTEM, TradeOperation.EDIT, true);
+        reporting.inventoryAccessService().setAction(reader, reader, InventoryAction.DETAIL, true);
+        reporting.operators().grant(reader, TradeModule.PURCHASE, TradeOperation.BROWSE, true);
+        reporting.inventoryAccessService().setWarehouse(reader, reader, wh,
+                InventoryAction.DETAIL, true);
         reporting.inventoryAccessService().setAction(reader, reader, InventoryAction.COST, true);
         reporting.inventoryAccessService().setWarehouse(reader, reader, wh,
                 InventoryAction.COST, true);
