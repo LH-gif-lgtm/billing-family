@@ -158,6 +158,34 @@ final class PrototypeStageTest {
         });
     }
 
+    @Test void intelligencePageExplainsRulesAndRoutesSuggestedAction() throws Exception {
+        fx(() -> {
+            var rig = open(1280, 720);
+            try {
+                var scene = rig.stage().getScene();
+                click(scene, "nav-intelligence");
+                assertEquals("智能经营分析", node(scene, "page-title", Label.class).getText());
+                var lowStock = button(scene, "insight-low-stock");
+                assertFalse(lowStock.isDisabled());
+                var texts = scene.getRoot().lookupAll(".section-title").stream()
+                        .map(n -> ((Label) n).getText()).toList();
+                assertTrue(texts.contains("低库存补货"));
+                assertTrue(texts.contains("规则分析口径"));
+                lowStock.fire();
+                scene.getRoot().applyCss(); scene.getRoot().layout();
+                var drawer = node(scene, "detail-drawer", Node.class);
+                assertTrue(drawer.getParent().isVisible());
+                var drawerTitle = scene.lookup(".drawer-title");
+                assertTrue(((Label) drawerTitle).getText().contains("低库存补货"));
+                assertTrue(scene.lookup("#close-drawer") != null);
+                shot(scene, "intelligence/insight-drawer");
+                click(scene, "close-drawer");
+                shot(scene, "intelligence/overview");
+            } finally { rig.stage().close(); }
+            return null;
+        });
+    }
+
     @Test void independentApplicationEntryAndDensePagesAtLargeFont() throws Exception {
         fx(() -> {
             var stage = new Stage(StageStyle.UNDECORATED);

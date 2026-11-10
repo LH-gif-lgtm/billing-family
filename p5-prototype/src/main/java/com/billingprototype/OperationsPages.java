@@ -65,7 +65,7 @@ final class OperationsPages {
                 col("仓库", 135), status("状态", 100), num("履约 / 件", 100), num("金额", 140), col("日期", 115)));
     }
 
-    private void contactDetail(Center kind, Contact contact) {
+    void contactDetail(Center kind, Contact contact) {
         var count = repo.orders(kind).stream().filter(o -> o.party().equals(contact.name()) && o.warehouse() == contact.warehouse()).count();
         var actions = flow(button("查看订单", null, "secondary", () -> app.route(kind, "订单")));
         if (repo.writable(kind)) actions.getChildren().add(button("编辑演示备注", "contact-edit", "primary",
@@ -309,7 +309,7 @@ final class OperationsPages {
         }, fieldLabel("商品 SKU", sku), fieldLabel("调出仓", source), fieldLabel("调入仓", target), fieldLabel("数量", qty));
     }
 
-    private void transferDetail(Transfer chosen) {
+    void transferDetail(Transfer chosen) {
         app.safe(() -> {
             var t = repo.transfers().stream().filter(row -> row.id().equals(chosen.id())).findFirst()
                     .orElseThrow(() -> new SecurityException("该演示调拨不可查看。"));
@@ -369,7 +369,7 @@ final class OperationsPages {
         return List.of(summary, tabs, content);
     }
 
-    private void openItem(String id) {
+    void openItem(String id) {
         app.safe(() -> {
             var item = repo.openItems().stream().filter(i -> i.id().equals(id)).findFirst()
                     .orElseThrow(() -> new SecurityException("当前没有权限查看该演示往来项。"));
@@ -429,7 +429,7 @@ final class OperationsPages {
                 fieldLabel("仓库", warehouse), fieldLabel("数量", qty));
     }
 
-    private void returnDetail(String id) {
+    void returnDetail(String id) {
         app.safe(() -> {
             var r = repo.returns().stream().filter(i -> i.id().equals(id)).findFirst()
                     .orElseThrow(() -> new SecurityException("该演示退货不可查看。"));

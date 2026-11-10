@@ -1,6 +1,7 @@
 package com.billingprototype;
 
 import static com.billingprototype.Model.*;
+import static com.billingprototype.SyntheticDataProvider.*;
 import static com.billingprototype.Ui.*;
 
 import java.util.EnumMap;
@@ -108,8 +109,9 @@ final class Workbench {
         var brand = row(11, mark, box(1, null, text("Billing", "brand-title"), text("商贸工作台", "brand-sub")));
         brand.getStyleClass().add("brand");
         var links = box(5, "sidebar-links", text("经营", "nav-group"));
-        for (Center item : List.of(Center.HOME, Center.PURCHASE, Center.SALES, Center.INVENTORY,
-                Center.RETURNS, Center.FUNDS, Center.FINANCE, Center.REPORTS)) {
+        for (Center item : List.of(Center.HOME, Center.INTELLIGENCE, Center.PURCHASE, Center.SALES,
+                Center.INVENTORY, Center.RETURNS, Center.FUNDS, Center.FINANCE, Center.REPORTS)) {
+            if (item == Center.INTELLIGENCE) links.getChildren().add(text("智能分析", "nav-group"));
             if (item == Center.PURCHASE) links.getChildren().add(text("业务执行", "nav-group"));
             if (item == Center.FUNDS) links.getChildren().add(text("财务与报告", "nav-group"));
             var link = button(item.title, "nav-" + item.name().toLowerCase(Locale.ROOT), "nav-item", () -> route(item, ""));
@@ -260,6 +262,7 @@ final class Workbench {
         try {
             page.getChildren().addAll(switch (center) {
                 case HOME -> analysis.home();
+                case INTELLIGENCE -> analysis.intelligence();
                 case INVENTORY -> operations.inventory();
                 case PURCHASE, SALES -> operations.orders(center);
                 case FUNDS -> operations.funds();
@@ -398,13 +401,38 @@ final class Workbench {
         else {
             for (Center kind : List.of(Center.PURCHASE, Center.SALES)) {
                 if (!repo.readable(kind)) continue;
-                repo.orders(kind).stream().filter(o -> contains(term, o.id(), o.party())).limit(6).forEach(o ->
-                        hits.getChildren().add(button(o.id() + " · " + o.party(), null, "notification-link",
+                repo.orders(kind).stream().filter(o -> contains(term, o.id(), o.party())).limit(5).forEach(o ->
+                        hits.getChildren().add(button("订单 · " + o.id() + " · " + o.party(), null, "notification-link",
                                 () -> { route(kind, "订单"); operations.orderDetail(kind, o.id()); })));
             }
-            if (repo.readable(Center.INVENTORY)) repo.stock().stream().filter(s -> contains(term, s.sku(), s.name()))
-                    .limit(6).forEach(s -> hits.getChildren().add(button(s.name() + " · " + s.warehouse().title,
-                            null, "notification-link", () -> { route(Center.INVENTORY, "库存查询"); operations.stockDetail(s); })));
+            if (repo.readable(Center.INVENTORY)) {
+                repo.stock().stream().filter(s -> contains(term, s.sku(), s.name())).limit(4).forEach(s ->
+                        hits.getChildren().add(button("库存 · " + s.name() + " · " + s.warehouse().title,
+                                null, "notification-link", () -> { route(Center.INVENTORY, "库存查询"); operations.stockDetail(s); })));
+                repo.transfers().stream().filter(t -> contains(term, t.id(), name(t.sku()))).limit(3).forEach(t ->
+                        hits.getChildren().add(button("调拨 · " + t.id(), null, "notification-link",
+                                () -> operations.transferDetail(t))));
+            }
+            if (repo.readable(Center.RETURNS)) repo.returns().stream()
+                    .filter(r -> contains(term, r.id(), r.party(), name(r.sku()))).limit(4).forEach(r ->
+                            hits.getChildren().add(button("退货 · " + r.id() + " · " + r.kind(), null, "notification-link",
+                                    () -> { route(Center.RETURNS, "全部退货"); operations.returnDetail(r.id()); })));
+            if (repo.readable(Center.FUNDS)) {
+                repo.openItems().stream().filter(i -> contains(term, i.id(), i.party())).limit(4).forEach(i ->
+                        hits.getChildren().add(button(i.receivable() ? "应收 · " + i.id() : "应付 · " + i.id(),
+                                null, "notification-link", () -> operations.openItem(i.id()))));
+                repo.funds().stream().filter(f -> contains(term, f.id(), f.item(), f.description())).limit(3).forEach(f ->
+                        hits.getChildren().add(button("资金流水 · " + f.id(), null, "notification-link",
+                                () -> show(f.id(), "演示资金流水", propertyList("账户", f.account(),
+                                        "关联单据", f.item(), "资金变化", money(f.amount()), "用途", f.description())))));
+            }
+            for (Center kind : List.of(Center.PURCHASE, Center.SALES)) {
+                if (!repo.readable(kind)) continue;
+                repo.contacts(kind).stream().filter(c -> contains(term, c.name(), c.note())).limit(3).forEach(c ->
+                        hits.getChildren().add(button(kind.title + "往来 · " + c.name(), null, "notification-link",
+                                () -> { route(kind, kind == Center.PURCHASE ? "供应商" : "客户");
+                                    operations.contactDetail(kind, c); })));
+            }
             if (hits.getChildren().isEmpty()) hits.getChildren().add(wrap("没有匹配的可见演示记录。试试 DEMO 或商品名称。", "muted"));
         }
         show("全局搜索", "仅在当前演示身份的可见范围内搜索。", hits);

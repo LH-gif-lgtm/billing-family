@@ -272,6 +272,132 @@ final class AnalysisPages {
         return layout;
     }
 
+    List<Node> intelligence() {
+        var insights = insights();
+        var counts = new long[]{0, 0, 0};
+        for (var insight : insights) counts[switch (insight.severity()) {
+            case "高风险" -> 0;
+            case "关注" -> 1;
+            default -> 2;
+        }]++;
+        var summary = stats(stat("高风险", counts[0] + " 项", "需要优先处理"),
+                stat("关注", counts[1] + " 项", "按演示阈值监控"),
+                stat("观察", counts[2] + " 项", "暂不阻塞业务"),
+                stat("规则命中", insights.size() + " 条", "每条都有明确触发数据"));
+        var cards = box(12, null);
+        for (var insight : insights) {
+            var card = box(10, "panel", row(8, text(insight.title(), "section-title"), stretch(),
+                            badge(insight.severity(), switch (insight.severity()) {
+                                case "高风险" -> "negative";
+                                case "关注" -> "warning";
+                                default -> "neutral";
+                            })),
+                    wrap(insight.conclusion(), "muted"),
+                    propertyList("触发数据", insight.trigger(), "计算规则", insight.rule(), "阈值", insight.threshold()),
+                    button("查看建议动作", "insight-" + insight.id(), "secondary", () -> {
+                        showInsight(insight);
+                    }));
+            card.setMinWidth(0);
+            card.setMaxWidth(Double.MAX_VALUE);
+            HBox.setHgrow(card, Priority.ALWAYS);
+            cards.getChildren().add(card);
+        }
+        return List.of(summary,
+                box(8, "callout", text("规则分析口径", "section-title"),
+                        wrap("所有结论都由固定规则和当前可见演示数据计算；没有联网模型、没有隐藏输入、不生成正式单据。",
+                                "muted")),
+                cards);
+    }
+
+    private List<Insight> insights() {
+        var result = new ArrayList<Insight>();
+        var stock = repo.stock();
+        var sales = repo.orders(Center.SALES);
+
+        var low = stock.stream().filter(s -> s.available() < 16)
+                .map(s -> name(s.sku()) + " · " + s.warehouse().title + " · " + s.available() + " 件").toList();
+        if (!low.isEmpty()) result.add(new Insight("low-stock", "低库存补货", "高风险",
+                String.join("；", low), "可用库存 < 16 件", "补货阈值：可用库存 < 16 件。",
+                "可履约数量不足，建议先安排补货或转移库存。",
+                "查看库存异常并登记补货/调拨。", Center.INVENTORY, "异常"));
+        var slow = stock.stream().filter(s -> s.available() >= 80)
+                .map(s -> name(s.sku()) + " · " + s.warehouse().title + " · " + s.available() + " 件").toList();
+        if (!slow.isEmpty()) result.add(new Insight("overstock", "库存积压", "关注",
+                String.join("；", slow), "可用库存 >= 80 件", "积压阈值：可用库存 >= 80 件。",
+                "占用资金和仓储空间，建议促销或分仓调拨。",
+                "检查库存异常与调拨方案。", Center.INVENTORY, "异常"));
+        if (repo.readable(Center.FUNDS)) {
+            var receivables = repo.openItems().stream().filter(OpenItem::receivable)
+                    .filter(i -> i.remaining().signum() > 0 && i.remaining().compareTo(money(8000)) >= 0)
+                    .map(i -> i.id() + " · " + i.party() + " · " + money(i.remaining())).toList();
+            if (!receivables.isEmpty()) result.add(new Insight("overdue-receivable", "应收风险", "高风险",
+                    String.join("；", receivables), "未收余额 >= 8,000 元",
+                    "应收风险阈值：未收余额 >= 8,000 元。", "大额未收款可能影响现金流。",
+                    "查看应收明细并登记收款核销。", Center.FUNDS, "应收"));
+        }
+        var unsaleable = stock.stream().mapToInt(s -> s.damaged() + s.unsaleable()).sum();
+        if (unsaleable > 0) result.add(new Insight("quality", "质量隔离", "关注",
+                "破损/不可售合计 " + unsaleable + " 件", "破损 + 不可售 > 0",
+                "质量阈值：破损或不可售数量 > 0。", "这些数量不能直接履约。",
+                "检查质量处置并转为可用或报废。", Center.INVENTORY, "质量"));
+        if (repo.readable(Center.RETURNS)) {
+            var heavy = repo.returns().stream().filter(r -> r.quantity() >= 5)
+                    .map(r -> r.id() + " · " + name(r.sku()) + " · " + r.quantity() + " 件").toList();
+            if (heavy.size() >= 2) result.add(new Insight("return", "退货集中", "关注",
+                    String.join("；", heavy), "单笔退货 >= 5 件且命中数量 >= 2 单",
+                    "退货阈值：单笔退货 >= 5 件且命中 >= 2 单。", "退货集中在部分商品，可能影响毛利。",
+                    "查看退货与质量记录。", Center.RETURNS, "质量"));
+        }
+        var incomplete = sales.stream().filter(o -> o.completed() < o.planned()).toList();
+        if (!sales.isEmpty() && incomplete.size() * 2 > sales.size()) result.add(new Insight("sales-fulfillment",
+                "销售履约滞后", "关注", "未完成 " + incomplete.size() + " / 可见 " + sales.size() + " 单",
+                "未完成订单占比 > 50%", "履约阈值：未完成订单占比 > 50%。",
+                "出库节奏落后，应优先处理已审核订单。",
+                "打开销售出库队列。", Center.SALES, "出库"));
+        if (!sales.isEmpty()) {
+            var totals = partyTotals(sales);
+            var total = totals.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (total.signum() > 0) {
+                var top = totals.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).orElseThrow();
+                int share = top.getValue().multiply(BigDecimal.valueOf(100)).divide(total, 0,
+                        java.math.RoundingMode.HALF_UP).intValue();
+                if (share >= 50) result.add(new Insight("customer-concentration", "客户集中度", "观察",
+                        top.getKey() + " · " + money(top.getValue()) + " · " + share + "%",
+                        "单客户销售占比 >= 50%", "集中度阈值：最大客户占比 >= 50%。",
+                        "收入来源较集中，建议拓展其他客户。",
+                        "查看客户排行。", Center.SALES, "排行"));
+            }
+        }
+        if (repo.costsVisible()) {
+            var value = stock.stream().map(s -> s.unitCost().multiply(BigDecimal.valueOf(s.physical())))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (value.compareTo(money(10000)) >= 0) result.add(new Insight("capital", "库存资金占用", "观察",
+                    "库存总成本 " + money(value), "库存总成本 >= 10,000 元",
+                    "资金占用阈值：总成本 >= 10,000 元。", "库存占用金额较高。",
+                    "查看库存成本与周转建议。", Center.INVENTORY, "异常"));
+        } else {
+            result.add(new Insight("cost-hidden", "成本权限受限", "观察",
+                    "当前身份无 COST 权限", "金额显示阈值：需要 COST 权限。",
+                    "成本权限开关：COST 权限关闭。",
+                    "无成本权限时隐藏金额，数量风险可见，金额类结论不显示。",
+                    "如需查看成本，请联系演示管理员调整身份。", Center.INVENTORY, "异常"));
+        }
+        return result;
+    }
+
+    private record Insight(String id, String title, String severity, String trigger,
+                           String rule, String threshold, String conclusion, String action,
+                           Center target, String tab) { }
+
+    private Node insightAction(Insight insight) {
+        return flow(button(insight.action(), null, "primary", () -> app.route(insight.target(), insight.tab())),
+                wrap("不会自动创建正式单据。", "muted", "small"));
+    }
+
+    private void showInsight(Insight insight) {
+        app.show(insight.title(), "规则解释 · 合成数据", insightAction(insight));
+    }
+
     private static boolean awaiting(Order o) { return o.status() == Status.APPROVED || o.status() == Status.PARTIAL; }
     private static BigDecimal total(List<Order> rows) {
         return rows.stream().map(Order::total).reduce(BigDecimal.ZERO, BigDecimal::add);

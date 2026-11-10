@@ -5,8 +5,8 @@ import static com.billingprototype.Model.*;
 final class SyntheticPermissionProvider {
     boolean canRead(Role role, Center center) {
         return role != null && (!isWarehouse(role)
-                || center == Center.HOME || center == Center.INVENTORY || center == Center.PURCHASE
-                || center == Center.SALES || center == Center.RETURNS);
+                || center == Center.HOME || center == Center.INTELLIGENCE || center == Center.INVENTORY
+                || center == Center.PURCHASE || center == Center.SALES || center == Center.RETURNS);
     }
 
     boolean canSee(Role role, Warehouse warehouse) {
