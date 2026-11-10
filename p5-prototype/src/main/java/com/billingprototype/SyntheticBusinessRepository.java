@@ -9,16 +9,36 @@ import java.util.List;
 
 /** Only boundary used by the prototype. It has no external storage or connector. */
 final class SyntheticBusinessRepository {
-    private final PrototypeStateStore data;
+    private PrototypeStateStore data;
     private final SyntheticPermissionProvider permission;
     private final SyntheticSessionProvider session;
+    private final SyntheticScenarioProvider scenarios;
 
     SyntheticBusinessRepository(SyntheticDataProvider provider, SyntheticPermissionProvider permission,
                                 SyntheticSessionProvider session) {
-        this.data = provider == null ? null : provider.fresh();
+        this(provider, permission, session, new SyntheticScenarioProvider());
+    }
+
+    SyntheticBusinessRepository(SyntheticDataProvider provider, SyntheticPermissionProvider permission,
+                                SyntheticSessionProvider session, SyntheticScenarioProvider scenarios) {
+        this.scenarios = scenarios;
+        this.data = provider == null ? null : provider.fresh(scenarios == null
+                ? DemoScenario.NORMAL : scenarios.current());
         this.permission = permission;
         this.session = session;
     }
+
+    DemoScenario scenario() { return scenarios == null ? DemoScenario.NORMAL : scenarios.current(); }
+
+    void switchScenario(DemoScenario next) {
+        if (session == null || session.current() != Role.ADMIN) {
+            throw new SecurityException("只有演示管理员可以切换场景。");
+        }
+        if (next == null || next == scenarios.current()) return;
+        scenarios.switchTo(next);
+        data = new SyntheticDataProvider().fresh(next);
+    }
+
 
     private Role role() { return session == null ? null : session.current(); }
     boolean readable(Center center) { return data != null && permission != null && permission.canRead(role(), center); }

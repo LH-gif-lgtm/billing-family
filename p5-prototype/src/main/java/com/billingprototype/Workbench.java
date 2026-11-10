@@ -34,6 +34,8 @@ final class Workbench {
     private final TextField search = field("global-search", "搜索演示单号、商品…");
     private final MenuButton user = new MenuButton();
     private final MenuButton font = new MenuButton("100%");
+    private final MenuButton scenario = new MenuButton();
+    private final SyntheticScenarioProvider scenarios;
     private final Button theme;
     private final EnumMap<Center, Button> nav = new EnumMap<>(Center.class);
     private final OperationsPages operations;
@@ -46,11 +48,18 @@ final class Workbench {
     private double scale = 1;
 
     Workbench(SyntheticBusinessRepository repo, SyntheticSessionProvider session) {
+        this(repo, session, new SyntheticScenarioProvider());
+    }
+
+    Workbench(SyntheticBusinessRepository repo, SyntheticSessionProvider session,
+              SyntheticScenarioProvider scenarios) {
         this.repo = repo;
         this.session = session;
+        this.scenarios = scenarios;
         operations = new OperationsPages(this);
         analysis = new AnalysisPages(this);
         theme = button("深色", "theme-toggle", "secondary", () -> theme(!dark));
+        buildScenarioMenu();
         shell.setLeft(sidebar());
         shell.setTop(header());
         pageScroll.getStyleClass().add("workspace-scroll");
@@ -158,7 +167,7 @@ final class Workbench {
             font.getItems().add(item);
         }
         var group = row(4, search, searchAction);
-        var top = row(8, crumb, stretch(), group, notice, theme, font, user);
+        var top = row(8, crumb, stretch(), group, notice, scenario, theme, font, user);
         top.getStyleClass().add("topbar");
         var band = row(8, text("●", "demo-dot"), text(DEMO, "demo-message"), stretch(), text("本地内存 · 不留存", "demo-meta"));
         band.getStyleClass().add("demo-band");
@@ -208,6 +217,32 @@ final class Workbench {
 
     private void updateRole() {
         user.setText(session.current() == null ? "选择演示身份" : session.current().title);
+    }
+
+    private void buildScenarioMenu() {
+        scenario.setId("scenario-menu");
+        scenario.getStyleClass().add("secondary");
+        for (DemoScenario item : DemoScenario.values()) {
+            var option = new MenuItem(item.title);
+            option.setId("scenario-" + item.name());
+            option.setOnAction(e -> safe(() -> switchScenario(item)));
+            scenario.getItems().add(option);
+        }
+        updateScenario();
+    }
+
+    private void switchScenario(DemoScenario next) {
+        closeDrawer();
+        repo.switchScenario(next);
+        updateScenario();
+        route(Center.HOME, "");
+        message("已加载场景：" + next.title + "。" + next.description, false);
+    }
+
+    private void updateScenario() {
+        var current = repo.scenario();
+        scenario.setText("场景：" + current.title);
+        scenario.setAccessibleText("当前演示场景：" + current.title + "。" + current.description);
     }
 
     private void render() {

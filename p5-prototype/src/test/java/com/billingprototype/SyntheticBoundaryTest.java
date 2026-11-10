@@ -129,6 +129,27 @@ final class SyntheticBoundaryTest {
         assertTrue(repo.ledger().stream().anyMatch(v -> v.type().equals("调拨入库") && v.reference().equals("受限业务单据")));
     }
 
+    @Test void demoScenariosResetIsolatedStateAndRemainAdminOnly() {
+        var scenarios = new SyntheticScenarioProvider();
+        var managed = new SyntheticBusinessRepository(new SyntheticDataProvider(),
+                new SyntheticPermissionProvider(), session, scenarios);
+        assertEquals(DemoScenario.NORMAL, managed.scenario());
+        managed.ship(SKU[0], Warehouse.A, Warehouse.B, 5);
+        managed.saveReport(plan());
+        session.switchTo(Role.A);
+        assertThrows(SecurityException.class, () -> managed.switchScenario(DemoScenario.REORDER));
+        session.switchTo(Role.ADMIN);
+        managed.switchScenario(DemoScenario.REORDER);
+        assertEquals(DemoScenario.REORDER, scenarios.current());
+        assertEquals(DemoScenario.REORDER, managed.scenario());
+        assertTrue(managed.stock().stream().allMatch(stock -> stock.available() <= 6));
+        assertTrue(managed.reports().isEmpty());
+        assertTrue(managed.ledger().stream().noneMatch(row -> row.reference().equals("DEMO-TR-042")));
+        managed.switchScenario(DemoScenario.NORMAL);
+        assertEquals(48, managed.stock().getFirst().available());
+        assertEquals("DEMO-TR-042", managed.transfers().getFirst().id());
+    }
+
     @Test void newProcessEquivalentResetsOrdersStockAndReports() {
         repo.ship(SKU[0], Warehouse.A, Warehouse.B, 6);
         repo.saveReport(plan());

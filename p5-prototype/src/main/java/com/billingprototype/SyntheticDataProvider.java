@@ -12,6 +12,84 @@ final class SyntheticDataProvider {
     static final String[] SUPPLIERS = {"北屿物料（演示）", "澄禾包装（演示）", "栖湾器具（演示）"};
     static final String[] CUSTOMERS = {"云岫零售（演示）", "谷雨集市（演示）", "青麓工坊（演示）"};
 
+    PrototypeStateStore fresh(DemoScenario scenario) {
+        var state = fresh();
+        apply(state, scenario == null ? DemoScenario.NORMAL : scenario);
+        return state;
+    }
+
+    private static void apply(PrototypeStateStore state, DemoScenario scenario) {
+        switch (scenario) {
+            case FRESH -> {
+                state.orders.clear();
+                state.moves.clear();
+                state.transfers.clear();
+                state.openItems.clear();
+                state.funds.clear();
+                state.returns.clear();
+                state.refunds.clear();
+                state.prepayments.clear();
+                state.stock.replaceAll(stock -> new Stock(stock.sku(), stock.name(), stock.warehouse(),
+                        24, stock.inspection(), stock.damaged(), stock.unsaleable(), stock.unitCost()));
+            }
+            case PEAK -> {
+                for (int i = 0; i < 10; i++) {
+                    state.orders.addFirst(new Order("DEMO-SO-PEAK-" + String.format("%02d", i),
+                            Center.SALES, CUSTOMERS[i % CUSTOMERS.length], Warehouse.values()[i % 2], DATE,
+                            Status.DONE, List.of(new Line(SKU[i % SKU.length], 40, money(88 + i * 4), 40))));
+                }
+                for (int i = 0; i < 4; i++) {
+                    state.funds.add(new FundFlow("DEMO-FD-PEAK-" + String.format("%02d", i), "DEMO · 经营账户",
+                            "旺季收款批次", money(12000 + i * 1800), "旺季客户收款"));
+                }
+            }
+            case OVERSTOCK -> state.stock.replaceAll(stock -> new Stock(stock.sku(), stock.name(),
+                    stock.warehouse(), stock.available() * 6 + 120, stock.inspection(), stock.damaged(),
+                    stock.unsaleable(), stock.unitCost()));
+            case REORDER -> {
+                state.orders.clear();
+                state.moves.clear();
+                state.transfers.clear();
+                state.returns.clear();
+                state.refunds.clear();
+                state.openItems.clear();
+                state.funds.clear();
+                state.stock.replaceAll(stock -> new Stock(stock.sku(), stock.name(),
+                    stock.warehouse(), stock.sku().endsWith("01") ? 3 : 6, stock.inspection(),
+                    stock.damaged(), stock.unsaleable(), stock.unitCost()));
+            }
+            case OVERDUE -> {
+                state.openItems.set(0, new OpenItem("DEMO-AR-106", CUSTOMERS[0], true, money(12400), money(11800)));
+                state.openItems.add(new OpenItem("DEMO-AR-099", CUSTOMERS[1], true, money(6800), money(6800)));
+            }
+            case PAYMENT -> state.funds.addFirst(new FundFlow("DEMO-FD-031", "DEMO · 经营账户",
+                    "DEMO-AP-034", money(-3200), "供应商付款"));
+            case RETURNS -> {
+                for (int i = 0; i < 6; i++) {
+                    state.returns.addFirst(new ReturnItem("DEMO-RT-PEAK-" + String.format("%02d", i),
+                            i % 2 == 0 ? "销售退货" : "采购退货", CUSTOMERS[i % 2], SKU[i % SKU.length],
+                            Warehouse.values()[i % 2], 3 + i, money(120 * (3 + i)), Status.REVIEW));
+                }
+            }
+            case TRANSFER -> {
+                for (int i = 0; i < 4; i++) {
+                    state.transfers.addFirst(new Transfer("DEMO-TR-05" + (i + 1), SKU[i % SKU.length],
+                            Warehouse.A, Warehouse.B, 6 + i * 2, i % 2 == 1));
+                    state.moves.addFirst(new Move("DEMO-MV-TR05" + (i + 1), SKU[i % SKU.length], Warehouse.A,
+                            Warehouse.B, "DEMO-TR-05" + (i + 1), "调拨出库", -(6 + i * 2)));
+                }
+            }
+            case ANOMALY -> {
+                state.openItems.addFirst(new OpenItem("DEMO-AR-090", CUSTOMERS[1], true, money(24000), money(24000)));
+                state.returns.addFirst(new ReturnItem("DEMO-RT-090", "销售退货", CUSTOMERS[0], SKU[0],
+                        Warehouse.A, 12, money(3200), Status.REVIEW));
+                state.funds.addFirst(new FundFlow("DEMO-FD-090", "DEMO · 经营账户", "异常样例",
+                        money(-2600), "未分类支出"));
+            }
+            case NORMAL -> { }
+        }
+    }
+
     PrototypeStateStore fresh() {
         var state = new PrototypeStateStore();
         for (Warehouse wh : Warehouse.values()) {
