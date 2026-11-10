@@ -87,22 +87,27 @@ public final class TradeQualityRepository {
         }
     }
 
-    private static final String DETAIL_SCOPE = """
-            WITH scope AS (SELECT p.warehouse_id FROM biz_operator_warehouse_permission p
-                           JOIN biz_warehouse w ON w.id=p.warehouse_id AND w.code<>'SYS-TRANSIT'
-                           WHERE p.operator_id=? AND p.operation='DETAIL' AND p.allowed=1)
+    private static final String VISIBLE_FIELDS = """
+            SELECT q.id,q.return_document_id,rd.document_no return_no,q.return_line_id,
+                   q.source_document_id,sd.document_no source_no,q.source_line_id,q.sku_id,
+                   q.quantity_scaled,q.initial_status,q.status,q.initial_warehouse_id,
+                   q.current_warehouse_id,q.source_warehouse_id,q.inspected_by,q.inspected_at,
+                   CASE WHEN q.transfer_document_id IS NULL OR t.id IS NOT NULL
+                        THEN q.inspection_note END AS inspection_note,
+                   t.id AS transfer_document_id,q.version,q.created_at,q.updated_at,rd.party_id,rd.document_date
+            FROM visible_quality v JOIN biz_return_quality q ON q.id=v.id
+            JOIN biz_document rd ON rd.id=q.return_document_id
+            JOIN biz_document sd ON sd.id=q.source_document_id
+            LEFT JOIN visible_documents t ON t.id=q.transfer_document_id
             """;
-    private static final String VISIBLE_WAREHOUSES = """
-            AND q.initial_warehouse_id IN scope AND q.current_warehouse_id IN scope
-            AND q.source_warehouse_id IN scope
+    private static final String QUALITY_FILTER = """
+            WHERE (? IS NULL OR q.status=?) AND (? IS NULL OR rd.party_id=?)
+              AND (? IS NULL OR rd.document_date>=?) AND (? IS NULL OR rd.document_date<=?)
             """;
 
     public Optional<Quality> findVisible(long operatorId, long id) {
-        try (PreparedStatement ps = connections.writeConnection().prepareStatement(DETAIL_SCOPE + """
-                SELECT q.*,rd.document_no return_no,rd.party_id,rd.document_date,sd.document_no source_no
-                FROM biz_return_quality q JOIN biz_document rd ON rd.id=q.return_document_id
-                JOIN biz_document sd ON sd.id=q.source_document_id WHERE q.id=?
-                """ + VISIBLE_WAREHOUSES)) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                InventoryLinkScope.SQL + VISIBLE_FIELDS + "WHERE q.id=?")) {
             ps.setLong(1, operatorId);
             ps.setLong(2, id);
             try (ResultSet rs = ps.executeQuery()) {
@@ -117,7 +122,7 @@ public final class TradeQualityRepository {
                                 int offset, int limit) {
         List<Quality> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                DETAIL_SCOPE + "SELECT q.*,rd.document_no return_no,rd.party_id,rd.document_date,sd.document_no source_no FROM biz_return_quality q INNER JOIN biz_document rd ON rd.id=q.return_document_id INNER JOIN biz_document sd ON sd.id=q.source_document_id WHERE (? IS NULL OR q.status=?) AND (? IS NULL OR rd.party_id=?) AND (? IS NULL OR rd.document_date>=?) AND (? IS NULL OR rd.document_date<=?)" + VISIBLE_WAREHOUSES + " ORDER BY q.id DESC LIMIT ? OFFSET ?")) {
+                InventoryLinkScope.SQL + VISIBLE_FIELDS + QUALITY_FILTER + " ORDER BY q.id DESC LIMIT ? OFFSET ?")) {
             bindSearch(ps, operatorId, status, partyId, from, to);
             ps.setInt(10, Math.max(1, limit));
             ps.setInt(11, Math.max(0, offset));
@@ -132,7 +137,10 @@ public final class TradeQualityRepository {
 
     public long count(long operatorId, String status, Long partyId, LocalDate from, LocalDate to) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                DETAIL_SCOPE + "SELECT COUNT(*) FROM biz_return_quality q INNER JOIN biz_document rd ON rd.id=q.return_document_id WHERE (? IS NULL OR q.status=?) AND (? IS NULL OR rd.party_id=?) AND (? IS NULL OR rd.document_date>=?) AND (? IS NULL OR rd.document_date<=?)" + VISIBLE_WAREHOUSES)) {
+                InventoryLinkScope.SQL + """
+                SELECT COUNT(*) FROM visible_quality v JOIN biz_return_quality q ON q.id=v.id
+                JOIN biz_document rd ON rd.id=q.return_document_id
+                """ + QUALITY_FILTER)) {
             bindSearch(ps, operatorId, status, partyId, from, to);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getLong(1) : 0L;
@@ -141,6 +149,34 @@ public final class TradeQualityRepository {
             throw new DbException("统计质量记录失败：" + e.getMessage(), e);
         }
     }
+
+    public List<VisibleQualityEvent> visibleEvents(long operatorId, long qualityId) {
+        var events = new ArrayList<VisibleQualityEvent>();
+        try (var ps = connections.writeConnection().prepareStatement(InventoryLinkScope.SQL + """
+                SELECT e.from_status,e.to_status,e.from_warehouse_id,e.to_warehouse_id,e.reason,e.created_at
+                FROM biz_return_quality_event e JOIN visible_quality q ON q.id=e.quality_id
+                WHERE e.quality_id=? AND e.from_warehouse_id IN detail_warehouses
+                  AND e.to_warehouse_id IN detail_warehouses
+                  AND (e.transfer_document_id IS NULL OR e.transfer_document_id IN
+                       (SELECT id FROM visible_documents))
+                ORDER BY e.id
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, qualityId);
+            try (var rs = ps.executeQuery()) {
+                while (rs.next()) events.add(new VisibleQualityEvent(rs.getString("from_status"),
+                        rs.getString("to_status"), rs.getLong("from_warehouse_id"),
+                        rs.getLong("to_warehouse_id"), rs.getString("reason"),
+                        parseTime(rs.getString("created_at"))));
+            }
+            return List.copyOf(events);
+        } catch (SQLException e) {
+            throw new DbException("读取授权质量历史失败。", e);
+        }
+    }
+
+    public record VisibleQualityEvent(String fromStatus, String toStatus, long fromWarehouseId,
+                                      long toWarehouseId, String reason, LocalDateTime createdAt) {}
 
     private static void bindSearch(PreparedStatement ps, long operatorId, String status, Long partyId,
                                    LocalDate from, LocalDate to) throws SQLException {

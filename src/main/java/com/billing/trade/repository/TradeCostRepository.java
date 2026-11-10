@@ -553,16 +553,30 @@ public final class TradeCostRepository {
         }
     }
 
-    /** GUI cost history: apply COST warehouse scope in SQL before LIMIT. */
+    // Cost authority does not independently authorize navigation to source documents.
+    private static final String VISIBLE_COST_ENTRIES = """
+            SELECT e.id,e.document_id,e.document_line_id,e.sku_id,e.warehouse_id,
+                   e.direction,e.quantity_scaled,e.amount_minor,e.unit_cost_scaled,
+                   e.algorithm,e.algorithm_version,e.cost_basis,e.fallback_reason,e.status,
+                   s.id AS source_document_id,sl.id AS source_line_id,cl.id AS source_layer_id,
+                   NULL AS business_event_id
+            FROM biz_cost_entry e JOIN biz_warehouse w ON w.id=e.warehouse_id
+            JOIN visible_documents d ON d.id=e.document_id
+            LEFT JOIN visible_documents s ON s.id=e.source_document_id
+            LEFT JOIN biz_document_line sl ON sl.id=e.source_line_id AND sl.document_id=s.id
+            LEFT JOIN biz_cost_layer cl ON cl.id=e.source_layer_id
+                 AND cl.source_document_id IN (SELECT id FROM visible_documents)
+                 AND cl.warehouse_id IN (SELECT warehouse_id FROM detail_warehouses)
+            WHERE w.code<>'SYS-TRANSIT' AND EXISTS (
+                SELECT 1 FROM biz_operator_warehouse_permission p JOIN actor a ON a.id=p.operator_id
+                WHERE p.warehouse_id=e.warehouse_id AND p.operation='COST' AND p.allowed=1)
+            """;
+
+    /** GUI cost history: apply COST and document scope in SQL before LIMIT. */
     public List<Entry> recentCostEntriesForOperator(long operatorId, int limit) {
         List<Entry> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT e.* FROM biz_cost_entry e JOIN biz_warehouse w ON w.id=e.warehouse_id "
-                        + "WHERE w.code<>'SYS-TRANSIT' AND EXISTS "
-                        + "(SELECT 1 FROM biz_operator_warehouse_permission p "
-                        + "WHERE p.operator_id=? AND p.warehouse_id=e.warehouse_id "
-                        + "AND p.operation='COST' AND p.allowed=1) "
-                        + "ORDER BY e.id DESC LIMIT ?")) {
+                InventoryLinkScope.SQL + VISIBLE_COST_ENTRIES + " ORDER BY e.id DESC LIMIT ?")) {
             ps.setLong(1, operatorId);
             ps.setInt(2, Math.max(1, limit));
             try (ResultSet rs = ps.executeQuery()) {
@@ -578,19 +592,35 @@ public final class TradeCostRepository {
     public List<Entry> costEntriesForOperatorDocument(long operatorId, long documentId) {
         List<Entry> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT e.* FROM biz_cost_entry e JOIN biz_warehouse w ON w.id=e.warehouse_id "
-                        + "WHERE e.document_id=? AND w.code<>'SYS-TRANSIT' AND EXISTS "
-                        + "(SELECT 1 FROM biz_operator_warehouse_permission p "
-                        + "WHERE p.operator_id=? AND p.warehouse_id=e.warehouse_id "
-                        + "AND p.operation='COST' AND p.allowed=1) ORDER BY e.id")) {
-            ps.setLong(1, documentId);
-            ps.setLong(2, operatorId);
+                InventoryLinkScope.SQL + VISIBLE_COST_ENTRIES + " AND e.document_id=? ORDER BY e.id")) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, documentId);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) result.add(mapEntry(rs));
             }
             return List.copyOf(result);
         } catch (SQLException e) {
             throw new DbException("读取授权范围内单据成本分录失败：" + e.getMessage(), e);
+        }
+    }
+
+    public List<Layer> visibleOpenLayers(long operatorId, long skuId, long warehouseId) {
+        var result = new ArrayList<Layer>();
+        try (var ps = connections.writeConnection().prepareStatement(InventoryLinkScope.SQL + """
+                SELECT l.* FROM biz_cost_layer l WHERE l.sku_id=? AND l.warehouse_id=?
+                  AND l.status='OPEN' AND l.remaining_quantity_scaled>0
+                  AND l.source_document_id IN (SELECT id FROM visible_documents)
+                ORDER BY l.id
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, skuId);
+            ps.setLong(3, warehouseId);
+            try (var rs = ps.executeQuery()) {
+                while (rs.next()) result.add(mapLayer(rs));
+            }
+            return List.copyOf(result);
+        } catch (SQLException e) {
+            throw new DbException("读取授权成本层失败。", e);
         }
     }
 

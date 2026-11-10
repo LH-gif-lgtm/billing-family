@@ -132,7 +132,7 @@ public final class TradeFinancialReportService {
     public List<TradeCostRepository.Layer> costLayers(long operatorId, long skuId, long warehouseId) {
         return readCostAuthorized(operatorId, () -> {
             inventoryAccess.require(operatorId, InventoryAction.COST, warehouseId);
-            return List.copyOf(costs.openLayers(skuId, warehouseId));
+            return costs.visibleOpenLayers(operatorId, skuId, warehouseId);
         });
     }
 

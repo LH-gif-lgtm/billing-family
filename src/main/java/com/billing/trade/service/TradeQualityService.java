@@ -90,6 +90,15 @@ public final class TradeQualityService {
                 .orElseThrow(() -> new TradeAccessDeniedException("质量记录不可见。")));
     }
 
+    public QualityDetail detail(long operatorId, long qualityId) {
+        return read(operatorId, () -> new QualityDetail(qualities.findVisible(operatorId, qualityId)
+                .orElseThrow(() -> new TradeAccessDeniedException("质量记录不可见。")),
+                qualities.visibleEvents(operatorId, qualityId)));
+    }
+
+    public record QualityDetail(TradeQualityRepository.Quality quality,
+                                List<TradeQualityRepository.VisibleQualityEvent> events) {}
+
     private <T> T read(long operatorId, java.util.function.Supplier<T> query) {
         if (access == null) {
             throw new TradeAccessDeniedException("质量记录需要有效的库存授权会话。");

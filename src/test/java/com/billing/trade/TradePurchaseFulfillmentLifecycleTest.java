@@ -97,7 +97,7 @@ class TradePurchaseFulfillmentLifecycleTest {
 
     @Test
     @DisplayName("三次部分收货：订单完成、库存/成本/应付与来源入库单一致")
-    void threePartialReceiptsReconcileStockCostAndPayable() {
+    void threePartialReceiptsReconcileStockCostAndPayable() throws java.sql.SQLException {
         long order = approvedOrder(false, "10", "5.00", "20", "7.00");
         List<TradeOrderRepository.OrderLine> lines = trade.orders().lines(order);
         long a = lines.get(0).id();
@@ -123,8 +123,16 @@ class TradePurchaseFulfillmentLifecycleTest {
         assertEquals(200_000L, trade.stock().balance(skuB, warehouseId));
         assertEquals("COMPLETED", trade.orders().find(order).orElseThrow().status());
 
-        assertEquals(6, trade.stock().ledger(skuA, warehouseId, 20).size()
-                + trade.stock().ledger(skuB, warehouseId, 20).size());
+        try (var count = database.connections().writeConnection().prepareStatement(
+                "SELECT COUNT(*) FROM biz_stock_ledger WHERE warehouse_id=? AND sku_id IN (?, ?)")) {
+            count.setLong(1, warehouseId);
+            count.setLong(2, skuA);
+            count.setLong(3, skuB);
+            try (var rows = count.executeQuery()) {
+                assertTrue(rows.next());
+                assertEquals(6, rows.getLong(1));
+            }
+        }
         assertEquals(trade.stock().balance(skuA, warehouseId),
                 trade.stock().ledgerNet(skuA, warehouseId));
         assertEquals(trade.stock().balance(skuB, warehouseId),

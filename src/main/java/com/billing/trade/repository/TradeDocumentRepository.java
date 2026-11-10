@@ -304,22 +304,23 @@ public final class TradeDocumentRepository {
                 "SELECT id,document_id,line_no,sku_id,unit_id,conversion_numerator,conversion_denominator,quantity_scaled,unit_price_scaled,amount_minor,tax_rate_bp,description_snapshot,source_line_id FROM biz_document_line WHERE document_id=? ORDER BY line_no")) {
             ps.setLong(1, documentId);
             try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    long source = rs.getLong("source_line_id");
-                    boolean sourceNull = rs.wasNull();
-                    String description = rs.getString("description_snapshot");
-                    result.add(new TradeDocumentLine(rs.getLong("id"), rs.getLong("document_id"),
-                            rs.getInt("line_no"), rs.getLong("sku_id"), rs.getLong("unit_id"),
-                            rs.getLong("conversion_numerator"), rs.getLong("conversion_denominator"),
-                            rs.getLong("quantity_scaled"), rs.getLong("unit_price_scaled"),
-                            rs.getLong("amount_minor"), rs.getInt("tax_rate_bp"),
-                            description, sourceNull ? null : source));
-                }
+                while (rs.next()) result.add(mapLine(rs));
             }
             return result;
         } catch (SQLException e) {
             throw new DbException("读取单据行失败：" + e.getMessage(), e);
         }
+    }
+
+    private static TradeDocumentLine mapLine(ResultSet rs) throws SQLException {
+        long source = rs.getLong("source_line_id");
+        boolean sourceNull = rs.wasNull();
+        return new TradeDocumentLine(rs.getLong("id"), rs.getLong("document_id"),
+                rs.getInt("line_no"), rs.getLong("sku_id"), rs.getLong("unit_id"),
+                rs.getLong("conversion_numerator"), rs.getLong("conversion_denominator"),
+                rs.getLong("quantity_scaled"), rs.getLong("unit_price_scaled"),
+                rs.getLong("amount_minor"), rs.getInt("tax_rate_bp"),
+                rs.getString("description_snapshot"), sourceNull ? null : source);
     }
 
     public Optional<TradeDocumentLine> line(long lineId) {
@@ -435,23 +436,105 @@ public final class TradeDocumentRepository {
         }
     }
 
-    private static final String INVENTORY_READ_SCOPE = """
-            WITH scope AS (SELECT p.warehouse_id FROM biz_operator_warehouse_permission p
-                           JOIN biz_warehouse w ON w.id=p.warehouse_id AND w.code<>'SYS-TRANSIT'
-                           WHERE p.operator_id=? AND p.operation='DETAIL' AND p.allowed=1)
-            """;
     private static final String INVENTORY_READ_FILTER = """
             FROM biz_document WHERE document_type=? AND (? IS NULL OR status=?)
-              AND (?=0 OR source_document_id IS NULL) AND warehouse_id IN scope
-              AND (target_warehouse_id IS NULL OR target_warehouse_id IN scope)
+              AND (?=0 OR source_document_id IS NULL)
+              AND id IN (SELECT id FROM visible_documents)
             """;
+
+    public Optional<TradeDocument> findInventoryVisible(long operatorId, long documentId) {
+        try (var ps = connections.writeConnection().prepareStatement(InventoryLinkScope.SQL + """
+                SELECT d.* FROM biz_document d WHERE d.id=?
+                AND d.id IN (SELECT id FROM visible_documents)
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, documentId);
+            TradeDocument header;
+            try (var rs = ps.executeQuery()) {
+                if (!rs.next()) return Optional.empty();
+                header = mapHeader(rs);
+            }
+            return Optional.of(withLines(header, inventoryVisibleLines(operatorId, documentId)));
+        } catch (SQLException e) {
+            throw new DbException("读取授权库存单据失败。", e);
+        }
+    }
+
+    private List<TradeDocumentLine> inventoryVisibleLines(long operatorId, long documentId)
+            throws SQLException {
+        var rows = new ArrayList<TradeDocumentLine>();
+        try (var ps = connections.writeConnection().prepareStatement(InventoryLinkScope.SQL + """
+                SELECT l.id,l.document_id,l.line_no,l.sku_id,l.unit_id,l.conversion_numerator,
+                       l.conversion_denominator,l.quantity_scaled,l.unit_price_scaled,
+                       l.amount_minor,l.tax_rate_bp,l.description_snapshot,
+                       CASE WHEN s.document_id IN (SELECT id FROM visible_documents) THEN s.id END source_line_id
+                FROM biz_document_line l LEFT JOIN biz_document_line s ON s.id=l.source_line_id
+                WHERE l.document_id=? AND l.document_id IN (SELECT id FROM visible_documents)
+                ORDER BY l.line_no
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, documentId);
+            try (var rs = ps.executeQuery()) {
+                while (rs.next()) rows.add(mapLine(rs));
+            }
+        }
+        return List.copyOf(rows);
+    }
+
+    public Optional<Long> findInventoryVisibleLineDocument(long operatorId, long lineId) {
+        try (var ps = connections.writeConnection().prepareStatement(InventoryLinkScope.SQL + """
+                SELECT document_id FROM biz_document_line WHERE id=?
+                  AND document_id IN (SELECT id FROM visible_documents)
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, lineId);
+            try (var rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(rs.getLong(1)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取授权库存明细失败。", e);
+        }
+    }
+
+    public Long visibleInventorySourceQualityId(long operatorId, long documentId) {
+        try (var ps = connections.writeConnection().prepareStatement(InventoryLinkScope.SQL + """
+                SELECT d.source_quality_id FROM biz_document d WHERE d.id=?
+                AND d.id IN (SELECT id FROM visible_documents)
+                AND d.source_quality_id IN (SELECT id FROM visible_quality)
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, documentId);
+            try (var rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : null;
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取授权质量关联失败。", e);
+        }
+    }
+
+    public Long visibleInventoryOrderId(long operatorId, long documentId) {
+        try (var ps = connections.writeConnection().prepareStatement(InventoryLinkScope.SQL + """
+                SELECT o.id FROM biz_document d JOIN biz_order o ON o.id=d.order_id
+                WHERE d.id=? AND d.id IN (SELECT id FROM visible_documents)
+                  AND o.warehouse_id IN detail_warehouses
+                  AND EXISTS (SELECT 1 FROM grants WHERE module=o.order_type AND operation='BROWSE')
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, documentId);
+            try (var rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : null;
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取授权订单关联失败。", e);
+        }
+    }
 
     /** 库存作业母单查询；excludeSourced=true 时排除由母单生成的子单据。 */
     public List<TradeDocument> searchInventory(long operatorId, TradeDocumentType type, String status,
                                                boolean excludeSourced, int offset, int limit) {
         List<TradeDocument> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                INVENTORY_READ_SCOPE + "SELECT * " + INVENTORY_READ_FILTER
+                InventoryLinkScope.SQL + "SELECT * " + INVENTORY_READ_FILTER
                         + " ORDER BY id DESC LIMIT ? OFFSET ?")) {
             ps.setLong(1, operatorId);
             ps.setString(2, type.name());
@@ -472,7 +555,7 @@ public final class TradeDocumentRepository {
     public long countInventory(long operatorId, TradeDocumentType type, String status,
                                boolean excludeSourced) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                INVENTORY_READ_SCOPE + "SELECT COUNT(*) " + INVENTORY_READ_FILTER)) {
+                InventoryLinkScope.SQL + "SELECT COUNT(*) " + INVENTORY_READ_FILTER)) {
             ps.setLong(1, operatorId);
             ps.setString(2, type.name());
             ps.setString(3, status);

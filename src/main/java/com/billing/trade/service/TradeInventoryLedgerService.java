@@ -159,7 +159,7 @@ public final class TradeInventoryLedgerService {
         if (offset < 0) {
             throw new BusinessException("库存流水页码不能为负数。");
         }
-        InventoryLedgerPage page = stock.read(connection -> ledger.ledger(connection, skuId,
+        InventoryLedgerPage page = stock.read(connection -> ledger.ledger(connection, operatorId, skuId,
                 warehouseId, documentNo, documentType, direction, fromDate, toDate,
                 offset, limit));
         if (!access.can(operatorId, InventoryAction.COST)

@@ -38,7 +38,7 @@ public final class TradeInventoryLedgerRepository {
     public record OverviewPage(List<OverviewRow> rows, long total) {
     }
 
-    public record InventoryLedgerRow(long id, long documentId, long documentLineId,
+    public record InventoryLedgerRow(Long id, Long documentId, Long documentLineId,
                                      String documentNo, String documentType,
                                      String documentSubtype, String documentStatus,
                                      String documentDate, String remark, String direction,
@@ -206,20 +206,15 @@ public final class TradeInventoryLedgerRepository {
     public List<SkuDocumentRow> documentsForSku(Connection connection, long skuId, long operatorId,
                                                int limit) {
         List<SkuDocumentRow> rows = new ArrayList<>();
-        try (PreparedStatement ps = connection.prepareStatement(
+        try (PreparedStatement ps = connection.prepareStatement(InventoryLinkScope.SQL +
                 """
-                WITH scope AS (SELECT warehouse_id FROM biz_operator_warehouse_permission
-                               WHERE operator_id=? AND operation='DETAIL' AND allowed=1)
                 SELECT d.id,d.document_no,d.document_type,d.document_subtype,d.status,d.document_date,
                        SUM(l.quantity_scaled) quantity_scaled,w.code warehouse_code,p.document_no parent_no
-                FROM biz_document d JOIN biz_document_line l ON l.document_id=d.id
+                FROM visible_documents v JOIN biz_document d ON d.id=v.id
+                JOIN biz_document_line l ON l.document_id=d.id
                 JOIN biz_warehouse w ON w.id=d.warehouse_id AND w.code<>'SYS-TRANSIT'
                 LEFT JOIN biz_document p ON p.id=d.source_document_id
-                  AND p.warehouse_id IN scope
-                  AND (p.target_warehouse_id IS NULL OR p.target_warehouse_id IN scope)
                 WHERE l.sku_id=? AND d.status IN ('APPROVED','POSTED','VOIDED')
-                  AND d.warehouse_id IN scope
-                  AND (d.target_warehouse_id IS NULL OR d.target_warehouse_id IN scope)
                 GROUP BY d.id ORDER BY d.document_date DESC,d.id DESC LIMIT ?
                 """)) {
             ps.setLong(1, operatorId);
@@ -242,17 +237,17 @@ public final class TradeInventoryLedgerRepository {
 
     public List<SkuQualityRow> qualitiesForSku(Connection connection, long skuId, long operatorId) {
         List<SkuQualityRow> rows = new ArrayList<>();
-        try (PreparedStatement ps = connection.prepareStatement(
+        try (PreparedStatement ps = connection.prepareStatement(InventoryLinkScope.SQL +
                 """
-                WITH scope AS (SELECT warehouse_id FROM biz_operator_warehouse_permission
-                               WHERE operator_id=? AND operation='DETAIL' AND allowed=1)
                 SELECT q.id,q.return_document_id,d.document_no return_no,q.status,q.quantity_scaled,
                        COALESCE((SELECT SUM(s.quantity_scaled) FROM biz_quality_scrap s
-                                 WHERE s.quality_id=q.id AND s.status='ACTIVE'),0) scrapped,
+                                 WHERE s.quality_id=q.id AND s.status='ACTIVE'
+                                   AND s.document_id IN (SELECT id FROM visible_documents)),0) scrapped,
                        w.code warehouse_code
-                FROM biz_return_quality q JOIN biz_document d ON d.id=q.return_document_id
+                FROM visible_quality v JOIN biz_return_quality q ON q.id=v.id
+                JOIN biz_document d ON d.id=q.return_document_id
                 JOIN biz_warehouse w ON w.id=q.current_warehouse_id AND w.code<>'SYS-TRANSIT'
-                WHERE q.sku_id=? AND q.current_warehouse_id IN scope AND d.warehouse_id IN scope
+                WHERE q.sku_id=?
                 ORDER BY q.id DESC
                 """)) {
             ps.setLong(1, operatorId);
@@ -273,12 +268,12 @@ public final class TradeInventoryLedgerRepository {
     public List<SkuProgressRow> transitProgressForSku(Connection connection, long skuId,
                                                      long operatorId, boolean canCost) {
         List<SkuProgressRow> rows = new ArrayList<>();
-        try (PreparedStatement ps = connection.prepareStatement(
+        try (PreparedStatement ps = connection.prepareStatement(InventoryLinkScope.SQL +
                 """
-                WITH scope AS (SELECT warehouse_id,operation FROM biz_operator_warehouse_permission
-                               WHERE operator_id=? AND allowed=1),
-                     detail AS (SELECT warehouse_id FROM scope WHERE operation='DETAIL'),
-                     cost AS (SELECT warehouse_id FROM scope WHERE operation='COST')
+                , cost AS (
+                    SELECT p.warehouse_id FROM biz_operator_warehouse_permission p
+                    JOIN actor a ON a.id=p.operator_id WHERE p.operation='COST' AND p.allowed=1
+                )
                 SELECT d.id document_id,d.document_no,p.shipped_scaled,p.received_scaled,
                        p.shipped_scaled-p.received_scaled in_transit,
                        CASE WHEN ?=1 AND d.warehouse_id IN cost AND d.target_warehouse_id IN cost
@@ -287,7 +282,7 @@ public final class TradeInventoryLedgerRepository {
                 JOIN biz_document d ON d.id=l.document_id
                 WHERE l.sku_id=? AND d.document_type='TRANSFER' AND d.status IN ('APPROVED','POSTED')
                   AND p.shipped_scaled>p.received_scaled
-                  AND d.warehouse_id IN detail AND d.target_warehouse_id IN detail
+                  AND d.id IN (SELECT id FROM visible_documents)
                 ORDER BY d.id DESC
                 """)) {
             ps.setLong(1, operatorId);
@@ -307,7 +302,7 @@ public final class TradeInventoryLedgerRepository {
         }
     }
 
-    public InventoryLedgerPage ledger(Connection connection, long skuId, long warehouseId,
+    public InventoryLedgerPage ledger(Connection connection, long operatorId, long skuId, long warehouseId,
                                       String documentNo, String documentType, String direction,
                                       String fromDate, String toDate, int offset, int limit) {
         String pattern = likePattern(documentNo);
@@ -315,29 +310,81 @@ public final class TradeInventoryLedgerRepository {
         String dir = blankToNull(direction);
         String from = blankToNull(fromDate);
         String to = blankToNull(toDate);
-        try (PreparedStatement ps = connection.prepareStatement(
-                "SELECT *,COUNT(*) OVER() total_count FROM v_inventory_ledger WHERE sku_id=? AND warehouse_id=? AND (? IS NULL OR document_no LIKE ? ESCAPE '\\') AND (? IS NULL OR document_type=?) AND (? IS NULL OR direction=?) AND (? IS NULL OR document_date>=?) AND (? IS NULL OR document_date<=?) ORDER BY id DESC LIMIT ? OFFSET ?")) {
-            ps.setLong(1, skuId);
-            ps.setLong(2, warehouseId);
-            ps.setString(3, pattern);
+        try (PreparedStatement ps = connection.prepareStatement(InventoryLinkScope.SQL + """
+                , projected AS (
+                    SELECT l.id AS sort_id,
+                           CASE WHEN v.id IS NOT NULL THEN l.id END AS id,
+                           v.id AS document_id,
+                           CASE WHEN v.id IS NOT NULL THEN l.document_line_id END AS document_line_id,
+                           CASE WHEN v.id IS NOT NULL THEN l.document_no END AS document_no,
+                           l.document_type,
+                           CASE WHEN v.id IS NOT NULL THEN l.document_subtype END AS document_subtype,
+                           CASE WHEN v.id IS NOT NULL THEN l.document_status END AS document_status,
+                           l.document_date,
+                           CASE WHEN v.id IS NOT NULL THEN l.remark END AS remark,
+                           l.direction,l.quantity_scaled,
+                           CASE WHEN v.id IS NOT NULL AND c.warehouse_id IS NOT NULL
+                                THEN l.unit_cost_scaled END AS unit_cost_scaled,
+                           CASE WHEN v.id IS NOT NULL AND c.warehouse_id IS NOT NULL
+                                THEN l.amount_minor END AS amount_minor,
+                           l.sku_code,l.warehouse_code,l.warehouse_name,
+                           CASE WHEN v.id IS NOT NULL AND p.id IS NOT NULL THEN l.parent_document_no END AS parent_document_no,
+                           CASE WHEN v.id IS NOT NULL THEN p.id END AS source_document_id,
+                           CASE WHEN v.id IS NOT NULL THEN q.id END AS source_quality_id,
+                           CASE WHEN v.id IS NOT NULL THEN l.operator_code END AS operator_code,
+                           CASE WHEN v.id IS NOT NULL THEN l.operator_name END AS operator_name,
+                           l.created_at
+                    FROM v_inventory_ledger l
+                    LEFT JOIN visible_documents v ON v.id=l.document_id
+                    LEFT JOIN visible_documents p ON p.id=l.source_document_id
+                    LEFT JOIN visible_quality q ON q.id=l.source_quality_id
+                    LEFT JOIN biz_operator_warehouse_permission c ON c.warehouse_id=l.warehouse_id
+                        AND c.operator_id=(SELECT id FROM actor) AND c.operation='COST' AND c.allowed=1
+                        AND EXISTS (SELECT 1 FROM grants WHERE module='INVENTORY' AND operation='COST')
+                    WHERE l.sku_id=? AND l.warehouse_id=?
+                      AND EXISTS (SELECT 1 FROM grants WHERE module='INVENTORY' AND operation='LEDGER')
+                      AND EXISTS (
+                        SELECT 1 FROM biz_operator_warehouse_permission w JOIN actor a ON a.id=w.operator_id
+                        JOIN biz_warehouse wh ON wh.id=w.warehouse_id AND wh.code<>'SYS-TRANSIT'
+                        WHERE w.warehouse_id=l.warehouse_id AND w.operation='LEDGER' AND w.allowed=1
+                      )
+                ), filtered AS (
+                    SELECT * FROM projected
+                    WHERE (? IS NULL OR document_no LIKE ? ESCAPE '\\'
+                                     OR parent_document_no LIKE ? ESCAPE '\\')
+                      AND (? IS NULL OR document_type=?) AND (? IS NULL OR direction=?)
+                      AND (? IS NULL OR document_date>=?) AND (? IS NULL OR document_date<=?)
+                ), page AS (
+                    SELECT * FROM filtered ORDER BY sort_id DESC LIMIT ? OFFSET ?
+                )
+                SELECT page.*, totals.total_count
+                FROM (SELECT COUNT(*) AS total_count FROM filtered) totals
+                LEFT JOIN page ON TRUE ORDER BY page.sort_id DESC
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, skuId);
+            ps.setLong(3, warehouseId);
             ps.setString(4, pattern);
-            ps.setString(5, type);
-            ps.setString(6, type);
-            ps.setString(7, dir);
-            ps.setString(8, dir);
-            ps.setString(9, from);
-            ps.setString(10, from);
-            ps.setString(11, to);
-            ps.setString(12, to);
-            ps.setInt(13, limit);
-            ps.setInt(14, offset);
+            ps.setString(5, pattern);
+            ps.setString(6, pattern);
+            ps.setString(7, type);
+            ps.setString(8, type);
+            ps.setString(9, dir);
+            ps.setString(10, dir);
+            ps.setString(11, from);
+            ps.setString(12, from);
+            ps.setString(13, to);
+            ps.setString(14, to);
+            ps.setInt(15, limit);
+            ps.setInt(16, offset);
             List<InventoryLedgerRow> rows = new ArrayList<>();
             long total = 0L;
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     total = rs.getLong("total_count");
-                    rows.add(new InventoryLedgerRow(rs.getLong("id"),
-                            rs.getLong("document_id"), rs.getLong("document_line_id"),
+                    if (nullableLong(rs, "sort_id") == null) continue;
+                    rows.add(new InventoryLedgerRow(nullableLong(rs, "id"),
+                            nullableLong(rs, "document_id"), nullableLong(rs, "document_line_id"),
                             rs.getString("document_no"), rs.getString("document_type"),
                             rs.getString("document_subtype"),
                             rs.getString("document_status"), rs.getString("document_date"),

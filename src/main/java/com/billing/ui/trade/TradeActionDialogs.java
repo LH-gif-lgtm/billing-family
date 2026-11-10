@@ -1621,10 +1621,18 @@ public final class TradeActionDialogs {
     public static void qualityDetail(TradeServices trade, TradeIdentityService identity,
                                      TradeQualityRepository.Quality quality) {
         if (quality == null) { ToastCenter.show("请选择质量记录。"); return; }
+        com.billing.trade.service.TradeQualityService.QualityDetail detail;
+        try {
+            detail = trade.qualityService().detail(operator(identity), quality.id());
+        } catch (RuntimeException denied) {
+            fail("质量详情", denied);
+            return;
+        }
+        quality = detail.quality();
         Map<Long, Warehouse> warehouses = warehouseMap(trade);
         Map<Long, String> operators = operatorMap(trade);
         List<Row> events = new ArrayList<>();
-        for (var event : trade.qualities().events(quality.id())) {
+        for (var event : detail.events()) {
             events.add(new Row(event.createdAt().toString(), event.fromStatus() == null
                             ? "创建" : qualityStatusLabel(event.fromStatus()),
                     qualityStatusLabel(event.toStatus()),
@@ -1652,7 +1660,7 @@ public final class TradeActionDialogs {
                 {"转仓单据", quality.transferDocumentId() == null ? ""
                         : documentNo(trade, quality.transferDocumentId())}}),
                 title("质量事件"), table(events, "时间", "原状态", "新状态", "原仓", "目标仓", "原因")));
-        dialog.showAndWait();
+        showInventoryProtected(dialog);
     }
 
     public static void newTransfer(TradeServices trade, TradeIdentityService identity,
@@ -2122,9 +2130,11 @@ public final class TradeActionDialogs {
                 new TableView<>();
         table.setId("inventoryLedgerRows");
         table.getColumns().add(inventoryColumn("日期", r -> r.documentDate()));
-        table.getColumns().add(inventoryColumn("单据号", r -> r.documentNo()));
+        table.getColumns().add(inventoryColumn("单据号", r -> r.documentNo() == null
+                ? "受限业务单据" : r.documentNo()));
         table.getColumns().add(inventoryColumn("类型", r -> documentTypeLabel(r.documentType())));
-        table.getColumns().add(inventoryColumn("状态", r -> statusLabel(r.documentStatus())));
+        table.getColumns().add(inventoryColumn("状态",
+                r -> r.documentStatus() == null ? "" : statusLabel(r.documentStatus())));
         table.getColumns().add(inventoryColumn("方向", r -> "IN".equals(r.direction()) ? "入库" : "出库"));
         table.getColumns().add(inventoryColumn("数量", r -> qty(r.quantityScaled())));
         table.getColumns().add(inventoryColumn("单位成本", r -> price(r.unitCostScaled())));
@@ -2147,7 +2157,11 @@ public final class TradeActionDialogs {
                 if (page[0] >= pages) page[0] = pages - 1;
                 pageLabel.setText("第 " + (page[0] + 1) + " / " + pages + " 页 · 共 "
                         + result.total() + " 条");
-            } catch (RuntimeException e) { fail("库存流水", e); }
+            } catch (RuntimeException e) {
+                table.getItems().clear();
+                pageLabel.setText("当前范围不可查看");
+                fail("库存流水", e);
+            }
         };
         Button query = new Button("查询");
         query.setOnAction(e -> { page[0] = 0; refresh.run(); });
@@ -2164,7 +2178,7 @@ public final class TradeActionDialogs {
                     new javafx.scene.control.TableRow<>();
             tableRow.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2 && !tableRow.isEmpty()) {
-                    inventoryDocumentDetail(trade, identity, tableRow.getItem().documentId());
+                    openInventoryLedgerDocument(trade, identity, tableRow.getItem().documentId());
                 }
             });
             return tableRow;
@@ -2177,7 +2191,7 @@ public final class TradeActionDialogs {
         openDocument.setOnAction(e -> {
             var selected = table.getSelectionModel().getSelectedItem();
             if (selected == null) { ToastCenter.show("请选择流水行。"); return; }
-            inventoryDocumentDetail(trade, identity, selected.documentId());
+            openInventoryLedgerDocument(trade, identity, selected.documentId());
         });
         FlowPane pager = new FlowPane(8, 8, previous, next, pageLabel, new Label("每页"), sizes,
                 openDocument);
@@ -2372,6 +2386,15 @@ public final class TradeActionDialogs {
         Dialog<ButtonType> dialog = detailDialog("原始单据 · " + document.documentNo());
         dialog.getDialogPane().setContent(box);
         showInventoryProtected(dialog);
+    }
+
+    private static void openInventoryLedgerDocument(TradeServices trade, TradeIdentityService identity,
+                                                    Long documentId) {
+        if (documentId == null) {
+            ToastCenter.show("当前只可查看本仓流水，不能打开关联单据。");
+            return;
+        }
+        inventoryDocumentDetail(trade, identity, documentId);
     }
 
     private static String inventorySourceNumber(TradeServices trade, long operatorId,

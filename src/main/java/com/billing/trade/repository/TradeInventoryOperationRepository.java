@@ -175,6 +175,30 @@ public final class TradeInventoryOperationRepository {
         }
     }
 
+    public List<Move> visibleMoves(long operatorId, long parentDocumentId) {
+        var result = new ArrayList<Move>();
+        try (var ps = connections.writeConnection().prepareStatement(InventoryLinkScope.SQL + """
+                SELECT m.id,m.parent_document_id,m.parent_line_id,m.move_type,m.quantity_scaled,
+                       m.cost_minor,m.child_document_id,m.child_line_id,
+                       CASE WHEN m.source_quality_id IN (SELECT id FROM visible_quality)
+                            THEN m.source_quality_id END AS source_quality_id,
+                       NULL AS business_event_id,m.created_at
+                FROM biz_inventory_move m WHERE m.parent_document_id=?
+                  AND m.parent_document_id IN (SELECT id FROM visible_documents)
+                  AND m.child_document_id IN (SELECT id FROM visible_documents)
+                ORDER BY m.id
+                """)) {
+            ps.setLong(1, operatorId);
+            ps.setLong(2, parentDocumentId);
+            try (var rs = ps.executeQuery()) {
+                while (rs.next()) result.add(mapMove(rs));
+            }
+            return List.copyOf(result);
+        } catch (SQLException e) {
+            throw new DbException("读取授权库存移动失败。", e);
+        }
+    }
+
     public void insertSnapshot(long documentId, long skuId, long warehouseId,
                                long bookScaled, long physicalScaled, long differenceScaled,
                                long bookCostMinor, long ledgerWatermark) {

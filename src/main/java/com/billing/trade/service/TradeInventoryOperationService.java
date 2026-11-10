@@ -152,55 +152,27 @@ public final class TradeInventoryOperationService {
     }
 
     public List<TradeDocumentLine> visibleLines(long operatorId, long documentId) {
-        return access().readStable(operatorId, () -> {
-            requireVisibleDocument(operatorId, documentId);
-            return documents.lines(documentId);
-        });
+        return requireVisible(operatorId, documentId).lines();
     }
 
     public Long visibleOrderId(long operatorId, long documentId) {
         return access().readStable(operatorId, () -> {
             requireVisibleDocument(operatorId, documentId);
-            return documents.orderId(documentId);
+            return documents.visibleInventoryOrderId(operatorId, documentId);
         });
     }
 
     public Long visibleSourceQualityId(long operatorId, long documentId) {
         return access().readStable(operatorId, () -> {
             requireVisibleDocument(operatorId, documentId);
-            return documents.sourceQualityId(documentId);
+            return documents.visibleInventorySourceQualityId(operatorId, documentId);
         });
     }
 
     private TradeDocument requireVisibleDocument(long operatorId, long documentId) {
-        List<Long> scope = requireInventoryReadScope(operatorId);
-        TradeDocument doc = documents.find(documentId).orElseThrow(
-                () -> new TradeAccessDeniedException("没有获准查看该库存单据。"));
-        if (doc.documentType().module() != TradeModule.INVENTORY) {
-            authorization.require(operatorId, doc.documentType().module(), TradeOperation.BROWSE);
-        }
-        Long target = documents.targetWarehouseId(documentId);
-        if (doc.documentType() == TradeDocumentType.TRANSFER && doc.sourceDocumentId() != null) {
-            TradeDocument parent = require(doc.sourceDocumentId());
-            Long parentTarget = documents.targetWarehouseId(parent.id());
-            if (scope.contains(parent.warehouseId()) && scope.contains(parentTarget)) {
-                return doc;
-            }
-            throw new TradeAccessDeniedException("没有获准查看调拨单据的完整仓范围。");
-        }
-        if (doc.warehouseId() == null || !scope.contains(doc.warehouseId())
-                || (target != null && !scope.contains(target))) {
-            throw new TradeAccessDeniedException("没有获准查看该库存单据。");
-        }
-        if ((doc.documentSubtype() == TradeDocumentSubtype.PURCHASE_RETURN
-                || doc.documentSubtype() == TradeDocumentSubtype.SALE_RETURN)
-                && doc.sourceDocumentId() != null
-                && documents.find(doc.sourceDocumentId())
-                        .filter(source -> source.warehouseId() != null
-                                && scope.contains(source.warehouseId())).isEmpty()) {
-            throw new TradeAccessDeniedException("没有获准查看退货单据的完整仓范围。");
-        }
-        return doc;
+        requireInventoryReadScope(operatorId);
+        return documents.findInventoryVisible(operatorId, documentId)
+                .orElseThrow(() -> new TradeAccessDeniedException("没有获准查看该库存单据。"));
     }
 
     private static void requireInventoryDocumentType(TradeDocumentType type) {
@@ -243,9 +215,9 @@ public final class TradeInventoryOperationService {
 
     public TradeInventoryOperationRepository.Progress progress(long operatorId, long documentLineId) {
         return access().readStable(operatorId, () -> {
-            var line = documents.line(documentLineId).orElseThrow(
+            long documentId = documents.findInventoryVisibleLineDocument(operatorId, documentLineId).orElseThrow(
                     () -> new TradeAccessDeniedException("该库存明细不可见。"));
-            var doc = requireVisibleDocument(operatorId, line.documentId());
+            var doc = requireVisibleDocument(operatorId, documentId);
             var result = progressInternal(documentLineId);
             return movementCostsVisible(operatorId, doc) ? result
                     : new TradeInventoryOperationRepository.Progress(documentLineId,
@@ -263,7 +235,7 @@ public final class TradeInventoryOperationService {
             var doc = requireVisibleDocument(operatorId, documentId);
             requireMovementScope(operatorId, doc, InventoryAction.LEDGER);
             boolean costs = movementCostsVisible(operatorId, doc);
-            var moves = operations.moves(documentId);
+            var moves = operations.visibleMoves(operatorId, documentId);
             return new MovementPreview(costs, costs ? List.copyOf(moves) : moves.stream()
                     .map(m -> new TradeInventoryOperationRepository.Move(m.id(), m.parentDocumentId(),
                             m.parentLineId(), m.moveType(), m.quantityScaled(), 0L,
@@ -275,10 +247,16 @@ public final class TradeInventoryOperationService {
     public record MovementPreview(boolean costsVisible,
                                   List<TradeInventoryOperationRepository.Move> moves) {}
 
-    public List<com.billing.trade.audit.TradeAuditEvent> visibleHistory(long operatorId, long documentId) {
+    public record InventoryHistoryRow(java.time.LocalDateTime createdAt, String action,
+                                      String result, String reason) {}
+
+    public List<InventoryHistoryRow> visibleHistory(long operatorId, long documentId) {
         return access().readStable(operatorId, () -> {
             var doc = requireVisibleDocument(operatorId, documentId);
-            return audit.history(doc.documentType().name(), Long.toString(documentId));
+            return audit.history(doc.documentType().name(), Long.toString(documentId)).stream()
+                    .map(event -> new InventoryHistoryRow(event.createdAt(), event.action(),
+                            event.result(), event.reason()))
+                    .toList();
         });
     }
 
@@ -603,12 +581,14 @@ public final class TradeInventoryOperationService {
     }
 
     public long qualityScrapRemaining(long operatorId, long qualityId) {
-        access().require(operatorId, InventoryAction.QUALITY_SCRAP);
-        var quality = qualities.find(qualityId)
-                .orElseThrow(() -> new BusinessException("质量记录不存在。"));
-        long consumed = operations.activeScrappedQuantity(qualityId)
-                + operations.pendingScrappedQuantity(qualityId, -1L);
-        return Math.max(0L, quality.quantityScaled() - consumed);
+        return access().readStable(operatorId, () -> {
+            var quality = qualities.findVisible(operatorId, qualityId)
+                    .orElseThrow(() -> new TradeAccessDeniedException("当前身份无法查看该质量记录。"));
+            access().require(operatorId, InventoryAction.QUALITY_SCRAP, quality.currentWarehouseId());
+            long consumed = operations.activeScrappedQuantity(qualityId)
+                    + operations.pendingScrappedQuantity(qualityId, -1L);
+            return Math.max(0L, quality.quantityScaled() - consumed);
+        });
     }
 
     public void voidScrap(long documentId, long operatorId, String reason, String key) {
