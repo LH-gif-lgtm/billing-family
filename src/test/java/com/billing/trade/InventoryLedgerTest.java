@@ -276,6 +276,28 @@ class InventoryLedgerTest {
         assertThrows(TradeAccessDeniedException.class, () -> trade.orderService().require(local));
     }
 
+    @Test void newlyCreatedWarehouseStaysHiddenUntilExplicitGrant() {
+        long freshWarehouse = trade.masterData().insertWarehouse(new Warehouse(0,
+                "LEDGER-NEW", "新仓", null, null, null, false, "ACTIVE"));
+        long local = trade.orders().insertOrder("CLOSURE-LOCAL", "PURCHASE", supplier, wh1,
+                DATE, 100L, operator);
+        long hidden = trade.orders().insertOrder("CLOSURE-NEW", "PURCHASE", supplier,
+                freshWarehouse, DATE, 200L, operator);
+        assertFalse(trade.inventoryAccessService().visibleWarehouseIds(operator,
+                InventoryAction.DETAIL).contains(freshWarehouse));
+        assertEquals(1L, trade.workbenchReadService().summary(operator).purchases());
+        assertEquals(List.of(local), trade.orderService().search("PURCHASE", null, null,
+                null, null, null, null, null, 0, 10).stream().map(row -> row.id()).toList());
+        assertThrows(TradeAccessDeniedException.class, () -> trade.orderService().require(hidden));
+
+        trade.inventoryAccessService().setWarehouse(operator, operator, freshWarehouse,
+                InventoryAction.DETAIL, true);
+        assertTrue(trade.inventoryAccessService().visibleWarehouseIds(operator,
+                InventoryAction.DETAIL).contains(freshWarehouse));
+        assertEquals(2L, trade.workbenchReadService().summary(operator).purchases());
+        assertEquals(hidden, trade.orderService().require(hidden).id());
+    }
+
     @Test void legacyPaymentReadRejectsSpoofedOrMissingSession() {
         assertEquals(0L, trade.settlementService().countPayments(operator, null, null, null, null, null));
         family.securitySession().switchTo(readerSessionValue);
