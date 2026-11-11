@@ -1,0 +1,4 @@
+Verified Java owner PID, #32770 and expected title; scenario=RejectEmpty
+Native filename value set and read back
+Empty input did not close picker and did not select a file
+Picker closed normally

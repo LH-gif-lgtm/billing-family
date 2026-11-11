@@ -1,0 +1,5 @@
+Verified Java owner PID, #32770 and expected title; scenario=OverwriteYes
+Native filename value set and read back
+Verified prompt #32770 owned by the test picker
+Verified overwrite caption and owner HWND: TDM_CLICK_BUTTON 6
+Picker closed normally

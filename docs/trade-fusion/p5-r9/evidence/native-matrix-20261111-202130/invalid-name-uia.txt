@@ -1,0 +1,5 @@
+Verified Java owner PID, #32770 and expected title; scenario=Reject
+Native filename value set and read back
+Verified prompt #32770 owned by the test picker
+Verified owner HWND: WM_COMMAND 1 for validation notice
+Picker closed normally
