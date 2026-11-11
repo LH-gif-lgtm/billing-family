@@ -44,7 +44,7 @@ class PrototypePerformanceTest {
         for (int i = 0; i < OPEN_ITEMS; i++) {
             state.openItems.add(new OpenItem("VOL-AR-" + String.format("%04d", i),
                     "往来单位 " + i, i % 2 == 0, SyntheticDataProvider.money(100 + i),
-                    SyntheticDataProvider.money(i % 4 == 0 ? 100 + i : 0)));
+                    SyntheticDataProvider.money(i % 4 == 0 ? 100 + i : 0), SyntheticDataProvider.DATE));
         }
         for (int i = 0; i < FUNDS; i++) {
             state.funds.add(new FundFlow("VOL-FD-" + String.format("%04d", i), "DEMO · 经营账户",

@@ -16,6 +16,8 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.TextField;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -28,6 +30,9 @@ final class AnalysisPages {
     private final Workbench app;
     private final SyntheticBusinessRepository repo;
     private ReportPlan selectedPlan;
+    private String selectedDatasetId;
+    private String editingId;
+    private String editingName;
 
     AnalysisPages(Workbench app) { this.app = app; repo = app.repo; }
 
@@ -171,122 +176,402 @@ final class AnalysisPages {
         var tabs = app.tabs("目录", "目录", "设计器", "历史");
         var panel = switch (app.tab()) {
             case "设计器" -> designer();
-            case "历史" -> records(List.of(col("方案编号", 180), col("字段", 270), col("分组 / 排序", 255)),
-                    repo.reports().stream().map(saved -> new Record(() -> app.show(saved.id(), "演示方案 · 当前会话",
-                            propertyList("字段", String.join("、", saved.plan().fields()), "匹配文字", saved.plan().term(),
-                                    "状态条件", saved.plan().status(), "分组", saved.plan().group(), "排序", saved.plan().sort()),
-                            button("恢复到设计器", "report-restore", "primary", () -> {
-                                selectedPlan = saved.plan();
-                                app.route(Center.REPORTS, "设计器");
-                            })), saved.id(), String.join("、", saved.plan().fields()),
-                            saved.plan().group() + " / " + saved.plan().sort()))
-                    .toList(), List.of(), null, null, app.scale());
-            default -> box(14, "panel", row(12, text("合成数据报表目录", "section-title"), stretch(),
-                            button("打开设计器", "report-designer", "primary", () -> app.route(Center.REPORTS, "设计器"))),
-                    reportLink("销售订单透视", "在当前可见销售订单上组合筛选、分组与金额汇总。"),
-                    reportLink("库存数量样例", "查看合成库存位置和数量；完整库存报表待独立定义。"),
-                    reportLink("资金流水样例", "查看合成资金流水；不输出正式文件。"));
+            case "历史" -> history();
+            default -> catalog();
         };
         return List.of(tabs, panel);
     }
 
-    private Node reportLink(String title, String description) {
-        return button(title + "  →", null, "notification-link", () -> {
-            var action = switch (title) {
-                case "库存数量样例" -> app.notificationLink("查看库存查询", Center.INVENTORY, "库存查询");
-                case "资金流水样例" -> app.notificationLink("查看资金流水", Center.FUNDS, "资金流水");
-                default -> app.notificationLink("打开设计器", Center.REPORTS, "设计器");
-            };
-            app.show(title, "演示目录", wrap(description, "muted"), action);
-        });
-    }
-
-    private VBox designer() {
-        var fields = List.of(new CheckBox("单号"), new CheckBox("客户"), new CheckBox("仓库"),
-                new CheckBox("状态"), new CheckBox("金额"));
-        fields.forEach(c -> c.setSelected(true));
-        var term = field("report-condition", "输入客户或单号片段");
-        var status = select("report-status", List.of("全部状态", "待审核", "部分执行", "已完成"));
-        var sorting = select("report-sort", List.of("金额从高到低", "金额从低到高", "单号升序"));
-        var grouping = select("report-group", List.of("不分组", "按仓库", "按客户"));
-        var sum = new CheckBox("显示金额汇总");
-        sum.setSelected(true);
-        sum.setId("report-total");
-        if (selectedPlan != null) {
-            var restored = selectedPlan;
-            selectedPlan = null;
-            fields.forEach(check -> check.setSelected(restored.fields().contains(check.getText())));
-            term.setText(restored.term());
-            status.setValue(restored.status());
-            sorting.setValue(restored.sort());
-            grouping.setValue(restored.group());
-            sum.setSelected(restored.subtotal());
-        }
-        var feedback = wrap("", "form-error");
-        var conditions = row(12, fieldLabel("包含文字", term), fieldLabel("状态", status));
-        var layout = box(16, "panel",
-                text("销售订单透视 · 演示设计器", "section-title"),
-                wrap("配置字段、条件、排序与分组，再在合成数据中预览。", "muted"),
-                text("选择字段", "field-caption"), flow(fields.toArray(Node[]::new)),
-                conditions, flow(fieldLabel("排序方式", sorting), fieldLabel("分组方式", grouping), sum), feedback);
-        java.util.function.Consumer<String> preview = mode -> {
-            var active = fields.stream().filter(CheckBox::isSelected).map(CheckBox::getText).toList();
-            if (active.isEmpty()) { feedback.setText("请至少选择一个字段。"); return; }
-            feedback.setText("");
-            var matching = repo.orders(Center.SALES).stream().filter(o -> (o.id() + o.party()).toLowerCase(Locale.ROOT)
-                    .contains(term.getText().strip().toLowerCase(Locale.ROOT)))
-                    .filter(o -> status.getValue().equals("全部状态") || o.status().title.equals(status.getValue()))
-                    .sorted(switch (sorting.getValue()) {
-                        case "金额从高到低" -> Comparator.comparing(Order::total).reversed();
-                        case "金额从低到高" -> Comparator.comparing(Order::total);
-                        default -> Comparator.comparing(Order::id);
-                    }).toList();
-            var body = box(9, null);
-            var columns = active.stream().map(field -> field.equals("金额") ? num("金额（元）", 135)
-                    : col(field, field.equals("客户") ? 175 : 135)).toList();
-            var actions = flow(badge(matching.size() + " 条演示记录", "neutral"));
-            if (repo.writable(Center.REPORTS)) actions.getChildren().add(button("保存演示方案", "report-save", "primary", () ->
-                    app.safe(() -> {
-                        repo.saveReport(new ReportPlan(active, term.getText().strip(), status.getValue(),
-                                sorting.getValue(), grouping.getValue(), sum.isSelected()));
-                        app.route(Center.REPORTS, "历史");
-                        app.message("已保存演示方案；退出后清空。", false);
-                    })));
-            var groups = new LinkedHashMap<String, List<Order>>();
-            for (var order : matching) {
-                String key = switch (grouping.getValue()) {
-                    case "按仓库" -> order.warehouse().title;
-                    case "按客户" -> order.party();
-                    default -> "全部匹配记录";
-                };
-                groups.computeIfAbsent(key, unused -> new ArrayList<>()).add(order);
-            }
-            if (matching.isEmpty()) body.getChildren().add(wrap("没有匹配记录，请调整条件后重新预览。", "muted"));
-            else groups.forEach((key, orders) -> {
-                body.getChildren().add(wrap(key + " · " + orders.size() + " 条", "section-title"));
-                var previewTable = Ui.table(columns, app.scale());
-                previewTable.setId(null);
-                previewTable.setFixedCellSize(41 * app.scale());
-                previewTable.setPrefHeight((Math.min(orders.size(), 8) + 1) * 42 * app.scale());
-                previewTable.setMinHeight(90);
-                previewTable.getItems().setAll(orders.stream().map(o -> new Record(active.stream().map(col -> switch (col) {
-                        case "单号" -> o.id(); case "客户" -> o.party(); case "仓库" -> o.warehouse().title;
-                        case "状态" -> o.status().title; default -> money(o.total());
-                    }).toList(), null)).toList());
-                body.getChildren().add(previewTable);
-                if (sum.isSelected()) body.getChildren().add(text("小计 " + money(total(orders)), "value"));
+    private VBox catalog() {
+        var visible = ReportDatasets.visible(repo);
+        var layout = box(14, "panel",
+                row(12, text("专业报表中心", "section-title"), stretch(),
+                        badge("合成数据 · 仅预览", "neutral"),
+                        button("打开设计器", "report-designer", "primary", () -> app.route(Center.REPORTS, "设计器"))),
+                wrap("选择数据集，配置字段、条件、分组与列宽，实时预览并保存演示方案。库存、资金与往来全部来自当前可见合成数据。", "muted"));
+        var inventory = box(6, null, text("库存报表", "field-caption"));
+        var funds = box(6, null, text("资金报表", "field-caption"));
+        var parties = box(6, null, text("往来报表", "field-caption"));
+        var orders = box(6, null, text("订单报表", "field-caption"));
+        for (var dataset : visible) {
+            var link = button(dataset.title() + "  →", "report-new-" + dataset.id(), "notification-link", () -> {
+                selectedDatasetId = dataset.id();
+                app.route(Center.REPORTS, "设计器");
             });
-            if (sum.isSelected() && !matching.isEmpty() && active.contains("金额")) {
-                body.getChildren().add(text("合计 " + matching.size() + " 条 · " + money(total(matching)), "value"));
-            }
-            app.showReport(mode, "仅预览 · 不打印，不生成或保存任何业务文件", actions, body);
-        };
-        layout.getChildren().add(flow(button("预览报表", "report-preview", "primary", () -> preview.accept("报表预览")),
-                button("打印预览", "report-print", "secondary", () -> preview.accept("打印预览")),
-                button("导出预览", "report-export", "secondary", () -> preview.accept("导出预览"))));
+            link.setMaxWidth(Double.MAX_VALUE);
+            var target = switch (dataset.id()) {
+                case "inventory-balance", "inventory-flow", "inventory-ledger", "inventory-valuation",
+                        "inventory-turnover", "inventory-anomaly" -> inventory;
+                case "sales-orders", "purchase-orders" -> orders;
+                case "party-ar", "party-ap", "party-aging", "party-summary" -> parties;
+                default -> funds;
+            };
+            target.getChildren().add(link);
+        }
+        var columns = new ArrayList<Node>();
+        if (inventory.getChildren().size() > 1) columns.add(inventory);
+        if (funds.getChildren().size() > 1) columns.add(funds);
+        if (parties.getChildren().size() > 1) columns.add(parties);
+        if (orders.getChildren().size() > 1) columns.add(orders);
+        layout.getChildren().add(flow(columns.toArray(Node[]::new)));
+        if (visible.isEmpty()) layout.getChildren().add(wrap("当前演示身份没有可用的报表数据集。", "muted"));
         return layout;
     }
 
+    private VBox history() {
+        var rows = repo.reports().stream().map(saved -> {
+            var dataset = ReportDatasets.ALL.stream().filter(d -> d.id().equals(saved.plan().dataset()))
+                    .findFirst();
+            String title = dataset.map(ReportDatasets.Dataset::title).orElse(saved.plan().dataset());
+            return new Record(() -> app.show(saved.name(), "演示方案 · 当前会话 · " + saved.id(),
+                    propertyList("数据集", title, "字段", String.join("、", saved.plan().fields()),
+                            "条件数", saved.plan().conditions().size() + " 条",
+                            "分组", saved.plan().groupField().isBlank() ? "不分组" : saved.plan().groupField(),
+                            "排序", saved.plan().sortField().isBlank() ? "不排序"
+                                    : saved.plan().sortField() + (saved.plan().descending() ? " · 降序" : " · 升序")),
+                    flow(button("恢复到设计器", "report-restore", "primary", () -> {
+                        selectedPlan = saved.plan();
+                        editingId = saved.id();
+                        editingName = saved.name();
+                        app.route(Center.REPORTS, "设计器");
+                    }), button("重命名", "report-rename", "secondary", () -> renameDrawer(saved)),
+                            button("删除", "report-delete", "danger", () -> app.safe(() -> {
+                                repo.deleteReport(saved.id());
+                                app.closeDrawer();
+                                app.route(Center.REPORTS, "历史");
+                                app.message("演示方案已删除。", false);
+                            })))), saved.id(), saved.name(), title,
+                    String.join("、", saved.plan().fields()),
+                    saved.plan().groupField().isBlank() ? "不分组" : saved.plan().groupField());
+        }).toList();
+        var table = records(List.of(col("方案编号", 120), col("方案名称", 170), col("数据集", 130),
+                        col("字段", 240), col("分组", 120)), rows, List.of(), null, null, app.scale());
+        var layout = box(12, "panel", row(12, text("已保存方案", "section-title"), stretch(),
+                wrap(repo.exportable() ? "导出预览可用（不生成文件）。" : "当前身份无 EXPORT 权限。", "muted", "small")), table);
+        if (rows.isEmpty()) layout.getChildren().add(wrap("还没有保存的方案，打开设计器创建第一个演示报表。", "muted"));
+        return layout;
+    }
+
+    private void renameDrawer(SavedReport saved) {
+        var name = field("report-rename-name", "输入新的方案名称");
+        name.setText(saved.name());
+        app.show("重命名方案", "演示方案 · 当前会话",
+                fieldLabel("方案名称", name),
+                flow(button("确认重命名", "report-rename-ok", "primary", () -> app.safe(() -> {
+                    repo.renameReport(saved.id(), name.getText());
+                    app.closeDrawer();
+                    app.route(Center.REPORTS, "历史");
+                    app.message("方案已重命名。", false);
+                })), wrap("只改当前会话的演示名称，不写文件。", "muted", "small")));
+    }
+
+    private VBox designer() {
+        var datasets = ReportDatasets.visible(repo);
+        if (datasets.isEmpty()) {
+            return box(12, "panel", wrap("当前演示身份没有可用的报表数据集。", "muted"));
+        }
+        var datasetSelect = select("report-dataset", datasets.stream().map(ReportDatasets.Dataset::title).toList());
+        if (selectedDatasetId != null) {
+            datasets.stream().filter(d -> d.id().equals(selectedDatasetId)).findFirst()
+                    .ifPresent(d -> datasetSelect.setValue(d.title()));
+            selectedDatasetId = null;
+        }
+        var fieldsHost = box(4, null);
+        var conditionsHost = box(5, null);
+        var sortField = select("report-sort-field", List.of("不排序"));
+        var sortDir = select("report-sort-dir", List.of("升序", "降序"));
+        var groupSelect = select("report-group", List.of("不分组"));
+        var anyMatch = new CheckBox("任一条件满足（OR）");
+        anyMatch.setId("report-any");
+        var subtotal = new CheckBox("分组小计");
+        subtotal.setSelected(true);
+        subtotal.setId("report-subtotal");
+        var total = new CheckBox("合计行");
+        total.setSelected(true);
+        total.setId("report-total");
+        var quick = field("report-condition", "快速包含：单号、客户、商品等");
+        var nameField = field("report-name", "方案名称（留空自动生成）");
+        var feedback = wrap("", "form-error");
+        var selectedOrder = new ArrayList<String>();
+        var checks = new LinkedHashMap<String, CheckBox>();
+        var widthInputs = new LinkedHashMap<String, TextField>();
+        var conditionFields = new ArrayList<ComboBox<String>>();
+        var conditionOps = new ArrayList<ComboBox<String>>();
+        var conditionValues = new ArrayList<TextField>();
+        var currentDataset = new ReportDatasets.Dataset[]{datasets.getFirst()};
+        var rebuildOrder = new Runnable[1];
+
+        Runnable rebuild = () -> {
+            var dataset = datasets.stream().filter(d -> d.title().equals(datasetSelect.getValue()))
+                    .findFirst().orElse(datasets.getFirst());
+            currentDataset[0] = dataset;
+            var fields = ReportDatasets.visibleFields(dataset, repo);
+            selectedOrder.removeIf(key -> fields.stream().noneMatch(f -> f.key().equals(key)));
+            for (var field : fields) {
+                if (!selectedOrder.contains(field.key())) selectedOrder.add(field.key());
+            }
+            checks.clear();
+            widthInputs.clear();
+            for (var field : fields) {
+                var check = new CheckBox(field.label());
+                check.setId("field-" + field.key());
+                check.setSelected(selectedOrder.contains(field.key()));
+                check.selectedProperty().addListener((o, a, b) -> {
+                    if (b && !selectedOrder.contains(field.key())) selectedOrder.add(field.key());
+                    if (!b) selectedOrder.remove(field.key());
+                    rebuildOrder[0].run();
+                });
+                checks.put(field.key(), check);
+                var width = new TextField(String.valueOf((int) field.width()));
+                width.setId("width-" + field.key());
+                width.setPrefColumnCount(4);
+                widthInputs.put(field.key(), width);
+            }
+            rebuildOrder[0].run();
+            conditionFields.clear();
+            conditionOps.clear();
+            conditionValues.clear();
+            conditionsHost.getChildren().clear();
+            for (int i = 0; i < 3; i++) {
+                var fieldSelect = select("cond-field-" + i, fields.stream().map(ReportDatasets.Field::label).toList());
+                var opSelect = select("cond-op-" + i, ReportEngine.OPS);
+                var valueField = field("cond-value-" + i, "条件值");
+                conditionFields.add(fieldSelect);
+                conditionOps.add(opSelect);
+                conditionValues.add(valueField);
+                conditionsHost.getChildren().add(row(6, fieldSelect, opSelect, valueField));
+            }
+            sortField.getItems().setAll(fields.stream().map(ReportDatasets.Field::label).toList());
+            sortField.setValue("不排序");
+            groupSelect.getItems().setAll(fields.stream().map(ReportDatasets.Field::label).toList());
+            groupSelect.getItems().addFirst("不分组");
+            groupSelect.setValue("不分组");
+        };
+        rebuildOrder[0] = () -> {
+            var rows = new ArrayList<Node>();
+            for (var key : selectedOrder) {
+                var check = checks.get(key);
+                var width = widthInputs.get(key);
+                if (check == null || width == null) continue;
+                var up = button("↑", "field-up-" + key, "text-action", () -> {
+                    int index = selectedOrder.indexOf(key);
+                    if (index > 0) { java.util.Collections.swap(selectedOrder, index, index - 1); rebuildOrder[0].run(); }
+                });
+                var down = button("↓", "field-down-" + key, "text-action", () -> {
+                    int index = selectedOrder.indexOf(key);
+                    if (index >= 0 && index < selectedOrder.size() - 1) {
+                        java.util.Collections.swap(selectedOrder, index, index + 1); rebuildOrder[0].run();
+                    }
+                });
+                rows.add(row(6, check, stretch(), text("列宽", "muted", "small"), width, up, down));
+            }
+            fieldsHost.getChildren().setAll(rows);
+        };
+
+        if (selectedPlan != null) {
+            var restored = selectedPlan;
+            selectedPlan = null;
+            var target = ReportDatasets.ALL.stream().filter(d -> d.id().equals(restored.dataset())).findFirst();
+            target.ifPresent(d -> datasetSelect.setValue(d.title()));
+            rebuild.run();
+            selectedOrder.clear();
+            selectedOrder.addAll(restored.fields());
+            for (var entry : checks.entrySet()) entry.getValue().setSelected(selectedOrder.contains(entry.getKey()));
+            for (var entry : widthInputs.entrySet()) {
+                Double width = restored.widths().get(entry.getKey());
+                if (width != null) entry.getValue().setText(String.valueOf(width.intValue()));
+            }
+            for (int i = 0; i < Math.min(restored.conditions().size(), 3); i++) {
+                int index = i;
+                var condition = restored.conditions().get(index);
+                ReportDatasets.ALL.stream().flatMap(d -> d.fields().stream())
+                        .filter(f -> f.key().equals(condition.field())).map(ReportDatasets.Field::label)
+                        .findFirst().ifPresent(label -> conditionFields.get(index).setValue(label));
+                conditionOps.get(index).setValue(condition.op());
+                conditionValues.get(index).setText(condition.value());
+            }
+            anyMatch.setSelected(restored.anyMatch());
+            subtotal.setSelected(restored.subtotal());
+            total.setSelected(restored.total());
+            sortField.setValue(restored.sortField().isBlank() ? "不排序"
+                    : labelOf(currentDataset[0], restored.sortField()));
+            sortDir.setValue(restored.descending() ? "降序" : "升序");
+            groupSelect.setValue(restored.groupField().isBlank() ? "不分组"
+                    : labelOf(currentDataset[0], restored.groupField()));
+            rebuildOrder[0].run();
+        } else {
+            rebuild.run();
+        }
+        datasetSelect.valueProperty().addListener((o, a, b) -> rebuild.run());
+
+        var layout = box(14, "panel",
+                row(12, text("专业报表设计器", "section-title"), stretch(), badge("实时计算 · 合成数据", "neutral")),
+                wrap("选择数据集 → 配置字段与列宽 → 多条件筛选 → 排序分组 → 预览保存。所有结果都由当前可见合成数据实时计算。", "muted"),
+                fieldLabel("数据集", datasetSelect),
+                text("字段与列顺序", "field-caption"), fieldsHost,
+                text("筛选条件（最多三条）", "field-caption"), conditionsHost, anyMatch,
+                flow(fieldLabel("排序字段", sortField), fieldLabel("方向", sortDir),
+                        fieldLabel("分组字段", groupSelect)),
+                flow(subtotal, total, fieldLabel("快速包含", quick)),
+                fieldLabel("方案名称", nameField), feedback);
+
+        java.util.function.Consumer<String> preview = mode -> {
+            feedback.setText("");
+            try {
+                var plan = collectPlan(currentDataset[0], selectedOrder, checks, widthInputs,
+                        conditionFields, conditionOps, conditionValues, anyMatch, subtotal, total,
+                        sortField, sortDir, groupSelect, quick);
+                var result = ReportEngine.run(repo, plan);
+                app.showReport(mode, "仅预览 · 不打印，不生成或保存任何业务文件", previewActions(mode, plan, result), previewBody(result, plan));
+            } catch (SecurityException | IllegalArgumentException ex) {
+                feedback.setText(ex.getMessage());
+            }
+        };
+        var saveButton = button("保存方案", "report-save", "secondary", () -> app.safe(() -> {
+                    try {
+                        var plan = collectPlan(currentDataset[0], selectedOrder, checks, widthInputs,
+                                conditionFields, conditionOps, conditionValues, anyMatch, subtotal, total,
+                                sortField, sortDir, groupSelect, quick);
+                        var name = nameField.getText().isBlank()
+                                ? "演示方案 " + (repo.reports().size() + 1) : nameField.getText();
+                        repo.saveReport(name, plan);
+                        nameField.clear();
+                        app.route(Center.REPORTS, "历史");
+                        app.message("演示方案已保存；退出后清空。", false);
+                    } catch (SecurityException | IllegalArgumentException ex) { feedback.setText(ex.getMessage()); }
+                }));
+        var saveAsButton = button("另存为", "report-save-as", "secondary", () -> app.safe(() -> {
+                    try {
+                        var plan = collectPlan(currentDataset[0], selectedOrder, checks, widthInputs,
+                                conditionFields, conditionOps, conditionValues, anyMatch, subtotal, total,
+                                sortField, sortDir, groupSelect, quick);
+                        var name = nameField.getText().strip();
+                        if (name.isEmpty()) { feedback.setText("另存为需要填写方案名称。"); return; }
+                        repo.saveReport(name, plan);
+                        nameField.clear();
+                        app.route(Center.REPORTS, "历史");
+                        app.message("已另存为新方案。", false);
+                    } catch (SecurityException | IllegalArgumentException ex) { feedback.setText(ex.getMessage()); }
+                }));
+        saveButton.setDisable(!repo.writable(Center.REPORTS));
+        saveAsButton.setDisable(!repo.writable(Center.REPORTS));
+        layout.getChildren().add(flow(button("预览报表", "report-preview", "primary",
+                () -> preview.accept("报表预览")), saveButton, saveAsButton));
+        var exportButton = button("导出预览", "report-export", "secondary", () -> preview.accept("导出预览"));
+        exportButton.setDisable(!repo.exportable());
+        var printButton = button("打印预览", "report-print", "secondary", () -> preview.accept("打印预览"));
+        layout.getChildren().add(flow(exportButton, printButton,
+                wrap(repo.exportable() ? "导出预览不生成文件。" : "当前身份无 EXPORT 权限，导出预览已禁用。", "muted", "small")));
+        return layout;
+    }
+
+    private static String labelOf(ReportDatasets.Dataset dataset, String key) {
+        return dataset.fields().stream().filter(f -> f.key().equals(key))
+                .map(ReportDatasets.Field::label).findFirst().orElse("不排序");
+    }
+
+    private ReportPlan collectPlan(ReportDatasets.Dataset dataset, List<String> order,
+                                   java.util.Map<String, CheckBox> checks,
+                                   java.util.Map<String, TextField> widthInputs,
+                                   List<ComboBox<String>> conditionFields, List<ComboBox<String>> conditionOps,
+                                   List<TextField> conditionValues,
+                                   CheckBox anyMatch, CheckBox subtotal, CheckBox total,
+                                   ComboBox<String> sortField, ComboBox<String> sortDir,
+                                   ComboBox<String> groupSelect, TextField quick) {
+        var fields = order.stream().filter(key -> checks.containsKey(key) && checks.get(key).isSelected()).toList();
+        if (fields.isEmpty()) throw new IllegalArgumentException("请至少选择一个字段。");
+        var widths = new LinkedHashMap<String, Double>();
+        for (var key : fields) {
+            var input = widthInputs.get(key);
+            double width = dataset.fields().stream().filter(f -> f.key().equals(key))
+                    .map(ReportDatasets.Field::width).findFirst().orElse(120.0);
+            if (input != null && !input.getText().isBlank()) {
+                try { width = Math.max(50, Math.min(480, Integer.parseInt(input.getText().strip()))); }
+                catch (NumberFormatException ex) { throw new IllegalArgumentException("列宽需要填写数字。"); }
+            }
+            widths.put(key, width);
+        }
+        var conditions = new ArrayList<ReportCondition>();
+        var quickText = quick.getText().strip();
+        if (!quickText.isEmpty()) {
+            dataset.fields().stream().filter(f -> f.type() == ReportDatasets.Type.TEXT).findFirst()
+                    .ifPresent(f -> conditions.add(new ReportCondition(f.key(), "包含", quickText)));
+        }
+        for (int i = 0; i < conditionFields.size(); i++) {
+            String label = conditionFields.get(i).getValue();
+            String value = conditionValues.get(i).getText();
+            if (label == null || value == null || value.isBlank()) continue;
+            var field = dataset.fields().stream().filter(f -> f.label().equals(label)).findFirst();
+            if (field.isEmpty()) continue;
+            var op = conditionOps.get(i).getValue();
+            conditions.add(new ReportCondition(field.get().key(), op == null ? "包含" : op, value.strip()));
+        }
+        String sort = dataset.fields().stream().filter(f -> f.label().equals(sortField.getValue()))
+                .map(ReportDatasets.Field::key).findFirst().orElse("");
+        String group = groupSelect.getValue() == null || groupSelect.getValue().equals("不分组") ? ""
+                : dataset.fields().stream().filter(f -> f.label().equals(groupSelect.getValue()))
+                .map(ReportDatasets.Field::key).findFirst().orElse("");
+        return new ReportPlan(dataset.id(), fields, conditions, anyMatch.isSelected(), sort,
+                "降序".equals(sortDir.getValue()), group, subtotal.isSelected(), total.isSelected(), widths);
+    }
+
+    private Node previewActions(String mode, ReportPlan plan, ReportEngine.Result result) {
+        var actions = new ArrayList<Node>();
+        actions.add(badge(mode + " · " + result.matched() + " 条", "neutral"));
+        if (repo.writable(Center.REPORTS)) {
+            actions.add(button("保存当前方案", "report-save", "primary", () -> app.safe(() -> {
+                var name = "演示方案 " + (repo.reports().size() + 1);
+                repo.saveReport(name, plan);
+                app.closeDrawer();
+                app.route(Center.REPORTS, "历史");
+                app.message("演示方案已保存；退出后清空。", false);
+            })));
+        }
+        if (!repo.exportable()) actions.add(badge("无 EXPORT 权限 · 仅屏幕预览", "warning"));
+        return flow(actions.toArray(Node[]::new));
+    }
+
+    private Node previewBody(ReportEngine.Result result, ReportPlan plan) {
+        var display = result.displayRows(plan.subtotal(), plan.total());
+        int pageSize = 20;
+        var page = new int[]{0};
+        var summary = text("", "muted");
+        summary.setId("report-summary");
+        var host = box(6, null);
+        var prev = button("上一页", "report-page-prev", "secondary", () -> { });
+        var next = button("下一页", "report-page-next", "secondary", () -> { });
+        var render = new Runnable[1];
+        render[0] = () -> {
+            int from = Math.min(page[0] * pageSize, display.size());
+            int to = Math.min(from + pageSize, display.size());
+            var columns = new ArrayList<Ui.Column>();
+            for (var field : result.fields()) {
+                double width = plan.widths().getOrDefault(field.key(), field.width());
+                boolean numeric = field.type() == ReportDatasets.Type.MONEY
+                        || field.type() == ReportDatasets.Type.INT
+                        || field.type() == ReportDatasets.Type.DECIMAL;
+                columns.add(new Ui.Column(field.label(), width, numeric ? "num" : ""));
+            }
+            var table = Ui.table(columns, app.scale());
+            table.setId(null);
+            table.setFixedCellSize(38 * app.scale());
+            table.setPrefHeight((Math.min(to - from, 10) + 1) * 39 * app.scale());
+            table.setMinHeight(90);
+            table.getItems().setAll(display.subList(from, to).stream()
+                    .map(row -> new Record(row.values(), null)).toList());
+            host.getChildren().setAll(table);
+            summary.setText("共 " + result.matched() + " 条匹配 · " + display.size() + " 行（含小计/合计） · 第 "
+                    + (display.isEmpty() ? 0 : page[0] + 1) + "/" + Math.max(1, (display.size() + pageSize - 1) / pageSize) + " 页");
+            prev.setDisable(page[0] == 0);
+            next.setDisable((page[0] + 1) * pageSize >= display.size());
+        };
+        prev.setOnAction(e -> { if (page[0] > 0) { page[0]--; render[0].run(); } });
+        next.setOnAction(e -> { if ((page[0] + 1) * pageSize < display.size()) { page[0]++; render[0].run(); } });
+        render[0].run();
+        var body = box(8, null, summary, row(8, prev, next), host,
+                wrap("小计/合计由当前命中数据实时计算；分页只影响渲染，不改变计算结果。", "muted", "small"));
+        return body;
+    }
     List<Node> intelligence() {
         var insights = insights();
         var counts = new long[]{0, 0, 0};

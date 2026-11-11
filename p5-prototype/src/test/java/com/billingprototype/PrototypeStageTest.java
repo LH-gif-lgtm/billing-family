@@ -116,17 +116,14 @@ final class PrototypeStageTest {
                 click(scene, "nav-finance"); shot(scene, "centers/finance-default"); click(scene, "tab-试算平衡");
                 shot(scene, "centers/finance-interaction"); detail(scene); shot(scene, "centers/finance-detail"); click(scene, "close-drawer");
                 click(scene, "nav-reports"); shot(scene, "centers/reports-default"); click(scene, "report-designer");
-                select(scene, "report-group", 1); text(scene, "report-condition", "DEMO-SO");
+                select(scene, "report-group", 3); text(scene, "report-condition", "DEMO-SO");
                 shot(scene, "centers/reports-interaction"); click(scene, "report-preview");
-                var drawerTexts = scene.getRoot().lookupAll(".value").stream()
-                        .map(n -> ((Label) n).getText()).toList();
-                assertTrue(drawerTexts.stream().anyMatch(t -> t.startsWith("合计 ") && t.contains("条 · ")),
-                        "合计行缺失：" + drawerTexts);
+                assertTrue(node(scene, "report-summary", Label.class).getText().contains("条匹配"));
                 shot(scene, "centers/reports-detail"); click(scene, "report-save");
                 assertEquals(1, rig.repo().reports().size());
                 detail(scene); click(scene, "report-restore");
-                assertEquals("DEMO-SO", node(scene, "report-condition", TextField.class).getText());
-                assertEquals("按仓库", node(scene, "report-group", ComboBox.class).getValue());
+                assertEquals("DEMO-SO", node(scene, "cond-value-0", TextField.class).getText());
+                assertEquals("仓库", node(scene, "report-group", ComboBox.class).getValue());
                 click(scene, "report-export"); click(scene, "close-drawer");
                 click(scene, "report-print"); click(scene, "close-drawer");
                 text(scene, "global-search", "DEMO-PO-108"); click(scene, "global-search-go");
@@ -214,6 +211,127 @@ final class PrototypeStageTest {
         });
     }
 
+    @Test void reportDesignerCoversInventoryFundsPartyDatasetsAndPermissions() throws Exception {
+        fx(() -> {
+            var rig = open(1280, 720);
+            try {
+                var scene = rig.stage().getScene();
+                click(scene, "nav-reports");
+                assertNotNull(scene.lookup("#report-new-inventory-balance"));
+                assertNotNull(scene.lookup("#report-new-party-aging"));
+                shot(scene, "reports/catalog");
+                click(scene, "report-designer");
+                select(scene, "report-dataset", 2);
+                assertNotNull(scene.lookup("#field-sku"));
+                assertNotNull(scene.lookup("#field-unitCost"));
+                click(scene, "report-preview");
+                assertTrue(node(scene, "report-summary", Label.class).getText().contains("条匹配"));
+                shot(scene, "reports/inventory-balance-preview");
+                click(scene, "close-drawer");
+                select(scene, "report-dataset", 9);
+                click(scene, "report-preview");
+                assertTrue(node(scene, "report-summary", Label.class).getText().contains("条匹配"));
+                shot(scene, "reports/funds-flows-preview");
+                click(scene, "close-drawer");
+                select(scene, "report-dataset", 15);
+                select(scene, "cond-field-0", 4);
+                select(scene, "cond-op-0", 3);
+                text(scene, "cond-value-0", "60");
+                click(scene, "report-preview");
+                assertTrue(node(scene, "report-summary", Label.class).getText().contains("条匹配"));
+                shot(scene, "reports/party-aging-filtered");
+                click(scene, "close-drawer");
+                shot(scene, "reports/designer-party-aging");
+                role(scene, Role.READ_ONLY);
+                click(scene, "nav-reports");
+                click(scene, "report-designer");
+                assertTrue(button(scene, "report-export").isDisabled());
+                assertTrue(button(scene, "report-save").isDisabled());
+                click(scene, "report-preview");
+                assertTrue(node(scene, "report-summary", Label.class).getText().contains("条匹配"));
+                shot(scene, "reports/readonly-no-export");
+                click(scene, "close-drawer");
+                role(scene, Role.NO_COST);
+                click(scene, "nav-reports");
+                assertNull(scene.lookup("#report-new-inventory-valuation"));
+                click(scene, "report-designer");
+                select(scene, "report-dataset", 2);
+                assertNull(scene.lookup("#field-unitCost"));
+                click(scene, "report-preview");
+                assertTrue(node(scene, "report-summary", Label.class).getText().contains("条匹配"));
+                shot(scene, "reports/no-cost-masked");
+                click(scene, "close-drawer");
+                role(scene, Role.A);
+                click(scene, "nav-reports");
+                click(scene, "report-designer");
+                select(scene, "report-dataset", 2);
+                click(scene, "report-preview");
+                var summary = node(scene, "report-summary", Label.class).getText();
+                assertTrue(summary.contains(rig.repo().stock().size() + " 条匹配"), summary);
+                shot(scene, "reports/warehouse-a-only");
+                click(scene, "close-drawer");
+            } finally { rig.stage().close(); }
+            return null;
+        });
+    }
+
+    @Test void reportPlansCanBeSavedRenamedDeletedAndRestored() throws Exception {
+        fx(() -> {
+            var rig = open(1280, 720);
+            try {
+                var scene = rig.stage().getScene();
+                click(scene, "nav-reports"); click(scene, "report-designer");
+                text(scene, "report-name", "经营月报");
+                select(scene, "report-group", 3);
+                text(scene, "report-condition", "DEMO-SO");
+                click(scene, "report-save");
+                assertEquals(1, rig.repo().reports().size());
+                assertEquals("经营月报", rig.repo().reports().getFirst().name());
+                detail(scene); click(scene, "report-rename");
+                text(scene, "report-rename-name", "经营月报 · 修订");
+                click(scene, "report-rename-ok");
+                assertEquals("经营月报 · 修订", rig.repo().reports().getFirst().name());
+                detail(scene); click(scene, "report-restore");
+                assertEquals("DEMO-SO", node(scene, "cond-value-0", TextField.class).getText());
+                assertEquals("仓库", node(scene, "report-group", ComboBox.class).getValue());
+                text(scene, "report-name", "经营月报副本");
+                click(scene, "report-save-as");
+                assertEquals(2, rig.repo().reports().size());
+                detail(scene); click(scene, "report-delete");
+                assertEquals(1, rig.repo().reports().size());
+                shot(scene, "reports/history-after-delete");
+            } finally { rig.stage().close(); }
+            return null;
+        });
+    }
+
+    @Test void volumeScenarioPagesReportPreviewWithinResponseBound() throws Exception {
+        fx(() -> {
+            var rig = open(1280, 720);
+            try {
+                var scene = rig.stage().getScene();
+                node(scene, "scenario-menu", MenuButton.class).getItems().stream()
+                        .filter(item -> "数据压力演示".equals(item.getText())).findFirst().orElseThrow().fire();
+                var volumeSales = rig.repo().orders(Center.SALES).size();
+                assertTrue(volumeSales >= 1500, "volume sales=" + volumeSales);
+                click(scene, "nav-reports"); click(scene, "report-designer");
+                long start = System.nanoTime();
+                click(scene, "report-preview");
+                long ms = (System.nanoTime() - start) / 1_000_000;
+                var summary = node(scene, "report-summary", Label.class).getText();
+                assertTrue(summary.contains(volumeSales + " 条匹配"), summary);
+                assertTrue(summary.contains("第 1/"), summary);
+                assertTrue(ms < 3_000, "千级预览响应超过 3 秒：" + ms + " ms");
+                System.out.println("PERF stage-report-1500 " + ms + " ms · " + summary);
+                click(scene, "report-page-next");
+                assertTrue(node(scene, "report-summary", Label.class).getText().contains("第 2/"));
+                shot(scene, "reports/volume-paged");
+                click(scene, "close-drawer");
+            } finally { rig.stage().close(); }
+            return null;
+        });
+    }
+
     @Test void independentApplicationEntryAndDensePagesAtLargeFont() throws Exception {
         fx(() -> {
             var stage = new Stage(StageStyle.UNDECORATED);
@@ -266,7 +384,8 @@ final class PrototypeStageTest {
                 menu(scene, "demo-error").fire(); assertNull(scene.lookup("#data-table"));
                 shot(scene, "states/error");
                 click(scene, "refresh"); shot(scene, "states/loading");
-                rig.repo().saveReport(new ReportPlan(List.of("金额"), "", "全部状态", "单号升序", "不分组", true));
+                rig.repo().saveReport("隔离方案", new ReportPlan("sales-orders", List.of("amount"), List.of(),
+                        false, "id", false, "", true, true, java.util.Map.of()));
                 assertFalse(rig.repo().reports().isEmpty());
             } finally { rig.stage().close(); }
             var fresh = open(1280, 720);

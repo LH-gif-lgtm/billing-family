@@ -84,7 +84,17 @@ final class Model {
 
     record Transfer(String id, String sku, Warehouse source, Warehouse target, int quantity, boolean arrived) {}
 
-    record OpenItem(String id, String party, boolean receivable, BigDecimal original, BigDecimal remaining) {}
+    record OpenItem(String id, String party, boolean receivable, BigDecimal original, BigDecimal remaining,
+                    String date) {
+        int ageDays() {
+            try {
+                return (int) java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.parse(date),
+                        java.time.LocalDate.parse(SyntheticDataProvider.DATE));
+            } catch (RuntimeException ex) {
+                return 0;
+            }
+        }
+    }
 
     record FundFlow(String id, String account, String item, BigDecimal amount, String description) {}
     record Contact(String name, Warehouse warehouse, String note) {}
@@ -105,9 +115,17 @@ final class Model {
 
     record LedgerView(String type, String sku, String warehouse, int quantity, String reference, String peer) {}
 
-    record ReportPlan(List<String> fields, String term, String status, String sort, String group, boolean subtotal) {
-        ReportPlan { fields = List.copyOf(fields); }
+    record ReportCondition(String field, String op, String value) {}
+
+    record ReportPlan(String dataset, List<String> fields, List<ReportCondition> conditions, boolean anyMatch,
+                      String sortField, boolean descending, String groupField, boolean subtotal, boolean total,
+                      java.util.Map<String, Double> widths) {
+        ReportPlan {
+            fields = List.copyOf(fields);
+            conditions = List.copyOf(conditions);
+            widths = java.util.Map.copyOf(widths);
+        }
     }
 
-    record SavedReport(String id, ReportPlan plan) {}
+    record SavedReport(String id, String name, ReportPlan plan) {}
 }

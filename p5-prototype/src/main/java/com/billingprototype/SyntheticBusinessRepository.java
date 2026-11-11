@@ -149,7 +149,8 @@ final class SyntheticBusinessRepository {
         data.moves.addFirst(new Move(data.nextId("MV"), line.sku(), current.warehouse(), null, id,
                 sales ? "销售出库" : "采购入库", delta));
         BigDecimal amount = line.price().multiply(BigDecimal.valueOf(quantity));
-        data.openItems.addFirst(new OpenItem(data.nextId(sales ? "AR" : "AP"), current.party(), sales, amount, amount));
+        data.openItems.addFirst(new OpenItem(data.nextId(sales ? "AR" : "AP"), current.party(), sales, amount,
+                amount, SyntheticDataProvider.DATE));
         var updatedLines = new java.util.ArrayList<>(current.lines());
         updatedLines.set(lineIndex, line.withFulfilled(quantity));
         Status state = current.completed() + quantity == current.planned() ? Status.DONE : Status.PARTIAL;
@@ -264,7 +265,8 @@ final class SyntheticBusinessRepository {
         if (!item.receivable() && amount.compareTo(accountBalance()) > 0) {
             throw new IllegalArgumentException("演示账户余额不足。");
         }
-        var next = new OpenItem(item.id(), item.party(), item.receivable(), item.original(), item.remaining().subtract(amount));
+        var next = new OpenItem(item.id(), item.party(), item.receivable(), item.original(),
+                item.remaining().subtract(amount), item.date());
         data.openItems.set(data.openItems.indexOf(item), next);
         data.funds.addFirst(new FundFlow(data.nextId("FD"), "DEMO · 经营账户", id,
                 item.receivable() ? amount : amount.negate(), item.receivable() ? "客户收款核销" : "供应商付款核销"));
@@ -373,9 +375,44 @@ final class SyntheticBusinessRepository {
     }
 
     List<SavedReport> reports() { read(Center.REPORTS); return List.copyOf(data.reportHistory); }
-    void saveReport(ReportPlan plan) {
+
+    boolean exportable() {
+        return readable(Center.REPORTS) && permission != null && permission.canExport(role());
+    }
+
+    SavedReport saveReport(String name, ReportPlan plan) {
         write(Center.REPORTS);
         if (plan == null || plan.fields().isEmpty()) throw new IllegalArgumentException("请选择至少一个字段。");
-        data.reportHistory.addFirst(new SavedReport(data.nextId("RP"), plan));
+        var saved = new SavedReport(data.nextId("RP"), reportName(name), plan);
+        data.reportHistory.addFirst(saved);
+        return saved;
+    }
+
+    SavedReport renameReport(String id, String name) {
+        write(Center.REPORTS);
+        var index = reportIndex(id);
+        var renamed = new SavedReport(data.reportHistory.get(index).id(), reportName(name),
+                data.reportHistory.get(index).plan());
+        data.reportHistory.set(index, renamed);
+        return renamed;
+    }
+
+    void deleteReport(String id) {
+        write(Center.REPORTS);
+        data.reportHistory.remove(reportIndex(id));
+    }
+
+    private int reportIndex(String id) {
+        for (int i = 0; i < data.reportHistory.size(); i++) {
+            if (data.reportHistory.get(i).id().equals(id)) return i;
+        }
+        throw new IllegalArgumentException("该演示方案不存在或已被删除。");
+    }
+
+    private static String reportName(String name) {
+        var value = name == null ? "" : name.strip();
+        if (value.isEmpty()) throw new IllegalArgumentException("请填写方案名称。");
+        if (value.length() > 40) throw new IllegalArgumentException("方案名称最多 40 个字。");
+        return value;
     }
 }

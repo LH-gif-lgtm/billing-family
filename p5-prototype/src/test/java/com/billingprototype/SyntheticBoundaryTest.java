@@ -77,7 +77,7 @@ final class SyntheticBoundaryTest {
         assertFalse(repo.writable(Center.SALES));
         assertThrows(SecurityException.class, () -> repo.changeOrder(Center.PURCHASE, "DEMO-PO-108", Status.APPROVED));
         assertThrows(SecurityException.class, () -> repo.settle("DEMO-AR-106", money(1)));
-        assertThrows(SecurityException.class, () -> repo.saveReport(plan()));
+        assertThrows(SecurityException.class, () -> repo.saveReport("演示方案 1", plan()));
         assertThrows(SecurityException.class, () -> repo.inventoryAdjustment("报损", SKU[0], Warehouse.A, 1));
     }
 
@@ -135,7 +135,7 @@ final class SyntheticBoundaryTest {
                 new SyntheticPermissionProvider(), session, scenarios);
         assertEquals(DemoScenario.NORMAL, managed.scenario());
         managed.ship(SKU[0], Warehouse.A, Warehouse.B, 5);
-        managed.saveReport(plan());
+        managed.saveReport("演示方案 1", plan());
         session.switchTo(Role.A);
         assertThrows(SecurityException.class, () -> managed.switchScenario(DemoScenario.REORDER));
         session.switchTo(Role.ADMIN);
@@ -152,7 +152,7 @@ final class SyntheticBoundaryTest {
 
     @Test void newProcessEquivalentResetsOrdersStockAndReports() {
         repo.ship(SKU[0], Warehouse.A, Warehouse.B, 6);
-        repo.saveReport(plan());
+        repo.saveReport("演示方案 1", plan());
         assertEquals(1, repo.reports().size());
         var restarted = new SyntheticBusinessRepository(new SyntheticDataProvider(), new SyntheticPermissionProvider(), session);
         assertTrue(restarted.reports().isEmpty());
@@ -196,6 +196,7 @@ final class SyntheticBoundaryTest {
     }
 
     private static ReportPlan plan() {
-        return new ReportPlan(List.of("单号", "金额"), "DEMO", "全部状态", "金额从高到低", "按仓库", true);
+        return new ReportPlan("sales-orders", List.of("id", "amount"), List.of(),
+                false, "amount", true, "warehouse", true, true, java.util.Map.of());
     }
 }

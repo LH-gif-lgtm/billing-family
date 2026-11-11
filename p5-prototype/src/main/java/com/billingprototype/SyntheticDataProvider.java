@@ -59,8 +59,8 @@ final class SyntheticDataProvider {
                     stock.damaged(), stock.unsaleable(), stock.unitCost()));
             }
             case OVERDUE -> {
-                state.openItems.set(0, new OpenItem("DEMO-AR-106", CUSTOMERS[0], true, money(12400), money(11800)));
-                state.openItems.add(new OpenItem("DEMO-AR-099", CUSTOMERS[1], true, money(6800), money(6800)));
+                state.openItems.set(0, new OpenItem("DEMO-AR-106", CUSTOMERS[0], true, money(12400), money(11800), "2026-09-25"));
+                state.openItems.add(new OpenItem("DEMO-AR-099", CUSTOMERS[1], true, money(6800), money(6800), "2026-06-20"));
             }
             case PAYMENT -> state.funds.addFirst(new FundFlow("DEMO-FD-031", "DEMO · 经营账户",
                     "DEMO-AP-034", money(-3200), "供应商付款"));
@@ -80,11 +80,31 @@ final class SyntheticDataProvider {
                 }
             }
             case ANOMALY -> {
-                state.openItems.addFirst(new OpenItem("DEMO-AR-090", CUSTOMERS[1], true, money(24000), money(24000)));
+                state.openItems.addFirst(new OpenItem("DEMO-AR-090", CUSTOMERS[1], true, money(24000), money(24000), "2026-10-01"));
                 state.returns.addFirst(new ReturnItem("DEMO-RT-090", "销售退货", CUSTOMERS[0], SKU[0],
                         Warehouse.A, 12, money(3200), Status.REVIEW));
                 state.funds.addFirst(new FundFlow("DEMO-FD-090", "DEMO · 经营账户", "异常样例",
                         money(-2600), "未分类支出"));
+            }
+            case VOLUME -> {
+                for (int i = 0; i < 1500; i++) {
+                    state.orders.add(new Order("DEMO-SO-V" + String.format("%04d", i), Center.SALES,
+                            CUSTOMERS[i % CUSTOMERS.length], Warehouse.values()[i % 2], DATE,
+                            List.of(Status.REVIEW, Status.PARTIAL, Status.APPROVED, Status.DONE, Status.DRAFT).get(i % 5),
+                            List.of(new Line(SKU[i % SKU.length], 10 + i % 40, money(60 + i % 90), i % 3 == 0 ? 8 : 0))));
+                    state.orders.add(new Order("DEMO-PO-V" + String.format("%04d", i), Center.PURCHASE,
+                            SUPPLIERS[i % SUPPLIERS.length], Warehouse.values()[(i + 1) % 2], DATE,
+                            List.of(Status.REVIEW, Status.PARTIAL, Status.DONE, Status.DRAFT).get(i % 4),
+                            List.of(new Line(SKU[(i + 1) % SKU.length], 12 + i % 30, money(30 + i % 40), i % 4 == 0 ? 6 : 0))));
+                    state.moves.add(new Move("DEMO-MV-V" + String.format("%04d", i), SKU[i % SKU.length],
+                            Warehouse.values()[i % 2], null, "DEMO-SO-V" + String.format("%04d", i),
+                            i % 2 == 0 ? "销售出库" : "采购入库", i % 2 == 0 ? -(5 + i % 20) : (5 + i % 20)));
+                }
+                for (int i = 0; i < 400; i++) {
+                    state.funds.add(new FundFlow("DEMO-FD-V" + String.format("%04d", i), "DEMO · 经营账户",
+                            "DEMO-SO-V" + String.format("%04d", i), money(i % 3 == 0 ? -(120 + i) : (220 + i)),
+                            i % 3 == 0 ? "供应商付款" : "客户收款"));
+                }
             }
             case NORMAL -> { }
         }
@@ -114,10 +134,10 @@ final class SyntheticDataProvider {
         state.moves.add(new Move("DEMO-MV-041", SKU[0], Warehouse.A, Warehouse.B, "DEMO-TR-042", "调拨出库", -12));
         state.moves.add(new Move("DEMO-MV-031", SKU[0], Warehouse.A, null, "DEMO-PO-104", "采购入库", 24));
         state.moves.add(new Move("DEMO-MV-027", SKU[1], Warehouse.B, null, "DEMO-SO-107", "销售出库", -8));
-        state.openItems.add(new OpenItem("DEMO-AR-106", CUSTOMERS[0], true, money(12400), money(8400)));
-        state.openItems.add(new OpenItem("DEMO-AR-105", CUSTOMERS[1], true, money(18400), money(18400)));
-        state.openItems.add(new OpenItem("DEMO-AP-034", SUPPLIERS[0], false, money(9800), money(9800)));
-        state.openItems.add(new OpenItem("DEMO-AP-033", SUPPLIERS[1], false, money(15260), money(6260)));
+        state.openItems.add(new OpenItem("DEMO-AR-106", CUSTOMERS[0], true, money(12400), money(8400), "2026-09-25"));
+        state.openItems.add(new OpenItem("DEMO-AR-105", CUSTOMERS[1], true, money(18400), money(18400), "2026-10-28"));
+        state.openItems.add(new OpenItem("DEMO-AP-034", SUPPLIERS[0], false, money(9800), money(9800), "2026-10-15"));
+        state.openItems.add(new OpenItem("DEMO-AP-033", SUPPLIERS[1], false, money(15260), money(6260), "2026-08-30"));
         state.funds.add(new FundFlow("DEMO-FD-018", "DEMO · 经营账户", "DEMO-AR-106", money(4000), "客户收款"));
         state.funds.add(new FundFlow("DEMO-FD-017", "DEMO · 经营账户", "DEMO-AP-033", money(-9000), "供应商付款"));
         state.prepayments.add(new Prepayment("DEMO-ADV-031", CUSTOMERS[2], "预收款", money(3500), money(2300)));

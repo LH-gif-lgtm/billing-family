@@ -11,7 +11,8 @@ enum DemoScenario {
     PAYMENT("供应商付款", "付款和应付核销为主"),
     RETURNS("大量退货", "退货、退款和冲正状态集中"),
     TRANSFER("多仓调拨", "在途调拨、出入库流水"),
-    ANOMALY("财务异常排查", "异常金额和风险提醒便于排查");
+    ANOMALY("财务异常排查", "异常金额和风险提醒便于排查"),
+    VOLUME("数据压力演示", "千级订单与流水，用于报表分页与响应验证");
 
     final String title;
     final String description;
