@@ -2,6 +2,7 @@ package com.billing.integration.synthetic;
 
 import static com.billing.integration.contract.Contracts.*;
 import com.billing.integration.contract.Contracts.Module;
+import com.billing.inventory.InventoryIntelligence;
 import static com.billing.integration.contract.ReportCatalog.definitions;
 import static com.billing.integration.contract.ReportCatalog.metrics;
 import static com.billing.integration.synthetic.SyntheticSessions.require;
@@ -18,6 +19,7 @@ import java.util.Locale;
 
 /** 合成适配器：采购/销售/库存/结算/报表/智能库存。统一使用 SyntheticWorld 与当前会话。 */
 public final class SyntheticAdapters {
+    private static final BigDecimal TRANSFER_UNIT_COST = new BigDecimal("1.50");
     private final SyntheticWorld world;
     private final SessionStore sessions;
 
@@ -205,7 +207,7 @@ public final class SyntheticAdapters {
             var rows = new ArrayList<List<String>>();
             for (var input : decisionInputs(session)) {
                 if (reportId.equals("safety-stock")) {
-                    var stub = ContractDecision.safetyStock(input, 1.65);
+                    var stub = ContractDecision.safetyStock(input, 0.95);
                     rows.add(List.of(input.sku(), input.warehouse(), "契约简化口径",
                             String.valueOf(stub), String.valueOf(input.onHand())));
                 }
@@ -284,56 +286,46 @@ public final class SyntheticAdapters {
         @Override public DecisionSnapshot snapshot(double serviceLevel, int horizon) {
             var session = require(sessions, Module.DECISIONS, null, false, false);
             var inputs = decisionInputs(session);
-            var risks = new ArrayList<RiskFlag>();
-            var suggestions = new ArrayList<ReplenishmentSuggestion>();
-            var forecasts = new ArrayList<ForecastView>();
-            var transfers = new ArrayList<TransferSuggestion>();
-            for (var input : inputs) {
-                int safety = ContractDecision.safetyStock(input, 1.65);
-                int ip = input.onHand() + input.incoming();
-                int leadDemand = (int) Math.ceil(avg(input.history()) * input.leadDays());
-                String key = input.sku() + "@" + input.warehouse();
-                if (input.onHand() < safety) {
-                    risks.add(new RiskFlag("RISK-LOW-" + key, input.sku(), input.warehouse(), "低于安全库存",
-                            safety - input.onHand() > safety / 2 ? "紧急" : "重要",
-                            "现有 " + input.onHand() + " < 安全 " + safety));
-                }
-                if (ip < leadDemand) {
-                    risks.add(new RiskFlag("RISK-STOCK-" + key, input.sku(), input.warehouse(), "预计缺货",
-                            "重要", "库存位置 " + ip + " < 提前期需求 " + leadDemand));
-                }
-                if (java.util.Arrays.stream(input.history()).sum() == 0) {
-                    risks.add(new RiskFlag("RISK-SLOW-" + key, input.sku(), input.warehouse(), "长期滞销",
-                            "一般", "演示历史需求全零"));
-                }
-                suggestions.add(ContractDecision.replenish(input, session.cost()));
-                var forecast = ContractDecision.forecast(input, horizon);
-                forecasts.add(forecast);
+            var sharedInputs = inputs.stream().map(ContractDecision::shared).toList();
+            var snapshot = com.billing.inventory.InventoryIntelligence.snapshot(sharedInputs,
+                    serviceLevel, horizon, 2000, TRANSFER_UNIT_COST);
+            var risks = snapshot.risks().stream().map(risk -> new RiskFlag(risk.id(), risk.sku(),
+                    risk.warehouse(), riskType(risk.type()), risk.severity(), risk.evidence())).toList();
+            var suggestions = snapshot.suggestions().stream().map(item -> new ReplenishmentSuggestion(
+                    item.sku(), item.warehouse(), item.position(), item.safety(), item.quantity(),
+                    session.cost() ? item.capital() : null, item.supplier(), item.priority())).toList();
+            var forecasts = new java.util.ArrayList<ForecastView>();
+            for (int i = 0; i < snapshot.forecasts().size(); i++) {
+                var item = snapshot.forecasts().get(i);
+                var input = inputs.get(i);
+                forecasts.add(new ForecastView(input.sku(), input.warehouse(), item.horizon(),
+                        item.total(), item.model(), item.backtest().mae(), item.sufficiency()));
             }
-            for (var source : inputs) {
-                for (var target : inputs) {
-                    if (!source.sku().equals(target.sku()) || source.warehouse().equals(target.warehouse())) continue;
-                    int sourceSafety = ContractDecision.safetyStock(source, 1.65);
-                    int sourceSurplus = source.onHand() - sourceSafety;
-                    int targetRop = (int) Math.ceil(avg(target.history()) * target.leadDays())
-                            + ContractDecision.safetyStock(target, 1.65);
-                    int targetIp = target.onHand() + target.incoming();
-                    int shortage = Math.max(0, targetRop - targetIp);
-                    if (sourceSurplus > 0 && shortage > 0) {
-                        int quantity = Math.min(sourceSurplus, shortage);
-                        transfers.add(new TransferSuggestion(source.sku(), warehouseId(source.warehouse()),
-                                warehouseId(target.warehouse()), quantity, sourceSurplus, shortage,
-                                shortage >= targetRop / 2 ? "高优先级" : "普通"));
-                    }
-                }
-            }
+            var transfers = snapshot.transfers().stream()
+                    .filter(item -> warehouseId(item.source()) > 0 && warehouseId(item.target()) > 0)
+                    .map(item -> new TransferSuggestion(item.sku(), warehouseId(item.source()),
+                            warehouseId(item.target()), item.quantity(), item.sourceSurplus(),
+                            item.targetShortage(), item.priority())).toList();
             return new DecisionSnapshot(inputs, risks, suggestions, transfers, forecasts,
-                    "契约验证口径：简化安全库存与移动平均，仅用于验证正式数据流；完整算法保留在 R10 原型。");
+                    "共享 InventoryIntelligence（R12-02）：R10 与 R11 使用同一安全库存、预测、补货、调拨算法。");
         }
 
         @Override public List<ForecastView> forecasts(int horizon) {
             var session = require(sessions, Module.DECISIONS, null, false, false);
             return decisionInputs(session).stream().map(input -> ContractDecision.forecast(input, horizon)).toList();
+        }
+
+        private static String riskType(String type) {
+            return switch (type) {
+                case "LOW-SAFETY" -> "低于安全库存";
+                case "STOCKOUT" -> "预计缺货";
+                case "OVERSTOCK" -> "库存超储";
+                case "SLOW-MOVING" -> "长期滞销";
+                case "TURNOVER" -> "周转异常";
+                case "DEMAND-SHIFT" -> "需求异常变化";
+                case "CAPITAL" -> "资金占用";
+                default -> type;
+            };
         }
     }
 

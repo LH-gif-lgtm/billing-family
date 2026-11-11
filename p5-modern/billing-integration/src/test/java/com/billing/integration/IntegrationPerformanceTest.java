@@ -40,7 +40,7 @@ class IntegrationPerformanceTest {
         for (int repeat = 0; repeat < 3; repeat++) {
             long start = System.nanoTime();
             for (var input : inputs) {
-                safetySum += ContractDecision.safetyStock(input, 1.65);
+                safetySum += ContractDecision.safetyStock(input, 0.95);
                 quantitySum += ContractDecision.replenish(input, true).suggestedQuantity();
                 ContractDecision.forecast(input, 30);
             }

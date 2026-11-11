@@ -10,6 +10,7 @@
     <name>P5 Modern Integration</name>
     <modules>
         <module>billing-ui-kit</module>
+        <module>billing-inventory-intelligence</module>
         <module>billing-integration</module>
     </modules>
     <properties>
