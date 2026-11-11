@@ -1,0 +1,22 @@
+{
+  "capturedAtUtc": "2026-11-11T13:19:06.377Z",
+  "branch": "feature/trade-fusion-p4-r1-closure",
+  "baseline": "p5-0-r4-closure-r1/evidence/final-asset-audit.json",
+  "protectedAssets": {
+    "total": 6,
+    "ok": 6,
+    "rows": []
+  },
+  "legacy": {
+    "total": 112,
+    "ok": 112,
+    "changed": 0,
+    "missing": 0,
+    "rows": []
+  },
+  "rootLogs": {
+    "count": 31,
+    "baselineCount": 31
+  },
+  "note": "只读复核；未打开账本、未启动发行物。不匹配行明细只在异常时记录。"
+}
