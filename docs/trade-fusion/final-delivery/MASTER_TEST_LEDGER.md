@@ -1,0 +1,10 @@
+# 测试台账
+
+| 构建 | 命令 | 最近结果 | 日期 |
+|---|---|---|---|
+| 正式 | `mvn -B clean verify` | 1297 / 1276 pass / 0 fail / 0 error / 21 skip / BUILD SUCCESS | 2026-11-11 |
+| 原型 | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-prototype/pom.xml verify` | 46 / 46 | 2026-11-11 |
+| R11 模块 | `mvn -o -B -f p5-modern/pom.xml verify` | 26 / 26（UI Kit 2 + 集成 24） | 2026-11-11 |
+| 资产 | `node tools/trade/R8AssetAudit.mjs` | 6/6、112/112、31/31 | 2026-11-11 |
+
+R12 新增测试尚未编写（TODO）。

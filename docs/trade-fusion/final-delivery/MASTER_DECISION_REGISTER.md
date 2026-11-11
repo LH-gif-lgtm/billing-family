@@ -1,0 +1,13 @@
+# 决策登记
+
+| 编号 | 事项 | 状态 | 需谁决定 |
+|---|---|---|---|
+| D-01 | 销售成本结转与退货冲减口径 | NEEDS_POLICY_DECISION | 用户/会计 |
+| D-02 | 毛利口径（含退货、运费、税） | NEEDS_POLICY_DECISION | 用户/会计 |
+| D-03 | 库存周转平均库存与期间 | NEEDS_POLICY_DECISION | 用户/会计 |
+| D-04 | 应收账龄起算与节假日 | NEEDS_POLICY_DECISION | 用户/会计 |
+| D-05 | Gate0 补偿控制是否接受 | PENDING | 用户 |
+| D-06 | 符号链接管理员执行窗口 | PENDING | 用户 |
+| D-07 | 生产迁移与发行批准 | PENDING | 用户 |
+
+已定：MOVING_AVERAGE 正式 + FIFO 保留；不引入 weighted_fifo；不接网络/云。
