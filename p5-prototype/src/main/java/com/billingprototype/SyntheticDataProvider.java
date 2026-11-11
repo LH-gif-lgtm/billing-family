@@ -106,6 +106,30 @@ final class SyntheticDataProvider {
                             i % 3 == 0 ? "供应商付款" : "客户收款"));
                 }
             }
+            case SPIKE -> {
+                state.stock.replaceAll(stock -> stock.available() > 20
+                        ? new Stock(stock.sku(), stock.name(), stock.warehouse(), Math.max(4, stock.available() / 3),
+                                stock.inspection(), stock.damaged(), stock.unsaleable(), stock.unitCost())
+                        : stock);
+            }
+            case IMBALANCE -> state.stock.replaceAll(stock -> new Stock(stock.sku(), stock.name(),
+                    stock.warehouse(), stock.warehouse() == Warehouse.A ? 180 + stock.available()
+                            : Math.max(3, stock.available() / 6), stock.inspection(), stock.damaged(),
+                    stock.unsaleable(), stock.unitCost()));
+            case SLOW -> state.stock.replaceAll(stock -> stock.sku().endsWith("05") || stock.sku().endsWith("06")
+                    ? new Stock(stock.sku(), stock.name(), stock.warehouse(), 260, stock.inspection(),
+                            stock.damaged(), stock.unsaleable(), stock.unitCost())
+                    : stock);
+            case CAPITAL -> state.stock.replaceAll(stock -> new Stock(stock.sku(), stock.name(), stock.warehouse(),
+                    stock.available() * 3, stock.inspection(), stock.damaged(), stock.unsaleable(),
+                    stock.unitCost() == null ? null : stock.unitCost().multiply(money(2))));
+            case PRICE_SURGE -> state.stock.replaceAll(stock -> stock.sku().endsWith("01")
+                    || stock.sku().endsWith("03") || stock.sku().endsWith("05")
+                    ? new Stock(stock.sku(), stock.name(), stock.warehouse(), stock.available(),
+                            stock.inspection(), stock.damaged(), stock.unsaleable(),
+                            stock.unitCost() == null ? null : stock.unitCost().multiply(money(160)).divide(money(100)))
+                    : stock);
+            case SEASONAL, SUPPLIER_DELAY, INTERMITTENT, LOW_HISTORY, SERVICE_COMPARE -> { }
             case NORMAL -> { }
         }
     }

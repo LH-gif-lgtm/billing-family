@@ -77,6 +77,8 @@ final class AnalysisPages {
         var insightLink = app.notificationLink("智能分析 · " + insightCount() + " 条规则命中", Center.INTELLIGENCE, "洞察");
         insightLink.getStyleClass().add("todo-insight-link");
         todo.getChildren().add(insightLink);
+        todo.getChildren().add(app.notificationLink("智能库存决策 · "
+                + new DecisionEngine(repo).risks(0.95).size() + " 项风险", Center.DECISIONS, "风险"));
         todo.setPrefWidth(330);
         todo.setMinWidth(245);
         var split = row(16, chart, todo);

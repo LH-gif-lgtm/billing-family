@@ -41,6 +41,7 @@ final class Workbench {
     private final EnumMap<Center, Button> nav = new EnumMap<>(Center.class);
     private final OperationsPages operations;
     private final AnalysisPages analysis;
+    private final DecisionPages decisions;
     private final ScrollPane pageScroll = scroll(page);
     private final PauseTransition timer = new PauseTransition(Duration.millis(220));
     private Center center = Center.HOME;
@@ -59,6 +60,7 @@ final class Workbench {
         this.scenarios = scenarios;
         operations = new OperationsPages(this);
         analysis = new AnalysisPages(this);
+        decisions = new DecisionPages(this);
         theme = button("深色", "theme-toggle", "secondary", () -> theme(!dark));
         buildScenarioMenu();
         shell.setLeft(sidebar());
@@ -109,7 +111,7 @@ final class Workbench {
         var brand = row(11, mark, box(1, null, text("Billing", "brand-title"), text("商贸工作台", "brand-sub")));
         brand.getStyleClass().add("brand");
         var links = box(5, "sidebar-links", text("经营", "nav-group"));
-        for (Center item : List.of(Center.HOME, Center.INTELLIGENCE, Center.PURCHASE, Center.SALES,
+        for (Center item : List.of(Center.HOME, Center.INTELLIGENCE, Center.DECISIONS, Center.PURCHASE, Center.SALES,
                 Center.INVENTORY, Center.RETURNS, Center.FUNDS, Center.FINANCE, Center.REPORTS)) {
             if (item == Center.INTELLIGENCE) links.getChildren().add(text("智能分析", "nav-group"));
             if (item == Center.PURCHASE) links.getChildren().add(text("业务执行", "nav-group"));
@@ -263,6 +265,7 @@ final class Workbench {
             page.getChildren().addAll(switch (center) {
                 case HOME -> analysis.home();
                 case INTELLIGENCE -> analysis.intelligence();
+                case DECISIONS -> decisions.page();
                 case INVENTORY -> operations.inventory();
                 case PURCHASE, SALES -> operations.orders(center);
                 case FUNDS -> operations.funds();

@@ -237,7 +237,56 @@ final class ReportDatasets {
             dataset("party-summary", "往来单位汇总", "按往来单位汇总应收、应付未结与单据数。", Center.FUNDS, false,
                     List.of(field("party", "往来单位", Type.TEXT, 160), field("arOpen", "应收未结", Type.MONEY, 120),
                             field("apOpen", "应付未结", Type.MONEY, 120), field("count", "单据数", Type.INT, 80)),
-                    ReportDatasets::partyRows)
+                    ReportDatasets::partyRows),
+            dataset("safety-stock", "安全库存分析", "三模型安全库存、当前库存与差距。", Center.DECISIONS, false,
+                    List.of(field("sku", "商品编号", Type.TEXT, 115), field("warehouse", "仓库", Type.TEXT, 110),
+                            field("model", "模型", Type.TEXT, 175), field("service", "服务水平", Type.DECIMAL, 80),
+                            field("mean", "日均需求", Type.DECIMAL, 80), field("sigma", "需求标准差", Type.DECIMAL, 90),
+                            field("lead", "提前期", Type.INT, 70), field("safety", "安全库存", Type.INT, 80),
+                            field("onHand", "现有", Type.INT, 70), field("gap", "差距", Type.INT, 70)),
+                    repo -> rows(repo, "safety-stock")),
+            dataset("replenishment", "补货建议", "库存位置、补货点与建议采购量。", Center.DECISIONS, false,
+                    List.of(field("sku", "商品编号", Type.TEXT, 115), field("warehouse", "仓库", Type.TEXT, 110),
+                            field("position", "库存位置", Type.INT, 80), field("rop", "补货点", Type.INT, 75),
+                            field("safety", "安全库存", Type.INT, 80), field("quantity", "建议数量", Type.INT, 85),
+                            field("capital", "预计金额", Type.MONEY, 100), field("priority", "优先级", Type.TEXT, 90),
+                            field("supplier", "供应商", Type.TEXT, 135), field("lead", "提前期", Type.INT, 70)),
+                    repo -> rows(repo, "replenishment")),
+            dataset("forecast", "需求预测", "自动选择的预测模型、未来 30 天总量与回测误差。", Center.DECISIONS, false,
+                    List.of(field("sku", "商品编号", Type.TEXT, 115), field("warehouse", "仓库", Type.TEXT, 110),
+                            field("model", "模型", Type.TEXT, 120), field("horizon", "预测期", Type.INT, 70),
+                            field("daily", "日均预测", Type.DECIMAL, 85), field("total", "预测总量", Type.INT, 80),
+                            field("mae", "MAE", Type.DECIMAL, 75), field("wape", "WAPE", Type.DECIMAL, 75),
+                            field("bias", "Bias", Type.DECIMAL, 75), field("sufficiency", "数据可信度", Type.TEXT, 160)),
+                    repo -> rows(repo, "forecast")),
+            dataset("forecast-error", "预测误差", "各模型滚动回测的 MAE/WAPE/Bias 对比。", Center.DECISIONS, false,
+                    List.of(field("sku", "商品编号", Type.TEXT, 115), field("warehouse", "仓库", Type.TEXT, 110),
+                            field("model", "模型", Type.TEXT, 120), field("mae", "MAE", Type.DECIMAL, 75),
+                            field("wape", "WAPE", Type.DECIMAL, 75), field("bias", "Bias", Type.DECIMAL, 75),
+                            field("points", "验证点", Type.INT, 70)),
+                    repo -> rows(repo, "forecast-error")),
+            dataset("transfer", "多仓调拨建议", "来源盈余、目标缺口与调拨成本。", Center.DECISIONS, false,
+                    List.of(field("sku", "商品编号", Type.TEXT, 115), field("source", "来源仓", Type.TEXT, 115),
+                            field("target", "目标仓", Type.TEXT, 115), field("quantity", "建议数量", Type.INT, 85),
+                            field("surplus", "来源盈余", Type.INT, 80), field("shortage", "目标缺口", Type.INT, 80),
+                            field("cost", "调拨成本", Type.MONEY, 95), field("priority", "优先级", Type.TEXT, 90)),
+                    repo -> rows(repo, "transfer")),
+            dataset("inventory-risk", "库存风险汇总", "12 类风险规则的证据与建议。", Center.DECISIONS, false,
+                    List.of(field("id", "风险 ID", Type.TEXT, 190), field("sku", "商品编号", Type.TEXT, 115),
+                            field("warehouse", "仓库", Type.TEXT, 110), field("type", "风险类型", Type.TEXT, 110),
+                            field("severity", "等级", Type.TEXT, 70), field("evidence", "证据", Type.TEXT, 260),
+                            field("action", "建议", Type.TEXT, 200)),
+                    repo -> rows(repo, "inventory-risk")),
+            dataset("inventory-capital", "库存资金占用", "按 SKU/仓库的库存金额与年化需求。", Center.DECISIONS, true,
+                    List.of(field("sku", "商品编号", Type.TEXT, 115), field("category", "商品分类", Type.TEXT, 100),
+                            field("warehouse", "仓库", Type.TEXT, 110), field("physical", "实物数量", Type.INT, 80),
+                            field("value", "库存金额", Type.MONEY, 110), field("turnover", "年化需求", Type.INT, 85)),
+                    repo -> rows(repo, "inventory-capital")),
+            dataset("abc", "ABC 分类", "按库存金额累计占比的 ABC 分级。", Center.DECISIONS, true,
+                    List.of(field("sku", "商品编号", Type.TEXT, 115), field("category", "商品分类", Type.TEXT, 100),
+                            field("value", "库存金额", Type.MONEY, 110), field("share", "占比", Type.DECIMAL, 75),
+                            field("cumulative", "累计占比", Type.DECIMAL, 85), field("grade", "ABC", Type.TEXT, 60)),
+                    repo -> rows(repo, "abc"))
     );
 
     static Dataset byId(String id) {
@@ -270,6 +319,11 @@ final class ReportDatasets {
     }
 
     private static LinkedHashMap<String, Object> row() { return new LinkedHashMap<>(); }
+
+    private static List<LinkedHashMap<String, Object>> rows(SyntheticBusinessRepository repo, String dataset) {
+        return new DecisionEngine(repo).datasetRows(dataset, DecisionEngine.DEFAULT_SERVICE).stream()
+                .map(DecisionEngine.DatasetRow::values).toList();
+    }
 
     private static String bucket(int age) {
         if (age <= 30) return "0-30 天";

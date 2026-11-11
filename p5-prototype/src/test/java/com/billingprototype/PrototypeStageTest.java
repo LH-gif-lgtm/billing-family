@@ -332,6 +332,137 @@ final class PrototypeStageTest {
         });
     }
 
+    @Test void decisionCenterCoversSixPagesWithRealControls() throws Exception {
+        fx(() -> {
+            var rig = open(1440, 900);
+            try {
+                var scene = rig.stage().getScene();
+                long started = System.nanoTime();
+                click(scene, "nav-decisions");
+                long overviewMs = (System.nanoTime() - started) / 1_000_000;
+                System.out.println("PERF stage-decisions-overview " + overviewMs + " ms");
+                assertTrue(overviewMs < 3_000, "决策总览渲染超过 3 秒：" + overviewMs);
+                assertEquals("智能库存决策", node(scene, "page-title", Label.class).getText());
+                assertNotNull(scene.lookup("#data-table"));
+                shot(scene, "decisions/overview");
+                click(scene, "tab-风险");
+                select(scene, "dec-risk-severity", 1);
+                assertNotNull(scene.lookup("#data-table"));
+                var risks = table(scene).getItems();
+                assertFalse(risks.isEmpty());
+                var firstRisk = risks.getFirst();
+                firstRisk.open().run();
+                scene.getRoot().applyCss(); scene.getRoot().layout();
+                assertNotNull(scene.lookup("#dec-risk-handle"));
+                shot(scene, "decisions/risk-drawer");
+                click(scene, "close-drawer");
+                click(scene, "tab-安全库存");
+                long safetyStarted = System.nanoTime();
+                select(scene, "dec-service", 3);
+                long safetyMs = (System.nanoTime() - safetyStarted) / 1_000_000;
+                System.out.println("PERF stage-decisions-safety " + safetyMs + " ms");
+                assertTrue(safetyMs < 3_000, "安全库存重算超过 3 秒：" + safetyMs);
+                float after = safetySum(scene);
+                select(scene, "dec-service", 1);
+                float before = safetySum(scene);
+                assertTrue(after > before, "服务水平提高后安全库存应增加：" + before + " -> " + after);
+                shot(scene, "decisions/safety-stock");
+                click(scene, "tab-补货");
+                assertNotNull(scene.lookup("#dec-plan-generate"));
+                shot(scene, "decisions/replenishment");
+                click(scene, "tab-预测");
+                select(scene, "dec-horizon", 2);
+                select(scene, "dec-model", 1);
+                var forecastText = scene.getRoot().lookupAll(".stat-value").stream()
+                        .map(n -> ((Label) n).getText()).toList();
+                assertTrue(forecastText.stream().anyMatch(t -> t.contains("件")), forecastText.toString());
+                shot(scene, "decisions/forecast");
+                select(scene, "dec-horizon", 1);
+                click(scene, "tab-多仓");
+                shot(scene, "decisions/transfers");
+                click(scene, "tab-资金");
+                assertNotNull(scene.lookup("#data-table"));
+                shot(scene, "decisions/capital");
+                click(scene, "tab-总览");
+            } finally { rig.stage().close(); }
+            return null;
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static float safetySum(Scene scene) {
+        var table = (TableView<Ui.Record>) scene.lookup("#data-table");
+        float sum = 0;
+        for (var row : table.getItems()) {
+            sum += Float.parseFloat(row.values().get(6));
+        }
+        return sum;
+    }
+
+    @Test void decisionCenterRespectsReadOnlyAndCostPermissions() throws Exception {
+        fx(() -> {
+            var rig = open(1440, 900);
+            try {
+                var scene = rig.stage().getScene();
+                role(scene, Role.READ_ONLY);
+                click(scene, "nav-decisions");
+                click(scene, "tab-补货");
+                assertTrue(button(scene, "dec-plan-generate").isDisabled());
+                click(scene, "tab-多仓");
+                if (scene.lookup("#data-table") != null) {
+                    var rows = table(scene).getItems();
+                    if (!rows.isEmpty()) {
+                        rows.getFirst().open().run();
+                        scene.getRoot().applyCss(); scene.getRoot().layout();
+                        assertTrue(button(scene, "dec-transfer-sim").isDisabled());
+                        click(scene, "close-drawer");
+                    }
+                }
+                shot(scene, "decisions/readonly");
+                role(scene, Role.NO_COST);
+                click(scene, "nav-decisions");
+                click(scene, "tab-资金");
+                assertTrue(scene.getRoot().lookupAll(".badge").stream()
+                        .anyMatch(n -> ((Label) n).getText().contains("权限拒绝")));
+                shot(scene, "decisions/no-cost-denied");
+                click(scene, "tab-补货");
+                assertTrue(scene.getRoot().lookupAll(".table-view").stream().findFirst().isPresent());
+                var amounts = table(scene).getItems().stream().flatMap(r -> r.values().stream()).toList();
+                assertTrue(amounts.contains("—"));
+                role(scene, Role.A);
+                click(scene, "nav-decisions");
+                click(scene, "tab-多仓");
+                assertTrue(scene.getRoot().lookupAll(".empty-state").isEmpty());
+                shot(scene, "decisions/warehouse-a");
+            } finally { rig.stage().close(); }
+            return null;
+        });
+    }
+
+    @Test void decisionDatasetsAppearInReportDesigner() throws Exception {
+        fx(() -> {
+            var rig = open(1280, 720);
+            try {
+                var scene = rig.stage().getScene();
+                click(scene, "nav-reports");
+                assertNotNull(scene.lookup("#report-new-safety-stock"));
+                assertNotNull(scene.lookup("#report-new-replenishment"));
+                assertNotNull(scene.lookup("#report-new-abc"));
+                click(scene, "report-designer");
+                select(scene, "report-dataset", 17);
+                click(scene, "report-preview");
+                assertTrue(node(scene, "report-summary", Label.class).getText().contains("条匹配"));
+                shot(scene, "decisions/report-dataset");
+                click(scene, "close-drawer");
+                role(scene, Role.NO_COST);
+                click(scene, "nav-reports");
+                assertNull(scene.lookup("#report-new-abc"));
+                assertNotNull(scene.lookup("#report-new-safety-stock"));
+            } finally { rig.stage().close(); }
+            return null;
+        });
+    }
+
     @Test void independentApplicationEntryAndDensePagesAtLargeFont() throws Exception {
         fx(() -> {
             var stage = new Stage(StageStyle.UNDECORATED);
