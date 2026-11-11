@@ -1,0 +1,92 @@
+/* Billing UI Kit · 浅色/深色令牌。所有颜色来自设计令牌，不依赖业务模块。 */
+.kit-root { -fx-font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif; }
+.kit-root.kit-light { -fx-background-color: #f4f6fb; -fx-text-fill: #20263a; }
+.kit-root.kit-dark { -fx-background-color: #0f121b; -fx-text-fill: #e8ecf7; }
+
+.kit-light .label { -fx-text-fill: #20263a; }
+.kit-dark .label { -fx-text-fill: #e8ecf7; }
+.muted { -fx-opacity: 0.72; }
+.small { -fx-font-size: 0.86em; }
+.negative { -fx-text-fill: #c0392b; }
+
+.kit-sidebar { -fx-background-color: linear-gradient(to bottom, #171c2b, #10131e); -fx-padding: 16; }
+.kit-sidebar .brand-title { -fx-text-fill: white; -fx-font-size: 1.25em; -fx-font-weight: bold; }
+.kit-sidebar .brand-sub { -fx-text-fill: #9aa3ba; -fx-font-size: 0.82em; }
+.brand-mark { -fx-text-fill: #7b8bff; -fx-font-size: 1.5em; }
+
+.kit-nav .nav-item { -fx-background-color: transparent; -fx-text-fill: #c3cbe2; -fx-alignment: center-left;
+    -fx-padding: 9 11; -fx-background-radius: 8; -fx-cursor: hand; }
+.kit-nav .nav-item:hover { -fx-background-color: rgba(255,255,255,0.06); }
+.kit-nav .nav-item.nav-selected { -fx-background-color: #3d4ad6; -fx-text-fill: white; -fx-font-weight: bold; }
+
+.kit-header { -fx-padding: 14 18; -fx-spacing: 10; -fx-background-color: transparent; }
+.page-title { -fx-font-size: 1.55em; -fx-font-weight: bold; }
+.kit-page { -fx-padding: 6 18 24 18; }
+.panel { -fx-background-color: white; -fx-background-radius: 12; -fx-padding: 14;
+    -fx-effect: dropshadow(gaussian, rgba(20,30,60,0.06), 10, 0, 0, 3); }
+.kit-dark .panel { -fx-background-color: #171b26; -fx-effect: none;
+    -fx-border-color: #2a3042; -fx-border-radius: 12; }
+.section-title { -fx-font-size: 1.05em; -fx-font-weight: bold; }
+.field-caption { -fx-font-size: 0.82em; -fx-opacity: 0.7; }
+
+.primary { -fx-background-color: #5566f6; -fx-text-fill: white; -fx-background-radius: 8;
+    -fx-padding: 8 14; -fx-cursor: hand; -fx-font-weight: bold; }
+.primary:hover { -fx-background-color: #4553d8; }
+.secondary { -fx-background-color: transparent; -fx-border-color: #cfd6e6; -fx-text-fill: #3a435c;
+    -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 7 13; -fx-cursor: hand; }
+.kit-dark .secondary { -fx-border-color: #3a435c; -fx-text-fill: #dfe5f5; }
+.text-action { -fx-background-color: transparent; -fx-text-fill: #4b5be6; -fx-cursor: hand; -fx-padding: 4 6; }
+.kit-dark .text-action { -fx-text-fill: #9aa8ff; }
+
+.badge { -fx-background-radius: 20; -fx-padding: 3 9; -fx-font-size: 0.8em; }
+.badge.positive { -fx-background-color: #e2f6ee; -fx-text-fill: #12805c; }
+.badge.warning { -fx-background-color: #fdf1dd; -fx-text-fill: #b06a00; }
+.badge.negative { -fx-background-color: #fde8e5; -fx-text-fill: #c0392b; }
+.badge.neutral { -fx-background-color: #eceefe; -fx-text-fill: #4b5be6; }
+.kit-dark .badge.positive { -fx-background-color: #123a2c; -fx-text-fill: #57d3a3; }
+.kit-dark .badge.warning { -fx-background-color: #3b2c12; -fx-text-fill: #f0b35c; }
+.kit-dark .badge.negative { -fx-background-color: #3d1d1a; -fx-text-fill: #f08a7d; }
+.kit-dark .badge.neutral { -fx-background-color: #262d47; -fx-text-fill: #9aa8ff; }
+
+.stat { -fx-background-color: white; -fx-background-radius: 12; -fx-padding: 12;
+    -fx-border-color: #e4e8f2; -fx-border-radius: 12; }
+.kit-dark .stat { -fx-background-color: #171b26; -fx-border-color: #2a3042; }
+.stat-caption { -fx-font-size: 0.82em; -fx-opacity: 0.72; }
+.stat-value { -fx-font-size: 1.35em; -fx-font-weight: bold; }
+
+.kit-table { -fx-background-color: transparent; }
+.kit-table .column-header { -fx-background-color: transparent; -fx-border-color: transparent transparent #e4e8f2 transparent; }
+.kit-dark .kit-table .column-header { -fx-border-color: transparent transparent #2a3042 transparent; }
+.kit-table .column-header .label { -fx-font-size: 0.82em; -fx-opacity: 0.7; -fx-alignment: center-left; }
+.kit-table .table-row-cell { -fx-background-color: transparent; -fx-border-color: transparent transparent #eef1f7 transparent; }
+.kit-dark .kit-table .table-row-cell { -fx-border-color: transparent transparent #222839 transparent; }
+.kit-table .table-row-cell:selected { -fx-background-color: rgba(85,102,246,0.10); }
+
+.property-list .property-row { -fx-padding: 8 2; -fx-border-color: transparent transparent #eef1f7 transparent; }
+.kit-dark .property-list .property-row { -fx-border-color: transparent transparent #222839 transparent; }
+.property-name { -fx-opacity: 0.66; -fx-min-width: 96; }
+.property-value { -fx-font-weight: bold; }
+
+.kit-state { -fx-padding: 26; -fx-alignment: top-left; -fx-background-color: white; -fx-background-radius: 12; }
+.kit-dark .kit-state { -fx-background-color: #171b26; }
+.state-title { -fx-font-size: 1.05em; -fx-font-weight: bold; }
+
+.kit-drawer { -fx-background-color: white; -fx-padding: 16; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.18), 22, 0, -6, 0); }
+.kit-dark .kit-drawer { -fx-background-color: #171b26; }
+.kit-drawer .drawer-title { -fx-font-size: 1.2em; -fx-font-weight: bold; }
+.kit-drawer .drawer-head { -fx-border-color: transparent transparent #e4e8f2 transparent; -fx-padding: 0 0 10 0; }
+.kit-dark .kit-drawer .drawer-head { -fx-border-color: transparent transparent #2a3042 transparent; }
+.drawer-backdrop { -fx-background-color: rgba(12,16,28,0.35); }
+
+.timeline .timeline-item { -fx-padding: 4 0; }
+.timeline .timeline-done { -fx-text-fill: #12805c; }
+.timeline .timeline-active { -fx-text-fill: #5566f6; }
+.timeline .timeline-idle { -fx-text-fill: #9aa3ba; }
+.timeline-label { -fx-font-size: 0.9em; }
+
+.kit-scroll, .kit-scroll .viewport { -fx-background-color: transparent; }
+.kit-dark .kit-scroll, .kit-dark .kit-scroll .viewport { -fx-background-color: transparent; }
+.kit-select { -fx-background-radius: 8; }
+.kit-progress > .bar { -fx-background-color: #5566f6; -fx-background-radius: 6; }
+.kit-progress > .track { -fx-background-color: #e6eaf5; -fx-background-radius: 6; }
+.kit-dark .kit-progress > .track { -fx-background-color: #262d47; }

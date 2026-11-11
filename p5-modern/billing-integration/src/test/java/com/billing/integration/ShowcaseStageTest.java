@@ -1,0 +1,154 @@
+package com.billing.integration;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.billing.integration.showcase.ShowcaseView;
+import java.awt.image.BufferedImage;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import javafx.application.Platform;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.stage.Stage;
+import javafx.stage.StageStyle;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+/** R11 集成演示壳真实 JavaFX Stage 验收：页面路由、四条闭环、权限负例、截图。 */
+class ShowcaseStageTest {
+    private static final String CAPTURES = System.getenv("P5_R11_CAPTURES");
+
+    @BeforeAll static void startToolkit() throws Exception {
+        var latch = new CountDownLatch(1);
+        try {
+            Platform.startup(latch::countDown);
+        } catch (IllegalStateException alreadyStarted) {
+            latch.countDown();
+        }
+        assertTrue(latch.await(20, TimeUnit.SECONDS));
+        Platform.setImplicitExit(false);
+    }
+
+    private static <T> T fx(Callable<T> action) throws Exception {
+        var task = new FutureTask<>(action);
+        Platform.runLater(task);
+        return task.get(60, TimeUnit.SECONDS);
+    }
+
+    @Test void showcaseNavigatesAllPagesAndRunsFourLoops() throws Exception {
+        fx(() -> {
+            var stage = new Stage(StageStyle.UNDECORATED);
+            try {
+                var view = new ShowcaseView();
+                stage.setScene(new Scene(view, 1440, 900));
+                stage.show();
+                var scene = stage.getScene();
+                click(scene, "nav-purchase");
+                assertTrue(scene.getRoot().lookupAll(".page-title").stream()
+                        .anyMatch(node -> ((Label) node).getText().contains("采购")));
+                click(scene, "po-approve");
+                click(scene, "po-receive");
+                assertTrue(view.world().movements().stream().anyMatch(move -> move.type().equals("采购入库")));
+                shot(scene, "integration/purchase");
+                click(scene, "nav-sales");
+                click(scene, "so-approve");
+                click(scene, "so-ship");
+                assertTrue(view.world().movements().stream().anyMatch(move -> move.type().equals("销售出库")));
+                shot(scene, "integration/sales");
+                click(scene, "nav-inventory");
+                click(scene, "transfer-create");
+                click(scene, "transfer-arrive");
+                assertTrue(view.world().transfers().stream().anyMatch(transfer -> transfer.arrived() == 3));
+                shot(scene, "integration/inventory");
+                click(scene, "nav-funds");
+                assertNotNull(scene.lookup(".kit-table"));
+                shot(scene, "integration/funds");
+                click(scene, "nav-reports");
+                click(scene, "report-run");
+                assertNotNull(scene.lookup(".kit-table"));
+                shot(scene, "integration/reports");
+                click(scene, "nav-decisions");
+                assertTrue(scene.getRoot().lookupAll(".stat-value").stream()
+                        .anyMatch(node -> ((Label) node).getText().contains("条")));
+                shot(scene, "integration/decisions");
+                click(scene, "nav-dashboard");
+                click(scene, "run-all-loops");
+                var result = (Label) scene.lookup("#flow-result");
+                assertNotNull(result, "闭环结果标签缺失");
+                assertTrue(result.getText().contains("采购") && result.getText().contains("销售")
+                        && result.getText().contains("库存") && result.getText().contains("智能库存"));
+                shot(scene, "integration/dashboard");
+            } finally {
+                stage.close();
+            }
+            return null;
+        });
+    }
+
+    @Test void permissionDemoDeniesAfterRevocation() throws Exception {
+        fx(() -> {
+            var stage = new Stage(StageStyle.UNDECORATED);
+            try {
+                var view = new ShowcaseView();
+                stage.setScene(new Scene(view, 1280, 720));
+                stage.show();
+                var scene = stage.getScene();
+                click(scene, "nav-permissions");
+                click(scene, "permission-probe");
+                var result = (Label) scene.lookup("#permission-result");
+                assertTrue(result.getText().contains("成功"), result.getText());
+                click(scene, "revoke-module");
+                assertFalse(view.sessions().current().has(
+                        com.billing.integration.contract.Contracts.Module.REPORTS));
+                shot(scene, "integration/permissions");
+                var identity = (ComboBox<String>) scene.lookup("#identity-select");
+                identity.getSelectionModel().select("无成本权限");
+                scene.getRoot().applyCss();
+                scene.getRoot().layout();
+                click(scene, "nav-decisions");
+                var amounts = scene.getRoot().lookupAll(".kit-table").stream()
+                        .map(node -> (javafx.scene.control.TableView<?>) node)
+                        .flatMap(table -> table.getItems().stream())
+                        .flatMap(row -> ((com.billing.uikit.Kit.Record) row).values().stream())
+                        .toList();
+                assertTrue(amounts.contains("—"), "无 COST 时金额应显示为 —");
+                shot(scene, "integration/no-cost");
+            } finally {
+                stage.close();
+            }
+            return null;
+        });
+    }
+
+    private static void click(Scene scene, String id) {
+        var node = scene.lookup("#" + id);
+        assertNotNull(node, id);
+        ((Button) node).fire();
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+    }
+
+    private static void shot(Scene scene, String name) throws Exception {
+        scene.getRoot().applyCss();
+        scene.getRoot().layout();
+        if (CAPTURES == null || CAPTURES.isBlank()) return;
+        var pixels = scene.snapshot(null);
+        int width = (int) pixels.getWidth(), height = (int) pixels.getHeight();
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        int[] row = new int[width];
+        for (int y = 0; y < height; y++) {
+            pixels.getPixelReader().getPixels(0, y, width, 1,
+                    javafx.scene.image.PixelFormat.getIntArgbInstance(), row, 0, width);
+            image.setRGB(0, y, width, 1, row, 0, width);
+        }
+        Path destination = Path.of(CAPTURES).resolve(name + ".png");
+        Files.createDirectories(destination.getParent());
+        javax.imageio.ImageIO.write(image, "png", destination.toFile());
+    }
+}
