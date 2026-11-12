@@ -15,7 +15,7 @@
 | R12-03 | 财务口径 | 四项指标事实审计 + FinanceMetrics 契约 + 6 项金标准 | 正式成本审计 | DONE（政策项待批） | R12_FINANCE_METRICS_AUDIT.md；D-08..D-11 |
 | R12-04 | 授权契约 | 凭证端口 + 合成凭证 + 12 类负例 | R11 | DONE | 集成 54/54，R12_AUTHORIZATION_MATRIX.md |
 | R12-05a | UI | 凭证工作台迁移到 UI Kit（表格/分页/状态/权限拒绝） | R11 | DONE | Stage 4，提交见 HEAD |
-| R12-05b | UI | 其余页面迁移与组件去重矩阵 | R12-05a | TODO | Stage 多尺寸 |
+| R12-05b | UI | Showcase 主题/缩放 + 1024/1440/1920 视觉矩阵（页面均用 Kit） | R12-05a | DONE（DPI NOT_VERIFIED） | 集成 61/61，提交 0d24be2 |
 | R12-06a | 迁移 | 隔离迁移引擎（映射/隔离/幂等/回滚/对账） | 无 | DONE | 集成 60/60；MDB 解码未验证 |
 | R12-06b | 迁移 | 真实 MDB 解码（需授权副本）与预演 GUI | 用户授权 | BLOCKED | NOT_VERIFIED |
 | R12-07 | 安装 | 隔离 RC 流水线、升级/回滚预演 | 无 | TODO | 不触碰 dist/release |
