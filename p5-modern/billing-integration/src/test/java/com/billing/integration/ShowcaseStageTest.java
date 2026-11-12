@@ -132,6 +132,47 @@ class ShowcaseStageTest {
         });
     }
 
+    @Test void showcaseVisualMatrixCoversSizesThemesAndPages() throws Exception {
+        fx(() -> {
+            for (int[] dims : new int[][]{{1024, 640}, {1440, 900}, {1920, 1080}}) {
+                var stage = new Stage(StageStyle.UNDECORATED);
+                try {
+                    var view = new ShowcaseView();
+                    stage.setScene(new Scene(view, dims[0], dims[1]));
+                    stage.show();
+                    var scene = stage.getScene();
+                    for (String nav : java.util.List.of("nav-dashboard", "nav-reports", "nav-decisions",
+                            "nav-vouchers")) {
+                        click(scene, nav);
+                        assertFalse(scene.getRoot().lookupAll(".page-title").isEmpty(), nav);
+                    }
+                    if (dims[0] == 1440) {
+                        click(scene, "nav-dashboard");
+                        shot(scene, "r12/light-1440-dashboard");
+                        click(scene, "nav-reports");
+                        shot(scene, "r12/light-1440-reports");
+                        click(scene, "showcase-theme");
+                        assertTrue(view.getStyleClass().contains("kit-dark"));
+                        shot(scene, "r12/dark-1440-reports");
+                        var scale = (ComboBox<?>) scene.lookup("#showcase-scale");
+                        scale.getSelectionModel().select(2);
+                        scene.getRoot().applyCss();
+                        scene.getRoot().layout();
+                        assertTrue(view.getStyle().contains("19.5px"), view.getStyle());
+                        shot(scene, "r12/dark-150-reports");
+                    } else {
+                        shot(scene, "r12/light-" + dims[0] + "-dashboard");
+                    }
+                    assertEquals(dims[0], scene.getWidth(), 1);
+                    assertEquals(dims[1], scene.getHeight(), 1);
+                } finally {
+                    stage.close();
+                }
+            }
+            return null;
+        });
+    }
+
     @Test void voucherPageMasksCostsAndRespectsExport() throws Exception {
         fx(() -> {
             var stage = new Stage(StageStyle.UNDECORATED);

@@ -40,6 +40,8 @@ public final class ShowcaseView extends BorderPane {
     private final Drawer drawer = new Drawer(bodyHost);
     private final Label flowLog = Kit.wrap("尚未执行业务动作。", "muted", "small");
     private String section = "驾驶舱";
+    private boolean dark;
+    private double scale = 1.0;
     private String selectedReport = "sales-orders";
 
     public ShowcaseView() {
@@ -83,7 +85,20 @@ public final class ShowcaseView extends BorderPane {
         });
         var title = Kit.box(2, null, Kit.wrap("现代化集成准备", "page-title"),
                 Kit.wrap("采购 / 销售 / 库存 / 资金 / 报表 / 智能库存 统一契约", "muted", "small"));
-        var header = Kit.row(12, title, Kit.stretch(), Kit.fieldLabel("演示身份", identity),
+        var theme = Kit.button("深色", "showcase-theme", "secondary", null);
+        theme.setOnAction(event -> {
+            dark = !dark;
+            theme.setText(dark ? "浅色" : "深色");
+            com.billing.uikit.Theme.apply(this, dark, scale);
+        });
+        var scaleSelect = Kit.select("showcase-scale", List.of(100, 125, 150));
+        scaleSelect.setValue(100);
+        scaleSelect.valueProperty().addListener((o, a, b) -> {
+            scale = (b == null ? 100 : b) / 100.0;
+            com.billing.uikit.Theme.apply(this, dark, scale);
+        });
+        var header = Kit.row(12, title, Kit.stretch(), Kit.fieldLabel("字号", scaleSelect),
+                Kit.fieldLabel("演示身份", identity), theme,
                 Kit.button("刷新", "showcase-refresh", "secondary", this::refresh));
         header.getStyleClass().add("kit-header");
         return header;
