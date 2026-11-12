@@ -1,4 +1,4 @@
-package com.billing.inventory;
+package com.billingmodern.inventory;
 
 import static org.junit.jupiter.api.Assertions.*;
 

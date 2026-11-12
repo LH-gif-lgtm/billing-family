@@ -1,4 +1,4 @@
-package com.billing.inventory;
+package com.billingmodern.inventory;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -19,10 +19,18 @@ public final class InventoryIntelligence {
 
     public record Input(String sku, String warehouse, int[] history, int onHand, int incoming,
                         int leadDays, double leadSigma, int moq, int pack, BigDecimal unitCost,
-                        String supplier) {
+                        String supplier, int inspection, int damaged, int unsaleable,
+                        double priceChangePct) {
         public Input { history = history.clone(); }
+        public Input(String sku, String warehouse, int[] history, int onHand, int incoming,
+                     int leadDays, double leadSigma, int moq, int pack, BigDecimal unitCost,
+                     String supplier) {
+            this(sku, warehouse, history, onHand, incoming, leadDays, leadSigma, moq, pack,
+                    unitCost, supplier, 0, 0, 0, 0);
+        }
         public int[] historyCopy() { return history.clone(); }
         public int inventoryPosition() { return onHand + incoming; }
+        public int physical() { return onHand + inspection + damaged + unsaleable; }
     }
 
     public record Safety(String model, double z, double mean, double sigma, int leadDays,
@@ -365,6 +373,72 @@ public final class InventoryIntelligence {
                 }
             }
         }
+        for (var input : inputs) {
+            var safety = safety(input, level);
+            String key = input.sku() + "@" + input.warehouse();
+            int leadDemand = (int) Math.ceil(safety.mean() * input.leadDays());
+            if (input.inspection() >= 10 || (safety.mean() > 0 && input.inspection() > safety.mean() * 10)) {
+                risks.add(new Risk("RISK-INSPECTION-" + key, input.sku(), input.warehouse(), "INSPECTION",
+                        "一般", "待检 " + input.inspection() + " 件", "待检 >= 10 件或超过 10 天需求",
+                        "优先质检后转为可用。"));
+            }
+            double physical = Math.max(1, input.physical());
+            double unsaleableShare = (input.damaged() + input.unsaleable()) / physical;
+            if (unsaleableShare > 0.10) {
+                risks.add(new Risk("RISK-UNSALEABLE-" + key, input.sku(), input.warehouse(), "UNSALEABLE",
+                        unsaleableShare > 0.25 ? "重要" : "一般",
+                        "不可售占比 " + String.format(Locale.ROOT, "%.1f%%", unsaleableShare * 100),
+                        "不可售占比 > 10%", "质量处置并复盘供应商。"));
+            }
+            if (input.incoming() > Math.max(1, safety.mean() * input.leadDays()) * 3) {
+                risks.add(new Risk("RISK-IN-TRANSIT-" + key, input.sku(), input.warehouse(), "IN-TRANSIT",
+                        "一般", "在途/未交付 " + input.incoming() + " 件",
+                        "未交付采购 > 3 倍提前期需求", "核对交期，避免重复采购。"));
+            }
+            if (costVisible && input.priceChangePct() > 0.15) {
+                risks.add(new Risk("RISK-PRICE-UP-" + key, input.sku(), input.warehouse(), "PRICE-UP",
+                        input.priceChangePct() > 0.40 ? "重要" : "一般",
+                        "采购价较基线上涨 " + String.format(Locale.ROOT, "%.1f%%", input.priceChangePct() * 100),
+                        "采购价上涨 > 15%", "复核采购价与替代供应商。"));
+            }
+        }
+        if (costVisible) {
+            BigDecimal total = BigDecimal.ZERO;
+            var values = new LinkedHashMap<String, BigDecimal>();
+            for (var input : inputs) {
+                if (input.unitCost() == null) continue;
+                BigDecimal value = input.unitCost().multiply(BigDecimal.valueOf(input.physical()));
+                values.merge(input.sku(), value, BigDecimal::add);
+                total = total.add(value);
+            }
+            for (var entry : values.entrySet()) {
+                double share = total.signum() == 0 ? 0 : entry.getValue().doubleValue() / total.doubleValue();
+                if (share > 0.40) {
+                    var first = inputs.stream().filter(i -> i.sku().equals(entry.getKey())).findFirst().orElseThrow();
+                    risks.add(new Risk("RISK-CONCENTRATION-" + entry.getKey(), first.sku(), first.warehouse(),
+                            "CONCENTRATION", "一般",
+                            "SKU " + entry.getKey() + " 占总库存金额 "
+                                    + String.format(Locale.ROOT, "%.1f%%", share * 100),
+                            "单一 SKU 金额占比 > 40%", "分散库存结构，评估替代与周转。"));
+                }
+            }
+        }
+        var bySku = new LinkedHashMap<String, List<Input>>();
+        for (var input : inputs) bySku.computeIfAbsent(input.sku(), unused -> new ArrayList<>()).add(input);
+        for (var entry : bySku.entrySet()) {
+            if (entry.getValue().size() < 2) continue;
+            var first = entry.getValue().get(0);
+            var second = entry.getValue().get(1);
+            int max = Math.max(first.onHand(), second.onHand());
+            int min = Math.min(first.onHand(), second.onHand());
+            if (max >= Math.max(30, min * 4) && min < safety(first, level).suggested()) {
+                risks.add(new Risk("RISK-IMBALANCE-" + entry.getKey(), first.sku(), first.warehouse(),
+                        "IMBALANCE", "重要",
+                        first.warehouse() + " 与 " + second.warehouse() + " 库存比超过 4 倍（"
+                                + max + " / " + min + "）",
+                        "同 SKU 跨仓差异 > 4 倍且低仓低于安全库存", "生成调拨建议。"));
+            }
+        }
         return risks;
     }
 
@@ -399,12 +473,17 @@ public final class InventoryIntelligence {
 
     public static Capital capital(List<Input> inputs, double level, BigDecimal unitTransferCost) {
         BigDecimal total = BigDecimal.ZERO, dead = BigDecimal.ZERO, unsaleable = BigDecimal.ZERO;
+        BigDecimal incomingValue = BigDecimal.ZERO;
         var bySku = new LinkedHashMap<String, BigDecimal>();
         for (var input : inputs) {
             if (input.unitCost() == null) continue;
             BigDecimal value = input.unitCost().multiply(BigDecimal.valueOf(input.onHand()));
             total = total.add(value);
             bySku.merge(input.sku(), value, BigDecimal::add);
+            unsaleable = unsaleable.add(input.unitCost()
+                    .multiply(BigDecimal.valueOf(input.damaged() + input.unsaleable())));
+            incomingValue = incomingValue.add(input.unitCost()
+                    .multiply(BigDecimal.valueOf(input.incoming())));
             if (sum(java.util.Arrays.copyOfRange(input.history(),
                     Math.max(0, input.history().length - 60), input.history().length)) == 0) {
                 dead = dead.add(value);
@@ -433,7 +512,7 @@ public final class InventoryIntelligence {
         double annualValue = inputs.stream().filter(input -> input.unitCost() != null)
                 .mapToDouble(input -> input.unitCost().doubleValue() * sum(input.history())).sum();
         double turnover = total.signum() == 0 ? 0 : annualValue / total.doubleValue();
-        return new Capital(total, dead, unsaleable, BigDecimal.ZERO, turnover,
+        return new Capital(total, dead, unsaleable, incomingValue, turnover,
                 turnover <= 0 ? 0 : 365 / turnover, top1, top5, abc, transferCost, purchaseCost);
     }
 

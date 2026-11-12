@@ -12,6 +12,7 @@
         <module>billing-ui-kit</module>
         <module>billing-inventory-intelligence</module>
         <module>billing-integration</module>
+        <module>../p5-prototype</module>
     </modules>
     <properties>
         <maven.compiler.release>21</maven.compiler.release>

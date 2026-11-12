@@ -2,7 +2,7 @@ package com.billing.integration.synthetic;
 
 import static com.billing.integration.contract.Contracts.*;
 import com.billing.integration.contract.Contracts.Module;
-import com.billing.inventory.InventoryIntelligence;
+import com.billingmodern.inventory.InventoryIntelligence;
 import static com.billing.integration.contract.ReportCatalog.definitions;
 import static com.billing.integration.contract.ReportCatalog.metrics;
 import static com.billing.integration.synthetic.SyntheticSessions.require;
@@ -287,7 +287,7 @@ public final class SyntheticAdapters {
             var session = require(sessions, Module.DECISIONS, null, false, false);
             var inputs = decisionInputs(session);
             var sharedInputs = inputs.stream().map(ContractDecision::shared).toList();
-            var snapshot = com.billing.inventory.InventoryIntelligence.snapshot(sharedInputs,
+            var snapshot = com.billingmodern.inventory.InventoryIntelligence.snapshot(sharedInputs,
                     serviceLevel, horizon, 2000, TRANSFER_UNIT_COST);
             var risks = snapshot.risks().stream().map(risk -> new RiskFlag(risk.id(), risk.sku(),
                     risk.warehouse(), riskType(risk.type()), risk.severity(), risk.evidence())).toList();

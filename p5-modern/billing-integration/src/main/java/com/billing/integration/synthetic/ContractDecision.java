@@ -2,7 +2,7 @@ package com.billing.integration.synthetic;
 
 import static com.billing.integration.contract.Contracts.*;
 
-import com.billing.inventory.InventoryIntelligence;
+import com.billingmodern.inventory.InventoryIntelligence;
 import java.math.BigDecimal;
 
 /**
