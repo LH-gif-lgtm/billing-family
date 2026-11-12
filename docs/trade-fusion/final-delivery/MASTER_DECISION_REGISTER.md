@@ -9,5 +9,9 @@
 | D-05 | Gate0 补偿控制是否接受 | PENDING | 用户 |
 | D-06 | 符号链接管理员执行窗口 | PENDING | 用户 |
 | D-07 | 生产迁移与发行批准 | PENDING | 用户 |
+| D-08 | 销售成本跨期归属/退货恢复时点 | NEEDS_POLICY_DECISION | 用户/会计 |
+| D-09 | 毛利是否扣运费/折扣/税 | NEEDS_POLICY_DECISION | 用户/会计 |
+| D-10 | 库存周转平均库存法与期间 | NEEDS_POLICY_DECISION | 用户/会计 |
+| D-11 | 应收账龄起算/截止/节假日/坏账 | NEEDS_POLICY_DECISION | 用户/会计 |
 
 已定：MOVING_AVERAGE 正式 + FIFO 保留；不引入 weighted_fifo；不接网络/云。
