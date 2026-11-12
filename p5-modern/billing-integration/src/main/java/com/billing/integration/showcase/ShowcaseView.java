@@ -507,13 +507,22 @@ public final class ShowcaseView extends BorderPane {
                     subtotal.setSelected(scheme.plan().subtotal());
                     total.setSelected(scheme.plan().total());
                     pageIndex[0] = 0;
+                    var definition = definitions.stream()
+                            .filter(d -> d.id().equals(scheme.plan().reportId())).findFirst().orElseThrow();
+                    var labelByKey = new java.util.LinkedHashMap<String, String>();
+                    var keyByLabel = new java.util.LinkedHashMap<String, String>();
+                    definition.fields().forEach(f -> { labelByKey.put(f.key(), f.label());
+                        keyByLabel.put(f.label(), f.key()); });
+                    var restoredLabels = scheme.plan().fields().stream()
+                            .map(key -> labelByKey.getOrDefault(key, key)).toList();
                     fieldOrder.clear();
-                    for (var label : scheme.plan().fields()) if (fieldChecks.containsKey(label)) fieldOrder.add(label);
+                    for (var label : restoredLabels) if (fieldChecks.containsKey(label)) fieldOrder.add(label);
                     for (var entry : fieldChecks.entrySet()) {
-                        entry.getValue().setSelected(scheme.plan().fields().contains(entry.getKey()));
+                        entry.getValue().setSelected(restoredLabels.contains(entry.getKey()));
                     }
                     for (var entry : widthInputs.entrySet()) {
-                        entry.getValue().setText(String.valueOf(scheme.plan().width(entry.getKey())));
+                        String key = keyByLabel.get(entry.getKey());
+                        entry.getValue().setText(String.valueOf(key == null ? 120 : scheme.plan().width(key)));
                     }
                     rebuildRows[0].run();
                     flowLog.setText("已恢复方案：" + scheme.name());
@@ -558,20 +567,25 @@ public final class ShowcaseView extends BorderPane {
                 Kit.flow(Kit.fieldLabel("排序", sort), Kit.fieldLabel("分组", group), subtotal, total),
                 Kit.flow(Kit.fieldLabel("方案名称", name), Kit.button("预览", "report-run", "primary", render),
                         Kit.button("保存方案", "report-save", "secondary", () -> {
-                            if (currentPlan[0] == null) render.run();
-                            reportWorkspace.save(name.getText(), currentPlan[0], null);
-                            name.clear();
-                            flowLog.setText("方案已保存（当前会话）。");
-                            refresh();
+                            try {
+                                if (currentPlan[0] == null) render.run();
+                                reportWorkspace.save(name.getText(), currentPlan[0], null);
+                                name.clear();
+                                flowLog.setText("方案已保存（当前会话）。");
+                                refresh();
+                            } catch (IllegalArgumentException error) {
+                                flowLog.setText("保存失败：" + error.getMessage());
+                            }
                         }),
                         Kit.button("另存为", "report-save-as", "secondary", () -> {
-                            if (name.getText().isBlank()) {
-                                flowLog.setText("另存为需要填写方案名称。");
-                            } else {
+                            try {
+                                if (name.getText().isBlank()) throw new IllegalArgumentException("另存为需要填写方案名称。");
                                 reportWorkspace.save(name.getText(), currentPlan[0], null);
                                 flowLog.setText("已另存为新方案（当前会话）。");
                                 name.clear();
                                 refresh();
+                            } catch (IllegalArgumentException error) {
+                                flowLog.setText("另存为失败：" + error.getMessage());
                             }
                         })),
                 summary, totalLabel, host,

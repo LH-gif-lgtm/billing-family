@@ -66,7 +66,9 @@ class ReportWorkspaceTest {
         assertEquals(1, workspace.schemes().size());
         var renamed = workspace.rename(saved.id(), "库存月报 · 修订");
         assertEquals("库存月报 · 修订", renamed.name());
-        assertEquals(testPlan, workspace.schemes().getFirst().plan());
+        assertEquals("inventory-flow", workspace.schemes().getFirst().plan().reportId());
+        assertEquals(java.util.List.of("sku", "warehouse", "closing"),
+                workspace.schemes().getFirst().plan().fields(), "方案必须保存稳定字段 ID");
         workspace.delete(saved.id());
         assertTrue(workspace.schemes().isEmpty());
     }
@@ -102,6 +104,42 @@ class ReportWorkspaceTest {
         var second = workspace.save("方案乙", base, null);
         assertNotEquals(first.id(), second.id());
         assertThrows(IllegalArgumentException.class, () -> workspace.rename(first.id(), "  "));
+    }
+
+    @Test void legacyLabelsMigrateOnceAndUnknownFieldsRejected() {
+        login("管理员");
+        var legacy = new ReportWorkspace.Plan("sales-orders", List.of("单号", "金额"),
+                List.of(), false, "", false, "", false, false, 20);
+        var preview = workspace.preview(legacy, 0);
+        assertEquals(List.of("单号", "金额"), preview.columns());
+        assertTrue(preview.warnings().stream().anyMatch(w -> w.contains("旧名称")), preview.warnings().toString());
+        var saved = workspace.save("迁移方案", legacy, null);
+        assertEquals(List.of("number", "amount"), saved.plan().fields());
+        assertThrows(IllegalArgumentException.class, () -> workspace.save("坏方案",
+                new ReportWorkspace.Plan("sales-orders", List.of("不存在的字段"),
+                        List.of(), false, "", false, "", false, false, 20), null));
+    }
+
+    @Test void nameConflictsAndMissingSchemesAreReported() {
+        login("管理员");
+        var base = plan("inventory-flow", List.of("商品编号"), "", "", false, false);
+        var first = workspace.save("重复名", base, null);
+        var second = workspace.save("另一个", base, null);
+        assertThrows(IllegalArgumentException.class, () -> workspace.save("重复名", base, null));
+        assertThrows(IllegalArgumentException.class, () -> workspace.rename(second.id(), "重复名"));
+        assertThrows(IllegalArgumentException.class, () -> workspace.delete("RPT-999"));
+        assertThrows(IllegalArgumentException.class, () -> workspace.save("不存在",
+                base, "RPT-999"));
+    }
+
+    @Test void hiddenSortFieldIsIgnoredWithWarning() {
+        login("管理员");
+        var hidden = new ReportWorkspace.Plan("sales-orders", List.of("单号"), List.of(),
+                false, "金额", false, "仓库", true, true, 20);
+        var preview = workspace.preview(hidden, 0);
+        assertTrue(preview.warnings().stream().anyMatch(w -> w.contains("排序字段未显示")));
+        assertTrue(preview.warnings().stream().anyMatch(w -> w.contains("分组字段未显示")));
+        assertEquals("全部记录", preview.groups().getFirst().key(), "隐藏分组字段时不得静默分组");
     }
 
     @Test void singleWarehouseGroupingNeverMixesWarehouses() {

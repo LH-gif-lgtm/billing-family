@@ -11,8 +11,9 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * R12-01b 报表设计器模型：方案管理 + 过滤/排序/分组/小计/合计/分页。
+ * R12-01b/e 报表设计器模型：方案以稳定字段 ID 保存；过滤/排序/分组/小计/合计/分页。
  * 行数据全部来自 ReportAdapter（R12-01a 执行器）；本类不访问世界或数据库。
+ * 兼容策略：旧方案中的显示名称只有唯一映射时才迁移，否则明确拒绝。
  */
 public final class ReportWorkspace {
     public record Condition(String label, String op, String value) {}
@@ -31,8 +32,8 @@ public final class ReportWorkspace {
             this(reportId, fields, conditions, anyMatch, sortLabel, descending, groupLabel,
                     subtotal, total, pageSize, java.util.Map.of());
         }
-        public int width(String label) {
-            Integer value = widths.get(label);
+        public int width(String key) {
+            Integer value = widths.get(key);
             return value == null ? 120 : Math.max(50, Math.min(480, value));
         }
     }
@@ -41,9 +42,15 @@ public final class ReportWorkspace {
 
     public record Group(String key, List<List<String>> rows, BigDecimal subtotal) {}
 
-    public record Preview(List<String> columns, List<Group> groups, List<List<String>> pageRows,
-                          BigDecimal grandTotal, long matchedRows, int page, int pages,
-                          boolean subtotalIncluded, boolean totalIncluded) {}
+    public record Preview(List<String> columns, List<String> columnKeys, List<Group> groups,
+                          List<List<String>> pageRows, BigDecimal grandTotal, long matchedRows,
+                          int page, int pages, boolean subtotalIncluded, boolean totalIncluded,
+                          List<String> warnings) {
+        public Preview {
+            columns = List.copyOf(columns); columnKeys = List.copyOf(columnKeys);
+            warnings = List.copyOf(warnings);
+        }
+    }
 
     private final SyntheticAdapters.ReportAdapter reports;
     private final List<Scheme> schemes = new ArrayList<>();
@@ -55,19 +62,26 @@ public final class ReportWorkspace {
 
     public Scheme save(String name, Plan plan, String existingId) {
         requireName(name);
-        var scheme = new Scheme(existingId == null || existingId.isBlank()
-                ? "RPT-" + (++sequence) : existingId, name.strip(), plan);
-        if (existingId != null && !existingId.isBlank()) {
-            schemes.removeIf(item -> item.id().equals(existingId));
-            schemes.addFirst(scheme);
-        } else {
-            schemes.addFirst(scheme);
+        var normalized = normalize(plan);
+        boolean conflict = schemes.stream().anyMatch(item -> item.name().equals(name.strip())
+                && !item.id().equals(existingId));
+        if (conflict) throw new IllegalArgumentException("方案名称已存在。");
+        if (existingId != null && !existingId.isBlank()
+                && schemes.stream().noneMatch(item -> item.id().equals(existingId))) {
+            throw new IllegalArgumentException("方案不存在。");
         }
+        var scheme = new Scheme(existingId == null || existingId.isBlank() ? "RPT-" + (++sequence) : existingId,
+                name.strip(), normalized);
+        if (existingId != null && !existingId.isBlank()) schemes.removeIf(item -> item.id().equals(existingId));
+        schemes.addFirst(scheme);
         return scheme;
     }
 
     public Scheme rename(String id, String name) {
         requireName(name);
+        if (schemes.stream().anyMatch(item -> item.name().equals(name.strip()) && !item.id().equals(id))) {
+            throw new IllegalArgumentException("方案名称已存在。");
+        }
         var current = schemes.stream().filter(item -> item.id().equals(id)).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("方案不存在。"));
         var renamed = new Scheme(current.id(), name.strip(), current.plan());
@@ -75,46 +89,56 @@ public final class ReportWorkspace {
         return renamed;
     }
 
-    public void delete(String id) { schemes.removeIf(item -> item.id().equals(id)); }
+    public void delete(String id) {
+        if (schemes.stream().noneMatch(item -> item.id().equals(id))) {
+            throw new IllegalArgumentException("方案不存在。");
+        }
+        schemes.removeIf(item -> item.id().equals(id));
+    }
 
     public Preview preview(Plan plan, int page) {
-        var definition = reports.definitions().stream().filter(item -> item.id().equals(plan.reportId()))
-                .findFirst().orElseThrow(() -> new IllegalArgumentException("数据集不存在。"));
-        if (definition.costSensitive()) {
-            // 适配器会在读取时抛 COST_DENIED；此处不缓存任何已授权数据。
-            reports.run(plan.reportId(), BusinessQuery.all());
-        }
+        var definition = definition(plan.reportId());
+        if (definition.costSensitive()) reports.run(plan.reportId(), BusinessQuery.all());
         var result = reports.run(plan.reportId(), new BusinessQuery("", "", null, PageRequest.first(200)));
-        var labels = result.columns();
-        var indices = new LinkedHashMap<String, Integer>();
-        for (int i = 0; i < labels.size(); i++) indices.put(labels.get(i), i);
-        var selected = plan.fields().stream().filter(indices::containsKey).toList();
-        if (selected.isEmpty()) selected = labels;
-        int sortIndex = indices.getOrDefault(plan.sortLabel(), -1);
-        int groupIndex = indices.getOrDefault(plan.groupLabel(), -1);
-        int searchIndex = -1;
-        for (int i = 0; i < labels.size(); i++) {
-            if (definition.fields().get(i).type().equals("TEXT")) { searchIndex = i; break; }
+        var maps = maps(definition);
+        var warnings = new ArrayList<String>();
+        var selectedKeys = new ArrayList<String>();
+        for (var token : plan.fields()) {
+            String key = resolveKey(token, maps, "字段", warnings);
+            if (key != null && !selectedKeys.contains(key)) selectedKeys.add(key);
         }
+        if (selectedKeys.isEmpty()) selectedKeys.addAll(maps.labelByKey.keySet());
+        var columns = selectedKeys.stream().map(maps.labelByKey::get).toList();
+        var labelIndex = new LinkedHashMap<String, Integer>();
+        for (int i = 0; i < result.columns().size(); i++) labelIndex.put(result.columns().get(i), i);
         var rows = new ArrayList<List<String>>();
         for (var row : result.rows()) {
-            if (!matches(row, indices, plan.conditions(), plan.anyMatch())) continue;
-            var projected = selected.stream().map(label -> row.get(indices.get(label))).toList();
-            rows.add(projected);
+            if (!matches(row, labelIndex, plan.conditions(), plan.anyMatch())) continue;
+            rows.add(selectedKeys.stream().map(key -> row.get(labelIndex.get(maps.labelByKey.get(key)))).toList());
         }
-        int selectedSort = selected.indexOf(plan.sortLabel());
-        if (selectedSort >= 0) {
-            int index = selectedSort;
+        String sortKey = resolveKey(plan.sortLabel(), maps, "排序", warnings);
+        String groupKey = resolveKey(plan.groupLabel(), maps, "分组", warnings);
+        int sortIndex = selectedKeys.indexOf(sortKey);
+        if (sortKey != null && sortIndex < 0) {
+            warnings.add("排序字段未显示，已忽略排序。");
+            sortKey = null;
+        }
+        int groupIndex = selectedKeys.indexOf(groupKey);
+        if (groupKey != null && groupIndex < 0) {
+            warnings.add("分组字段未显示，已忽略分组。");
+            groupKey = null;
+        }
+        if (sortIndex >= 0) {
+            int index = sortIndex;
             Comparator<List<String>> comparator = Comparator.comparing(row -> row.get(index));
             if (plan.descending()) comparator = comparator.reversed();
             rows.sort(comparator);
         }
         var groups = new ArrayList<Group>();
         BigDecimal grand = BigDecimal.ZERO;
-        int selectedGroup = selected.indexOf(plan.groupLabel());
-        if (selectedGroup >= 0) {
+        if (groupIndex >= 0) {
             var buckets = new LinkedHashMap<String, List<List<String>>>();
-            for (var row : rows) buckets.computeIfAbsent(row.get(selectedGroup), unused -> new ArrayList<>()).add(row);
+            for (var row : rows) buckets.computeIfAbsent(row.get(groupIndex), unused -> new ArrayList<>()).add(row);
             for (var entry : buckets.entrySet()) {
                 BigDecimal sum = moneySum(entry.getValue());
                 groups.add(new Group(entry.getKey(), entry.getValue(), sum));
@@ -130,8 +154,57 @@ public final class ReportWorkspace {
         int current = Math.max(0, Math.min(page, pages - 1));
         int from = Math.min(current * size, rows.size());
         int to = Math.min(from + size, rows.size());
-        return new Preview(List.copyOf(selected), List.copyOf(groups), List.copyOf(rows.subList(from, to)),
-                grand, rows.size(), current, pages, plan.subtotal(), plan.total());
+        return new Preview(columns, selectedKeys, List.copyOf(groups), List.copyOf(rows.subList(from, to)),
+                grand, rows.size(), current, pages, plan.subtotal(), plan.total(), warnings);
+    }
+
+    private Schematic maps(ReportDefinition definition) {
+        var maps = new Schematic();
+        for (var field : definition.fields()) {
+            maps.labelByKey.put(field.key(), field.label());
+            maps.keyByLabel.put(field.label(), field.key());
+        }
+        return maps;
+    }
+
+    private static final class Schematic {
+        final LinkedHashMap<String, String> labelByKey = new LinkedHashMap<>();
+        final LinkedHashMap<String, String> keyByLabel = new LinkedHashMap<>();
+    }
+
+    private ReportDefinition definition(String reportId) {
+        return reports.definitions().stream().filter(item -> item.id().equals(reportId))
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("数据集不存在。"));
+    }
+
+    private Plan normalize(Plan plan) {
+        var definition = definition(plan.reportId());
+        var maps = maps(definition);
+        var warnings = new ArrayList<String>();
+        var keys = plan.fields().stream().map(token -> resolveKey(token, maps, "字段", warnings)).toList();
+        if (keys.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new IllegalArgumentException("方案包含无法识别的字段，拒绝保存。");
+        }
+        var widths = new LinkedHashMap<String, Integer>();
+        for (var entry : plan.widths().entrySet()) {
+            String key = maps.labelByKey.containsKey(entry.getKey()) ? entry.getKey()
+                    : maps.keyByLabel.get(entry.getKey());
+            if (key != null) widths.put(key, Math.max(50, Math.min(480, entry.getValue())));
+        }
+        return new Plan(plan.reportId(), keys, plan.conditions(), plan.anyMatch(), plan.sortLabel(),
+                plan.descending(), plan.groupLabel(), plan.subtotal(), plan.total(), plan.pageSize(), widths);
+    }
+
+    private static String resolveKey(String token, Schematic maps, String kind, List<String> warnings) {
+        if (token == null || token.isBlank()) return null;
+        if (maps.labelByKey.containsKey(token)) return token;
+        String key = maps.keyByLabel.get(token);
+        if (key != null) {
+            warnings.add(kind + "字段使用了旧名称「" + token + "」，已唯一迁移。");
+            return key;
+        }
+        warnings.add(kind + "字段无法识别：「" + token + "」，已忽略。");
+        return null;
     }
 
     private static boolean matches(List<String> row, LinkedHashMap<String, Integer> indices,
