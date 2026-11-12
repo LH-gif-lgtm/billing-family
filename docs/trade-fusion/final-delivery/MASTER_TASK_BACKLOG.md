@@ -13,7 +13,7 @@
 | R12-02a | 智能库存 | 共享模块 `billing-inventory-intelligence`；R11 全量使用 | R10/R11 | VERIFIED | 共享金标准 9 项 + 集成 26 项通过，提交 7d76dc7 |
 | R12-02b | 智能库存 | R10 全量委托共享模块；包迁移与依赖白名单审计 | 7d76dc7 | DONE | reactor 全绿：共享 11、集成 26→31、原型 48（Stage 13）提交 0aa7739 |
 | R12-03 | 财务口径 | 四项指标事实审计 + FinanceMetrics 契约 + 6 项金标准 | 正式成本审计 | DONE（政策项待批） | R12_FINANCE_METRICS_AUDIT.md；D-08..D-11 |
-| R12-04 | 授权契约 | 正式读适配器契约与合成替身 | R11 | TODO | 12 类安全负例 |
+| R12-04 | 授权契约 | 凭证端口 + 合成凭证 + 12 类负例 | R11 | DONE | 集成 54/54，R12_AUTHORIZATION_MATRIX.md |
 | R12-05 | UI | 统一导航/表格/表单/分页/状态/主题 | R11 UI Kit | TODO | Stage 截图与交互 |
 | R12-06 | 迁移 | MDB 清点、映射、对账（隔离数据） | 只读审计 | TODO | 预览/对账/回滚（合成副本） |
 | R12-07 | 安装 | 隔离 RC 流水线、升级/回滚预演 | 无 | TODO | 不触碰 dist/release |

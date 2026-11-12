@@ -131,6 +131,48 @@ public final class SyntheticWorld {
         public String reference() { return reference; }
     }
 
+    public static final class VoucherLine {
+        final String account;
+        final BigDecimal debit;
+        final BigDecimal credit;
+        final String summary;
+        VoucherLine(String account, BigDecimal debit, BigDecimal credit, String summary) {
+            this.account = account; this.debit = debit; this.credit = credit; this.summary = summary;
+        }
+        public String account() { return account; }
+        public BigDecimal debit() { return debit; }
+        public BigDecimal credit() { return credit; }
+        public String summary() { return summary; }
+    }
+
+    public static final class Voucher {
+        final long id;
+        final String number;
+        final String date;
+        final String status;
+        final long warehouseId;
+        final String sourceRef;
+        final List<VoucherLine> lines;
+        Voucher(long id, String number, String date, String status, long warehouseId, String sourceRef,
+                List<VoucherLine> lines) {
+            this.id = id; this.number = number; this.date = date; this.status = status;
+            this.warehouseId = warehouseId; this.sourceRef = sourceRef; this.lines = List.copyOf(lines);
+        }
+        public long id() { return id; }
+        public String number() { return number; }
+        public String date() { return date; }
+        public String status() { return status; }
+        public long warehouseId() { return warehouseId; }
+        public String sourceRef() { return sourceRef; }
+        public List<VoucherLine> lines() { return lines; }
+        public BigDecimal debitTotal() {
+            return lines.stream().map(VoucherLine::debit).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+        public BigDecimal creditTotal() {
+            return lines.stream().map(VoucherLine::credit).reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+    }
+
     public static final class Flow {
         final long id;
         final String account;
@@ -203,6 +245,7 @@ public final class SyntheticWorld {
     private final List<OpenItem> openItems = new ArrayList<>();
     private final List<Movement> movements = new ArrayList<>();
     private final List<Flow> flows = new ArrayList<>();
+    private final List<Voucher> vouchers = new ArrayList<>();
     private final List<Transfer> transfers = new ArrayList<>();
     private final List<Prepayment> prepayments = new ArrayList<>();
     private long sequence = 1000;
@@ -241,6 +284,18 @@ public final class SyntheticWorld {
         flows.add(new Flow(++sequence, ACCOUNT, "DEMO-AP-1003", money(-9000), "供应商付款"));
         prepayments.add(new Prepayment(++sequence, CUSTOMERS[2], "预收款", money(3500), money(2300)));
         prepayments.add(new Prepayment(++sequence, SUPPLIERS[2], "预付款", money(7000), money(3200)));
+        vouchers.add(new Voucher(++sequence, "VCH-2026-001", "2026-11-05", "POSTED", 1, "DEMO-PO-100",
+                List.of(new VoucherLine("1401 库存商品", money(720), BigDecimal.ZERO, "采购入库"),
+                        new VoucherLine("2202 应付账款", BigDecimal.ZERO, money(720), "采购入库"))));
+        vouchers.add(new Voucher(++sequence, "VCH-2026-002", "2026-11-06", "POSTED", 2, "DEMO-SO-101",
+                List.of(new VoucherLine("1122 应收账款", money(520), BigDecimal.ZERO, "销售出库"),
+                        new VoucherLine("6001 主营业务收入", BigDecimal.ZERO, money(520), "销售出库"))));
+        vouchers.add(new Voucher(++sequence, "VCH-2026-003", "2026-11-07", "POSTED", 1, "DEMO-AR-1001",
+                List.of(new VoucherLine("1001 库存现金", money(400), BigDecimal.ZERO, "客户收款"),
+                        new VoucherLine("1122 应收账款", BigDecimal.ZERO, money(400), "客户收款"))));
+        vouchers.add(new Voucher(++sequence, "VCH-2026-004", "2026-11-08", "REVERSED", 2, "DEMO-SO-102",
+                List.of(new VoucherLine("1122 应收账款", money(300), BigDecimal.ZERO, "销售冲正"),
+                        new VoucherLine("6001 主营业务收入", BigDecimal.ZERO, money(300), "销售冲正"))));
         movements.add(new Movement(++sequence, SKU[0], "采购入库", 1, 40, "DEMO-PO-100"));
         movements.add(new Movement(++sequence, SKU[1], "销售出库", 1, -12, "DEMO-SO-101"));
         movements.add(new Movement(++sequence, SKU[2], "采购入库", 2, 25, "DEMO-PO-102"));
@@ -254,6 +309,7 @@ public final class SyntheticWorld {
     public List<Flow> flows() { return List.copyOf(flows); }
     public List<Transfer> transfers() { return List.copyOf(transfers); }
     public List<Prepayment> prepayments() { return List.copyOf(prepayments); }
+    public List<Voucher> vouchers() { return List.copyOf(vouchers); }
     public String warehouseName(long id) { return id >= 1 && id <= 2 ? WAREHOUSES[(int) id - 1] : "未知仓"; }
     public String skuName(String sku) {
         for (int i = 0; i < SKU.length; i++) if (SKU[i].equals(sku)) return GOODS[i];

@@ -92,6 +92,8 @@ public final class SyntheticSessions {
                                          boolean needCost, boolean needExport) {
         var session = store.current();
         if (session == null) throw new AccessDeniedException(ErrorCode.NO_SESSION, "当前没有演示身份。");
+        if (session.operatorId() <= 0) throw new AccessDeniedException(ErrorCode.MODULE_DENIED,
+                "当前身份未绑定商贸操作员。");
         if (!session.has(module)) throw new AccessDeniedException(ErrorCode.MODULE_DENIED,
                 "当前身份无「" + module + "」权限。");
         if (warehouseId != null && !session.canSee(warehouseId)) throw new AccessDeniedException(

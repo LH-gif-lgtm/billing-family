@@ -173,6 +173,22 @@ public final class Contracts {
         FundAccount account();
     }
 
+    public record VoucherSummary(long id, String number, String date, String status, long warehouseId,
+                                 String warehouseName, String sourceRef, BigDecimal debitTotal,
+                                 BigDecimal creditTotal, boolean amountsMasked) {}
+
+    public record VoucherLine(int lineNo, String account, BigDecimal debit, BigDecimal credit, String summary) {}
+
+    public record VoucherDetail(VoucherSummary summary, List<VoucherLine> lines) {
+        public VoucherDetail { lines = List.copyOf(lines); }
+    }
+
+    public interface VoucherReadPort {
+        PageResult<VoucherSummary> search(BusinessQuery query);
+        VoucherDetail detail(long voucherId);
+        String export(BusinessQuery query);
+    }
+
     public interface ReportReadPort {
         List<ReportDefinition> definitions();
         ReportResult run(String reportId, BusinessQuery query);

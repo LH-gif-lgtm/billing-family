@@ -216,6 +216,60 @@ public final class SyntheticAdapters {
         }
     }
 
+    public final class VoucherAdapter implements VoucherReadPort {
+        private VoucherSummary summary(SyntheticWorld.Voucher voucher, SessionContext session) {
+            boolean masked = !session.cost();
+            return new VoucherSummary(voucher.id(), voucher.number(), voucher.date(), voucher.status(),
+                    voucher.warehouseId(), world.warehouseName(voucher.warehouseId()),
+                    masked ? "受限业务单据" : voucher.sourceRef(),
+                    masked ? null : voucher.debitTotal(), masked ? null : voucher.creditTotal(), masked);
+        }
+
+        @Override public PageResult<VoucherSummary> search(BusinessQuery query) {
+            var session = require(sessions, Module.SETTLEMENT, query.warehouseId(), false, false);
+            var rows = world.vouchers().stream()
+                    .filter(voucher -> session.canSee(voucher.warehouseId()))
+                    .filter(voucher -> query.warehouseId() == null || voucher.warehouseId() == query.warehouseId())
+                    .filter(voucher -> query.status().isBlank() || voucher.status().equals(query.status()))
+                    .filter(voucher -> query.search().isBlank()
+                            || voucher.number().toLowerCase(Locale.ROOT).contains(query.search().toLowerCase(Locale.ROOT)))
+                    .map(voucher -> summary(voucher, session)).toList();
+            return page(rows, query);
+        }
+
+        @Override public VoucherDetail detail(long voucherId) {
+            var session = require(sessions, Module.SETTLEMENT, null, false, false);
+            var voucher = world.vouchers().stream().filter(item -> item.id() == voucherId).findFirst()
+                    .orElseThrow(() -> new AccessDeniedException(ErrorCode.NOT_FOUND, "凭证不存在。"));
+            if (!session.canSee(voucher.warehouseId())) {
+                throw new AccessDeniedException(ErrorCode.WAREHOUSE_DENIED, "当前身份未获授权访问该仓。");
+            }
+            boolean masked = !session.cost();
+            var lines = new ArrayList<VoucherLine>();
+            for (int i = 0; i < voucher.lines().size(); i++) {
+                var line = voucher.lines().get(i);
+                lines.add(new VoucherLine(i + 1, line.account(),
+                        masked ? null : line.debit(), masked ? null : line.credit(),
+                        masked ? "受限业务单据" : line.summary()));
+            }
+            return new VoucherDetail(summary(voucher, session), lines);
+        }
+
+        @Override public String export(BusinessQuery query) {
+            require(sessions, Module.SETTLEMENT, query.warehouseId(), false, true);
+            var result = search(query);
+            var csv = new StringBuilder("凭证号,日期,状态,仓库,来源,借方合计,贷方合计");
+            csv.append(System.lineSeparator());
+            for (var row : result.rows()) {
+                csv.append(String.join(",", row.number(), row.date(), row.status(), row.warehouseName(),
+                        row.sourceRef(), row.debitTotal() == null ? "-" : row.debitTotal().toPlainString(),
+                        row.creditTotal() == null ? "-" : row.creditTotal().toPlainString()));
+                csv.append(System.lineSeparator());
+            }
+            return csv.toString();
+        }
+    }
+
     public final class DecisionAdapter implements InventoryDecisionReadPort {
         @Override public DecisionSnapshot snapshot(double serviceLevel, int horizon) {
             var session = require(sessions, Module.DECISIONS, null, false, false);
