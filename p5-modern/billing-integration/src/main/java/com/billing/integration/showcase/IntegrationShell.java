@@ -3,6 +3,7 @@ package com.billing.integration.showcase;
 import static com.billing.integration.contract.Contracts.*;
 
 import com.billing.integration.bridge.IntegrationBridge;
+import com.billing.integration.contract.Contracts.Module;
 import com.billing.integration.synthetic.SyntheticAdapters;
 import com.billing.integration.synthetic.SyntheticSessions;
 import com.billing.uikit.Kit;
@@ -112,10 +113,22 @@ public final class IntegrationShell extends BorderPane {
                     var purchase = adapters.new PurchaseAdapter().search(BusinessQuery.all());
                     var sales = adapters.new SalesAdapter().search(BusinessQuery.all());
                     var stock = adapters.new InventoryAdapter().balances(BusinessQuery.all());
-                    page.getChildren().add(Kit.stats(
-                            Kit.stat("采购订单", purchase.total() + " 单", "授权范围"),
-                            Kit.stat("销售订单", sales.total() + " 单", "授权范围"),
-                            Kit.stat("库存行", stock.total() + " 行", "本仓范围")));
+                    int onHand = stock.rows().stream().mapToInt(StockBalance::onHand).sum();
+                    var stats = new java.util.ArrayList<Node>();
+                    stats.add(Kit.stat("采购订单", purchase.total() + " 单", "授权范围"));
+                    stats.add(Kit.stat("销售订单", sales.total() + " 单", "授权范围"));
+                    stats.add(Kit.stat("库存行", stock.total() + " 行", "本仓范围"));
+                    stats.add(Kit.stat("库存件数", onHand + " 件", "可用合计"));
+                    if (sessions.current().has(Module.SETTLEMENT)) {
+                        var items = adapters.new SettlementAdapter().openItems(BusinessQuery.all());
+                        var receivable = items.rows().stream().filter(OpenItemView::receivable)
+                                .map(OpenItemView::remaining).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+                        var payable = items.rows().stream().filter(item -> !item.receivable())
+                                .map(OpenItemView::remaining).reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add);
+                        stats.add(Kit.stat("应收余额", Kit.money(receivable), "未结合计"));
+                        stats.add(Kit.stat("应付余额", Kit.money(payable), "未结合计"));
+                    }
+                    page.getChildren().add(Kit.stats(stats.toArray(Node[]::new)));
                 }
                 case "reports" -> {
                     var result = adapters.new ReportAdapter().run("sales-orders", BusinessQuery.all());
