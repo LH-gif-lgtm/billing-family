@@ -91,6 +91,47 @@ class ShowcaseStageTest {
         });
     }
 
+    @Test void reportDesignerSupportsColumnsGroupingTotalsAndSchemes() throws Exception {
+        fx(() -> {
+            var stage = new Stage(StageStyle.UNDECORATED);
+            try {
+                var view = new ShowcaseView();
+                stage.setScene(new Scene(view, 1440, 900));
+                stage.show();
+                var scene = stage.getScene();
+                click(scene, "nav-reports");
+                var dataset = (ComboBox<?>) scene.lookup("#report-select");
+                assertEquals(25, dataset.getItems().size());
+                click(scene, "report-run");
+                var summary = (Label) scene.lookup("#report-summary");
+                assertTrue(summary.getText().contains("共"), summary.getText());
+                var total = (Label) scene.lookup("#report-total-value");
+                var totalBefore = total.getText();
+                assertTrue(totalBefore.contains("全表合计"), totalBefore);
+                click(scene, "report-page-next");
+                assertEquals(totalBefore, ((Label) scene.lookup("#report-total-value")).getText(),
+                        "翻页不得改变全表合计");
+                shot(scene, "integration/report-designer");
+                ((javafx.scene.control.TextField) scene.lookup("#report-name")).setText("设计器方案");
+                click(scene, "report-save");
+                var restore = scene.getRoot().lookupAll("Button").stream()
+                        .filter(item -> item.getId() != null && item.getId().startsWith("report-restore-"))
+                        .findFirst().orElseThrow();
+                assertNotNull(restore);
+                shot(scene, "integration/report-schemes");
+                click(scene, "nav-permissions");
+                click(scene, "revoke-module");
+                click(scene, "nav-reports");
+                assertTrue(scene.getRoot().lookupAll(".state-title").stream()
+                        .anyMatch(node -> ((Label) node).getText().contains("权限不足")));
+                shot(scene, "integration/report-denied");
+            } finally {
+                stage.close();
+            }
+            return null;
+        });
+    }
+
     @Test void permissionDemoDeniesAfterRevocation() throws Exception {
         fx(() -> {
             var stage = new Stage(StageStyle.UNDECORATED);
