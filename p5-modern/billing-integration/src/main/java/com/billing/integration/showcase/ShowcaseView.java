@@ -4,6 +4,7 @@ import static com.billing.integration.contract.Contracts.*;
 import static com.billing.integration.contract.ReportCatalog.metrics;
 import com.billing.integration.contract.Contracts.Module;
 import com.billing.integration.synthetic.ReportWorkspace;
+import com.billing.integration.bridge.IntegrationBridge;
 import com.billing.integration.synthetic.SyntheticAdapters;
 import com.billing.integration.synthetic.SyntheticSessions;
 import com.billing.integration.synthetic.SyntheticWorld;
@@ -33,6 +34,7 @@ public final class ShowcaseView extends BorderPane {
     private final SyntheticWorld world = new SyntheticWorld();
     private final SyntheticSessions.Store sessions = new SyntheticSessions.Store();
     private final SyntheticAdapters adapters = new SyntheticAdapters(world, sessions);
+    private final IntegrationBridge bridge = IntegrationBridge.synthetic(sessions, adapters);
     private final com.billing.integration.synthetic.ReportWorkspace reportWorkspace =
             new com.billing.integration.synthetic.ReportWorkspace(adapters.new ReportAdapter());
     private final VBox page = Kit.box(14, "kit-page");
@@ -106,6 +108,23 @@ public final class ShowcaseView extends BorderPane {
 
     private void show(String target) {
         section = target;
+        String pageId = switch (target) {
+            case "驾驶舱" -> "dashboard";
+            case "报表" -> "reports";
+            case "智能库存" -> "decisions";
+            case "凭证" -> "vouchers";
+            case "资金" -> "funds";
+            default -> null;
+        };
+        if (pageId != null) {
+            try {
+                bridge.requirePage(pageId);
+            } catch (com.billing.integration.contract.Contracts.AccessDeniedException error) {
+                page.getChildren().setAll(com.billing.uikit.States.denied(error.getMessage(),
+                        "错误代码：" + error.code()));
+                return;
+            }
+        }
         refresh();
     }
 
