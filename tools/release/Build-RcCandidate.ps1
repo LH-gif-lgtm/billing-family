@@ -41,7 +41,7 @@ $buildStatus = "APP_IMAGE_NOT_BUILT"
 try {
     & $jpackage --type app-image --name BillingRC --dest $appImage --input (Join-Path $root "input") `
         --main-jar billing.jar --main-class com.billing.Launcher `
-        --add-modules java.base,java.desktop,java.logging,java.sql,java.xml,java.management,java.naming,jdk.crypto.ec,jdk.unsupported `
+        --add-modules java.base,java.desktop,java.logging,java.sql,java.xml,java.management,java.naming,java.scripting,jdk.crypto.ec,jdk.unsupported `
         --java-options "-Dfile.encoding=UTF-8"
     if ($LASTEXITCODE -eq 0) { $buildStatus = "APP_IMAGE_BUILT" }
 } catch {

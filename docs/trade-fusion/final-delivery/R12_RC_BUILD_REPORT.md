@@ -22,23 +22,34 @@ jpackage --type app-image --name BillingRC → APP_IMAGE_BUILT
 MANIFEST.txt / SHA256SUMS.txt（217 个文件）/ STATUS.txt 已归档
 ```
 
-## 启动冒烟（隔离沙箱）
+## 实际 GUI 与持久化验收（2026-11-12 20:0x）
 
-以 `LOCALAPPDATA`/`APPDATA` 指向 `build/r12-rc/sandbox` 启动：
+使用受限 ACL 沙箱（仅当前用户完全控制，`icacls /inheritance:r`）与
+`LOCALAPPDATA`/`APPDATA` 重定向启动 `BillingRC.exe`：
 
 ```text
-launchAlive=True（8 秒后仍在运行，由测试主动终止）
-沙箱写入：sandbox/LocalAppData/Billing/config/app.properties、temp/jna*.dll
+firstLaunchWindow=PASS   mainWindowTitle=家庭成员登录
+closeRequested=True      firstExit=True
+relaunchWindow=PASS      relaunchTitle=家庭成员登录
+billing.db 首次初始化（schema v17 / 93 表）
+databaseHashBefore=databaseHashAfter（SHA-256 相同）
+result=APP_IMAGE_DEPLOYMENT_TESTED
 ```
 
-未触碰 `%LOCALAPPDATA%\Billing`、`data/billing.db`、`dist/Billing`、`release-personal/Billing`。GUI 仅以进程存活判定，未做人工视觉审查。
+日志显示：迁移 v0→v17、首次初始化、完整性体检、服务就绪、自动备份均成功。
+沙箱仅写入 `runtime-sandbox/LocalAppData/Billing`；未触碰 `%LOCALAPPDATA%\Billing`、
+`data/billing.db`、`dist/Billing`、`release-personal/Billing`。
+`RUNTIME_VERIFICATION.txt` 已归档。
 
 ## 状态
 
 | 项 | 状态 |
 |---|---|
 | APP_IMAGE_BUILT | PASS |
-| LAUNCH_SMOKE（进程存活/沙箱隔离） | PASS |
+| GUI 首次启动（真实窗口“家庭成员登录”） | PASS |
+| 关闭/进程退出/再次启动 | PASS |
+| 沙箱账本创建与重启哈希保持 | PASS |
+| APP_IMAGE_DEPLOYMENT_TESTED | PASS |
 | MSI/EXE 安装器 | NOT_VERIFIED（无 WiX） |
 | 首次安装/重复安装 | NOT_VERIFIED |
 | 升级/升级失败回滚 | NOT_VERIFIED |
