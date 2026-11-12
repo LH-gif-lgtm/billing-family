@@ -161,6 +161,21 @@ class ShowcaseStageTest {
                         assertTrue(view.getStyle().contains("19.5px"), view.getStyle());
                         shot(scene, "r12/dark-150-reports");
                     } else {
+                        click(scene, "nav-reports");
+                        var run = (Button) scene.lookup("#report-run");
+                        assertNotNull(run);
+                        assertTrue(run.isVisible() && !run.isDisabled());
+                        var bounds = run.localToScene(run.getBoundsInLocal());
+                        assertTrue(bounds.getWidth() > 0 && bounds.getHeight() > 0, "控件尺寸为 0");
+                        assertTrue(bounds.getMinX() >= 0 && bounds.getMinY() >= 0
+                                && bounds.getMaxX() <= scene.getWidth() && bounds.getMaxY() <= scene.getHeight(),
+                                "关键控件越界：" + bounds);
+                        click(scene, "nav-vouchers");
+                        var export = (Button) scene.lookup("#voucher-export");
+                        assertNotNull(export);
+                        var exportBounds = export.localToScene(export.getBoundsInLocal());
+                        assertTrue(exportBounds.getMaxX() <= scene.getWidth()
+                                && exportBounds.getMaxY() <= scene.getHeight(), "导出按钮越界");
                         shot(scene, "r12/light-" + dims[0] + "-dashboard");
                     }
                     assertEquals(dims[0], scene.getWidth(), 1);

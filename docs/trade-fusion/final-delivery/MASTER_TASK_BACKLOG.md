@@ -15,7 +15,7 @@
 | R12-03 | 财务口径 | 四项指标事实审计 + FinanceMetrics 契约 + 6 项金标准 | 正式成本审计 | DONE（政策项待批） | R12_FINANCE_METRICS_AUDIT.md；D-08..D-11 |
 | R12-04 | 授权契约 | 凭证端口 + 合成凭证 + 12 类负例 | R11 | DONE | 集成 54/54，R12_AUTHORIZATION_MATRIX.md |
 | R12-05a | UI | 凭证工作台迁移到 UI Kit（表格/分页/状态/权限拒绝） | R11 | DONE | Stage 4，提交见 HEAD |
-| R12-05b | UI | Showcase 主题/缩放 + 1024/1440/1920 视觉矩阵 | R12-05a | DONE（DPI NOT_VERIFIED） | 集成 61/61，提交 0d24be2 |
+| R12-05b | UI | 主题/缩放、3 尺寸矩阵、关键控件 Bounds/越界断言 | R12-05a | DONE（真实 DPI NOT_VERIFIED） | 集成 72/72 |
 | R13-01 | 集成 | IntegrationBridge：默认无生产数据源、无回退、页面/模块/撤权校验 | R11 | DONE | 集成 65/65，本轮提交 |
 | R13-02 | 集成 | IntegrationShell：导航/面包屑/身份/权限态；生产默认拒绝，合成模式可导航 | R13-01 | DONE | 集成 67/67（Shell 2 项 Stage） |
 | R13-03 | 集成 | Shell 内五链路 E2E：采购/销售/调拨/核销/撤权，库存与应收通过 UI 断言 | R13-02 | DONE | Stage E2E 1 项（68/68），提交见 HEAD |
