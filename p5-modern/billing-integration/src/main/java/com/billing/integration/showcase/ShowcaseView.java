@@ -362,20 +362,20 @@ public final class ShowcaseView extends BorderPane {
     }
 
     private void reportPage() {
-        var definitions = adapters.new ReportAdapter().definitions().stream()
-                .filter(definition -> definition.availability() == ReportAvailability.AVAILABLE)
-                .toList();
+        var definitions = adapters.new ReportAdapter().definitions();
         var select = Kit.select("report-select", definitions.stream().map(ReportDefinition::title).toList());
         var chosen = definitions.stream().filter(d -> d.id().equals(selectedReport))
                 .findFirst().orElse(definitions.getFirst());
         select.setValue(chosen.title());
+        var search = Kit.field("report-search", "搜索当前数据集");
         var host = Kit.box(8, null);
         Runnable render = () -> {
             var definition = definitions.stream().filter(d -> d.title().equals(select.getValue()))
                     .findFirst().orElse(definitions.getFirst());
             selectedReport = definition.id();
             try {
-                var result = adapters.new ReportAdapter().run(definition.id(), BusinessQuery.all());
+                var query = new BusinessQuery(search.getText(), "", null, PageRequest.first(200));
+                var result = adapters.new ReportAdapter().run(definition.id(), query);
                 var rows = result.rows().stream().map(values -> new Record((Runnable) null,
                         values.toArray(String[]::new))).toList();
                 var columns = new ArrayList<Column>();
@@ -383,19 +383,22 @@ public final class ShowcaseView extends BorderPane {
                     columns.add(new Column(result.columns().get(i), i == 0 ? 170 : 120,
                             i == 0 ? "" : "num"));
                 }
+                var pager = new com.billing.uikit.Kit.Pager(columns, rows, 10);
+                pager.setId("report-pager");
                 host.getChildren().setAll(Kit.stats(Kit.stat("数据集", definition.title(), definition.id()),
-                        Kit.stat("行数", result.total() + " 行", "当前身份范围"),
+                        Kit.stat("匹配行数", result.total() + " 行", "授权范围 · 过滤后"),
                         Kit.stat("成本列", result.costIncluded() ? "包含（COST 已校验）" : "无", "权限先于查询")),
-                        table(rows, columns));
+                        pager);
             } catch (AccessDeniedException error) {
                 host.getChildren().setAll(States.denied(error.getMessage(), "错误代码：" + error.code()));
             }
         };
         select.valueProperty().addListener((o, a, b) -> render.run());
+        search.setOnAction(event -> render.run());
         render.run();
         page.getChildren().add(Kit.box(10, "panel", Kit.text("专业报表查询", "section-title"),
-                Kit.wrap("25 个数据集定义已登记；集成交付的 8 个可执行，其余复用 R9/R10 原型。", "muted"),
-                Kit.flow(Kit.fieldLabel("数据集", select),
+                Kit.wrap("25 个数据集全部可执行；字段/过滤/分页/权限复用统一契约与合成业务状态。", "muted"),
+                Kit.flow(Kit.fieldLabel("数据集", select), Kit.fieldLabel("搜索", search),
                         Kit.button("执行查询", "report-run", "primary", render)), host));
     }
 

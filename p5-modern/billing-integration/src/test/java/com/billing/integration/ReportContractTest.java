@@ -29,9 +29,9 @@ class ReportContractTest {
         assertEquals(25, definitions.stream().map(definition -> definition.id()).distinct().count());
         assertTrue(definitions.stream().allMatch(definition -> !definition.fields().isEmpty()));
         assertTrue(definitions.stream().allMatch(definition -> definition.exportRequiresPermission()));
-        assertEquals(8, definitions.stream().filter(definition ->
+        assertEquals(25, definitions.stream().filter(definition ->
                 definition.availability() == ReportAvailability.AVAILABLE).count());
-        assertEquals(17, definitions.stream().filter(definition ->
+        assertEquals(0, definitions.stream().filter(definition ->
                 definition.availability() == ReportAvailability.DEFINITION_ONLY).count());
     }
 
@@ -58,11 +58,11 @@ class ReportContractTest {
         assertTrue(result.columns().contains("库存金额"));
     }
 
-    @Test void definitionOnlyDatasetFailsExplicitly() {
+    @Test void formerlyDefinitionOnlyDatasetNowExecutes() {
         login("管理员");
-        var error = assertThrows(AccessDeniedException.class,
-                () -> adapters.new ReportAdapter().run("party-aging", BusinessQuery.all()));
-        assertEquals(ErrorCode.NOT_SUPPORTED, error.code());
+        var result = adapters.new ReportAdapter().run("party-aging", BusinessQuery.all());
+        assertFalse(result.rows().isEmpty());
+        assertTrue(result.rows().stream().allMatch(row -> row.size() == result.columns().size()));
     }
 
     @Test void exportIsSeparateFromReadAndContainsNoCostLeak() {

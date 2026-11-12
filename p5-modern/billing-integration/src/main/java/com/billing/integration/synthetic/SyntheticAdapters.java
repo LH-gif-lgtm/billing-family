@@ -200,6 +200,18 @@ public final class SyntheticAdapters {
             if (definition.costSensitive() && !session.canCost()) {
                 throw new AccessDeniedException(ErrorCode.COST_DENIED, "该报表含成本字段，需要 COST 权限。");
             }
+            return SyntheticReportEngine.execute(reportId, query, session, world,
+                    decisionInputs(session), definition);
+        }
+
+        /** 旧分支已由 SyntheticReportEngine 取代；保留至 R12-01 清理提交，禁止再扩展。 */
+        @Deprecated private ReportResult legacyRun(String reportId, BusinessQuery query) {
+            var session = require(sessions, Module.REPORTS, query.warehouseId(), false, false);
+            var definition = definitions().stream().filter(d -> d.id().equals(reportId)).findFirst()
+                    .orElseThrow(() -> new AccessDeniedException(ErrorCode.NOT_FOUND, "报表不存在：" + reportId));
+            if (definition.costSensitive() && !session.canCost()) {
+                throw new AccessDeniedException(ErrorCode.COST_DENIED, "该报表含成本字段，需要 COST 权限。");
+            }
             if (definition.availability() != ReportAvailability.AVAILABLE) {
                 throw new AccessDeniedException(ErrorCode.NOT_SUPPORTED,
                         "该数据集在集成适配器中仅登记定义，执行为 R9/R10 原型能力。");

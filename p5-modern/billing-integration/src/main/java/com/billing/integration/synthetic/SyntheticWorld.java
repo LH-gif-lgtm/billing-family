@@ -148,6 +148,22 @@ public final class SyntheticWorld {
         public String description() { return description; }
     }
 
+    public static final class Prepayment {
+        final long id;
+        final String party;
+        final String type;
+        final BigDecimal amount;
+        final BigDecimal unused;
+        Prepayment(long id, String party, String type, BigDecimal amount, BigDecimal unused) {
+            this.id = id; this.party = party; this.type = type; this.amount = amount; this.unused = unused;
+        }
+        public long id() { return id; }
+        public String party() { return party; }
+        public String type() { return type; }
+        public BigDecimal amount() { return amount; }
+        public BigDecimal unused() { return unused; }
+    }
+
     public static final class Transfer {
         final long id;
         final String sku;
@@ -188,12 +204,15 @@ public final class SyntheticWorld {
     private final List<Movement> movements = new ArrayList<>();
     private final List<Flow> flows = new ArrayList<>();
     private final List<Transfer> transfers = new ArrayList<>();
+    private final List<Prepayment> prepayments = new ArrayList<>();
     private long sequence = 1000;
 
     public SyntheticWorld() {
         for (long wh = 1; wh <= 2; wh++) {
             for (int i = 0; i < SKU.length; i++) {
-                stock.add(new Stock(SKU[i], GOODS[i], wh, 20 + (i * 17 + (int) wh * 9) % 65,
+                int onHand = i == 0 ? (wh == 1 ? 300 : 3)
+                        : 20 + (i * 17 + (int) wh * 9) % 65;
+                stock.add(new Stock(SKU[i], GOODS[i], wh, onHand,
                         i % 3, i % 4, i % 5 == 0 ? 2 : 0, i == 7 ? 3 : 0, i == 2 ? 8 : 0,
                         money(12 + i * 7)));
             }
@@ -220,6 +239,12 @@ public final class SyntheticWorld {
         openItems.add(new OpenItem(++sequence, SUPPLIERS[1], false, money(15260), money(6260), "2026-08-30"));
         flows.add(new Flow(++sequence, ACCOUNT, "DEMO-AR-1001", money(4000), "客户收款"));
         flows.add(new Flow(++sequence, ACCOUNT, "DEMO-AP-1003", money(-9000), "供应商付款"));
+        prepayments.add(new Prepayment(++sequence, CUSTOMERS[2], "预收款", money(3500), money(2300)));
+        prepayments.add(new Prepayment(++sequence, SUPPLIERS[2], "预付款", money(7000), money(3200)));
+        movements.add(new Movement(++sequence, SKU[0], "采购入库", 1, 40, "DEMO-PO-100"));
+        movements.add(new Movement(++sequence, SKU[1], "销售出库", 1, -12, "DEMO-SO-101"));
+        movements.add(new Movement(++sequence, SKU[2], "采购入库", 2, 25, "DEMO-PO-102"));
+        movements.add(new Movement(++sequence, SKU[0], "调拨出库", 1, -5, "DEMO-TR-103"));
     }
 
     public List<Order> orders() { return List.copyOf(orders); }
@@ -228,6 +253,7 @@ public final class SyntheticWorld {
     public List<Movement> movements() { return List.copyOf(movements); }
     public List<Flow> flows() { return List.copyOf(flows); }
     public List<Transfer> transfers() { return List.copyOf(transfers); }
+    public List<Prepayment> prepayments() { return List.copyOf(prepayments); }
     public String warehouseName(long id) { return id >= 1 && id <= 2 ? WAREHOUSES[(int) id - 1] : "未知仓"; }
     public String skuName(String sku) {
         for (int i = 0; i < SKU.length; i++) if (SKU[i].equals(sku)) return GOODS[i];
