@@ -13,7 +13,7 @@ mvn -o -B -f p5-modern/pom.xml verify
 
 ## 下一任务选择
 
-优先 R12-02b：让 R10 原型依赖 `billing-inventory-intelligence`（先 `mvn -f p5-modern/pom.xml install -DskipTests`），将 DecisionMath/DecisionForecast 委托共享模块并跑原型 46 项回归；随后 R12-01。原始步骤：
+R12-02b 已完成（0aa7739）。下一步 R12-01：在 `SyntheticAdapters.ReportAdapter` 中实现剩余 17 个数据集，复用 R9 语义与共享决策结果。
 1. 新建 `p5-modern/billing-inventory-intelligence`（纯 JDK，无 JavaFX/DB）。
 2. 从 `p5-prototype` 的 DecisionMath/DecisionForecast/DecisionEngine 提取纯函数与结果模型（保留原型行为）。
 3. 让原型与 R11 适配器共同依赖该模块；R11 删除 `ContractDecision` 简化口径。
