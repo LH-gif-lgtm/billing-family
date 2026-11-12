@@ -7,4 +7,5 @@
 | R11 模块 | `mvn -o -B -f p5-modern/pom.xml verify` | 26 / 26（UI Kit 2 + 集成 24） | 2026-11-11 |
 | 资产 | `node tools/trade/R8AssetAudit.mjs` | 6/6、112/112、31/31 | 2026-11-11 |
 
+| R12-01a reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | 集成 31 / 原型 48 / 共享 11 / UI Kit 2 全过 | 2026-11-12 |
 | R12-02b reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 26 / 原型 48 全过 | 2026-11-12 |

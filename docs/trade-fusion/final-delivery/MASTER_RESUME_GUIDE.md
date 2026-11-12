@@ -13,7 +13,7 @@ mvn -o -B -f p5-modern/pom.xml verify
 
 ## 下一任务选择
 
-R12-02b 已完成（0aa7739）。下一步 R12-01：在 `SyntheticAdapters.ReportAdapter` 中实现剩余 17 个数据集，复用 R9 语义与共享决策结果。
+R12-02b 已完成（0aa7739），R12-01a 已完成（50210d2：25 数据集真实执行）。下一步 R12-01b：Showcase 分组小计/合计/方案管理，删除 ReportAdapter.legacyRun 死代码；随后 R12-03 财务口径审计。
 1. 新建 `p5-modern/billing-inventory-intelligence`（纯 JDK，无 JavaFX/DB）。
 2. 从 `p5-prototype` 的 DecisionMath/DecisionForecast/DecisionEngine 提取纯函数与结果模型（保留原型行为）。
 3. 让原型与 R11 适配器共同依赖该模块；R11 删除 `ContractDecision` 简化口径。
