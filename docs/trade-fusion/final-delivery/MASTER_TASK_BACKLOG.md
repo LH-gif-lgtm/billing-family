@@ -18,7 +18,8 @@
 | R12-05b | UI | Showcase 主题/缩放 + 1024/1440/1920 视觉矩阵（页面均用 Kit） | R12-05a | DONE（DPI NOT_VERIFIED） | 集成 61/61，提交 0d24be2 |
 | R12-06a | 迁移 | 隔离迁移引擎（映射/隔离/幂等/回滚/对账） | 无 | DONE | 集成 60/60；MDB 解码未验证 |
 | R12-06b | 迁移 | 真实 MDB 解码（需授权副本）与预演 GUI | 用户授权 | BLOCKED | NOT_VERIFIED |
-| R12-07 | 安装 | 隔离 RC 流水线、升级/回滚预演 | 无 | TODO | 不触碰 dist/release |
+| R12-07a | 安装 | 隔离 app-image 构建 + 沙箱启动冒烟 | 无 | DONE | 提交见 HEAD；176MB；217 哈希 |
+| R12-07b | 安装 | MSI/EXE 安装器、安装/升级/卸载/多用户验收 | WiX/人工环境 | BLOCKED | NOT_VERIFIED |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
 
 ## 本轮进展

@@ -1,0 +1,8 @@
+﻿candidateRoot=C:\Users\L.L\Desktop\billing\build\r12-rc
+jdk=C:\Program Files\Java\jdk-21.0.11
+jpackageVersion=21.0.11
+buildStatus=APP_IMAGE_BUILT
+manifest=C:\Users\L.L\Desktop\billing\build\r12-rc\MANIFEST.txt
+hashes=C:\Users\L.L\Desktop\billing\build\r12-rc\SHA256SUMS.txt
+installerStatus=NOT_VERIFIED (no WiX; app-image/classpath only)
+launchStatus=NOT_VERIFIED (GUI not started in sandbox)
