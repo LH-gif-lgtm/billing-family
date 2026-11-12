@@ -3,6 +3,7 @@ package com.billing.integration.showcase;
 import static com.billing.integration.contract.Contracts.*;
 import static com.billing.integration.contract.ReportCatalog.metrics;
 import com.billing.integration.contract.Contracts.Module;
+import com.billing.integration.synthetic.ReportWorkspace;
 import com.billing.integration.synthetic.SyntheticAdapters;
 import com.billing.integration.synthetic.SyntheticSessions;
 import com.billing.integration.synthetic.SyntheticWorld;
@@ -32,6 +33,8 @@ public final class ShowcaseView extends BorderPane {
     private final SyntheticWorld world = new SyntheticWorld();
     private final SyntheticSessions.Store sessions = new SyntheticSessions.Store();
     private final SyntheticAdapters adapters = new SyntheticAdapters(world, sessions);
+    private final com.billing.integration.synthetic.ReportWorkspace reportWorkspace =
+            new com.billing.integration.synthetic.ReportWorkspace(adapters.new ReportAdapter());
     private final VBox page = Kit.box(14, "kit-page");
     private final StackPane bodyHost = new StackPane();
     private final Drawer drawer = new Drawer(bodyHost);
@@ -361,45 +364,153 @@ public final class ShowcaseView extends BorderPane {
                         new Column("未结", 110, "num"), new Column("日期", 110)))));
     }
 
-    private void reportPage() {
+    private void reportPage() { designerPage(); }
+
+    private void designerPage() {
         var definitions = adapters.new ReportAdapter().definitions();
-        var select = Kit.select("report-select", definitions.stream().map(ReportDefinition::title).toList());
+        var dataset = Kit.select("report-select", definitions.stream().map(ReportDefinition::title).toList());
         var chosen = definitions.stream().filter(d -> d.id().equals(selectedReport))
                 .findFirst().orElse(definitions.getFirst());
-        select.setValue(chosen.title());
-        var search = Kit.field("report-search", "搜索当前数据集");
-        var host = Kit.box(8, null);
-        Runnable render = () -> {
-            var definition = definitions.stream().filter(d -> d.title().equals(select.getValue()))
+        dataset.setValue(chosen.title());
+        var fieldsHost = Kit.box(4, null);
+        var fieldChecks = new java.util.LinkedHashMap<String, javafx.scene.control.CheckBox>();
+        var search = Kit.field("report-search", "条件值（包含）");
+        var sort = Kit.select("report-sort", java.util.List.of("不排序"));
+        var group = Kit.select("report-group", java.util.List.of("不分组"));
+        var subtotal = new javafx.scene.control.CheckBox("分组小计");
+        subtotal.setSelected(true);
+        subtotal.setId("report-subtotal");
+        var total = new javafx.scene.control.CheckBox("全表合计");
+        total.setSelected(true);
+        total.setId("report-total");
+        var name = Kit.field("report-name", "方案名称");
+        var summary = Kit.text("", "muted");
+        summary.setId("report-summary");
+        var totalLabel = Kit.text("", "value");
+        totalLabel.setId("report-total-value");
+        var host = Kit.box(6, null);
+        var pageIndex = new int[]{0};
+        var currentPlan = new ReportWorkspace.Plan[1];
+        Runnable rebuildFields = () -> {
+            var definition = definitions.stream().filter(d -> d.title().equals(dataset.getValue()))
                     .findFirst().orElse(definitions.getFirst());
             selectedReport = definition.id();
+            fieldChecks.clear();
+            fieldsHost.getChildren().clear();
+            for (var field : definition.fields()) {
+                var check = new javafx.scene.control.CheckBox(field.label());
+                check.setSelected(true);
+                check.setId("rf-" + field.key());
+                fieldChecks.put(field.label(), check);
+                fieldsHost.getChildren().add(check);
+            }
+            sort.getItems().setAll(java.util.List.of("不排序") );
+            for (var field : definition.fields()) sort.getItems().add(field.label());
+            sort.setValue("不排序");
+            group.getItems().setAll(java.util.List.of("不分组"));
+            for (var field : definition.fields()) group.getItems().add(field.label());
+            group.setValue("不分组");
+            pageIndex[0] = 0;
+        };
+        Runnable render = () -> {
+            var definition = definitions.stream().filter(d -> d.title().equals(dataset.getValue()))
+                    .findFirst().orElse(definitions.getFirst());
+            var selectedFields = fieldChecks.entrySet().stream().filter(e -> e.getValue().isSelected())
+                    .map(java.util.Map.Entry::getKey).toList();
+            var conditions = new java.util.ArrayList<ReportWorkspace.Condition>();
+            if (!search.getText().isBlank()) {
+                var textField = definition.fields().stream()
+                        .filter(f -> f.type().equals("TEXT")).findFirst();
+                textField.ifPresent(f -> conditions.add(new ReportWorkspace.Condition(f.label(), "包含",
+                        search.getText().strip())));
+            }
+            var plan = new ReportWorkspace.Plan(definition.id(), selectedFields, conditions, false,
+                    sort.getValue() == null || sort.getValue().equals("不排序") ? "" : sort.getValue(),
+                    false, group.getValue() == null || group.getValue().equals("不分组") ? "" : group.getValue(),
+                    subtotal.isSelected(), total.isSelected(), 10);
+            currentPlan[0] = plan;
             try {
-                var query = new BusinessQuery(search.getText(), "", null, PageRequest.first(200));
-                var result = adapters.new ReportAdapter().run(definition.id(), query);
-                var rows = result.rows().stream().map(values -> new Record((Runnable) null,
-                        values.toArray(String[]::new))).toList();
-                var columns = new ArrayList<Column>();
-                for (int i = 0; i < result.columns().size(); i++) {
-                    columns.add(new Column(result.columns().get(i), i == 0 ? 170 : 120,
-                            i == 0 ? "" : "num"));
+                var preview = reportWorkspace.preview(plan, pageIndex[0]);
+                pageIndex[0] = preview.page();
+                var columns = new java.util.ArrayList<Column>();
+                for (int i = 0; i < preview.columns().size(); i++) {
+                    columns.add(new Column(preview.columns().get(i), i == 0 ? 170 : 120, i == 0 ? "" : "num"));
                 }
-                var pager = new com.billing.uikit.Kit.Pager(columns, rows, 10);
-                pager.setId("report-pager");
-                host.getChildren().setAll(Kit.stats(Kit.stat("数据集", definition.title(), definition.id()),
-                        Kit.stat("匹配行数", result.total() + " 行", "授权范围 · 过滤后"),
-                        Kit.stat("成本列", result.costIncluded() ? "包含（COST 已校验）" : "无", "权限先于查询")),
-                        pager);
+                var table = Kit.table(columns);
+                table.getItems().setAll(preview.pageRows().stream()
+                        .map(values -> new Record((Runnable) null, values.toArray(String[]::new))).toList());
+                var groupText = new StringBuilder();
+                if (preview.subtotalIncluded() && preview.groups().size() > 1) {
+                    for (var item : preview.groups()) {
+                        groupText.append(item.key()).append(" · 小计 ").append(Kit.money(item.subtotal()))
+                                .append("  ");
+                    }
+                }
+                summary.setText("共 " + preview.matchedRows() + " 行 · 第 " + (preview.page() + 1)
+                        + "/" + preview.pages() + " 页" + (groupText.isEmpty() ? "" : " · " + groupText));
+                totalLabel.setText(preview.totalIncluded()
+                        ? "全表合计 " + Kit.money(preview.grandTotal()) : "");
+                host.getChildren().setAll(table);
             } catch (AccessDeniedException error) {
                 host.getChildren().setAll(States.denied(error.getMessage(), "错误代码：" + error.code()));
             }
         };
-        select.valueProperty().addListener((o, a, b) -> render.run());
-        search.setOnAction(event -> render.run());
+        var schemeHost = Kit.box(4, null);
+        Runnable renderSchemes = () -> {
+            var items = new java.util.ArrayList<Node>();
+            for (var scheme : reportWorkspace.schemes()) {
+                var restore = Kit.button("恢复", "report-restore-" + scheme.id(), "text-action", () -> {
+                    dataset.setValue(definitions.stream().filter(d -> d.id().equals(scheme.plan().reportId()))
+                            .map(ReportDefinition::title).findFirst().orElse(dataset.getValue()));
+                    rebuildFields.run();
+                    for (var field : scheme.plan().fields()) {
+                        var check = fieldChecks.get(field);
+                        if (check != null) check.setSelected(true);
+                    }
+                    sort.setValue(scheme.plan().sortLabel().isBlank() ? "不排序" : scheme.plan().sortLabel());
+                    group.setValue(scheme.plan().groupLabel().isBlank() ? "不分组" : scheme.plan().groupLabel());
+                    subtotal.setSelected(scheme.plan().subtotal());
+                    total.setSelected(scheme.plan().total());
+                    pageIndex[0] = 0;
+                    flowLog.setText("已恢复方案：" + scheme.name());
+                    render.run();
+                });
+                var remove = Kit.button("删除", "report-delete-" + scheme.id(), "text-action", () -> {
+                    reportWorkspace.delete(scheme.id());
+                    flowLog.setText("已删除方案：" + scheme.name());
+                    refresh();
+                });
+                items.add(Kit.row(8, Kit.text(scheme.name() + " · " + scheme.plan().reportId(), "muted"),
+                        Kit.stretch(), restore, remove));
+            }
+            schemeHost.getChildren().setAll(items);
+        };
+        dataset.valueProperty().addListener((o, a, b) -> { rebuildFields.run(); render.run(); });
+        rebuildFields.run();
         render.run();
-        page.getChildren().add(Kit.box(10, "panel", Kit.text("专业报表查询", "section-title"),
-                Kit.wrap("25 个数据集全部可执行；字段/过滤/分页/权限复用统一契约与合成业务状态。", "muted"),
-                Kit.flow(Kit.fieldLabel("数据集", select), Kit.fieldLabel("搜索", search),
-                        Kit.button("执行查询", "report-run", "primary", render)), host));
+        renderSchemes.run();
+        var prev = Kit.button("上一页", "report-page-prev", "secondary", () -> {
+            if (pageIndex[0] > 0) { pageIndex[0]--; render.run(); }
+        });
+        var next = Kit.button("下一页", "report-page-next", "secondary", () -> {
+            pageIndex[0]++;
+            render.run();
+        });
+        page.getChildren().add(Kit.box(10, "panel", Kit.text("专业报表设计器", "section-title"),
+                Kit.wrap("25 个数据集；字段/条件/排序/分组/小计/合计/分页/方案全部基于 R12-01a 实际执行器。", "muted"),
+                Kit.flow(Kit.fieldLabel("数据集", dataset), Kit.fieldLabel("条件值", search)),
+                Kit.text("字段", "field-caption"), fieldsHost,
+                Kit.flow(Kit.fieldLabel("排序", sort), Kit.fieldLabel("分组", group), subtotal, total),
+                Kit.flow(Kit.fieldLabel("方案名称", name), Kit.button("预览", "report-run", "primary", render),
+                        Kit.button("保存方案", "report-save", "secondary", () -> {
+                            if (currentPlan[0] == null) render.run();
+                            reportWorkspace.save(name.getText(), currentPlan[0], null);
+                            name.clear();
+                            flowLog.setText("方案已保存（当前会话）。");
+                            refresh();
+                        })),
+                summary, totalLabel, host,
+                Kit.row(8, prev, next), Kit.text("已保存方案", "field-caption"), schemeHost));
     }
 
     private void decisionPage() {

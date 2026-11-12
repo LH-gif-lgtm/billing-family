@@ -1,0 +1,92 @@
+package com.billing.integration;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.billing.integration.contract.Contracts.PageRequest;
+import com.billing.integration.synthetic.ReportWorkspace;
+import com.billing.integration.synthetic.SyntheticAdapters;
+import com.billing.integration.synthetic.SyntheticSessions;
+import com.billing.integration.synthetic.SyntheticWorld;
+import java.math.BigDecimal;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+/** R12-01b：过滤/排序/分组小计/合计/分页/方案恢复与权限。 */
+class ReportWorkspaceTest {
+    private final SyntheticWorld world = new SyntheticWorld();
+    private final SyntheticSessions.Store sessions = new SyntheticSessions.Store();
+    private final SyntheticAdapters adapters = new SyntheticAdapters(world, sessions);
+    private final ReportWorkspace workspace = new ReportWorkspace(adapters.new ReportAdapter());
+
+    private void login(String name) {
+        sessions.switchTo(SyntheticSessions.identities().stream()
+                .filter(identity -> identity.displayName().equals(name)).findFirst().orElseThrow());
+    }
+
+    private static ReportWorkspace.Plan plan(String reportId, List<String> fields, String sort,
+                                              String group, boolean subtotal, boolean total) {
+        return new ReportWorkspace.Plan(reportId, fields, List.of(), false, sort, false, group,
+                subtotal, total, 2);
+    }
+
+    @Test void groupingSubtotalAndGrandTotalAreConsistentAcrossPages() {
+        login("管理员");
+        var preview = workspace.preview(plan("sales-orders",
+                List.of("单号", "仓库", "金额"), "金额", "仓库", true, true), 0);
+        assertTrue(preview.pages() > 1);
+        var sum = preview.groups().stream().map(ReportWorkspace.Group::subtotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertEquals(0, sum.compareTo(preview.grandTotal()));
+        var second = workspace.preview(plan("sales-orders",
+                List.of("单号", "仓库", "金额"), "金额", "仓库", true, true), 1);
+        assertEquals(0, preview.grandTotal().compareTo(second.grandTotal()),
+                "翻页不得改变全表合计");
+        assertNotEquals(preview.pageRows(), second.pageRows());
+    }
+
+    @Test void filtersAndSortApplyBeforeAggregation() {
+        login("管理员");
+        var filtered = new ReportWorkspace.Plan("sales-orders", List.of("单号", "金额"), List.of(),
+                false, "金额", false, "", true, true, 50);
+        var all = workspace.preview(filtered, 0);
+        var condition = new ReportWorkspace.Plan("sales-orders", List.of("单号", "金额"),
+                List.of(new ReportWorkspace.Condition("金额", "大于", "1000")), false,
+                "金额", false, "", true, true, 50);
+        var limited = workspace.preview(condition, 0);
+        assertTrue(limited.matchedRows() < all.matchedRows());
+        var values = limited.pageRows().stream().map(row -> new BigDecimal(row.get(1))).toList();
+        assertTrue(values.stream().allMatch(value -> value.compareTo(BigDecimal.valueOf(1000)) > 0));
+    }
+
+    @Test void schemeLifecycleAndRestorePreservePlan() {
+        login("管理员");
+        var testPlan = plan("inventory-flow", List.of("商品编号", "仓库", "期末结存"), "期末结存",
+                "仓库", true, true);
+        var saved = workspace.save("库存月报", testPlan, null);
+        assertEquals(1, workspace.schemes().size());
+        var renamed = workspace.rename(saved.id(), "库存月报 · 修订");
+        assertEquals("库存月报 · 修订", renamed.name());
+        assertEquals(testPlan, workspace.schemes().getFirst().plan());
+        workspace.delete(saved.id());
+        assertTrue(workspace.schemes().isEmpty());
+    }
+
+    @Test void restoreCannotBypassCostPermission() {
+        login("管理员");
+        var saved = workspace.save("成本方案", plan("inventory-valuation",
+                List.of("商品编号", "单位成本"), "", "", false, true), null);
+        login("无成本权限");
+        assertEquals(com.billing.integration.contract.Contracts.ErrorCode.COST_DENIED,
+                assertThrows(com.billing.integration.contract.Contracts.AccessDeniedException.class,
+                        () -> workspace.preview(saved.plan(), 0)).code());
+    }
+
+    @Test void singleWarehouseGroupingNeverMixesWarehouses() {
+        login("A 仓操作员");
+        var preview = workspace.preview(plan("inventory-flow",
+                List.of("商品编号", "仓库", "期末结存"), "", "仓库", true, true), 0);
+        assertEquals(1, preview.groups().size());
+        assertEquals("A · 星港主仓", preview.groups().getFirst().key());
+        assertEquals(8, preview.matchedRows());
+    }
+}
