@@ -17,7 +17,7 @@ public final class IntegrationBridge {
     public record PageSpec(String id, String title, Module module, boolean productionRequired) {}
 
     public static final List<PageSpec> PAGES = List.of(
-            new PageSpec("dashboard", "经营首页", Module.REPORTS, false),
+            new PageSpec("dashboard", "经营首页", Module.INVENTORY, false),
             new PageSpec("reports", "专业报表", Module.REPORTS, false),
             new PageSpec("decisions", "智能库存", Module.DECISIONS, false),
             new PageSpec("vouchers", "凭证", Module.SETTLEMENT, false),

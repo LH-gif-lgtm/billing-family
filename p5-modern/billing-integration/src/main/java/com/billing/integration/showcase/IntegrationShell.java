@@ -3,6 +3,7 @@ package com.billing.integration.showcase;
 import static com.billing.integration.contract.Contracts.*;
 
 import com.billing.integration.bridge.IntegrationBridge;
+import com.billing.integration.report.ReportGateway;
 import com.billing.integration.contract.Contracts.Module;
 import com.billing.integration.synthetic.SyntheticAdapters;
 import com.billing.integration.synthetic.SyntheticSessions;
@@ -29,6 +30,7 @@ public final class IntegrationShell extends BorderPane {
     private final IntegrationBridge bridge;
     private final SessionStore sessions;
     private final SyntheticAdapters adapters;
+    private final ReportGateway gateway;
     private final StackPane content = new StackPane();
     private final Label breadcrumb = Kit.text("", "muted", "small");
     private final Label identity = Kit.text("", "muted", "small");
@@ -39,6 +41,9 @@ public final class IntegrationShell extends BorderPane {
         this.bridge = bridge;
         this.sessions = sessions;
         this.adapters = adapters;
+        this.gateway = bridge.mode() == IntegrationBridge.Mode.SYNTHETIC_ISOLATED
+                ? ReportGateway.synthetic(sessions, adapters)
+                : ReportGateway.formalUnconfigured();
         getStyleClass().add("kit-root");
         setLeft(sidebar());
         setTop(header());
@@ -131,15 +136,46 @@ public final class IntegrationShell extends BorderPane {
                     page.getChildren().add(Kit.stats(stats.toArray(Node[]::new)));
                 }
                 case "reports" -> {
-                    var result = adapters.new ReportAdapter().run("sales-orders", BusinessQuery.all());
-                    var columns = new java.util.ArrayList<Column>();
-                    for (int i = 0; i < result.columns().size(); i++) {
-                        columns.add(new Column(result.columns().get(i), i == 0 ? 160 : 120));
-                    }
-                    var table = Kit.table(columns);
-                    table.getItems().setAll(result.rows().stream()
-                            .map(row -> new Record((Runnable) null, row.toArray(String[]::new))).toList());
-                    page.getChildren().add(table);
+                    var dataset = Kit.select("shell-report-dataset",
+                            gateway.plans().stream().map(ReportGateway.DatasetPlan::reportId).toList());
+                    dataset.setValue("sales-orders");
+                    var host = Kit.box(6, null);
+                    var summary = Kit.text("", "muted");
+                    summary.setId("shell-report-summary");
+                    Runnable render = () -> {
+                        try {
+                            var result = gateway.run(dataset.getValue(),
+                                    new BusinessQuery("", "", null, PageRequest.first(200)));
+                            var columns = new java.util.ArrayList<Column>();
+                            for (int i = 0; i < result.columns().size(); i++) {
+                                columns.add(new Column(result.columns().get(i), i == 0 ? 160 : 120));
+                            }
+                            var table = Kit.table(columns);
+                            table.getItems().setAll(result.rows().stream()
+                                    .map(row -> new Record((Runnable) null, row.toArray(String[]::new))).toList());
+                            summary.setText("数据集 " + dataset.getValue() + " · " + result.total() + " 行"
+                                    + (result.costIncluded() ? " · 含成本（COST 已校验）" : ""));
+                            host.getChildren().setAll(table);
+                        } catch (AccessDeniedException error) {
+                            summary.setText("查询被拒绝：" + error.code());
+                            host.getChildren().setAll(States.denied(error.getMessage(),
+                                    "错误代码：" + error.code()));
+                        }
+                    };
+                    dataset.valueProperty().addListener((o, a, b) -> render.run());
+                    var export = Kit.button("导出预览", "shell-report-export", "secondary", () -> {
+                        try {
+                            var csv = gateway.export(dataset.getValue(),
+                                    new BusinessQuery("", "", null, PageRequest.first(200)));
+                            summary.setText("导出预览 " + csv.lines().count() + " 行（不写文件）");
+                        } catch (AccessDeniedException error) {
+                            summary.setText("导出被拒绝：" + error.code());
+                        }
+                    });
+                    export.setDisable(!sessions.current().has(Module.REPORTS) || !sessions.current().canExport());
+                    page.getChildren().add(Kit.flow(Kit.fieldLabel("数据集", dataset), export));
+                    render.run();
+                    page.getChildren().addAll(summary, host);
                 }
                 case "decisions" -> {
                     var snapshot = adapters.new DecisionAdapter().snapshot(0.95, 30);
