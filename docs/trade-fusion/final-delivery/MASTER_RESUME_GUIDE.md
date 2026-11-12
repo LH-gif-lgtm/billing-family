@@ -13,7 +13,7 @@ mvn -o -B -f p5-modern/pom.xml verify
 
 ## 下一任务选择
 
-R12-02b 已完成（0aa7739），R12-01a/b/c 已完成（50210d2/c288728/8735e2a）。下一步 R12-01d（删除 legacyRun、补抓 GUI 截图），然后 R12-03 财务口径审计与 R12-04 授权读负例。
+R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）。下一步 R12-03 财务口径事实审计与金标准，然后 R12-04 授权读负例。
 1. 新建 `p5-modern/billing-inventory-intelligence`（纯 JDK，无 JavaFX/DB）。
 2. 从 `p5-prototype` 的 DecisionMath/DecisionForecast/DecisionEngine 提取纯函数与结果模型（保留原型行为）。
 3. 让原型与 R11 适配器共同依赖该模块；R11 删除 `ContractDecision` 简化口径。
