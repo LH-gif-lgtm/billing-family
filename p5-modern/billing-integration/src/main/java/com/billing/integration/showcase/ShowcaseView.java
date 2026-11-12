@@ -55,7 +55,7 @@ public final class ShowcaseView extends BorderPane {
 
     private Node sidebar() {
         var links = Kit.box(5, "kit-nav");
-        for (String name : List.of("驾驶舱", "采购", "销售", "库存", "资金", "报表", "智能库存", "权限")) {
+        for (String name : List.of("驾驶舱", "采购", "销售", "库存", "资金", "凭证", "报表", "智能库存", "权限")) {
             var button = Kit.button(name, "nav-" + slug(name), "nav-item", () -> show(name));
             button.setMaxWidth(Double.MAX_VALUE);
             links.getChildren().add(button);
@@ -103,6 +103,7 @@ public final class ShowcaseView extends BorderPane {
                 case "销售" -> salesPage();
                 case "库存" -> inventoryPage();
                 case "资金" -> fundsPage();
+                case "凭证" -> voucherPage();
                 case "报表" -> reportPage();
                 case "智能库存" -> decisionPage();
                 case "权限" -> permissionPage();
@@ -362,6 +363,53 @@ public final class ShowcaseView extends BorderPane {
                 table(rows, List.of(new Column("类型", 70), new Column("往来单位", 160),
                         new Column("编号", 90, "num"), new Column("原始", 110, "num"),
                         new Column("未结", 110, "num"), new Column("日期", 110)))));
+    }
+
+    private void voucherPage() {
+        try {
+            var voucherAdapter = adapters.new VoucherAdapter();
+            var session = sessions.current();
+            var search = Kit.field("voucher-search", "搜索凭证号");
+            var status = Kit.select("voucher-status", List.of("全部", "POSTED", "REVERSED"));
+            status.setValue("全部");
+            var host = Kit.box(6, null);
+            Runnable render = () -> {
+                var query = new BusinessQuery(search.getText(),
+                        status.getValue() == null || status.getValue().equals("全部") ? "" : status.getValue(),
+                        null, PageRequest.first(200));
+                var result = voucherAdapter.search(query);
+                var rows = result.rows().stream().map(voucher -> new Record((Runnable) null,
+                        voucher.number(), voucher.date(), voucher.status(), voucher.warehouseName(),
+                        voucher.sourceRef(), voucher.debitTotal() == null ? "—" : Kit.money(voucher.debitTotal()),
+                        voucher.creditTotal() == null ? "—" : Kit.money(voucher.creditTotal()))).toList();
+                var pager = new Kit.Pager(List.of(new Column("凭证号", 140), new Column("日期", 100),
+                        new Column("状态", 80, "status"), new Column("仓库", 110),
+                        new Column("来源", 130), new Column("借方", 100, "num"),
+                        new Column("贷方", 100, "num")), rows, 10);
+                pager.setId("voucher-pager");
+                host.getChildren().setAll(Kit.stats(
+                        Kit.stat("凭证数", result.total() + " 张", "授权范围"),
+                        Kit.stat("金额显示", session.canCost() ? "可见" : "已遮蔽", "COST 权限"),
+                        Kit.stat("导出", session.canExport() ? "可用" : "禁用", "EXPORT 权限")), pager);
+            };
+            search.setOnAction(event -> render.run());
+            status.valueProperty().addListener((o, a, b) -> render.run());
+            render.run();
+            var export = Kit.button("导出凭证 CSV（预览）", "voucher-export", "secondary", () -> {
+                try {
+                    var csv = voucherAdapter.export(new BusinessQuery("", "", null, PageRequest.first(200)));
+                    flowLog.setText("导出预览生成：" + csv.lines().count() + " 行（不写文件）。");
+                } catch (AccessDeniedException error) {
+                    flowLog.setText("导出被拒绝：" + error.getMessage());
+                }
+            });
+            export.setDisable(!session.canExport());
+            page.getChildren().add(Kit.box(10, "panel", Kit.text("凭证查看", "section-title"),
+                    Kit.wrap("凭证来自隔离合成总账；金额与来源受 COST 权限控制，仓库范围先于分页。", "muted"),
+                    Kit.flow(Kit.fieldLabel("搜索", search), Kit.fieldLabel("状态", status), export), host));
+        } catch (AccessDeniedException error) {
+            page.getChildren().add(States.denied(error.getMessage(), "错误代码：" + error.code()));
+        }
     }
 
     private void reportPage() { designerPage(); }
@@ -702,6 +750,7 @@ public final class ShowcaseView extends BorderPane {
             case "销售" -> "sales";
             case "库存" -> "inventory";
             case "资金" -> "funds";
+            case "凭证" -> "vouchers";
             case "报表" -> "reports";
             case "智能库存" -> "decisions";
             default -> "permissions";

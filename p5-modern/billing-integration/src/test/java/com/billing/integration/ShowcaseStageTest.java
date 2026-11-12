@@ -132,6 +132,43 @@ class ShowcaseStageTest {
         });
     }
 
+    @Test void voucherPageMasksCostsAndRespectsExport() throws Exception {
+        fx(() -> {
+            var stage = new Stage(StageStyle.UNDECORATED);
+            try {
+                var view = new ShowcaseView();
+                stage.setScene(new Scene(view, 1440, 900));
+                stage.show();
+                var scene = stage.getScene();
+                click(scene, "nav-vouchers");
+                assertNotNull(scene.lookup("#voucher-pager"));
+                var values = scene.getRoot().lookupAll(".stat-value").stream()
+                        .map(node -> ((Label) node).getText()).toList();
+                assertTrue(values.contains("4 张"), values.toString());
+                assertTrue(values.contains("可见"), values.toString());
+                assertFalse(((Button) scene.lookup("#voucher-export")).isDisabled());
+                shot(scene, "integration/vouchers");
+                var identity = (ComboBox<String>) scene.lookup("#identity-select");
+                identity.getSelectionModel().select("无成本权限");
+                scene.getRoot().applyCss(); scene.getRoot().layout();
+                click(scene, "nav-vouchers");
+                var masked = scene.getRoot().lookupAll(".table-view").stream()
+                        .flatMap(node -> ((javafx.scene.control.TableView<?>) node).getItems().stream())
+                        .flatMap(row -> ((com.billing.uikit.Kit.Record) row).values().stream()).toList();
+                assertTrue(masked.contains("—"), "无 COST 必须遮蔽金额");
+                shot(scene, "integration/vouchers-masked");
+                identity.getSelectionModel().select("无导出权限");
+                scene.getRoot().applyCss(); scene.getRoot().layout();
+                click(scene, "nav-vouchers");
+                assertTrue(((Button) scene.lookup("#voucher-export")).isDisabled());
+                shot(scene, "integration/vouchers-no-export");
+            } finally {
+                stage.close();
+            }
+            return null;
+        });
+    }
+
     @Test void permissionDemoDeniesAfterRevocation() throws Exception {
         fx(() -> {
             var stage = new Stage(StageStyle.UNDECORATED);
