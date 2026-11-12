@@ -19,10 +19,21 @@ public final class ReportWorkspace {
 
     public record Plan(String reportId, List<String> fields, List<Condition> conditions, boolean anyMatch,
                        String sortLabel, boolean descending, String groupLabel, boolean subtotal,
-                       boolean total, int pageSize) {
+                       boolean total, int pageSize, java.util.Map<String, Integer> widths) {
         public Plan {
             fields = List.copyOf(fields); conditions = List.copyOf(conditions);
+            widths = java.util.Map.copyOf(widths);
             pageSize = Math.max(1, pageSize);
+        }
+        public Plan(String reportId, List<String> fields, List<Condition> conditions, boolean anyMatch,
+                    String sortLabel, boolean descending, String groupLabel, boolean subtotal,
+                    boolean total, int pageSize) {
+            this(reportId, fields, conditions, anyMatch, sortLabel, descending, groupLabel,
+                    subtotal, total, pageSize, java.util.Map.of());
+        }
+        public int width(String label) {
+            Integer value = widths.get(label);
+            return value == null ? 120 : Math.max(50, Math.min(480, value));
         }
     }
 

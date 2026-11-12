@@ -374,6 +374,9 @@ public final class ShowcaseView extends BorderPane {
         dataset.setValue(chosen.title());
         var fieldsHost = Kit.box(4, null);
         var fieldChecks = new java.util.LinkedHashMap<String, javafx.scene.control.CheckBox>();
+        var fieldOrder = new java.util.ArrayList<String>();
+        var widthInputs = new java.util.LinkedHashMap<String, javafx.scene.control.TextField>();
+        var rebuildRows = new Runnable[1];
         var search = Kit.field("report-search", "条件值（包含）");
         var sort = Kit.select("report-sort", java.util.List.of("不排序"));
         var group = Kit.select("report-group", java.util.List.of("不分组"));
@@ -396,14 +399,20 @@ public final class ShowcaseView extends BorderPane {
                     .findFirst().orElse(definitions.getFirst());
             selectedReport = definition.id();
             fieldChecks.clear();
-            fieldsHost.getChildren().clear();
+            widthInputs.clear();
+            fieldOrder.clear();
             for (var field : definition.fields()) {
                 var check = new javafx.scene.control.CheckBox(field.label());
                 check.setSelected(true);
                 check.setId("rf-" + field.key());
                 fieldChecks.put(field.label(), check);
-                fieldsHost.getChildren().add(check);
+                var width = new javafx.scene.control.TextField("120");
+                width.setPrefColumnCount(4);
+                width.setId("rw-" + field.key());
+                widthInputs.put(field.label(), width);
+                fieldOrder.add(field.label());
             }
+            rebuildRows[0].run();
             sort.getItems().setAll(java.util.List.of("不排序") );
             for (var field : definition.fields()) sort.getItems().add(field.label());
             sort.setValue("不排序");
@@ -412,11 +421,36 @@ public final class ShowcaseView extends BorderPane {
             group.setValue("不分组");
             pageIndex[0] = 0;
         };
+        rebuildRows[0] = () -> {
+            var rows = new java.util.ArrayList<Node>();
+            for (var label : fieldOrder) {
+                var check = fieldChecks.get(label);
+                var width = widthInputs.get(label);
+                if (check == null || width == null) continue;
+                var up = Kit.button("↑", null, "text-action", () -> {
+                    int index = fieldOrder.indexOf(label);
+                    if (index > 0) { java.util.Collections.swap(fieldOrder, index, index - 1); rebuildRows[0].run(); }
+                });
+                var down = Kit.button("↓", null, "text-action", () -> {
+                    int index = fieldOrder.indexOf(label);
+                    if (index >= 0 && index < fieldOrder.size() - 1) {
+                        java.util.Collections.swap(fieldOrder, index, index + 1); rebuildRows[0].run();
+                    }
+                });
+                rows.add(Kit.row(6, check, up, down, Kit.text("宽", "muted", "small"), width));
+            }
+            fieldsHost.getChildren().setAll(rows);
+        };
         Runnable render = () -> {
             var definition = definitions.stream().filter(d -> d.title().equals(dataset.getValue()))
                     .findFirst().orElse(definitions.getFirst());
-            var selectedFields = fieldChecks.entrySet().stream().filter(e -> e.getValue().isSelected())
-                    .map(java.util.Map.Entry::getKey).toList();
+            var selectedFields = fieldOrder.stream().filter(label -> fieldChecks.containsKey(label)
+                    && fieldChecks.get(label).isSelected()).toList();
+            var widths = new java.util.LinkedHashMap<String, Integer>();
+            for (var label : selectedFields) {
+                try { widths.put(label, Integer.parseInt(widthInputs.get(label).getText().strip())); }
+                catch (RuntimeException ignored) { widths.put(label, 120); }
+            }
             var conditions = new java.util.ArrayList<ReportWorkspace.Condition>();
             if (!search.getText().isBlank()) {
                 var textField = definition.fields().stream()
@@ -427,14 +461,15 @@ public final class ShowcaseView extends BorderPane {
             var plan = new ReportWorkspace.Plan(definition.id(), selectedFields, conditions, false,
                     sort.getValue() == null || sort.getValue().equals("不排序") ? "" : sort.getValue(),
                     false, group.getValue() == null || group.getValue().equals("不分组") ? "" : group.getValue(),
-                    subtotal.isSelected(), total.isSelected(), 10);
+                    subtotal.isSelected(), total.isSelected(), 10, widths);
             currentPlan[0] = plan;
             try {
                 var preview = reportWorkspace.preview(plan, pageIndex[0]);
                 pageIndex[0] = preview.page();
                 var columns = new java.util.ArrayList<Column>();
                 for (int i = 0; i < preview.columns().size(); i++) {
-                    columns.add(new Column(preview.columns().get(i), i == 0 ? 170 : 120, i == 0 ? "" : "num"));
+                    columns.add(new Column(preview.columns().get(i), plan.width(preview.columns().get(i)),
+                            i == 0 ? "" : "num"));
                 }
                 var table = Kit.table(columns);
                 table.getItems().setAll(preview.pageRows().stream()
@@ -472,8 +507,28 @@ public final class ShowcaseView extends BorderPane {
                     subtotal.setSelected(scheme.plan().subtotal());
                     total.setSelected(scheme.plan().total());
                     pageIndex[0] = 0;
+                    fieldOrder.clear();
+                    for (var label : scheme.plan().fields()) if (fieldChecks.containsKey(label)) fieldOrder.add(label);
+                    for (var entry : fieldChecks.entrySet()) {
+                        entry.getValue().setSelected(scheme.plan().fields().contains(entry.getKey()));
+                    }
+                    for (var entry : widthInputs.entrySet()) {
+                        entry.getValue().setText(String.valueOf(scheme.plan().width(entry.getKey())));
+                    }
+                    rebuildRows[0].run();
                     flowLog.setText("已恢复方案：" + scheme.name());
                     render.run();
+                });
+                var rename = Kit.button("重命名", "report-rename-" + scheme.id(), "text-action", () -> {
+                    try {
+                        if (name.getText().isBlank()) throw new IllegalArgumentException("请先填写新名称。");
+                        reportWorkspace.rename(scheme.id(), name.getText());
+                        name.clear();
+                        flowLog.setText("方案已重命名。");
+                        refresh();
+                    } catch (IllegalArgumentException error) {
+                        flowLog.setText("重命名失败：" + error.getMessage());
+                    }
                 });
                 var remove = Kit.button("删除", "report-delete-" + scheme.id(), "text-action", () -> {
                     reportWorkspace.delete(scheme.id());
@@ -481,7 +536,7 @@ public final class ShowcaseView extends BorderPane {
                     refresh();
                 });
                 items.add(Kit.row(8, Kit.text(scheme.name() + " · " + scheme.plan().reportId(), "muted"),
-                        Kit.stretch(), restore, remove));
+                        Kit.stretch(), restore, rename, remove));
             }
             schemeHost.getChildren().setAll(items);
         };
@@ -508,6 +563,16 @@ public final class ShowcaseView extends BorderPane {
                             name.clear();
                             flowLog.setText("方案已保存（当前会话）。");
                             refresh();
+                        }),
+                        Kit.button("另存为", "report-save-as", "secondary", () -> {
+                            if (name.getText().isBlank()) {
+                                flowLog.setText("另存为需要填写方案名称。");
+                            } else {
+                                reportWorkspace.save(name.getText(), currentPlan[0], null);
+                                flowLog.setText("已另存为新方案（当前会话）。");
+                                name.clear();
+                                refresh();
+                            }
                         })),
                 summary, totalLabel, host,
                 Kit.row(8, prev, next), Kit.text("已保存方案", "field-caption"), schemeHost));

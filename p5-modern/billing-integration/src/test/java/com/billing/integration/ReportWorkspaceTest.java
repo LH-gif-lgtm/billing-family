@@ -81,6 +81,29 @@ class ReportWorkspaceTest {
                         () -> workspace.preview(saved.plan(), 0)).code());
     }
 
+    @Test void columnOrderAndWidthsAreStableAndBounded() {
+        login("管理员");
+        var plan = new ReportWorkspace.Plan("sales-orders", List.of("金额", "单号"),
+                List.of(), false, "", false, "", false, false, 20,
+                java.util.Map.of("金额", 200, "单号", 999));
+        assertEquals(200, plan.width("金额"));
+        assertEquals(480, plan.width("单号"));
+        assertEquals(50, new ReportWorkspace.Plan("sales-orders", List.of("金额"),
+                List.of(), false, "", false, "", false, false, 20,
+                java.util.Map.of("金额", 10)).width("金额"));
+        var preview = workspace.preview(plan, 0);
+        assertEquals(List.of("金额", "单号"), preview.columns());
+    }
+
+    @Test void saveAsCreatesNewSchemeAndBlankRenameRejected() {
+        login("管理员");
+        var base = plan("inventory-flow", List.of("商品编号"), "", "", false, false);
+        var first = workspace.save("方案甲", base, null);
+        var second = workspace.save("方案乙", base, null);
+        assertNotEquals(first.id(), second.id());
+        assertThrows(IllegalArgumentException.class, () -> workspace.rename(first.id(), "  "));
+    }
+
     @Test void singleWarehouseGroupingNeverMixesWarehouses() {
         login("A 仓操作员");
         var preview = workspace.preview(plan("inventory-flow",
