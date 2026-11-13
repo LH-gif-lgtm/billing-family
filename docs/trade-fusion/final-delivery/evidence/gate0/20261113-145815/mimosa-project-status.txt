@@ -1,0 +1,30 @@
+﻿Mimosa 项目安全状态：billing
+  总体：需要处理 · evidence=partial
+  Findings：attention=33 · total=123 · open=3 · blocked=30 · reopened=0 · review=0 · inconclusive=0 · fixed_static=90 · runtime_verified=0
+  Ledger：complete · batches=279 · events=327 · latest-coverage=partial
+  Hook：available · records=1 · latest=clear
+  Stop 历史：available · runs=117 · latest=inconclusive · tokens=known-zero
+  最近 Hook：PostToolUse · tools/trade/Collect-Gate0Evidence.ps1 · complete · hook_complete
+  证据边界：latest_ledger_run_inconclusive, latest_ledger_coverage_partial, latest_history_run_inconclusive
+  ! blocked · AGENTS.md · mimosa.agent.destructive-command-instruction · mimosa-b8c37c9cf7a9031fb852a064
+  ! blocked · ScanProbe.java · security · mimosa-3919f95df727ae631cad04b0
+  ! blocked · ScanProbe.java · security · mimosa-4de2a007ef94549a13583997
+  ! blocked · ScanProbe.java · security · mimosa-5eb842c5d80aa98e70cd56e5
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-257bc6b7f45345d8c29b06e9
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-25bed4ff5cd3a668117adb71
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-2616aaa2c4e619437437beba
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-31a6d234ec8086c37497c5f6
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-4c2c3bf4105f3898f96f5350
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-6bcb11b7d543f8236c24c1ed
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-9a7495d0f46d1ceb2bb0d208
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-a09813443e580c4a13a3883f
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-cfae6cffda3727fd6aecb4fc
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-de224e7acef92010223b31d7
+  ! blocked · src/main/java/com/billing/db/migration/V1InitMigration.java · security · mimosa-f8dc9aaf83ee2443c01a3a44
+  ! blocked · src/main/java/com/billing/repository/AuthorizedReportRepository.java · security · mimosa-083375f9b13c74f6c34e781f
+  ! blocked · src/main/java/com/billing/repository/AuthorizedReportRepository.java · security · mimosa-65ae9c62ef5446c488d1330f
+  ! blocked · src/main/java/com/billing/repository/AuthorizedReportRepository.java · security · mimosa-f2d9b6561a81a61d4776e616
+  ! blocked · src/main/java/com/billing/repository/HistoricalImportRepairRepository.java · security · mimosa-1cbe695f6df694d5b05b12ba
+  ! blocked · src/main/java/com/billing/repository/HistoricalImportRepairRepository.java · security · mimosa-901b6003596c3ee0a84ad4aa
+  …另有 13 个未结 finding，请用 ledger list 查看
+  注意：no_open_findings 仅表示完整读取的 ledger 当前没有未结 finding，不等同于全项目无漏洞

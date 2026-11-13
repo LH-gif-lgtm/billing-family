@@ -1,0 +1,82 @@
+# G0-2 符号链接管理员执行手册
+
+日期：2026-11-13
+测试源码：`src/test/java/com/billing/backup/BackupPathMigrationReconciliationTest.java`
+测试类：`com.billing.backup.BackupPathMigrationReconciliationTest`
+方法：
+- `t12ExternalSymbolicLinkWithMatchingShaIsRejected`
+- `t12InternalSymbolicLinkWithMatchingShaIsRejected`
+
+## 1. 当前事实（非管理员实测）
+
+```text
+whoami /priv  → 无 SeCreateSymbolicLinkPrivilege
+elevated      → no
+mvn -o -B -Dtest='...#t12External...+#t12Internal...' test
+→ Tests run: 2, Failures: 0, Errors: 0, Skipped: 2 / BUILD SUCCESS
+```
+
+跳过发生在 `createSymbolicLinkOrSkip`：`Files.createSymbolicLink` 抛
+`IOException/UnsupportedOperationException/SecurityException` 时用 JUnit Assumptions 跳过。
+这是运行环境权限缺失，不是测试通过。
+
+## 2. 管理员操作步骤（用户执行，不由 ZCode 自动提权）
+
+1. 由用户打开“管理员 PowerShell”（右键 → 以管理员身份运行）。
+2. 验证特权：
+
+```powershell
+whoami /priv | findstr /i SeCreateSymbolicLinkPrivilege
+```
+
+必须看到 `Enabled`。若显示 `Disabled`，说明当前令牌未启用该特权；若完全不存在，需由用户决定是否启用 Windows 开发者模式或调整本地安全策略。**ZCode 不修改系统策略。**
+3. 进入仓库并运行专用脚本（脚本不自提权，权限不足会拒绝）：
+
+```powershell
+cd C:\Users\L.L\Desktop\billing
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\trade\Invoke-G02SymlinkTests.ps1 -Run
+```
+
+脚本等价命令：
+
+```powershell
+mvn -o -B -Dtest="com.billing.backup.BackupPathMigrationReconciliationTest#t12ExternalSymbolicLinkWithMatchingShaIsRejected+t12InternalSymbolicLinkWithMatchingShaIsRejected" test
+```
+
+4. 保存脚本输出到 `build/g02-symlink/G02_EVIDENCE.txt`，并归档 surefire 报告。
+
+## 3. 隔离目录检查
+
+测试使用：
+- JUnit `@TempDir`（系统临时目录下的独立目录）
+- `TempDb.paths(temp)` → `<temp>/prog` 与 `<temp>/fallback`
+- 合成备份文件与合成账本；不读取 `%LOCALAPPDATA%\Billing`、`data/billing.db`、
+  `dist/Billing`、`release-personal/Billing`。
+
+执行前后检查：
+
+```powershell
+Get-ChildItem "$env:LOCALAPPDATA\Billing" -ErrorAction SilentlyContinue |
+  Select-Object FullName,LastWriteTime,Length
+git status --short
+```
+
+测试不应改变上述路径的内容或时间戳；`git status` 不应出现测试新增文件。
+不创建持久符号链接；JUnit 临时目录在测试结束后删除。
+
+## 4. 通过/失败判定
+
+| 结果 | 判定 |
+|---|---|
+| `Tests run: 2, Failures: 0, Errors: 0, Skipped: 0`，脚本输出 `G02_PASS` | **PASS（G0-2 项）** |
+| 任一 `Skipped` | **NOT_VERIFIED**；检查特权，不要改测试或删除 Assumptions |
+| 任一 failure/error | **FAIL**；保留 surefire 与 Maven 日志，按缺陷流程修复后重跑 |
+| 脚本退出码 3 / `REFUSED_NOT_PRIVILEGED` | 未执行；回到步骤 1 |
+
+只有两项都真实执行并满足断言，才可把 G0-2 标记 PASS；管理员执行本身不改变 Gate 0 其他项。
+
+## 5. 失败回滚
+
+- 测试只写临时目录，失败时无需回滚业务数据。
+- 若临时目录残留，删除 `%TEMP%` 下对应 JUnit 临时目录即可；不要删除真实 `%LOCALAPPDATA%\Billing`。
+- 不使用 `git reset --hard`、`git clean` 或改写测试来“通过”。

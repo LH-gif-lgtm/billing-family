@@ -17,5 +17,6 @@
 已定：MOVING_AVERAGE 正式 + FIFO 保留；不引入 weighted_fifo；不接网络/云。
 
 D-08～D-11 的候选选项、推荐值与数字示例见 `R12_POLICY_DECISION_PACK.md`；
+D-05～D-11 的原始定义、选项、影响、失败风险与审批格式见 `D05_D11_DECISION_SHEET.md`。
 `FinancePolicyScenarioTest` 4 项已证明现有契约可表达各候选口径。政策仍未批准，
 正式报表不得采用候选默认值。

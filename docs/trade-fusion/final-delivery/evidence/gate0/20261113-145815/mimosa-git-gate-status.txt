@@ -1,0 +1,18 @@
+﻿{
+  "tool": "mimosa",
+  "mode": "git-gate-status",
+  "repo": "C:\\Users\\L.L\\Desktop\\billing",
+  "hooksDir": "C:\\Users\\L.L\\Desktop\\billing\\.git\\hooks",
+  "hooks": [
+    {
+      "hook": "pre-commit",
+      "installed": true,
+      "preservedHook": false
+    },
+    {
+      "hook": "pre-push",
+      "installed": true,
+      "preservedHook": false
+    }
+  ]
+}

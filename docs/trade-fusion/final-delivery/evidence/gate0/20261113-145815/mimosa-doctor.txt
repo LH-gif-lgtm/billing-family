@@ -1,0 +1,42 @@
+﻿{
+  "tool": "mimosa",
+  "mode": "doctor",
+  "ok": false,
+  "checks": [
+    {
+      "name": "CLI",
+      "status": "pass",
+      "detail": "Node v24.22.1，入口 C:\\Users\\L.L\\.zcode\\cli\\plugins\\cache\\zcode-plugins-official\\mimosa\\1.0.3\\payload\\dist\\cli.js"
+    },
+    {
+      "name": "规则配置",
+      "status": "warn",
+      "detail": "当前使用在线/命名规则：p/default, p/security-audit, p/secrets, p/bandit"
+    },
+    {
+      "name": "Semgrep",
+      "status": "warn",
+      "detail": "内置规则检出样例，但 Semgrep 进程不可用"
+    },
+    {
+      "name": "ZCode 运行时",
+      "status": "warn",
+      "detail": "未找到 C:\\Users\\L.L\\.zcode\\mimosa-zcode\\runtime.json"
+    },
+    {
+      "name": "ZCode hook",
+      "status": "warn",
+      "detail": "未找到 C:\\Users\\L.L\\.zcode\\cli\\config.json"
+    },
+    {
+      "name": "ZCode MCP",
+      "status": "fail",
+      "detail": "mimosa MCP server 未注册或文件不存在"
+    },
+    {
+      "name": "PyCG",
+      "status": "warn",
+      "detail": "未配置，--deep 将优雅降级到 Mimosa 静态可达性"
+    }
+  ]
+}

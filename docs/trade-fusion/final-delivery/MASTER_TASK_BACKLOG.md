@@ -36,6 +36,13 @@
 | R12-07g | 安装 | 候选级备份/损坏拒绝/恢复/体检（合成数据、CLI） | R12-07f | DONE | `CANDIDATE_BACKUP_RESTORE_TESTED`；损坏备份 exit 2，账本不变 |
 | R12-08 | 文档 | 候选使用、备份恢复、更新卸载、故障排查与限制说明 | R12-07f | DONE | CANDIDATE_USER_GUIDE.md；明确非正式发行 |
 | R12-09 | 文档 | 候选发行说明、风险登记、依赖图与依赖评审校正 | R12-07g | DONE | CANDIDATE_RELEASE_NOTES.md；RK-01/02 CLOSED、RK-09 新登记 |
+| GATE-01 | Gate0 | G0-1 原始证据、工具修复方案、补偿控制与局限 | 无 | DONE（准备） | GATE0_UNBLOCK_PACKAGE.md；R7 控制组通过；G0-1 仍 BLOCKED |
+| GATE-02 | Gate0 | G0-2 管理员助手、准确类/方法/命令/判定 | 无 | DONE（准备） | G02_SYMLINK_ADMIN_RUNBOOK.md；非管理员 2 skip |
+| GATE-03 | 安装 | WiX 3.14.1 本地 ZIP 方案与 MSI 生命周期矩阵 | 无 | DONE（准备） | WIX_LOCAL_INSTALL_AND_MSI_PLAN.md |
+| GATE-04 | 迁移 | 真实 MDB 只读隔离副本授权包 | 无 | DONE（准备） | MDB_READ_ONLY_AUTHORIZATION_PACK.md |
+| GATE-05 | 决策 | D-05～D-11 原始定义与选项/审批格式 | 无 | DONE（准备） | D05_D11_DECISION_SHEET.md |
+| GATE-06 | 环境 | 双 Windows 用户与真实 DPI 验收计划 | 无 | DONE（准备） | MULTIUSER_DPI_TEST_PLAN.md |
+| GATE-07 | 集成 | Gate0 PASS 后正式集成顺序、权限/回滚/验收 | 无 | DONE（准备） | GATE0_POST_APPROVAL_INTEGRATION_PLAN.md |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
 
 ## 本轮进展

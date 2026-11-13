@@ -1,0 +1,160 @@
+﻿scan-2026-11-10T21-25-01.575Z-10bac97c9ee0 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-10T21-25-01.575Z-10bac97c9ee0
+scan-2026-11-10T01-08-42.576Z-2a9fdeac319e · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-10T01-08-42.576Z-2a9fdeac319e
+scan-2026-11-09T05-55-03.000Z-97b6eea28c64 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-09T05-55-03.000Z-97b6eea28c64
+scan-2026-11-09T04-20-12.282Z-8814f0ab9416 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-09T04-20-12.282Z-8814f0ab9416
+scan-2026-11-09T03-14-03.248Z-750fd0e8c06b · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-09T03-14-03.248Z-750fd0e8c06b
+scan-2026-11-08T09-47-31.269Z-1de421808c52 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-08T09-47-31.269Z-1de421808c52
+scan-2026-11-08T09-38-41.249Z-6c3664fef750 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-08T09-38-41.249Z-6c3664fef750
+scan-2026-11-08T09-37-05.469Z-44e018dbbbbd · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-08T09-37-05.469Z-44e018dbbbbd
+scan-2026-11-07T17-57-55.929Z-43e2feed32f1 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T17-57-55.929Z-43e2feed32f1
+scan-2026-11-07T17-51-11.072Z-74d0d466014b · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T17-51-11.072Z-74d0d466014b
+scan-2026-11-07T17-38-13.790Z-4f0f486be409 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T17-38-13.790Z-4f0f486be409
+scan-2026-11-07T17-37-37.715Z-c2cf9b47bb84 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T17-37-37.715Z-c2cf9b47bb84
+scan-2026-11-07T15-16-10.843Z-81651c37a26e · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T15-16-10.843Z-81651c37a26e
+scan-2026-11-07T15-11-47.569Z-e663daa1acd1 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T15-11-47.569Z-e663daa1acd1
+scan-2026-11-07T15-02-08.081Z-4ea40511a687 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T15-02-08.081Z-4ea40511a687
+scan-2026-11-07T14-39-38.609Z-336df2d50653 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T14-39-38.609Z-336df2d50653
+scan-2026-11-07T14-34-38.270Z-3745a631a5e3 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T14-34-38.270Z-3745a631a5e3
+scan-2026-11-07T13-36-26.029Z-f06c4472417a · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T13-36-26.029Z-f06c4472417a
+scan-2026-11-07T12-37-55.778Z-6a9b2e12b2e4 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T12-37-55.778Z-6a9b2e12b2e4
+scan-2026-11-07T11-26-38.018Z-34a6a0aef18e · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T11-26-38.018Z-34a6a0aef18e
+scan-2026-11-07T11-21-15.332Z-858ea834e95c · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T11-21-15.332Z-858ea834e95c
+scan-2026-11-07T11-18-03.502Z-987d0fa08474 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T11-18-03.502Z-987d0fa08474
+scan-2026-11-07T11-08-50.322Z-5a7dc3818232 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T11-08-50.322Z-5a7dc3818232
+scan-2026-11-07T10-08-02.340Z-889c7ba6e508 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T10-08-02.340Z-889c7ba6e508
+scan-2026-11-07T09-48-05.313Z-d32680f83ac9 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T09-48-05.313Z-d32680f83ac9
+scan-2026-11-07T09-40-50.948Z-7ee0b74a7b08 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T09-40-50.948Z-7ee0b74a7b08
+scan-2026-11-07T09-15-57.268Z-57d2464fbbb4 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T09-15-57.268Z-57d2464fbbb4
+scan-2026-11-07T08-57-59.788Z-ec4db9b60d6f · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T08-57-59.788Z-ec4db9b60d6f
+scan-2026-11-07T08-37-17.580Z-9ef6901c69be · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T08-37-17.580Z-9ef6901c69be
+scan-2026-11-07T08-35-27.135Z-63930aa0961a · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-07T08-35-27.135Z-63930aa0961a
+scan-2026-11-06T14-49-39.524Z-cf29d0f57662 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T14-49-39.524Z-cf29d0f57662
+scan-2026-11-06T14-47-21.754Z-c1076156d05e · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T14-47-21.754Z-c1076156d05e
+scan-2026-11-06T11-46-26.503Z-9495b41d0923 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T11-46-26.503Z-9495b41d0923
+scan-2026-11-06T11-44-35.701Z-f8681214b50a · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T11-44-35.701Z-f8681214b50a
+scan-2026-11-06T11-33-41.143Z-529b343c5a3a · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T11-33-41.143Z-529b343c5a3a
+scan-2026-11-06T11-29-55.150Z-b72fc8dfc4f6 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T11-29-55.150Z-b72fc8dfc4f6
+scan-2026-11-06T04-51-03.741Z-dd5ba5592892 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T04-51-03.741Z-dd5ba5592892
+scan-2026-11-06T04-49-20.315Z-bff4ffb0a1df · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T04-49-20.315Z-bff4ffb0a1df
+scan-2026-11-06T04-16-45.174Z-717d837e42d1 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T04-16-45.174Z-717d837e42d1
+scan-2026-11-06T04-14-47.897Z-a99f553027a6 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T04-14-47.897Z-a99f553027a6
+scan-2026-11-06T04-11-40.411Z-2aa23b3de9e9 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-06T04-11-40.411Z-2aa23b3de9e9
+scan-2026-11-05T14-06-44.730Z-9ad3804da088 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T14-06-44.730Z-9ad3804da088
+scan-2026-11-05T14-00-54.742Z-d0e5d27252de · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T14-00-54.742Z-d0e5d27252de
+scan-2026-11-05T11-28-56.809Z-58aaa6d67845 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T11-28-56.809Z-58aaa6d67845
+scan-2026-11-05T11-27-02.710Z-c7c281b37f37 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T11-27-02.710Z-c7c281b37f37
+scan-2026-11-05T10-55-02.934Z-86c4acf28bb5 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T10-55-02.934Z-86c4acf28bb5
+scan-2026-11-05T10-35-23.233Z-554fc357c106 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T10-35-23.233Z-554fc357c106
+scan-2026-11-05T08-45-59.873Z-1bcaf84090b7 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T08-45-59.873Z-1bcaf84090b7
+scan-2026-11-05T08-44-20.210Z-05913591ad29 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T08-44-20.210Z-05913591ad29
+scan-2026-11-05T08-43-24.198Z-97aa25c30cca · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T08-43-24.198Z-97aa25c30cca
+scan-2026-11-05T08-32-26.807Z-dc112060c446 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T08-32-26.807Z-dc112060c446
+scan-2026-11-05T08-28-48.804Z-4b3a34117ac9 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-05T08-28-48.804Z-4b3a34117ac9
+scan-2026-11-04T14-08-34.760Z-53ce85880364 · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-04T14-08-34.760Z-53ce85880364
+scan-2026-11-04T14-03-40.153Z-6bf303294238 · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-04T14-03-40.153Z-6bf303294238
+scan-2026-11-04T13-27-18.985Z-d9a7cc9e7d48 · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-04T13-27-18.985Z-d9a7cc9e7d48
+scan-2026-11-04T12-50-02.088Z-f470379507b5 · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-04T12-50-02.088Z-f470379507b5
+scan-2026-11-04T12-26-54.722Z-3defcbe2243d · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-04T12-26-54.722Z-3defcbe2243d
+scan-2026-11-04T12-20-45.907Z-42607bb332c2 · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-04T12-20-45.907Z-42607bb332c2
+scan-2026-11-04T11-29-44.390Z-bf55b5095cda · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-04T11-29-44.390Z-bf55b5095cda
+scan-2026-11-04T11-17-29.310Z-cb767c7035e8 · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-04T11-17-29.310Z-cb767c7035e8
+scan-2026-11-04T10-08-07.640Z-cf5eba63fd60 · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-04T10-08-07.640Z-cf5eba63fd60
+scan-2026-11-02T17-35-39.047Z-fe087aa65a2c · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-02T17-35-39.047Z-fe087aa65a2c
+scan-2026-11-02T17-12-35.123Z-90ea3516ee4a · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-02T17-12-35.123Z-90ea3516ee4a
+scan-2026-11-02T15-28-30.126Z-7748b73b8cac · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-02T15-28-30.126Z-7748b73b8cac
+scan-2026-11-02T13-51-06.448Z-5a8dafc6ce0d · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-02T13-51-06.448Z-5a8dafc6ce0d
+scan-2026-11-02T10-06-17.945Z-2d76c7835943 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-02T10-06-17.945Z-2d76c7835943
+scan-2026-11-02T06-54-43.157Z-d6b7dbeb92d2 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-02T06-54-43.157Z-d6b7dbeb92d2
+scan-2026-11-02T04-38-46.884Z-34aaddaa7092 · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-02T04-38-46.884Z-34aaddaa7092
+scan-2026-11-02T02-05-01.935Z-4b9fae1f6b2d · inconclusive/partial · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-02T02-05-01.935Z-4b9fae1f6b2d
+scan-2026-11-02T02-03-51.156Z-d1ac30069490 · inconclusive/partial · 1 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-02T02-03-51.156Z-d1ac30069490
+scan-2026-11-02T02-01-57.203Z-c557e8ae4d1e · inconclusive/partial · 1 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-02T02-01-57.203Z-c557e8ae4d1e
+scan-2026-11-01T04-28-10.165Z-c65ce00ee73d · inconclusive/partial · 1 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-01T04-28-10.165Z-c65ce00ee73d
+scan-2026-11-01T04-14-09.995Z-652344d3b3ba · inconclusive/partial · 1 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-01T04-14-09.995Z-652344d3b3ba
+scan-2026-11-01T03-33-34.537Z-5fb4bde101bd · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-11-01T03-33-34.537Z-5fb4bde101bd
+scan-2026-10-27T16-31-15.233Z-e14b1b089014 · inconclusive/partial · 1 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-10-27T16-31-15.233Z-e14b1b089014
+scan-2026-10-26T15-14-47.509Z-eb87fbb30604 · inconclusive/partial · 1 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-10-26T15-14-47.509Z-eb87fbb30604
+scan-2026-10-25T15-34-49.749Z-ea4c88effce9 · inconclusive/partial · 1 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-10-25T15-34-49.749Z-ea4c88effce9
+scan-2026-10-25T00-52-00.280Z-40a8564433c3 · inconclusive/partial · 1 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-10-25T00-52-00.280Z-40a8564433c3
+scan-2026-10-24T15-40-53.602Z-2f91061e8cb5 · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-10-24T15-40-53.602Z-2f91061e8cb5
+scan-2026-10-24T15-31-48.331Z-fbf9a693eae2 · completed/complete · 0 findings
+C:\Users\L.L\.mimosa\security-scans\project-aca1ee7b0c98b76398c01b45\scan-2026-10-24T15-31-48.331Z-fbf9a693eae2

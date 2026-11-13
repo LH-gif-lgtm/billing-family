@@ -1,0 +1,21 @@
+﻿collectedAt=2026-11-13T14:58:15.6862888+08:00
+project=C:\Users\L.L\Desktop\billing
+head=e3b3088b6ac4c64c4a001b453dd1b0cc462973f9
+branch=feature/trade-fusion-p4-r1-closure
+worktreeEntries=62
+jpackage=21.0.11
+candle.exe=NOT_FOUND
+light.exe=NOT_FOUND
+wix.exe=NOT_FOUND
+mimosa-doctor exit=1 file=C:\Users\L.L\Desktop\billing\build\gate0-evidence\20261113-145815\mimosa-doctor.txt
+mimosa-semgrep-status exit=0 file=C:\Users\L.L\Desktop\billing\build\gate0-evidence\20261113-145815\mimosa-semgrep-status.txt
+mimosa-mcp-status exit=1 file=C:\Users\L.L\Desktop\billing\build\gate0-evidence\20261113-145815\mimosa-mcp-status.txt
+mimosa-git-gate-status exit=0 file=C:\Users\L.L\Desktop\billing\build\gate0-evidence\20261113-145815\mimosa-git-gate-status.txt
+mimosa-project-status exit=2 file=C:\Users\L.L\Desktop\billing\build\gate0-evidence\20261113-145815\mimosa-project-status.txt
+mimosa-ledger-list exit=0 file=C:\Users\L.L\Desktop\billing\build\gate0-evidence\20261113-145815\mimosa-ledger-list.txt
+mimosa-security-scan-list exit=0 file=C:\Users\L.L\Desktop\billing\build\gate0-evidence\20261113-145815\mimosa-security-scan-list.txt
+mimosaOpenFindings=3
+r7Gate exit=0 file=C:\Users\L.L\Desktop\billing\build\gate0-evidence\20261113-145815\r7-gate-controls.txt
+g02SymlinkNonAdmin exit=0 file=C:\Users\L.L\Desktop\billing\build\gate0-evidence\20261113-145815\g02-symlink-nonadmin.txt
+g02Surefire=Tests run: 2, Failures: 0, Errors: 0, Skipped: 2, Time elapsed: 1.563 s -- in com.billing.backup.BackupPathMigrationReconciliationTest
+finishedAt=2026-11-13T14:58:57.9681258+08:00

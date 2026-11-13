@@ -7,8 +7,8 @@
 | RK-01 | R10/R11 库存算法双实现 | 高 | CLOSED | R12-02 共享模块，原型与集成均委托，隔离审计通过 |
 | RK-02 | 17 数据集仅定义 | 高 | CLOSED | R12-01 25 数据集全部执行，设计器与方案测试通过 |
 | RK-03 | 财务政策未定 | 高 | OPEN | R12-03b 选项包与数字示例；D-05～D-11 待用户/会计批准 |
-| RK-04 | G0-1 引擎覆盖不足 | 高 | BLOCKED | 补偿控制提案未获批；不得宣称安全完成 |
-| RK-05 | G0-2 符号链接未验 | 中 | BLOCKED | 需管理员执行两条隔离用例 |
+| RK-04 | G0-1 引擎覆盖不足 | 高 | BLOCKED | GATE0_UNBLOCK_PACKAGE.md：Semgrep/MCP/PyCG 缺失、3 open/30 blocked；R7 补偿仅限隔离 |
+| RK-05 | G0-2 符号链接未验 | 中 | BLOCKED | G02_SYMLINK_ADMIN_RUNBOOK.md；非管理员实测 2 skip，管理员窗口待批 |
 | RK-06 | 正式数据未接入 | 高 | 设计内 | Gate 0 关闭前禁止；正式源未配置时失败关闭 |
 | RK-07 | 旧系统迁移兼容未验 | 高 | PARTIAL | 只读 SPI、合成夹具、Jackcess 生成 Jet 样本解码；真实小管家样本仍 BLOCKED |
 | RK-08 | 安装/升级未验证 | 中 | PARTIAL | app-image 构建/持久化/安装卸载重装通过；MSI/升级回滚 BLOCKED（无 WiX） |

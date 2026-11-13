@@ -235,3 +235,27 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   副本后执行真实映射与迁移预演；政策签字后移除 `POLICY_PENDING` 默认。
 - 恢复入口：本文件 + `BILLING_ZCODE_FINAL_EXECUTION_V6.md` + 根 `AGENTS.md`；
   用户说“继续”即按本检查点接续，不重新规划。
+
+
+## 2026-11-13 Gate 0 人工解阻包检查点
+
+- 实际 HEAD：`e3b3088`；新增解阻包与脚本，尚未提交（提交后以 `git log -1` 为准）。
+- 新增：
+  - `GATE0_UNBLOCK_PACKAGE.md`（G0-1/G0-2/WiX/MDB/D-05..D-11/多用户/集成顺序/审批清单）
+  - `G02_SYMLINK_ADMIN_RUNBOOK.md`、`WIX_LOCAL_INSTALL_AND_MSI_PLAN.md`、
+    `MDB_READ_ONLY_AUTHORIZATION_PACK.md`、`D05_D11_DECISION_SHEET.md`、
+    `MULTIUSER_DPI_TEST_PLAN.md`、`GATE0_POST_APPROVAL_INTEGRATION_PLAN.md`
+  - `tools/trade/Collect-Gate0Evidence.ps1`（只读采集）
+  - `tools/trade/Invoke-G02SymlinkTests.ps1`（默认 dry-run，不自提权）
+- 本次实测：
+  - `mimosa doctor`：Semgrep 未安装、MCP 未注册、PyCG 未配置；`ok=false`。
+  - `mimosa status`：open=3 / blocked=30 / fixed_static=90 / runtime_verified=0，evidence=partial。
+  - `mimosa validate <TxnRepository finding>`：ledger partial，拒绝验证。
+  - R7 文件型门禁控制组：14 SQL 控制 + 故障注入全部通过；3MB+2MB 输出完整。
+  - G0-2 非管理员：2 run / 0 fail / 0 error / 2 skipped / BUILD SUCCESS；
+    `SeCreateSymbolicLinkPrivilege` 不存在，`elevated=False`。
+  - WiX：`candle.exe`/`light.exe`/`wix.exe` 均 NOT_FOUND；jpackage 21.0.11。
+- 证据：`evidence/gate0/20261113-145815/`。
+- 状态：Gate 0 仍 BLOCKED；G0-1 不得宣称 PASS；G0-2 仍 NOT_VERIFIED。
+- 解阻方式：用户按 `GATE0_UNBLOCK_PACKAGE.md` 第 8 节回复审批清单；ZCode 收到后按顺序
+  执行 D-06 → D-05/工具修复 → WiX/MDB/政策/环境 → D-07，并继续依赖满足的工程。
