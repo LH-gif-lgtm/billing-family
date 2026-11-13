@@ -35,3 +35,10 @@
 - 保护：6 个正式资产、112 个旧系统原件、根日志、3 个 R6/R7 遗留修改、用户未跟踪文件。
 - 禁止破坏性历史重写、未经审查的工作区清理、远程推送以及绕过仓库门禁的提交；每次提交只含本轮确认文件。
 - 数据库访问必须参数绑定，禁止拼接 SQL。
+
+
+## V6 终局指令入口
+
+- 总指令：`docs/trade-fusion/final-delivery/BILLING_ZCODE_FINAL_EXECUTION_V6.md`（先读）。
+- 动态任务/证据只维护在 `docs/trade-fusion/final-delivery/MASTER_*.md`，本文件不复制台账。
+- 每个检查点更新 `MASTER_RESUME_GUIDE.md`；用户说“继续”时先核对现场再沿同一目标执行。
