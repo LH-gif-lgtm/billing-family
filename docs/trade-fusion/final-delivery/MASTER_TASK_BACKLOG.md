@@ -15,7 +15,7 @@
 | R12-02b | 智能库存 | R10 全量委托共享模块；包迁移与依赖白名单审计 | 7d76dc7 | DONE | reactor 全绿：共享 11、集成 26→31、原型 48（Stage 13）提交 0aa7739 |
 | R12-03 | 财务口径 | 四项指标事实审计 + FinanceMetrics 契约 + 6 项金标准 | 正式成本审计 | DONE（政策已选；正式会计待验） | R12_FINANCE_METRICS_AUDIT.md；D-08..D-11 |
 | R12-03b | 财务口径 | D-08～D-11 选项包 + 4 项数字示例测试 | R12-03 | DONE（政策已选；正式会计待验） | R12_POLICY_DECISION_PACK.md；FORMULA_TESTED，非正式默认 |
-| R12-03c | 财务口径 | D-08=A/D-09=A/D-10=A/D-11=B 隔离实现：成本关联/退货类型、净销售与 COST 权限、周转期间与在途、开票+到期双口径、活动/预览 | R12-03b | DONE（APPROVED_ISOLATED） | ApprovedFinancePolicy.java；24 项测试；集成 139/0/0/0；正式会计待验 |
+| R12-03c | 财务口径 | D-08=A/D-09=A/D-10=A/D-11=B 隔离实现：成本关联/退货类型、净销售与 COST 权限、周转期间与在途、开票+到期双口径、活动/预览 | R12-03b | DONE（USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED） | ApprovedFinancePolicy.java；24 项测试；集成 139/0/0/0；正式会计待验 |
 | R12-04 | 授权契约 | 凭证端口 + 合成凭证 + 12 类负例 | R11 | DONE | 集成 54/54，R12_AUTHORIZATION_MATRIX.md |
 | R12-04b | 授权契约 | ReportGateway 对 COST_LEDGER 或 costSensitive 定义在网关边界强制 COST（run/export）；目录/映射一致性 | R12-04 | DONE | 集成 98/98；成本敏感数据集×2 操作负例 |
 | R12-04c | 授权契约 | 空模块集撤权不崩溃；MSI RemoveFile/快捷方式静态校验 | R12-04b | DONE | 集成 102/102；`INSTALLER_PACKAGE_VERIFIED` |

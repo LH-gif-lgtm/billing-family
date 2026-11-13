@@ -7,7 +7,7 @@
 
 ## 1. 状态与边界
 
-- 状态：**APPROVED_ISOLATED**。
+- 验收状态：**USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED**（实现枚举为 `APPROVED_ISOLATED`；正式会计未批准）。
 - 不是 `FORMAL_APPROVED`；正式会计适用性仍需另行验证。
 - 未接入正式报表、正式 Service/Repository、真实账本或生产默认。
 - 未修改 Schema V17、历史成本或已结期间；不自动核销、不自动生成坏账凭证。

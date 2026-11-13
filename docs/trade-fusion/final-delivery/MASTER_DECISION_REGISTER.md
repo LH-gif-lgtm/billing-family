@@ -9,10 +9,10 @@
 | D-05 | Gate0 补偿控制是否接受 | PENDING | 用户 |
 | D-06 | 符号链接管理员执行窗口 | DONE | 用户 |
 | D-07 | 生产迁移与发行批准 | PARTIAL（ZIP 优先；MSI 暂缓；发行未批） | 用户 |
-| D-08 | 销售成本跨期归属/退货恢复时点 | APPROVED_ISOLATED（A；正式会计待验） | 用户 |
-| D-09 | 毛利是否扣运费/折扣/税 | APPROVED_ISOLATED（A；正式会计待验） | 用户 |
-| D-10 | 库存周转平均库存法与期间 | APPROVED_ISOLATED（A；正式会计待验） | 用户 |
-| D-11 | 应收账龄起算/截止/节假日/坏账 | APPROVED_ISOLATED（B：开票账龄+到期逾期双口径；正式会计待验） | 用户 |
+| D-08 | 销售成本跨期归属/退货恢复时点 | USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED（A；正式会计待验） | 用户 |
+| D-09 | 毛利是否扣运费/折扣/税 | USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED（A；正式会计待验） | 用户 |
+| D-10 | 库存周转平均库存法与期间 | USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED（A；正式会计待验） | 用户 |
+| D-11 | 应收账龄起算/截止/节假日/坏账 | USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED（B：开票账龄+到期逾期双口径；正式会计待验） | 用户 |
 
 已定：MOVING_AVERAGE 正式 + FIFO 保留；不引入 weighted_fifo；不接网络/云。
 
