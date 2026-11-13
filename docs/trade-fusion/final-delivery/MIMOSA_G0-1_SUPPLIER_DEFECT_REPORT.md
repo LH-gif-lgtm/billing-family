@@ -281,6 +281,11 @@ reasons 包含 edge-limit-exceeded
 
 ## 8. 需要供应商回答的准确问题
 
+已自行调查：`scan` 帮助只提供 `--json` / `--sarif`，未发现 `--output`、
+`--summary`、流式或 gate 专用精简模式；README/manifest 只说明 git gate 在
+commit/push 前运行 L3 深度审计，未给出输出落盘/流式配置。`security-scan`
+有 `--output-dir`，但 git gate 不使用该命令。因此以下问题请给出官方结论。
+
 1. `security-scan` 是否设计为支持 Java 路径分析？若是，为什么
    `buildCoverage` 不消费 `callGraph.factsV1`、也不运行 IR enforce？
    若不是，为什么 IR enforce 能检测同一 Java 跨文件 sink？
