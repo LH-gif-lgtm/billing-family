@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "mimosa-security-scan-findings/v1",
+  "scanId": "scan-2026-11-13T09-35-58.378Z-2b9b69389adb",
+  "verdictEffect": "none",
+  "findings": [],
+  "totals": {
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "info": 0,
+    "businessLogic": 0
+  }
+}

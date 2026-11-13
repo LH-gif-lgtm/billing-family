@@ -1,0 +1,11 @@
+package probe.flow;
+
+import java.sql.ResultSet;
+
+/** Synthetic tainted query builder: external input is concatenated here. */
+public final class FlowRepository {
+    public static ResultSet find(String user) throws Exception {
+        String query = "SELECT * FROM users WHERE name='" + user + "'";
+        return SqlRunner.select(query);
+    }
+}

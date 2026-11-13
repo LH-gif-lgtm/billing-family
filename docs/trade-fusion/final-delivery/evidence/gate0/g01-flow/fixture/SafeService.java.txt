@@ -1,0 +1,7 @@
+package probe.flow;
+
+public final class SafeService {
+    public static void run(String user) throws Exception {
+        SafeRepository.find(user);
+    }
+}

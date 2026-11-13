@@ -1,0 +1,206 @@
+{
+  "sample": {
+    "language": "java",
+    "files_without_sink": 8,
+    "files_with_sink": 9,
+    "flow": "FlowEntry.main(args[0]) -> FlowService.run -> FlowRepository.find (concat) -> SqlRunner.select -> Statement.executeQuery",
+    "safe_control": "SafeService -> SafeRepository (PreparedStatement ? binding)",
+    "whitelist_control": "WhitelistService allowlist -> ReportRepository constant SQL"
+  },
+  "normal_scan_without_sink": {
+    "command": "mimosa scan <8-file sample> --deep --json",
+    "runStatus": "inconclusive",
+    "fileCount": 8,
+    "callGraphAvailable": true,
+    "callGraphCompletion": "completed",
+    "callGraphCoverage": {
+      "status": "partial",
+      "reasons": [
+        "ambiguous-call-target",
+        "ir-module-partial",
+        "unresolved-call-target"
+      ],
+      "scannedFiles": 8,
+      "discoveredSymbols": 21,
+      "emittedEdges": 20,
+      "truncated": false,
+      "limits": {
+        "maxFiles": null,
+        "maxSymbols": null,
+        "maxEdges": 100000
+      }
+    },
+    "engines": {
+      "callgraph": {
+        "status": "partial",
+        "reasonCode": "callgraph_fact_partial",
+        "detail": "ambiguous-call-target,ir-module-partial"
+      },
+      "project_model": {
+        "status": "not_applicable",
+        "reasonCode": "typescript_javascript_not_present"
+      },
+      "business_logic_evidence": {
+        "status": "not_applicable",
+        "reasonCode": "typescript_javascript_not_present"
+      }
+    },
+    "totals": {
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0,
+      "crossFile": 0,
+      "lib": 0,
+      "reachable": 0,
+      "businessLogic": 0
+    }
+  },
+  "sealed_scan_without_sink": {
+    "command": "mimosa security-scan run <8-file sample> --deep --json",
+    "completeness": "partial",
+    "runStatus": "inconclusive",
+    "threatModel": {
+      "status": "not_applicable",
+      "observed": {
+        "entryPoints": 0,
+        "principals": 0,
+        "authorizationSurfaces": 0
+      }
+    },
+    "findingDiscovery": {
+      "status": "not_applicable",
+      "observed": {
+        "findings": 0,
+        "businessLogicCandidates": 0
+      }
+    },
+    "pathAnalysis": {
+      "status": "not_applicable",
+      "observed": {
+        "functions": 0,
+        "callEdges": 0,
+        "traces": 0
+      }
+    },
+    "gaps": [
+      "调用图部分不完整:部分调用为动态派发或超出分析规模,跨文件可达性可能不完整"
+    ],
+    "findingCount": 0,
+    "totals": {
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0,
+      "businessLogic": 0
+    }
+  },
+  "normal_scan_with_sink": {
+    "command": "Repro-G01-JavaFlow.ps1 (9 Java files incl. SqlRunner.java)",
+    "fileCount": 9,
+    "symbols": 21,
+    "edges": 23,
+    "reasons": [
+      "ambiguous-call-target",
+      "ir-module-partial",
+      "unresolved-call-target"
+    ],
+    "totals": {
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0,
+      "crossFile": 0,
+      "lib": 0,
+      "reachable": 0,
+      "businessLogic": 0
+    },
+    "engines": {
+      "project_model": "not_applicable",
+      "business_logic_evidence": "not_applicable"
+    }
+  },
+  "sealed_scan_with_sink": {
+    "completeness": "partial",
+    "runStatus": "inconclusive",
+    "pathAnalysis": {
+      "status": "not_applicable",
+      "observed": {
+        "functions": 0,
+        "callEdges": 0,
+        "traces": 0
+      }
+    },
+    "findingCount": 0,
+    "gaps": [
+      "调用图部分不完整:部分调用为动态派发或超出分析规模,跨文件可达性可能不完整"
+    ]
+  },
+  "ir_enforce_with_project_context": {
+    "command": "mimosa scan --stdin java --ir-mode enforce --fail-on high --no-ignore-comments --chains <8-file project>",
+    "results": {
+      "sink": {
+        "count": 2,
+        "blocking": true,
+        "findings": [
+          {
+            "severity": "high",
+            "title": "安全风险",
+            "line": 17,
+            "advisory": false
+          },
+          {
+            "severity": "high",
+            "title": "SQL 注入",
+            "line": 17,
+            "advisory": false
+          }
+        ]
+      },
+      "safe_prepared_statement": {
+        "count": 0,
+        "blocking": false,
+        "findings": []
+      },
+      "whitelist_constant_sql": {
+        "count": 0,
+        "blocking": false,
+        "findings": []
+      },
+      "constant_sql_only": {
+        "count": 0,
+        "blocking": false,
+        "findings": []
+      },
+      "tainted_builder_only": {
+        "count": 0,
+        "blocking": false,
+        "findings": []
+      },
+      "entry_only": {
+        "count": 0,
+        "blocking": false,
+        "findings": []
+      }
+    },
+    "interpretation": "The same native engine detects the cross-file SQL injection only in IR enforce mode; the write hook uses this mode. security-scan does not run it."
+  },
+  "write_gate": {
+    "attempted_file": "SqlRunner.java",
+    "written": false,
+    "rules": [
+      "安全风险",
+      "SQL 注入"
+    ],
+    "line": 15,
+    "interpretation": "The native write gate traced the cross-file taint from FlowRepository into the JDBC sink and blocked the file; the sink file itself contains no concatenation."
+  },
+  "semgrep": {
+    "managedStatus": "installed=true healthy=true version=1.136.0",
+    "core": "semgrep-core.exe -version exit 0",
+    "pysemgrep": "exit 1, no stdout/stderr",
+    "semgrep_exe": "exit 1, no stdout/stderr",
+    "python_module": "python -m semgrep --version exit 0 (deprecated entry)",
+    "explicit_core_scan": "MIMOSA_SEMGREP_CORE_PATH set; scan-deep-with-semgrep-core.json is byte-identical to scan-deep.json"
+  }
+}

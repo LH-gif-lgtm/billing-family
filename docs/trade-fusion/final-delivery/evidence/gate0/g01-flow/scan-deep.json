@@ -1,0 +1,1419 @@
+{
+  "tool": "mimosa",
+  "mode": "audit",
+  "schemaVersion": "mimosa-audit-report/v2",
+  "root": "build/g01-flow",
+  "runStatus": "inconclusive",
+  "coverage": {
+    "schemaVersion": "mimosa-project-coverage/v1",
+    "status": "partial",
+    "source": {
+      "limit": 5000,
+      "selectedFiles": 8,
+      "parsedFiles": 8,
+      "truncated": false,
+      "omittedAtLeast": 0,
+      "readFailures": 0,
+      "parseFailures": 0
+    },
+    "engines": {
+      "source_inventory": {
+        "status": "completed"
+      },
+      "source_parsing": {
+        "status": "completed"
+      },
+      "project_graph": {
+        "status": "completed"
+      },
+      "project_model": {
+        "status": "not_applicable",
+        "reasonCode": "typescript_javascript_not_present"
+      },
+      "business_logic": {
+        "status": "not_applicable",
+        "reasonCode": "project_model_not_applicable"
+      },
+      "business_logic_evidence": {
+        "status": "not_applicable",
+        "reasonCode": "typescript_javascript_not_present"
+      },
+      "business_logic_investigation": {
+        "status": "completed"
+      },
+      "business_logic_llm_investigation": {
+        "status": "not_applicable",
+        "reasonCode": "glm_not_requested"
+      },
+      "builtin_rules": {
+        "status": "completed"
+      },
+      "semgrep": {
+        "status": "excluded",
+        "reasonCode": "explicitly_skipped"
+      },
+      "sca": {
+        "status": "not_applicable",
+        "reasonCode": "no_manifests",
+        "detail": "未发现依赖清单（requirements.txt / lock 文件）"
+      },
+      "deep_semantic": {
+        "status": "excluded",
+        "reasonCode": "glm_not_requested"
+      },
+      "library_source": {
+        "status": "partial",
+        "reasonCode": "library_source_unavailable",
+        "detail": "未解析到可扫描的第三方库源码"
+      },
+      "callgraph": {
+        "status": "partial",
+        "reasonCode": "callgraph_fact_partial",
+        "detail": "ambiguous-call-target,ir-module-partial"
+      },
+      "external_deep": {
+        "status": "not_applicable",
+        "reasonCode": "no_external_analyzer",
+        "detail": "ran=[] skipped=[codeql:requires-build-opt-in]"
+      },
+      "reachability": {
+        "status": "completed"
+      }
+    },
+    "issues": [
+      {
+        "stage": "library_source",
+        "code": "library_source_unavailable",
+        "path": ".",
+        "detail": "未解析到可扫描的第三方库源码"
+      },
+      {
+        "stage": "callgraph",
+        "code": "callgraph_fact_partial",
+        "path": ".",
+        "detail": "ambiguous-call-target,ir-module-partial"
+      }
+    ],
+    "issueCount": 2,
+    "issuesTruncated": false
+  },
+  "fileCount": 8,
+  "semgrepAvailable": false,
+  "engineUsed": "native",
+  "files": [],
+  "crossFile": [],
+  "totals": {
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "info": 0,
+    "crossFile": 0,
+    "lib": 0,
+    "reachable": 0,
+    "businessLogic": 0
+  },
+  "sca": {
+    "manifests": [],
+    "packagesScanned": 0,
+    "vulnerable": [],
+    "totals": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "available": true,
+    "completion": "not_applicable",
+    "resolution": "manifest",
+    "reasonCode": "no_manifests",
+    "note": "未发现依赖清单（requirements.txt / lock 文件）"
+  },
+  "libScan": {
+    "available": false,
+    "completion": "partial",
+    "reasonCode": "library_source_unavailable",
+    "librariesResolved": 0,
+    "librariesScanned": 0,
+    "filesScanned": 0,
+    "findings": [],
+    "note": "未解析到可扫描的第三方库源码"
+  },
+  "reachable": [],
+  "callGraph": {
+    "available": true,
+    "completion": "completed",
+    "findings": [],
+    "mode": "static-advisory",
+    "note": "Mimosa Security IR 多语言主图",
+    "factsV1": {
+      "schemaVersion": "mimosa-callgraph-facts/v1",
+      "sliceVersion": "callgraph/v1",
+      "projectDigest": "3eda2b3c788f0f67b0ca43bf13b11dad01fc9f84c02f2d3cbd57da83c18ab5c9",
+      "provider": {
+        "schemaVersion": "mimosa-callgraph-provider/v1",
+        "id": "mimosa.security-ir",
+        "version": "1.0.0",
+        "languages": [
+          "java"
+        ],
+        "execution": "audit-only",
+        "network": "prohibited",
+        "outputSlice": "callgraph/v1",
+        "verdictEffect": "none"
+      },
+      "coverage": {
+        "status": "partial",
+        "reasons": [
+          "ambiguous-call-target",
+          "ir-module-partial",
+          "unresolved-call-target"
+        ],
+        "scannedFiles": 8,
+        "discoveredSymbols": 21,
+        "emittedEdges": 20,
+        "truncated": false,
+        "limits": {
+          "maxFiles": null,
+          "maxSymbols": null,
+          "maxEdges": 100000
+        }
+      },
+      "edges": [
+        {
+          "edgeId": "edge:0ae4cd81c5cfd1dd6f09af920ab3b23e96ccabbe7a22f39d146d5ef1a888c3b3",
+          "caller": {
+            "symbolId": "sym:72e225ef019f2e066e6524b8788fe50759892014faa96193649c863547d0e921",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/WhitelistService.java#run",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/WhitelistService.java",
+              "startLine": 7,
+              "endLine": 12,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:02053bb82cbf0ad08f918d273faa9f9216f027ad94633cf921e8a39bdf9552b3",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/ReportRepository.java#load",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 9,
+              "endLine": 16,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callsite": {
+            "callsiteId": "call:44ffdec730c62dfde37f21aa5f737a37563aa8f7d9686e22649d0477fb42a2f3",
+            "location": {
+              "file": "src/main/java/probe/flow/WhitelistService.java",
+              "startLine": 11,
+              "endLine": 11,
+              "startColumn": 16,
+              "endColumn": 45
+            }
+          },
+          "dispatch": "direct",
+          "resolution": "exact",
+          "possibleTargets": [
+            {
+              "symbolId": "sym:02053bb82cbf0ad08f918d273faa9f9216f027ad94633cf921e8a39bdf9552b3",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/ReportRepository.java#load",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/ReportRepository.java",
+                "startLine": 9,
+                "endLine": 16,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            }
+          ],
+          "confidence": 1,
+          "ambiguityReasons": []
+        },
+        {
+          "edgeId": "edge:1cb8ec201a593d0f94aa00420a255f73dbfebf319471d4dcb99cd79c0124e024",
+          "caller": {
+            "symbolId": "sym:61525e4ae72687db680c007b0d904bd200f4e261af89ffbd52543a078f87386e",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/Db.java#open",
+            "signature": "arity:0",
+            "location": {
+              "file": "src/main/java/probe/flow/Db.java",
+              "startLine": 7,
+              "endLine": 9,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:56f88ddd023b611be05127f6b84b46128cd4455e7b9aaca74bb5861e9c3fa3f5",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:IllegalStateException",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:50745ac8a03d06e8d48459cd282e9d94fad12cc2b66518e03b86bbd5bad7b1dc",
+            "location": {
+              "file": "src/main/java/probe/flow/Db.java",
+              "startLine": 8,
+              "endLine": 8,
+              "startColumn": 19,
+              "endColumn": 58
+            }
+          },
+          "dispatch": "unknown",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:4b905ff88a2154ac6d20789dbdfa3509d63dd355a2ff78fa4dc98f2eb1ddab0e",
+          "caller": {
+            "symbolId": "sym:a4eb21a42a7ecad1cfa532766de72824bb1460460e33b1360c6235d7311b2c6b",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/SafeRepository.java#find",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/SafeRepository.java",
+              "startLine": 9,
+              "endLine": 14,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:a2127d14f72caedb20030717a79838b69573c545f7b81cb5e6c5420977959b39",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:connection.prepareStatement",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:78ded62c7630d50da782f5fe952e8866ce16ec65a19980901e05b04001d4e30d",
+            "location": {
+              "file": "src/main/java/probe/flow/SafeRepository.java",
+              "startLine": 11,
+              "endLine": 11,
+              "startColumn": 39,
+              "endColumn": 104
+            }
+          },
+          "dispatch": "dynamic",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:56d1bc2fafa357fa81067c61ae94c673b47a042d0f9f4c3ef8279f7bac255bab",
+          "caller": {
+            "symbolId": "sym:afdd4238b59bf30e6d4c927180101c9069744c5627030d5672e64c33e73fc1a8",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/SafeService.java#run",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/SafeService.java",
+              "startLine": 4,
+              "endLine": 6,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:2a28adf4a4bd076346a26a67a6c06159115c2b8146acaee7a8b30120ab301d0f",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:SafeRepository.find",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:2a420edcb64aebe270d32cfed653745196e8d261a496b073b0c90510af5f8b5c",
+            "location": {
+              "file": "src/main/java/probe/flow/SafeService.java",
+              "startLine": 5,
+              "endLine": 5,
+              "startColumn": 9,
+              "endColumn": 34
+            }
+          },
+          "dispatch": "virtual",
+          "resolution": "ambiguous",
+          "possibleTargets": [
+            {
+              "symbolId": "sym:6a2303de25cfaf60ac53258a76d84f7ce67caf414e48596ffb8026fe92bb5c3c",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/FlowRepository.java#find",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/FlowRepository.java",
+                "startLine": 7,
+                "endLine": 10,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            },
+            {
+              "symbolId": "sym:a4eb21a42a7ecad1cfa532766de72824bb1460460e33b1360c6235d7311b2c6b",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/SafeRepository.java#find",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/SafeRepository.java",
+                "startLine": 9,
+                "endLine": 14,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            }
+          ],
+          "confidence": 0.5,
+          "ambiguityReasons": [
+            "multiple-project-targets"
+          ]
+        },
+        {
+          "edgeId": "edge:638c0d6f279585e58330c59d8e9ca855b203de64ad5ef6a6e5677222b8133b5d",
+          "caller": {
+            "symbolId": "sym:02053bb82cbf0ad08f918d273faa9f9216f027ad94633cf921e8a39bdf9552b3",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/ReportRepository.java#load",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 9,
+              "endLine": 16,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:89d9f90f0fdc07b2168df5248019a7ee8bb0dc285661ad2d27913837aad24a81",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:connection.createStatement",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:e0690ad169787bfdbcb837b986d612419a9646af5d10441732fc13a555e96f96",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 11,
+              "endLine": 11,
+              "startColumn": 31,
+              "endColumn": 59
+            }
+          },
+          "dispatch": "dynamic",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:6a1969f16c8f18967b64f4b58785d0688c2e353f8cea7b250d97b0e25bd6fd25",
+          "caller": {
+            "symbolId": "sym:84e83d5eaf0ffd154d640287dab6f194a424f1a4555889e545e4e4cb8f657a96",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/FlowEntry.java#main",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/FlowEntry.java",
+              "startLine": 5,
+              "endLine": 10,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:586f084ef6dd97a618812518fcca75402377b0cf0ec6d410514db35ac9e365da",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:SafeService.run",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:3a6fb8545210a3a4481746b97f8f33d497341f52ded48f3d09523b14c8228941",
+            "location": {
+              "file": "src/main/java/probe/flow/FlowEntry.java",
+              "startLine": 8,
+              "endLine": 8,
+              "startColumn": 9,
+              "endColumn": 30
+            }
+          },
+          "dispatch": "virtual",
+          "resolution": "ambiguous",
+          "possibleTargets": [
+            {
+              "symbolId": "sym:6454222c256ef2f477f1b4e0bdbbc234db9ac8f7f6fd5a42656a7c0726da04d6",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/FlowService.java#run",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/FlowService.java",
+                "startLine": 4,
+                "endLine": 6,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            },
+            {
+              "symbolId": "sym:72e225ef019f2e066e6524b8788fe50759892014faa96193649c863547d0e921",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/WhitelistService.java#run",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/WhitelistService.java",
+                "startLine": 7,
+                "endLine": 12,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            },
+            {
+              "symbolId": "sym:afdd4238b59bf30e6d4c927180101c9069744c5627030d5672e64c33e73fc1a8",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/SafeService.java#run",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/SafeService.java",
+                "startLine": 4,
+                "endLine": 6,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            }
+          ],
+          "confidence": 0.5,
+          "ambiguityReasons": [
+            "multiple-project-targets"
+          ]
+        },
+        {
+          "edgeId": "edge:6cc670ddefe8bf69a42dfb9016cea4fee1eaa1abe0e516d77ec971e92ca47879",
+          "caller": {
+            "symbolId": "sym:72e225ef019f2e066e6524b8788fe50759892014faa96193649c863547d0e921",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/WhitelistService.java#run",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/WhitelistService.java",
+              "startLine": 7,
+              "endLine": 12,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:5ed708a6b1c1df73b3e19eac5d48eca82ebc0fdbc950b84de420b920c5a5d9e1",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:equals",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:6a9475a3878ede5cda5c463744c6cb368cc3b46c417b027a76e33ef58eca0057",
+            "location": {
+              "file": "src/main/java/probe/flow/WhitelistService.java",
+              "startLine": 8,
+              "endLine": 8,
+              "startColumn": 22,
+              "endColumn": 36
+            }
+          },
+          "dispatch": "unknown",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:7a8577648b9f8438ecc036a893b61a88fcf79a9504af64cd667090edcf99d6b5",
+          "caller": {
+            "symbolId": "sym:84e83d5eaf0ffd154d640287dab6f194a424f1a4555889e545e4e4cb8f657a96",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/FlowEntry.java#main",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/FlowEntry.java",
+              "startLine": 5,
+              "endLine": 10,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:bb5a1f2540cb09493828c496118de8b3febdc3553cc5debeb30ef7fbb12af42d",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:WhitelistService.run",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:45067a9f0afea351a37b8c63d89c50105558108c2ba0f187ef4873f01c4a174a",
+            "location": {
+              "file": "src/main/java/probe/flow/FlowEntry.java",
+              "startLine": 9,
+              "endLine": 9,
+              "startColumn": 9,
+              "endColumn": 35
+            }
+          },
+          "dispatch": "virtual",
+          "resolution": "ambiguous",
+          "possibleTargets": [
+            {
+              "symbolId": "sym:6454222c256ef2f477f1b4e0bdbbc234db9ac8f7f6fd5a42656a7c0726da04d6",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/FlowService.java#run",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/FlowService.java",
+                "startLine": 4,
+                "endLine": 6,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            },
+            {
+              "symbolId": "sym:72e225ef019f2e066e6524b8788fe50759892014faa96193649c863547d0e921",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/WhitelistService.java#run",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/WhitelistService.java",
+                "startLine": 7,
+                "endLine": 12,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            },
+            {
+              "symbolId": "sym:afdd4238b59bf30e6d4c927180101c9069744c5627030d5672e64c33e73fc1a8",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/SafeService.java#run",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/SafeService.java",
+                "startLine": 4,
+                "endLine": 6,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            }
+          ],
+          "confidence": 0.5,
+          "ambiguityReasons": [
+            "multiple-project-targets"
+          ]
+        },
+        {
+          "edgeId": "edge:8ae4b682b937d43a4b6d3a3cbfe41df1090abb4ceebc543a7727062dcc3a5ac0",
+          "caller": {
+            "symbolId": "sym:a4eb21a42a7ecad1cfa532766de72824bb1460460e33b1360c6235d7311b2c6b",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/SafeRepository.java#find",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/SafeRepository.java",
+              "startLine": 9,
+              "endLine": 14,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:8d80d05fea97f82f30259d10ef9adbe08dd2528c399c36eda3cd429f186a8867",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:statement.executeQuery",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:6039e2f4e95edfebafadd147c8aa590d77c3b286955df90af6f7def45c589e3b",
+            "location": {
+              "file": "src/main/java/probe/flow/SafeRepository.java",
+              "startLine": 13,
+              "endLine": 13,
+              "startColumn": 16,
+              "endColumn": 40
+            }
+          },
+          "dispatch": "dynamic",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:9d5379b029dd33f324a35917510774376139809dc50945f8a6dd1aaf775d4323",
+          "caller": {
+            "symbolId": "sym:02053bb82cbf0ad08f918d273faa9f9216f027ad94633cf921e8a39bdf9552b3",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/ReportRepository.java#load",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 9,
+              "endLine": 16,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:5ed708a6b1c1df73b3e19eac5d48eca82ebc0fdbc950b84de420b920c5a5d9e1",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:equals",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:739c6649f55eb6ade8bf3bc7db8c682e451e47d0c0dfffb832bcf994efd356d5",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 12,
+              "endLine": 12,
+              "startColumn": 21,
+              "endColumn": 35
+            }
+          },
+          "dispatch": "unknown",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:a27055564cb2afaca4c0339423586aa7ff6e41cf3805b4a1ca9316ff9c5a812d",
+          "caller": {
+            "symbolId": "sym:72e225ef019f2e066e6524b8788fe50759892014faa96193649c863547d0e921",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/WhitelistService.java#run",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/WhitelistService.java",
+              "startLine": 7,
+              "endLine": 12,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:da31348180f1b4b06f9a54dec5d9b1491745d57d7de67c870cfdc1f0c71e3bd3",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:IllegalArgumentException",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:37f3695228c3a683e87beba96c00fa9720f58d1511b3138e1e2a00a425d7b5ef",
+            "location": {
+              "file": "src/main/java/probe/flow/WhitelistService.java",
+              "startLine": 9,
+              "endLine": 9,
+              "startColumn": 23,
+              "endColumn": 57
+            }
+          },
+          "dispatch": "unknown",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:b551c26919e8827a5a7a79b920e14d2e1fdedbcfff49a182680590d6cf228e12",
+          "caller": {
+            "symbolId": "sym:02053bb82cbf0ad08f918d273faa9f9216f027ad94633cf921e8a39bdf9552b3",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/ReportRepository.java#load",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 9,
+              "endLine": 16,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:61525e4ae72687db680c007b0d904bd200f4e261af89ffbd52543a078f87386e",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/Db.java#open",
+            "signature": "arity:0",
+            "location": {
+              "file": "src/main/java/probe/flow/Db.java",
+              "startLine": 7,
+              "endLine": 9,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callsite": {
+            "callsiteId": "call:20cfa6b8a028e8580f71d372dc8f664220d2da4eee2410c3f337c3114a29eb86",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 10,
+              "endLine": 10,
+              "startColumn": 33,
+              "endColumn": 42
+            }
+          },
+          "dispatch": "direct",
+          "resolution": "exact",
+          "possibleTargets": [
+            {
+              "symbolId": "sym:61525e4ae72687db680c007b0d904bd200f4e261af89ffbd52543a078f87386e",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/Db.java#open",
+              "signature": "arity:0",
+              "location": {
+                "file": "src/main/java/probe/flow/Db.java",
+                "startLine": 7,
+                "endLine": 9,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            }
+          ],
+          "confidence": 1,
+          "ambiguityReasons": []
+        },
+        {
+          "edgeId": "edge:b5e0713ef0a2396a0b52b155f97b1b1371e8e3b7773a62cd0ad4d38d681419f3",
+          "caller": {
+            "symbolId": "sym:02053bb82cbf0ad08f918d273faa9f9216f027ad94633cf921e8a39bdf9552b3",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/ReportRepository.java#load",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 9,
+              "endLine": 16,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:8d80d05fea97f82f30259d10ef9adbe08dd2528c399c36eda3cd429f186a8867",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:statement.executeQuery",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:d9f923ccaa6bf5d0ea61e8fa8e9060c462dfd5b06228bcd518566b68cce75734",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 13,
+              "endLine": 13,
+              "startColumn": 20,
+              "endColumn": 72
+            }
+          },
+          "dispatch": "dynamic",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:c367ea2a088c926ecab2550ff883d643e1e9a436513bf2952e36c10792bfd3ea",
+          "caller": {
+            "symbolId": "sym:6a2303de25cfaf60ac53258a76d84f7ce67caf414e48596ffb8026fe92bb5c3c",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/FlowRepository.java#find",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/FlowRepository.java",
+              "startLine": 7,
+              "endLine": 10,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:6c6801e449b65e77fb8614e85026f9031fddb975a38b9deb847e10800f293e5e",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:SqlRunner.select",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:fad1c51ed72e8b1252a888aed7f178c008c7d07a03e465451db5e1e16f31420c",
+            "location": {
+              "file": "src/main/java/probe/flow/FlowRepository.java",
+              "startLine": 9,
+              "endLine": 9,
+              "startColumn": 16,
+              "endColumn": 39
+            }
+          },
+          "dispatch": "dynamic",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:cb4204ba96cc687ca5870ed719f17089547e1cdb83ce38db69e051db2a6924a0",
+          "caller": {
+            "symbolId": "sym:a4eb21a42a7ecad1cfa532766de72824bb1460460e33b1360c6235d7311b2c6b",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/SafeRepository.java#find",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/SafeRepository.java",
+              "startLine": 9,
+              "endLine": 14,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:1908255da4cea3ca956fe9509a11ef9b483f400797b8afd811ef2defbff77cef",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:statement.setString",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:e0d2b7b772541fa9820c3041a1db1bcecd047fbdaae5e757691c62a842216dc0",
+            "location": {
+              "file": "src/main/java/probe/flow/SafeRepository.java",
+              "startLine": 12,
+              "endLine": 12,
+              "startColumn": 9,
+              "endColumn": 37
+            }
+          },
+          "dispatch": "dynamic",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:d9864a32c8cd3d83ffeae5879e970bdce8a1c1b4b80ce8695e82b6c221bbcd99",
+          "caller": {
+            "symbolId": "sym:02053bb82cbf0ad08f918d273faa9f9216f027ad94633cf921e8a39bdf9552b3",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/ReportRepository.java#load",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 9,
+              "endLine": 16,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:8d80d05fea97f82f30259d10ef9adbe08dd2528c399c36eda3cd429f186a8867",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:statement.executeQuery",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:9f11508ccc3eda192ced11454f9d338c6ef9dca09a895ae5c8c7cc0478fee126",
+            "location": {
+              "file": "src/main/java/probe/flow/ReportRepository.java",
+              "startLine": 15,
+              "endLine": 15,
+              "startColumn": 16,
+              "endColumn": 70
+            }
+          },
+          "dispatch": "dynamic",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:ef474dcc470a1fbf5a0ff367ae60a1c5e38e73f32242bbbc0f42f6b40de5842e",
+          "caller": {
+            "symbolId": "sym:a4eb21a42a7ecad1cfa532766de72824bb1460460e33b1360c6235d7311b2c6b",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/SafeRepository.java#find",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/SafeRepository.java",
+              "startLine": 9,
+              "endLine": 14,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:61525e4ae72687db680c007b0d904bd200f4e261af89ffbd52543a078f87386e",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/Db.java#open",
+            "signature": "arity:0",
+            "location": {
+              "file": "src/main/java/probe/flow/Db.java",
+              "startLine": 7,
+              "endLine": 9,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callsite": {
+            "callsiteId": "call:0d9768dd9eece2781d236e5e07ac4ff4b97bcc2a2a8ada2323eb2cc930cd88f2",
+            "location": {
+              "file": "src/main/java/probe/flow/SafeRepository.java",
+              "startLine": 10,
+              "endLine": 10,
+              "startColumn": 33,
+              "endColumn": 42
+            }
+          },
+          "dispatch": "direct",
+          "resolution": "exact",
+          "possibleTargets": [
+            {
+              "symbolId": "sym:61525e4ae72687db680c007b0d904bd200f4e261af89ffbd52543a078f87386e",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/Db.java#open",
+              "signature": "arity:0",
+              "location": {
+                "file": "src/main/java/probe/flow/Db.java",
+                "startLine": 7,
+                "endLine": 9,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            }
+          ],
+          "confidence": 1,
+          "ambiguityReasons": []
+        },
+        {
+          "edgeId": "edge:f118f52c64ca8900cdc6ea4e162ad36681237ebd09834cc43a1edaeede10d88b",
+          "caller": {
+            "symbolId": "sym:6454222c256ef2f477f1b4e0bdbbc234db9ac8f7f6fd5a42656a7c0726da04d6",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/FlowService.java#run",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/FlowService.java",
+              "startLine": 4,
+              "endLine": 6,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:0d408ec261d4ad8aebf6519f1a21c67ef8dd2ee1784af13a987efb5d59cadbd9",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:FlowRepository.find",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:1bd30499c88ff8b129b2fbbcf7655834c05c6edd4ca24d7c208aa27bf80f3ad1",
+            "location": {
+              "file": "src/main/java/probe/flow/FlowService.java",
+              "startLine": 5,
+              "endLine": 5,
+              "startColumn": 9,
+              "endColumn": 34
+            }
+          },
+          "dispatch": "virtual",
+          "resolution": "ambiguous",
+          "possibleTargets": [
+            {
+              "symbolId": "sym:6a2303de25cfaf60ac53258a76d84f7ce67caf414e48596ffb8026fe92bb5c3c",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/FlowRepository.java#find",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/FlowRepository.java",
+                "startLine": 7,
+                "endLine": 10,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            },
+            {
+              "symbolId": "sym:a4eb21a42a7ecad1cfa532766de72824bb1460460e33b1360c6235d7311b2c6b",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/SafeRepository.java#find",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/SafeRepository.java",
+                "startLine": 9,
+                "endLine": 14,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            }
+          ],
+          "confidence": 0.5,
+          "ambiguityReasons": [
+            "multiple-project-targets"
+          ]
+        },
+        {
+          "edgeId": "edge:fd3d3a234c5f58566ef2b5d7c2348923a452fc0aa3d068ebab0f725186f31ec2",
+          "caller": {
+            "symbolId": "sym:84e83d5eaf0ffd154d640287dab6f194a424f1a4555889e545e4e4cb8f657a96",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/FlowEntry.java#main",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/FlowEntry.java",
+              "startLine": 5,
+              "endLine": 10,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:d2fef2ab6c9c03fbb1b31401db07ab047f974e92df8025a9fd49edf7ff52fed3",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:FlowService.run",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:95e73600fc7b9c2bfd808564dab3be9d08a3bb833fb935624283c551419cc696",
+            "location": {
+              "file": "src/main/java/probe/flow/FlowEntry.java",
+              "startLine": 7,
+              "endLine": 7,
+              "startColumn": 9,
+              "endColumn": 30
+            }
+          },
+          "dispatch": "virtual",
+          "resolution": "ambiguous",
+          "possibleTargets": [
+            {
+              "symbolId": "sym:6454222c256ef2f477f1b4e0bdbbc234db9ac8f7f6fd5a42656a7c0726da04d6",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/FlowService.java#run",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/FlowService.java",
+                "startLine": 4,
+                "endLine": 6,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            },
+            {
+              "symbolId": "sym:72e225ef019f2e066e6524b8788fe50759892014faa96193649c863547d0e921",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/WhitelistService.java#run",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/WhitelistService.java",
+                "startLine": 7,
+                "endLine": 12,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            },
+            {
+              "symbolId": "sym:afdd4238b59bf30e6d4c927180101c9069744c5627030d5672e64c33e73fc1a8",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/flow/SafeService.java#run",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/flow/SafeService.java",
+                "startLine": 4,
+                "endLine": 6,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            }
+          ],
+          "confidence": 0.5,
+          "ambiguityReasons": [
+            "multiple-project-targets"
+          ]
+        },
+        {
+          "edgeId": "edge:fd5bd51934f0dc55653d352b4868ee390b4fc7cc1817d983ea75f73a78511d6b",
+          "caller": {
+            "symbolId": "sym:72e225ef019f2e066e6524b8788fe50759892014faa96193649c863547d0e921",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/flow/WhitelistService.java#run",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/flow/WhitelistService.java",
+              "startLine": 7,
+              "endLine": 12,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:5ed708a6b1c1df73b3e19eac5d48eca82ebc0fdbc950b84de420b920c5a5d9e1",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:equals",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:4033cdd3eeb609f2a835ec8c48c121aa1269e5e486bc7a7214629f6285b405ed",
+            "location": {
+              "file": "src/main/java/probe/flow/WhitelistService.java",
+              "startLine": 8,
+              "endLine": 8,
+              "startColumn": 51,
+              "endColumn": 65
+            }
+          },
+          "dispatch": "unknown",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        }
+      ],
+      "cache": {
+        "state": "not-cacheable",
+        "sealed": false,
+        "artifactDigest": null,
+        "invalidationFiles": []
+      },
+      "trust": "observed-static",
+      "executable": false,
+      "verdictEffect": "none"
+    },
+    "providerCompletion": "not_applicable",
+    "providerReasonCode": "callgraph_not_configured"
+  },
+  "externalDeep": {
+    "available": false,
+    "completion": "not_applicable",
+    "findings": [],
+    "ran": [],
+    "skipped": [
+      {
+        "analyzer": "codeql",
+        "reason": "requires-build-opt-in"
+      }
+    ]
+  },
+  "projectModel": {
+    "schemaVersion": "mimosa-project-model/v1",
+    "trust": "observed-static",
+    "executable": false,
+    "entries": [],
+    "principals": [],
+    "guards": [],
+    "resourceAccesses": [],
+    "authorizationSurfaces": [],
+    "actions": [],
+    "workflowTransitions": [],
+    "changeHistory": {
+      "scope": "git-recent-paths-v1",
+      "status": "available",
+      "commitsRequested": 20,
+      "commitsObserved": 0,
+      "changedSourcePaths": [],
+      "issues": []
+    },
+    "coverage": {
+      "scope": "typescript-javascript-web-frameworks-v1",
+      "status": "not_applicable",
+      "selectedFiles": 0,
+      "parsedFiles": 0,
+      "frameworkFiles": 0,
+      "parseFailures": 0,
+      "issues": []
+    }
+  },
+  "businessLogic": {
+    "schemaVersion": "mimosa-business-logic-hypotheses/v1",
+    "verdictEffect": "none",
+    "hypotheses": [],
+    "coverage": {
+      "scope": "typescript-javascript-web-frameworks-v1",
+      "status": "not_applicable",
+      "selectedFiles": 0,
+      "parsedFiles": 0,
+      "frameworkFiles": 0,
+      "parseFailures": 0,
+      "issues": []
+    }
+  },
+  "businessLogicEvidence": {
+    "schemaVersion": "mimosa-business-logic-evidence/v1",
+    "verdictEffect": "none",
+    "graph": {
+      "schemaVersion": "mimosa-project-evidence-graph/v1",
+      "trust": "observed-static",
+      "executable": false,
+      "functions": [],
+      "edges": [],
+      "frameworkContexts": [],
+      "coverage": {
+        "scope": "typescript-javascript-static-call-evidence-v1",
+        "status": "not_applicable",
+        "selectedFiles": 0,
+        "parsedFiles": 0,
+        "parseFailures": 0,
+        "functionCount": 0,
+        "edgeCount": 0,
+        "unresolvedEdges": 0,
+        "frameworkContextCount": 0,
+        "unresolvedContextBindings": 0,
+        "issues": []
+      }
+    },
+    "assessments": []
+  },
+  "businessLogicInvestigation": {
+    "schemaVersion": "mimosa-business-logic-investigation/v1",
+    "verdictEffect": "none",
+    "investigations": [],
+    "coverage": {
+      "hypothesesInvestigated": 0,
+      "byVerdict": {
+        "candidate": 0,
+        "supported_static": 0,
+        "needs_runtime": 0,
+        "inconclusive": 0,
+        "refuted": 0
+      },
+      "queries": 0,
+      "filesRead": 0,
+      "bytesRead": 0,
+      "budgetExhausted": []
+    }
+  },
+  "depth": "deep"
+}

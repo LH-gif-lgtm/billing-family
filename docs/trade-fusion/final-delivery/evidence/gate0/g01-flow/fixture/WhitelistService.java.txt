@@ -1,0 +1,13 @@
+package probe.flow;
+
+import java.sql.ResultSet;
+
+/** Synthetic whitelist control: input must match a fixed allowlist first. */
+public final class WhitelistService {
+    public static ResultSet run(String period) throws Exception {
+        if (!"daily".equals(period) && !"monthly".equals(period)) {
+            throw new IllegalArgumentException("period");
+        }
+        return ReportRepository.load(period);
+    }
+}

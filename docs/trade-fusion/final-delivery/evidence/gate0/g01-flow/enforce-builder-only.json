@@ -1,0 +1,29 @@
+{
+  "tool": "mimosa",
+  "file": null,
+  "language": "java",
+  "semgrepAvailable": false,
+  "semgrepSecondOpinion": {
+    "status": "failed",
+    "findings": 0,
+    "configs": [
+      "p/default",
+      "p/security-audit",
+      "p/secrets",
+      "p/bandit"
+    ],
+    "reason": "semgrep_second_opinion_failed"
+  },
+  "deterministicAvailable": true,
+  "engineUsed": "native",
+  "skipped": false,
+  "note": "Semgrep 第二意见未完成；已保留 Native 结果",
+  "triaged": false,
+  "runtimeMeasurements": {
+    "peakMemoryBytes": 148017152,
+    "memoryMeasurement": "scanner-process-max-rss"
+  },
+  "blocking": false,
+  "count": 0,
+  "findings": []
+}

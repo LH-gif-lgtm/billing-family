@@ -1,0 +1,68 @@
+{
+  "tool": "mimosa",
+  "file": null,
+  "language": "java",
+  "semgrepAvailable": false,
+  "semgrepSecondOpinion": {
+    "status": "failed",
+    "findings": 0,
+    "configs": [
+      "p/default",
+      "p/security-audit",
+      "p/secrets",
+      "p/bandit"
+    ],
+    "reason": "semgrep_second_opinion_failed"
+  },
+  "deterministicAvailable": true,
+  "engineUsed": "native",
+  "skipped": false,
+  "note": "Semgrep 第二意见未完成；已保留 Native 结果",
+  "triaged": false,
+  "runtimeMeasurements": {
+    "peakMemoryBytes": 148066304,
+    "memoryMeasurement": "scanner-process-max-rss"
+  },
+  "blocking": true,
+  "count": 2,
+  "findings": [
+    {
+      "publicClass": "other-security",
+      "severity": "high",
+      "cwe": [
+        "CWE-90"
+      ],
+      "title": "安全风险",
+      "message": "扫描器判定存在安全隐患",
+      "suggestion": "参考扫描器说明修复",
+      "fixedCode": "",
+      "origLine": "return statement.executeQuery(sql);",
+      "category": "安全风险",
+      "line": 17,
+      "endLine": 17,
+      "column": 1,
+      "endColumn": 44,
+      "triaged": false,
+      "advisory": false
+    },
+    {
+      "publicClass": "sql-injection",
+      "severity": "high",
+      "cwe": [
+        "CWE-89"
+      ],
+      "title": "SQL 注入",
+      "message": "用户输入被直接拼接进 SQL 查询，攻击者可篡改查询逻辑、读/删数据",
+      "suggestion": "改用参数化查询（占位符 ?/%s），不要把输入拼进 SQL 字符串",
+      "fixedCode": "",
+      "origLine": "return statement.executeQuery(sql);",
+      "category": "SQL 注入",
+      "line": 17,
+      "endLine": 17,
+      "column": 1,
+      "endColumn": 44,
+      "triaged": false,
+      "advisory": false
+    }
+  ]
+}

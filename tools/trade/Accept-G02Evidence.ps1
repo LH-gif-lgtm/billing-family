@@ -2,7 +2,7 @@
 # Does not execute tests, elevate, or modify them.
 param(
     [Parameter(Mandatory = $true)][string]$SurefireXml,
-    [string]$RunLog = "",
+    [Parameter(Mandatory = $true)][string]$RunLog,
     [string]$OutputDir = "build\g02-symlink\accepted"
 )
 $ErrorActionPreference = "Stop"
@@ -35,13 +35,33 @@ if ($skipped -ne 0) { $problems.Add("skipped=$skipped (must be 0)") | Out-Null }
 if ($failures -ne 0) { $problems.Add("failures=$failures") | Out-Null }
 if ($errors -ne 0) { $problems.Add("errors=$errors") | Out-Null }
 if ($missing.Count -gt 0) { $problems.Add("missing test names: $($missing -join ',')") | Out-Null }
-$logOk = $false
+$logElevated = $false
+$logPrivilege = $false
+$logSurefireZeroSkip = $false
 if ($RunLog) {
     $logPath = (Resolve-Path $RunLog).Path
     $logText = Get-Content $logPath -Raw -Encoding UTF8
-    $logOk = $logText -match "BUILD SUCCESS"
-    if (-not $logOk) { $problems.Add("run log has no BUILD SUCCESS") | Out-Null }
+    if ($logText -notmatch "BUILD SUCCESS") { $problems.Add("run log has no BUILD SUCCESS") | Out-Null }
     if ($logText -match "Assumption failed") { $problems.Add("run log contains Assumption failed") | Out-Null }
+
+    $logElevated = $logText -match "(?im)^\s*elevated\s*=\s*True\b"
+    $logPrivilege = $logText -match "(?im)^\s*privilegePresent\s*=\s*True\b.*privilegeEnabled\s*=\s*True\b"
+    if (-not ($logElevated -or $logPrivilege)) {
+        $problems.Add("run log does not prove elevated=True or privilegePresent/Enabled=True") | Out-Null
+    }
+
+    $mavenExitMatch = [regex]::Match($logText, "(?im)^\s*mavenExit\s*=\s*(\d+)\s*$")
+    if ($mavenExitMatch.Success -and $mavenExitMatch.Groups[1].Value -ne "0") {
+        $problems.Add("run log mavenExit=$($mavenExitMatch.Groups[1].Value)") | Out-Null
+    }
+
+    $logSurefireZeroSkip = $logText -match "Tests run:\s*2,\s*Failures:\s*0,\s*Errors:\s*0,\s*Skipped:\s*0"
+    if (-not $logSurefireZeroSkip) {
+        $problems.Add("run log lacks 'Tests run: 2, Failures: 0, Errors: 0, Skipped: 0'") | Out-Null
+    }
+    if ($logText -match "Skipped:\s*[1-9]") {
+        $problems.Add("run log contains a non-zero skipped count") | Out-Null
+    }
 }
 $result = if ($problems.Count -eq 0) { "G02_PASS" } else { "G02_REJECTED" }
 $lines = @(
@@ -50,7 +70,7 @@ $lines = @(
     "suite=$($suite.name)",
     "tests=$tests skipped=$skipped failures=$failures errors=$errors",
     "testNames=$($names -join ',')",
-    "buildSuccessInLog=$logOk",
+    "logElevated=$logElevated logPrivilege=$logPrivilege logSurefireZeroSkip=$logSurefireZeroSkip",
     "result=$result"
 )
 $problems | ForEach-Object { $lines += "problem=$_" }

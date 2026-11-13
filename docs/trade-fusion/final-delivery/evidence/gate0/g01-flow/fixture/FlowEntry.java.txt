@@ -1,0 +1,11 @@
+package probe.flow;
+
+/** Synthetic entry: external input arrives through args[0]. */
+public final class FlowEntry {
+    public static void main(String[] args) throws Exception {
+        String user = args[0];
+        FlowService.run(user);
+        SafeService.run(user);
+        WhitelistService.run(user);
+    }
+}

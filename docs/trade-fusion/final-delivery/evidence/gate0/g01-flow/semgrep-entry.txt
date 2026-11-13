@@ -1,0 +1,41 @@
+Semgrep entry diagnosis (2026-11-13)
+====================================
+
+Managed runtime (mimosa semgrep status --json):
+  installed=true
+  healthy=true
+  version=1.136.0
+  semgrepPath=C:\Users\L.L\.zcode\mimosa-runtime\semgrep-1.136.0\Scripts\pysemgrep.exe
+  installDir=C:\Users\L.L\.zcode\mimosa-runtime\semgrep-1.136.0
+
+Direct entry checks:
+  semgrep-core.exe -version
+    -> exit 0, "semgrep-core version: 1.136.0"
+  semgrep-core.exe -json -full_token_info -lang java -dump_ast FlowEntry.java
+    -> exit 0, valid AST JSON
+  pysemgrep.exe --version
+    -> exit 1, empty stdout, empty stderr
+  pysemgrep.exe.mimosa-original --version
+    -> exit 1, empty stdout, empty stderr
+  semgrep.exe --version
+    -> exit 1, empty stdout, empty stderr
+  python.exe -m semgrep --version
+    -> exit 0, "Using `python -m semgrep` ... deprecated", version printed
+
+Mimosa integration:
+  - `scan --deep` reports semgrepAvailable=false and the native engine.
+  - `scan --stdin java` reports semgrepSecondOpinion.status=failed,
+    reason=semgrep_second_opinion_failed; native results are retained.
+  - `security-scan run --deep` sets skipSemgrep by default (engine is native);
+    Semgrep is not the source of the pathAnalysis gap.
+
+Controlled experiment:
+  Set process-scoped MIMOSA_SEMGREP_CORE_PATH to the managed semgrep-core.exe
+  and re-run `scan build/g01-flow --deep --json`.
+  Result: scan-deep-with-semgrep-core.json is byte-identical to scan-deep.json
+  (same SHA-256), including callgraph facts and engine statuses.
+  Java IR remains partial by design (see G0-1_PIPELINE_LOSS_ANALYSIS.md).
+
+No vendor file was modified. No shim/wrapper was reintroduced. The broken
+console entry is reported to the supplier; `python -m semgrep` is the only
+working official module entry on this host.

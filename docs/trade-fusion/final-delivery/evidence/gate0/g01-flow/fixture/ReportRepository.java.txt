@@ -1,0 +1,17 @@
+package probe.flow;
+
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+/** Synthetic whitelisted sink: only constant SQL leaves this method. */
+public final class ReportRepository {
+    public static ResultSet load(String period) throws Exception {
+        Connection connection = Db.open();
+        Statement statement = connection.createStatement();
+        if ("daily".equals(period)) {
+            return statement.executeQuery("SELECT * FROM report_daily");
+        }
+        return statement.executeQuery("SELECT * FROM report_monthly");
+    }
+}

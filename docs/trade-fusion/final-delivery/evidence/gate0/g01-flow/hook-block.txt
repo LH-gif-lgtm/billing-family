@@ -1,0 +1,51 @@
+G0-1 write-gate observation (synthetic fixture, 2026-11-13)
+============================================================
+
+Attempted write (Write tool, repository workspace):
+  build/g01-flow/src/main/java/probe/flow/SqlRunner.java
+
+The repository's Mimosa PreToolUse hook rejected the write. It reported:
+
+  Mimosa 发现高危：安全风险、SQL 注入
+  file: SqlRunner.java
+  severity: high
+  第 15 行: 用户输入被直接拼接进 SQL 查询，攻击者可篡改查询逻辑、读/删数据
+  建议: 改用参数化查询（占位符 ?/%s），不要把输入拼进 SQL 字符串
+
+The rejected file was:
+
+  public final class SqlRunner {
+      public static ResultSet select(String sql) throws Exception {
+          Connection connection = Db.open();
+          Statement statement = connection.createStatement();
+          return statement.executeQuery(sql);   // line 15
+      }
+  }
+
+The sink file contains no local concatenation: `sql` is a method parameter.
+The hook had already seen (and allowed) FlowRepository.java:
+
+  String query = "SELECT * FROM users WHERE name='" + user + "'";
+  return SqlRunner.select(query);
+
+Interpretation
+--------------
+The write gate used project context and traced the taint across four files:
+FlowEntry.main(args[0]) -> FlowService.run(user) -> FlowRepository.find(user)
+-> SqlRunner.select(sql) -> Statement.executeQuery(sql).
+
+This is a direct observation that the vendor's native engine has:
+  - Java cross-file call/taint propagation, and
+  - a JDBC SQL-injection sink rule.
+
+The sink file was not written and no vulnerable .java fixture exists in the
+workspace. The source is archived only as fixture/SqlRunner.java.txt for an
+isolated temp-directory reproduction. This also explains why the sealed scan
+comparison uses the 8-file safe/tainted-builder sample rather than an on-disk
+sink: the repository gate correctly refuses to materialize one.
+
+Conclusion for G0-1
+-------------------
+Path-analysis absence in `security-scan` is NOT caused by missing source/sink
+rules. The sealed coverage projection does not consume the callgraph facts that
+the same audit already produced (see G0-1_PIPELINE_LOSS_ANALYSIS.md).

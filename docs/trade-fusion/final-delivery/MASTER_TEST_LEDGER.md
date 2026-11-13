@@ -50,3 +50,8 @@
 | G0-2 接收器 | `Accept-G02Evidence.ps1`（非管理员报告） | `G02_REJECTED`：skipped=2；接收器按预期拒绝 | 2026-11-13 |
 | MSI 环境预检 | `Test-RcMsiEnvironment.ps1` | `MSI_ENV_NOT_READY`：非管理员 + 真实账本存在 | 2026-11-13 |
 | G0-1 工具尝试 | `Mimosa.ps1 semgrep install --accept-license` + `security-scan run --deep` | Semgrep installed/healthy；入口 shim 因命令注入风险已回退，`semgrepAvailable=false`；扫描仍 partial/inconclusive、callEdges=0、2 medium advisory | 2026-11-13 |
+| G0-1 链路定位（8 文件） | `scan build/g01-flow --deep --json` + `security-scan run` | deep：21 symbols/20 edges（含跨文件边）；sealed：`pathAnalysis=not_applicable`、0/0/0、0 findings；`project_model`/`business_logic_evidence`=not_applicable | 2026-11-13 |
+| G0-1 链路定位（9 文件含 sink） | `Repro-G01-JavaFlow.ps1` | deep：21 symbols/23 edges；sealed：0 findings/0 path；`G01_PIPELINE_REPRODUCED`，exit 0 | 2026-11-13 |
+| G0-1 IR enforce 对照 | `scan --stdin java --ir-mode enforce --fail-on high --chains build/g01-flow` | sink 2 high（exit 2）；PreparedStatement/白名单/常量 SQL/仅拼接/仅入口均 0 | 2026-11-13 |
+| G0-1 Semgrep core 复跑 | 设置 `MIMOSA_SEMGREP_CORE_PATH` 后 `scan --deep` | 输出与默认逐字节相同（SHA-256 `121183ac…`）；Java IR 仍 partial | 2026-11-13 |
+| G0-2 接收器硬化 | `Accept-G02Evidence.ps1` 非管理员真实报告 + 标注合成形状 | 非管理员 `G02_REJECTED`（skipped=2、无特权标记、无 2/0/0/0）；合成形状 `G02_PASS`（仅逻辑自测，非真实证据）；G0-2 仍 NOT_VERIFIED | 2026-11-13 |

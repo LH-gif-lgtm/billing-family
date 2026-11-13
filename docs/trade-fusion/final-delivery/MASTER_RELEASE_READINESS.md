@@ -5,6 +5,7 @@
 已具备：正式商贸核心、1297 项回归、R11 UI Kit/契约/合成适配器、R10 决策原型。
 已具备（2026-11-12）：25 数据集、单一库存算法、财务计算契约、凭证授权读、合成迁移引擎、隔离 app-image（BillingRC，176MB）+ 沙箱启动冒烟。
 已具备（2026-11-13）：候选来源核对（`RC_PROVENANCE_VERIFIED`，219 项哈希 0 失败，sourceCommit `7ba77b8`）；只读 MDB SPI + 合成夹具 + Jackcess 真实 Jet 只读解码（生成样本）；app-image 安装/卸载/重装生命周期预演（145 账单保留）；候选级备份/损坏拒绝/恢复（145 账单不变）；per-machine MSI 已构建并通过载荷/GUI 校验（`INSTALLER_BUILT`，未签名）。
+已定位（2026-11-13）：G0-1 封印扫描的 `pathAnalysis` 不消费 Java `callGraph.factsV1`；同一引擎的 IR enforce 能检测合成 sink（2 high，安全对照 0）。证据见 `G0-1_PIPELINE_LOSS_ANALYSIS.md`；G0-1 仍 BLOCKED，等供应商修复或补偿批准。
 未具备：正式授权 UI、真实小管家 MDB 兼容与持久化迁移、MSI/EXE 安装与升级验收、备份恢复演练、真实性能/安全验收、Gate 0、财务政策、发行批准。
 
 最小人工动作：

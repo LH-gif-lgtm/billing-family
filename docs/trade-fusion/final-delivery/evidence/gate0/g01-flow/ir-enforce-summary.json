@@ -1,0 +1,45 @@
+{
+  "sink": {
+    "count": 2,
+    "blocking": true,
+    "findings": [
+      {
+        "severity": "high",
+        "title": "安全风险",
+        "line": 17,
+        "advisory": false
+      },
+      {
+        "severity": "high",
+        "title": "SQL 注入",
+        "line": 17,
+        "advisory": false
+      }
+    ]
+  },
+  "safe_prepared_statement": {
+    "count": 0,
+    "blocking": false,
+    "findings": []
+  },
+  "whitelist_constant_sql": {
+    "count": 0,
+    "blocking": false,
+    "findings": []
+  },
+  "constant_sql_only": {
+    "count": 0,
+    "blocking": false,
+    "findings": []
+  },
+  "tainted_builder_only": {
+    "count": 0,
+    "blocking": false,
+    "findings": []
+  },
+  "entry_only": {
+    "count": 0,
+    "blocking": false,
+    "findings": []
+  }
+}

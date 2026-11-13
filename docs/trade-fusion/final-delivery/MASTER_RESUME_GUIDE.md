@@ -318,3 +318,41 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 下一可执行（需外部条件）：管理员 G0-2；干净 VM/测试用户的 MSI 安装/升级/卸载；
   G0-1 MCP/PyCG/供应商调用图修复；获准真实 MDB 副本；D-05～D-11 批准。
 - 停止原因：`EXTERNAL_BLOCKED`；无可继续的正式数据/安装/安全门禁工作。
+
+
+## 2026-11-13 G0-1 链路丢失点检查点
+
+- 实际 HEAD：`255b808`（本批提交后以 `git log -1` 为准）；工作区仍只有
+  3 个 R6/R7 遗留修改（`TradeGuiE2ETest.java`、`native-save-picker.ps1`、
+  `R6CallGraph.java`）和用户未跟踪目录。
+- 新增：`G0-1_PIPELINE_LOSS_ANALYSIS.md`、
+  `evidence/gate0/g01-flow/`（8/9 文件扫描、sealed coverage/findings、
+  IR enforce 对照、sink 阻断记录、Semgrep 入口记录、summary/repro 输出）、
+  `tools/trade/Repro-G01-JavaFlow.ps1`。
+- 定位结论：`security-scan` 与 `scan --deep` 共用 `auditProject`；封印投影
+  `buildCoverage` 的 `threatModel` 来自 `project_model`、`pathAnalysis`
+  来自 `business_logic_evidence`，二者只支持 TS/JS/Python；Java 的
+  `callGraph.factsV1`（21 symbols/23 edges）未被消费。写入门禁使用的
+  `--ir-mode enforce --chains <project>` 能对同一 sink 产出 2 条 high，
+  但 `security-scan` 不运行该管线。
+- 实测：`Repro-G01-JavaFlow.ps1` → `G01_PIPELINE_REPRODUCED`（exit 0）：
+  deep 21 symbols/23 edges；sealed `pathAnalysis=not_applicable`/0/0/0、
+  0 findings；enforce sink 2 high、PreparedStatement/白名单 0。
+- Semgrep：托管 `semgrep-core.exe` 可用；`pysemgrep.exe`/`semgrep.exe`
+  exit 1；`python -m semgrep` 可用；显式 core 路径复跑输出逐字节相同。
+- 状态：G0-1 **仍 BLOCKED**（等供应商修复或补偿控制批准）；G0-2
+  **NOT_VERIFIED**（仅剩管理员符号链接两条）；MSI 生命周期
+  **NOT_VERIFIED**（无干净 VM）；真实 MDB **BLOCKED**；D-05～D-11
+  **POLICY_PENDING**；产品 **INCOMPLETE**。
+- 下一可执行（均需外部条件）：
+  1. 管理员运行 G0-2 两条用例，再用
+     `Accept-G02Evidence.ps1` 复核（仅 `G02_PASS` 才更新状态）。
+  2. 将 `G0-1_PIPELINE_LOSS_ANALYSIS.md` 第 8 节交给 Mimosa 供应商；
+     修复后重跑 `Repro-G01-JavaFlow.ps1`，要求 sealed 产出与调用图等价的
+     pathAnalysis 证据，而不是 0。
+  3. 干净 Windows VM/测试用户执行 `Test-RcMsiEnvironment.ps1` 至
+     `MSI_ENV_READY` 后运行 `Invoke-RcMsiLifecycle.ps1 -Run`。
+  4. 获准真实 MDB 隔离副本后做字段/编码/迁移预演；D-08～D-11 签字后
+     移除 `POLICY_PENDING` 默认。
+- 未做：未接正式敏感 Service/Repository，未改 Schema V17，未触碰真实账本/
+  旧 MDB/发行物，未提权，未 push，未重写历史。

@@ -49,12 +49,18 @@ mvn -o -B -Dtest="com.billing.backup.BackupPathMigrationReconciliationTest#t12Ex
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\trade\Accept-G02Evidence.ps1 `
   -SurefireXml target\surefire-reports\TEST-com.billing.backup.BackupPathMigrationReconciliationTest.xml `
-  -RunLog <管理员运行的 Maven 日志>
+  -RunLog build\g02-symlink\G02_EVIDENCE.txt
 ```
 
 只有输出 `G02_PASS`（tests=2、skipped=0、failures=0、errors=0、两个方法名齐全、
-日志含 BUILD SUCCESS 且无 Assumption failed）才可更新 G0-2 状态。
+日志含 `elevated=True` 或 `privilegeEnabled=True`、`Tests run: 2, Failures: 0,
+Errors: 0, Skipped: 0`、BUILD SUCCESS 且无 Assumption failed）才可更新 G0-2 状态。
 当前非管理员实测输出 `G02_REJECTED`（skipped=2），已归档为反向验证。
+
+> 接收脚本强制要求 `-RunLog`，且不再仅凭 `BUILD SUCCESS` 通过；必须同时证明
+> 管理员/特权上下文与 2/0/0/0 的 surefire 摘要。原始 Maven 日志不含脚本输出
+> 标记时会被拒绝，请传 `Invoke-G02SymlinkTests.ps1 -Run` 保存的
+> `build/g02-symlink/G02_EVIDENCE.txt`（或含同样标记的日志）。
 
 ## 3. 隔离目录检查
 

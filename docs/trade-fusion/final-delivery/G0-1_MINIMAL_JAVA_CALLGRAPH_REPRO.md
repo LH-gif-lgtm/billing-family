@@ -4,6 +4,12 @@
 目的：验证 Mimosa 是否能识别真实 Java 跨文件 `callEdges`，并区分
 `scan --deep` 的调用图事实与 `security-scan run --deep` 封印投影的 `pathAnalysis`。
 
+> 后续定位（同日）：已确认封印投影只从 `project_model` /
+> `business_logic_evidence` 取 `threatModel` / `pathAnalysis`，二者只支持
+> TS/JS/Python；`callGraph.factsV1` 未被 `buildCoverage` 消费。完整的
+> 丢失点、IR enforce 对照与供应商修复点见
+> `G0-1_PIPELINE_LOSS_ANALYSIS.md`。
+
 ## 复现样例（两文件）
 
 `evidence/gate0/g01-probe/src/Caller.java`：

@@ -1,0 +1,19 @@
+// Synthetic scanner fixture, never executed and never committed as .java:
+// verifies that cross-file taint reaches a JDBC sink. The repository write
+// gate blocks this file as SQL injection; evidence/gate0/g01-flow/hook-block.txt
+// records that block. This .txt payload exists only for an isolated temp-dir
+// reproduction (tools/trade/Repro-G01-JavaFlow.ps1).
+package probe.flow;
+
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+/** Synthetic sink: executes a query handed over by a caller. */
+public final class SqlRunner {
+    public static ResultSet select(String sql) throws Exception {
+        Connection connection = Db.open();
+        Statement statement = connection.createStatement();
+        return statement.executeQuery(sql);
+    }
+}

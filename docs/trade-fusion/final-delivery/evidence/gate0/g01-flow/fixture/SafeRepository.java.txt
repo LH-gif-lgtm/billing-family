@@ -1,0 +1,15 @@
+package probe.flow;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+
+/** Synthetic safe control: parameter binding, no SQL concatenation. */
+public final class SafeRepository {
+    public static ResultSet find(String user) throws Exception {
+        Connection connection = Db.open();
+        PreparedStatement statement = connection.prepareStatement("SELECT * FROM users WHERE name = ?");
+        statement.setString(1, user);
+        return statement.executeQuery();
+    }
+}

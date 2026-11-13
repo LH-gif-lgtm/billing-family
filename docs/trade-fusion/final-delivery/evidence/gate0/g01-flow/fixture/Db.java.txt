@@ -1,0 +1,10 @@
+package probe.flow;
+
+import java.sql.Connection;
+
+/** Synthetic connection placeholder; never executed by the scanner. */
+public final class Db {
+    public static Connection open() throws Exception {
+        throw new IllegalStateException("synthetic-only");
+    }
+}

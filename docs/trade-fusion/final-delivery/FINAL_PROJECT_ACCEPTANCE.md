@@ -16,7 +16,7 @@
 | 9 | 真实样本迁移、预演、持久化、幂等、回滚、对账 | PARTIAL | 合成迁移 + 预演 + 生成 Jet 样本只读解码；真实小管家兼容与持久化目标 NOT_VERIFIED |
 | 10 | 安装/重启/升级失败回滚/卸载保留/重装 | PARTIAL | app-image 生命周期通过；MSI 已构建但安装/升级/回滚 NOT_VERIFIED |
 | 11 | 全量回归、GUI、Windows、安全、性能验收 | PARTIAL | 正式 1297（GUI 启用，仅 2 个符号链接 skip）、现代 168、GUI 19/19；真实 Windows 安装/DPI/安全门禁未全验 |
-| 12 | 财务政策、补偿控制、真实数据与发行批准 | NOT_MET | D-05～D-11、G0-1/G0-2、发行均未批准 |
+| 12 | 财务政策、补偿控制、真实数据与发行批准 | NOT_MET | D-05～D-11、G0-1/G0-2、发行均未批准；G0-1 丢失点已定位（封印投影不消费 Java callGraph facts，IR enforce 可检测），等供应商修复/补偿批准 |
 | 13 | 用户说明、恢复手册、迁移/发行说明、源码、依赖、构建、校验 | PARTIAL（候选文档齐全） | CANDIDATE_USER_GUIDE、CANDIDATE_RELEASE_NOTES、R12_MDB_READER_REPORT、依赖评审、构建/校验脚本、候选哈希；最终产品手册待正式发行 |
 | 14 | 候选与已验收源码对应、可按记录重建 | MET（候选范围） | `RC_PROVENANCE_VERIFIED`，sourceCommit `7ba77b8`，219 哈希 0 失败；重建脚本已实测 |
 
