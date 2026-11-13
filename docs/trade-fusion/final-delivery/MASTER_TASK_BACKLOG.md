@@ -22,6 +22,7 @@
 | R12-06a | 迁移 | 隔离迁移引擎（映射/隔离/幂等/回滚/对账） | 无 | DONE | 集成 60/60；MDB 解码未验证 |
 | R12-06b | 迁移 | 只读 MDB SPI + 合成夹具 + 表/列映射；真实 MDB 解码仍阻塞 | R12-06a | DONE（真实解码 BLOCKED） | 集成 88/88；夹具 8 类隔离；真实 MDB NOT_VERIFIED |
 | R12-06c | 迁移 | 迁移预演 GUI：合成校验/隔离/试迁/回滚/对账 | R12-06a | DONE | 集成 80/80，Stage 1，截图 r12/migration-* |
+| R12-06d | 迁移 | 预演选择合成夹具文件；真实 MDB 仅探测并拒绝 | R12-06b | DONE | 集成 89/89；Stage 2 项；真实解码仍 NOT_VERIFIED |
 | R12-07a | 安装 | 隔离 app-image 构建 + 沙箱启动冒烟 | 无 | DONE | 提交见 HEAD；176MB；217 哈希 |
 | R12-07b | 安装 | MSI/EXE 安装器、安装/升级/卸载/多用户验收 | WiX/人工环境 | BLOCKED | NOT_VERIFIED |
 | R12-07c | 安装 | RC 合成业务数据持久化（seed→GUI 启动→重启→stats/check） | R12-07a | DONE | 145 账单重启一致、quick_check 通过 |

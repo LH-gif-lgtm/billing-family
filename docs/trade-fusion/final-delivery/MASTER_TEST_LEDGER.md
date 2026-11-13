@@ -17,3 +17,4 @@
 | R12-07d | `powershell -File tools/release/Verify-RcProvenance.ps1` | exit 0；`RC_PROVENANCE_VERIFIED`；219 哈希 0 失败；正式源码 UNCHANGED | 2026-11-13 |
 | R12-07e | `powershell -File tools/release/Test-RcAppImageLifecycle.ps1` | exit 0；`APP_IMAGE_LIFECYCLE_TESTED`；145 账单保留；GUI 两次 PASS | 2026-11-13 |
 | R12-07b 探测 | `powershell -File tools/release/Build-RcInstaller.ps1` | exit 2；`installerStatus=BLOCKED`（WiX 未安装）；未改系统 | 2026-11-13 |
+| R12-06d | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 89 / 0 fail / 0 error / 0 skip；迁移预演 Stage 2 项 | 2026-11-13 |

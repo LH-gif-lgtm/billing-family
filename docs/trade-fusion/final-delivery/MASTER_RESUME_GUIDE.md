@@ -102,3 +102,12 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   `INSTALL_LIFECYCLE_VERIFIED` 仍 NOT_VERIFIED（无 WiX），多 Windows 用户 NOT_VERIFIED。
 - 下一项可执行：D-08～D-11 政策选项与数字示例（需用户/会计最终批准）；或正式报表/智能库存
   未覆盖验收项梳理；或 RC 重建脚本改进（保留既有 sandbox 证据）。真实 MDB、MSI、G0-2 仍阻塞。
+
+
+## 2026-11-13 R12-06d 检查点
+
+- HEAD：`0f0c3bb` 之后新增迁移预演文件选择；提交后以 `git log -1` 为准。
+- 新增：`MigrationPreviewPane.load(Path)` + “选择旧库文件…”按钮；合成夹具只读载入并仍产生
+  8 类隔离；真实 MDB/ACCDB 只做文件头探测并拒绝，界面显示 `NOT_VERIFIED`，不读取业务数据。
+- 验证：集成 89/0/0/0；`MigrationPreviewTest` 2 项（工作台流程 + 文件选择/拒绝真实库）。
+- 未证明：真实旧库解码、字段/编码兼容仍 NOT_VERIFIED；文件选择对话框未做自动化点击。
