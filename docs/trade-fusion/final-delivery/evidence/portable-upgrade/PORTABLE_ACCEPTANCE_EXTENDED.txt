@@ -13,15 +13,15 @@ A.checkExit=0
 A.restartWindow=PASS
 A.statsAfterRestart=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
 A.backupExit=0
-A.backupFile=backup_2026-11-13_180802_MANUAL.db
+A.backupFile=backup_2026-11-13_181347_MANUAL.db
 A.restoreExit=0
 A.statsAfterRestore=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
 A.database=C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing\data\billing.db
 B.database=C:\Users\L.L\Desktop\billing\build\portable-accept\B\data\LocalAppData\Billing\data\billing.db
 A.dbExists=True
 B.dbExists=True
-A.dbHash=4105627329dac1b8c1630af376d4f86ed043d053278286c90be60355192519cb
-B.dbHash=788d980392e12f41bd67dc5ff26a932be94067d7c6941692f69d9de9cd12faf9
+A.dbHash=164422026a8ae6b4b4c6a3f8da922ee6a181794bebf3b1cbdd91b1a4e332c918
+B.dbHash=baa23ed6f58390cba09ffb35b8ca0f5dbd53d75f7d808bff417c07b39bc23496
 B.statsAfterA=账户数量=1;启用账户=1;分类数量=66;成员数量=1;账单总数=0;其中作废=0
 A2.replacementWindow=PASS
 A2.replacementTitle=家庭成员登录
@@ -29,10 +29,15 @@ A2.checkExit=0
 A2.statsAfterReplacement=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
 A2.backupExit=0
 A2.programDirDatabase=False
+A.corruptLiveDbExit=2
+A.corruptLiveDbMessage=执行失败：无法打开数据库文件：C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing\data\billing.db。请确认文件未被其他程序占用、所在目录可写。
+A.corruptLiveDbSizeBefore=1409024 sizeAfter=1409024
+A.recoveredFromCorruptDbCheckExit=0
+A.recoveredFromCorruptDbStats=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
 A.badConfigExit=5
 A.badConfigMessage=数据隔离检查失败：data.dir 必须位于当前用户数据根内：C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing，实际为：C:\Users\L.L\Desktop\billing\build\portable-accept\outside-data
 A.recoveredExit=0
 A.recoveredStats=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
 realLedgerMetadataUnchanged=True
 result=PORTABLE_DEPLOYMENT_VERIFIED
-checkedAt=2026-11-13T18:08:20.3324906+08:00
+checkedAt=2026-11-13T18:14:09.1157804+08:00

@@ -379,7 +379,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
     B `G0-1-B-SEALED-PATH-COVERAGE` BLOCKED；分别验收。
   - `ISOLATED_ENGINEERING_CONTROLS_REPORT.md` +
     `tools/trade/Test-IsolatedEngineeringControls.ps1` +
-    `evidence/isolated-controls/20261113-180544/`：
+    `evidence/isolated-controls/20261113-181458/`：
     `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`（非 G0_PASS）。
   - `PORTABLE_UPGRADE_AND_CONFIG_RECOVERY_REPORT.md` +
     扩展 `Test-RcPortableAcceptance.ps1` +
@@ -389,6 +389,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
     G0-2 符号链接 24 / 2 skip（仍 NOT_VERIFIED）；IR enforce sink 2 high、
     安全/白名单 0；真实账本元数据不变。
   - 便携扩展：A2 同版本替换 GUI/check/backup 通过且 145 账单保留；
+    损坏实时库 exit 2、文件大小不变、无静默重建，良好副本恢复后 145；
     `data.dir` 越界 exit 5、无程序目录回退；恢复配置后 145 账单可读。
 - 状态：G0-1 **BLOCKED**（A OPEN、B BLOCKED，等供应商/补偿批准）；
   G0-2 **NOT_VERIFIED**；MSI 真实升级 **NOT_VERIFIED**；真实 MDB

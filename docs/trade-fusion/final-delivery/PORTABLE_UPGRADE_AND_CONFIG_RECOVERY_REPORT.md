@@ -8,12 +8,15 @@
 ## 1. 场景与目的
 
 在原有便携 ZIP 双部署验收（首次登录、145 账单、重启、备份/恢复、A/B 隔离、
-真实账本元数据不变）基础上，新增两个真实用户场景：
+真实账本元数据不变）基础上，新增三个真实用户场景：
 
 1. **同版本便携替换（升级形状）**：保留 A 的数据沙箱，把同一 ZIP 解压到新的
    `A2` 程序目录，启动 GUI、体检、读取账单并再备份。验证“替换程序目录不会
    移动或丢失数据”，以及数据仍只位于 `%LOCALAPPDATA%\Billing`。
-2. **配置损坏失败关闭与恢复**：把 `config/app.properties` 的 `data.dir` 改为
+2. **损坏的实时数据库失败关闭与恢复**：复制一份已知良好账本，篡改主库前
+   4096 字节并清理 WAL/SHM，验证 CLI 明确失败、不删除/不修改损坏文件、
+   不静默重建；用良好副本恢复后 145 账单可继续读取、体检通过。
+3. **配置损坏失败关闭与恢复**：把 `config/app.properties` 的 `data.dir` 改为
    用户数据根外的路径，验证 CLI 以隔离错误退出、不会回退到程序目录、不会在
    外部路径创建数据库；恢复原配置后 145 账单可继续读取。
 
@@ -39,6 +42,12 @@ A2.statsAfterReplacement=...账单总数=145...
 A2.backupExit=0
 A2.programDirDatabase=False
 
+A.corruptLiveDbExit=2
+A.corruptLiveDbMessage=执行失败：无法打开数据库文件...
+A.corruptLiveDbSizeBefore=1409024 sizeAfter=1409024
+A.recoveredFromCorruptDbCheckExit=0
+A.recoveredFromCorruptDbStats=...账单总数=145...
+
 A.badConfigExit=5
 A.badConfigMessage=数据隔离检查失败：data.dir 必须位于当前用户数据根内...
 A.recoveredExit=0
@@ -52,6 +61,9 @@ result=PORTABLE_DEPLOYMENT_VERIFIED
 - 便携版替换后 GUI 可启动、体检通过、145 账单保留、可再次备份。
 - 程序目录未出现 `data\billing.db`；数据仍在测试沙箱的
   `%LOCALAPPDATA%\Billing\data`。
+- 损坏的实时数据库被失败关闭（exit 2），文件大小/内容未被静默重建；用良好
+  副本恢复后 `check` 通过、145 账单可读。**不宣称自动修复损坏数据库**：
+  用户仍需从备份或已知良好副本恢复。
 - 损坏的 `data.dir` 被失败关闭（exit 5），没有回退到程序目录，也没有在
   外部路径创建数据库；恢复配置后数据可读。
 - 真实账本 `%LOCALAPPDATA%\Billing\data\billing.db` 仅比较元数据（时间/长度），

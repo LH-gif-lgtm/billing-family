@@ -183,6 +183,48 @@ $programDb = Join-Path $a2.App "data\billing.db"
 Add "A2.programDirDatabase=$([bool](Test-Path $programDb))"
 if (Test-Path $programDb) { Fail "A2 wrote a database into the program directory" }
 
+# Corrupt live DB must fail closed, preserve the file, and recover from a known-good copy.
+$liveDb = Join-Path $a.Data "LocalAppData\Billing\data\billing.db"
+$goodDb = "$liveDb.good"
+Copy-Item -LiteralPath $liveDb -Destination $goodDb -Force
+$dbSizeBefore = (Get-Item $liveDb).Length
+foreach ($suffix in @("-wal", "-shm")) {
+    $side = $liveDb + $suffix
+    if (Test-Path $side) { Remove-Item -Force $side }
+}
+$stream = [IO.File]::Open($liveDb, [IO.FileMode]::Open, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+try {
+    $bytes = New-Object byte[] 4096
+    for ($i = 0; $i -lt $bytes.Length; $i++) { $bytes[$i] = 0xFF }
+    $stream.Position = 0
+    $stream.Write($bytes, 0, $bytes.Length)
+    $stream.Flush()
+} finally {
+    $stream.Close()
+}
+$badDb = Invoke-BillingCli $a @("stats")
+Add "A.corruptLiveDbExit=$($badDb.Code)"
+Add "A.corruptLiveDbMessage=$(($badDb.Text -split "`n" | Where-Object { $_ -match '执行失败|无法打开数据库|损坏' } | Select-Object -First 1))"
+if ($badDb.Code -eq 0) { Fail "A corrupt live database was accepted" }
+if ($badDb.Text -notmatch "执行失败|无法打开数据库|损坏") { Fail "A corrupt live database did not fail with a user message" }
+if (-not (Test-Path $liveDb)) { Fail "A corrupt live database file was deleted" }
+$dbSizeAfter = (Get-Item $liveDb).Length
+Add "A.corruptLiveDbSizeBefore=$dbSizeBefore sizeAfter=$dbSizeAfter"
+if ($dbSizeBefore -ne $dbSizeAfter) { Fail "A corrupt live database file was modified by the failed open" }
+Copy-Item -LiteralPath $goodDb -Destination $liveDb -Force
+foreach ($suffix in @("-wal", "-shm")) {
+    $side = $liveDb + $suffix
+    if (Test-Path $side) { Remove-Item -Force $side }
+}
+Remove-Item -Force $goodDb
+$recoveredDbCheck = Invoke-BillingCli $a @("check")
+Add "A.recoveredFromCorruptDbCheckExit=$($recoveredDbCheck.Code)"
+$recoveredDbStats = Stats((Invoke-BillingCli $a @("stats")).Text)
+Add "A.recoveredFromCorruptDbStats=$recoveredDbStats"
+if ($recoveredDbCheck.Code -ne 0 -or $recoveredDbStats -ne $aStats) {
+    Fail "A did not recover from the corrupt live database"
+}
+
 # Corrupt config must fail closed and must not fall back to the program directory.
 $cfg = Join-Path $a.Data "LocalAppData\Billing\config\app.properties"
 $cfgOriginal = [IO.File]::ReadAllText($cfg)

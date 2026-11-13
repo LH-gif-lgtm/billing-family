@@ -3,7 +3,7 @@
 日期：2026-11-13  
 脚本：`tools/trade/Test-IsolatedEngineeringControls.ps1`  
 结果：**`ISOLATED_ENGINEERING_CONTROLS_VERIFIED`**（exit 0）  
-证据：`evidence/isolated-controls/20261113-181026/`（最终运行；`20261113-180544/` 为同套控制的首次运行）
+证据：`evidence/isolated-controls/20261113-181458/`（最终运行；`20261113-180544/`、`20261113-181026/` 为同套控制的先前运行）
 
 ## 1. 边界声明
 
@@ -36,7 +36,7 @@ note=This result is not G0_PASS and not RELEASE_APPROVED.
 | 6 | 同会话撤权 | `RoleChangeSessionSecurityTest` + 集成撤权用例 | 9 项正式 + 集成撤权用例全部通过 | PASS |
 | 7 | 路径安全 | `PathBoundarySecurityTest` | 10 tests / 0 skip | PASS |
 | 8 | 备份恢复 | `BackupRestoreTest` | 19 tests / 0 skip（损坏拒绝、回滚、残留恢复） | PASS |
-| 9 | 修改文件/调用链审查 | `git diff` + Mimosa 单文件扫描 + PowerShell 语法/危险模式 | 8 个变更条目；0 个新增 Java 高危；0 个受保护路径越界；0 个 PowerShell 问题 | PASS |
+| 9 | 修改文件/调用链审查 | `git diff` + Mimosa 单文件扫描 + PowerShell 语法/危险模式 | 26 个变更条目；0 个新增 Java 高危；0 个受保护路径越界；2 个 PowerShell 检查 0 问题 | PASS |
 | 10 | G0-2 符号链接状态 | `BackupPathMigrationReconciliationTest` | 24 tests / 2 skipped / 0 fail | **NOT_VERIFIED**（信息项，不计入通过） |
 
 汇总：
