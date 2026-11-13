@@ -1,6 +1,7 @@
 package com.billing.integration.migration;
 
 import com.billing.integration.migration.mdb.FixtureMdbReader;
+import com.billing.integration.migration.mdb.JackcessMdbReader;
 import com.billing.integration.migration.mdb.LegacyMdbMapper;
 import com.billing.integration.migration.mdb.MdbAccessException;
 import com.billing.integration.migration.mdb.MdbMappingProfile;
@@ -19,14 +20,15 @@ import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
 /**
- * R12-06 迁移预演工作台（隔离）：合成源校验、隔离清单、试迁、回滚、对账。
- * 不读取真实 MDB、不写正式账本；显式标注“隔离预演”。
+ * R12-06 迁移预演工作台（隔离）：合成夹具或真实 Jet MDB 只读预演、隔离清单、试迁、回滚、对账。
+ * 不写正式账本；真实字段兼容性未验证，显式标注“隔离预演”。
  */
 public final class MigrationPreviewPane extends BorderPane {
     private LegacyMdbMapper.MappingResult fixture =
             LegacyMdbMapper.map(SyntheticMdbFixture.tables(), MdbMappingProfile.XGJ_V1);
     private LegacyMigration.Source source = fixture.source();
     private final FixtureMdbReader reader = new FixtureMdbReader();
+    private final JackcessMdbReader realReader = new JackcessMdbReader();
     private final LegacyMigration.TargetStore store = new LegacyMigration.TargetStore();
     private final VBox page = Kit.box(12, "kit-page");
     private final Label summary = Kit.text("尚未校验。", "muted");
@@ -39,7 +41,7 @@ public final class MigrationPreviewPane extends BorderPane {
     public MigrationPreviewPane() {
         getStyleClass().add("kit-root");
         var banner = Kit.box(4, "callout", Kit.text("隔离预演 · 合成数据", "section-title"),
-                Kit.wrap("可加载合成 MDB 夹具；真实 MDB/ACCDB 只探测文件头并拒绝，解码 NOT_VERIFIED。"
+                Kit.wrap("可加载合成夹具或真实 Jet MDB（只读）；真实字段兼容未验证，ACCDB 不支持。"
                         + "不会修改正式账本或发行目录。", "muted", "small"));
         var actions = Kit.flow(
                 Kit.button("选择旧库文件…", "migration-choose", "secondary", this::chooseFile),
@@ -49,7 +51,7 @@ public final class MigrationPreviewPane extends BorderPane {
                 Kit.button("对账", "migration-reconcile", "secondary", this::reconcile),
                 Kit.button("重置", "migration-reset", "secondary", this::reset));
         var header = Kit.row(10, Kit.box(2, null, Kit.wrap("旧系统迁移预演", "page-title"),
-                Kit.wrap("映射 → 校验/隔离 → 试迁 → 对账；真实 MDB 解码未验证。", "muted", "small")),
+                Kit.wrap("映射 → 校验/隔离 → 试迁 → 对账；真实字段兼容未验证。", "muted", "small")),
                 Kit.stretch());
         page.getChildren().addAll(banner, actions, sourceLabel, summary,
                 Kit.text("隔离记录", "field-caption"), issueHost,
@@ -59,31 +61,56 @@ public final class MigrationPreviewPane extends BorderPane {
         validate();
     }
 
-    /** 只读加载：合成夹具可进入预演；真实旧库/符号链接一律拒绝并报告原因。 */
+    /** 只读加载：合成夹具或真实 Jet MDB；ACCDB/符号链接/未知格式拒绝。 */
     public boolean load(Path file) {
         try {
             var probe = reader.probe(file);
-            if (!probe.syntheticFixture()) {
-                sourceLabel.setText("源：未加载（" + file.getFileName() + "，真实旧库被拒绝）");
-                log.setText("拒绝读取：" + file.getFileName() + " 为 " + probe.format()
-                        + "；真实旧库解码 NOT_VERIFIED，未读取任何业务数据。");
-                return false;
+            if (probe.syntheticFixture()) {
+                return loadSynthetic(file);
             }
-            var mapping = LegacyMdbMapper.map(reader.read(file, List.of()), MdbMappingProfile.XGJ_V1);
-            fixture = mapping;
-            source = mapping.source();
-            store.reset();
-            targetHost.getChildren().clear();
-            plan = null;
-            sourceLabel.setText("源：" + file.getFileName() + "（合成夹具）");
-            validate();
-            log.setText(mapping.clean() ? "已加载合成夹具，结构完整。" : "已加载合成夹具，存在结构问题。");
-            return true;
+            if (probe.format().jet()) {
+                return loadJet(file);
+            }
+            sourceLabel.setText("源：未加载（" + file.getFileName() + "，格式不支持）");
+            log.setText("拒绝读取：" + file.getFileName() + " 为 " + probe.format()
+                    + "；当前仅支持 Jet MDB 只读预演。");
+            return false;
         } catch (MdbAccessException error) {
             sourceLabel.setText("源：未加载（" + file.getFileName() + "）");
             log.setText("加载失败：" + error.code() + " · " + error.getMessage());
             return false;
         }
+    }
+
+    private boolean loadSynthetic(Path file) {
+        var mapping = LegacyMdbMapper.map(reader.read(file, List.of()), MdbMappingProfile.XGJ_V1);
+        applyMapping(mapping, "源：" + file.getFileName() + "（合成夹具）");
+        log.setText(mapping.clean() ? "已加载合成夹具，结构完整。" : "已加载合成夹具，存在结构问题。");
+        return true;
+    }
+
+    private boolean loadJet(Path file) {
+        var schema = realReader.describe(file);
+        var wanted = List.of(MdbMappingProfile.XGJ_V1.skus().table(),
+                        MdbMappingProfile.XGJ_V1.parties().table(),
+                        MdbMappingProfile.XGJ_V1.stocks().table(),
+                        MdbMappingProfile.XGJ_V1.openItems().table(),
+                        MdbMappingProfile.XGJ_V1.vouchers().table()).stream()
+                .filter(schema::hasTable).toList();
+        var mapping = LegacyMdbMapper.map(realReader.read(file, wanted), MdbMappingProfile.XGJ_V1);
+        applyMapping(mapping, "源：" + file.getFileName() + "（真实 MDB 只读 · 字段兼容未验证）");
+        log.setText("真实 MDB 只读读取完成；字段兼容 NOT_VERIFIED，仅做隔离预演，禁止提交正式账本。");
+        return true;
+    }
+
+    private void applyMapping(LegacyMdbMapper.MappingResult mapping, String label) {
+        fixture = mapping;
+        source = mapping.source();
+        store.reset();
+        targetHost.getChildren().clear();
+        plan = null;
+        sourceLabel.setText(label);
+        validate();
     }
 
     private void chooseFile() {

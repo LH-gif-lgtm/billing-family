@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.billing.integration.migration.LegacyMigration;
 import com.billing.integration.migration.mdb.FixtureMdbReader;
+import com.billing.integration.migration.mdb.JackcessMdbReader;
 import com.billing.integration.migration.mdb.LegacyMdbMapper;
 import com.billing.integration.migration.mdb.MdbAccessException;
 import com.billing.integration.migration.mdb.MdbFormat;
@@ -12,11 +13,18 @@ import com.billing.integration.migration.mdb.MdbTable;
 import com.billing.integration.migration.mdb.ReadOnlyMdbFiles;
 import com.billing.integration.migration.mdb.SyntheticMdbFixture;
 import com.billing.integration.migration.mdb.UnavailableMdbReader;
+import com.healthmarketscience.jackcess.ColumnBuilder;
+import com.healthmarketscience.jackcess.DataType;
+import com.healthmarketscience.jackcess.Database;
+import com.healthmarketscience.jackcess.DatabaseBuilder;
+import com.healthmarketscience.jackcess.TableBuilder;
+import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.channels.NonWritableChannelException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -129,6 +137,71 @@ class LegacyMdbReaderTest {
         var table = new MdbTable("商品资料", List.of("商品编码", "商品名称"), List.of(row));
         assertEquals("", table.rows().getFirst().get("商品名称"));
         assertEquals("S1", table.rows().getFirst().get("商品编码"));
+    }
+
+    @Test void jackcessReaderDecodesGeneratedJetDatabaseReadOnly() throws Exception {
+        var file = temp.resolve("generated-real.mdb");
+        try (var database = new DatabaseBuilder(file).setFileFormat(Database.FileFormat.V2000).create()) {
+            new TableBuilder("商品资料")
+                    .addColumn(new ColumnBuilder("商品编码", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("商品名称", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("单位", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("成本价", DataType.MONEY))
+                    .addColumn(new ColumnBuilder("售价", DataType.MONEY))
+                    .toTable(database)
+                    .addRow("S1", "折叠周转箱", "件", new BigDecimal("10.00"), new BigDecimal("15.00"));
+            new TableBuilder("往来单位")
+                    .addColumn(new ColumnBuilder("单位编码", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("单位名称", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("单位类型", DataType.TEXT))
+                    .toTable(database)
+                    .addRow("P1", "客户甲", "CUSTOMER");
+            new TableBuilder("库存余额")
+                    .addColumn(new ColumnBuilder("商品编码", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("仓库编码", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("数量", DataType.LONG))
+                    .addColumn(new ColumnBuilder("单位成本", DataType.MONEY))
+                    .toTable(database)
+                    .addRow("S1", "A", 10, new BigDecimal("10.00"));
+            new TableBuilder("应收应付")
+                    .addColumn(new ColumnBuilder("单据编号", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("单位编码", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("方向", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("原始金额", DataType.MONEY))
+                    .addColumn(new ColumnBuilder("未结金额", DataType.MONEY))
+                    .addColumn(new ColumnBuilder("单据日期", DataType.SHORT_DATE_TIME))
+                    .toTable(database)
+                    .addRow("AR-1", "P1", "应收", new BigDecimal("100.00"), new BigDecimal("60.00"),
+                            LocalDateTime.of(2026, 10, 1, 0, 0));
+            new TableBuilder("记账凭证")
+                    .addColumn(new ColumnBuilder("凭证号", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("日期", DataType.SHORT_DATE_TIME))
+                    .addColumn(new ColumnBuilder("借方金额", DataType.MONEY))
+                    .addColumn(new ColumnBuilder("贷方金额", DataType.MONEY))
+                    .toTable(database)
+                    .addRow("V1", LocalDateTime.of(2026, 11, 1, 0, 0),
+                            new BigDecimal("100.00"), new BigDecimal("100.00"));
+        }
+        var before = Files.readAllBytes(file);
+        var probe = new JackcessMdbReader().probe(file);
+        assertEquals(MdbFormat.JET4, probe.format());
+        assertFalse(probe.syntheticFixture());
+
+        var reader = new JackcessMdbReader();
+        var schema = reader.describe(file);
+        assertTrue(schema.tables().contains("商品资料"));
+        var tables = reader.read(file, List.of("商品资料", "往来单位", "库存余额", "应收应付", "记账凭证"));
+        var mapping = LegacyMdbMapper.map(tables, MdbMappingProfile.XGJ_V1);
+        assertTrue(mapping.clean(), mapping.issues().toString());
+        var plan = LegacyMigration.plan(mapping.source());
+        assertTrue(plan.clean(), plan.issues().toString());
+        assertEquals(1, plan.skus().size());
+        assertEquals(1, plan.vouchers().size());
+        assertArrayEquals(before, Files.readAllBytes(file), "真实库读取不得修改源文件");
+
+        var unavailable = assertThrows(MdbAccessException.class,
+                () -> new UnavailableMdbReader().read(file, List.of("商品资料")));
+        assertEquals(UnavailableMdbReader.CODE, unavailable.code(), "默认读取器仍须失败关闭");
     }
 
     @Test void missingTableAndColumnAreReportedWithoutGuessing() {

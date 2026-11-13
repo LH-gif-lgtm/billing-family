@@ -22,10 +22,11 @@
 | R13-02 | 集成 | IntegrationShell：导航/面包屑/身份/权限态；生产默认拒绝，合成模式可导航 | R13-01 | DONE | 集成 67/67（Shell 2 项 Stage） |
 | R13-03 | 集成 | Shell 内五链路 E2E：采购/销售/调拨/核销/撤权，库存与应收通过 UI 断言 | R13-02 | DONE | Stage E2E 1 项（68/68），提交见 HEAD |
 | R12-06a | 迁移 | 隔离迁移引擎（映射/隔离/幂等/回滚/对账） | 无 | DONE | 集成 60/60；MDB 解码未验证 |
-| R12-06b | 迁移 | 只读 MDB SPI + 合成夹具 + 表/列映射；真实 MDB 解码仍阻塞 | R12-06a | DONE（真实解码 BLOCKED） | 集成 88/88；夹具 8 类隔离；真实 MDB NOT_VERIFIED |
+| R12-06b | 迁移 | 只读 MDB SPI + 合成夹具 + 表/列映射 + Jackcess 真实 Jet 读取器 | R12-06a | DONE（真实样本 BLOCKED） | 集成 100/100；生成 Jet 库只读解码；真实小管家兼容 NOT_VERIFIED |
 | R12-06c | 迁移 | 迁移预演 GUI：合成校验/隔离/试迁/回滚/对账 | R12-06a | DONE | 集成 80/80，Stage 1，截图 r12/migration-* |
 | R12-06d | 迁移 | 预演选择合成夹具文件；真实 MDB 仅探测并拒绝 | R12-06b | DONE | 集成 89/89；Stage 2 项；真实解码仍 NOT_VERIFIED |
 | R12-06e | 迁移 | 幂等指纹按内容；回滚保留已提交标记；SPI 空单元格归一 | R12-06b | DONE | 集成 97/97；同数量不同内容与回滚重放用例 |
+| R12-06f | 迁移 | Jackcess 4.0.8 只读真实 Jet 解码 + 依赖评审 + GUI 真实库只读预演 | R12-06b | DONE（真实样本 BLOCKED） | R12_MDB_READER_REPORT.md；生成 Jet 库 100/100；非发行包依赖 |
 | R12-07a | 安装 | 隔离 app-image 构建 + 沙箱启动冒烟 | 无 | DONE | 提交见 HEAD；176MB；217 哈希 |
 | R12-07b | 安装 | MSI/EXE 安装器、安装/升级/卸载/多用户验收 | WiX/人工环境 | BLOCKED | NOT_VERIFIED |
 | R12-07c | 安装 | RC 合成业务数据持久化（seed→GUI 启动→重启→stats/check） | R12-07a | DONE | 145 账单重启一致、quick_check 通过 |

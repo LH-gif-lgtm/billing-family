@@ -169,3 +169,15 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 修复回滚缺陷：失败回滚恢复之前的已提交标记，重放已成功计划不会被重复导入。
 - `MdbTable` 将 null 单元格归一为空串，避免第三方读取器空值导致映射 NPE。
 - 验证：集成 98/0/0/0（`ReportGatewayTest` 6 项；目录与映射一一对应）。
+
+
+## 2026-11-13 R12-06f 检查点
+
+- 新增 `JackcessMdbReader`（Jackcess 4.0.8，Apache-2.0）：真实 Jet 3/4 MDB 只读解码；
+  `FileChannel READ` + `setReadOnly(true)`，拒绝符号链接；默认 `UnavailableMdbReader` 仍失败关闭。
+- 依赖评审：`R12_MDB_DEPENDENCY_REVIEW.md`；覆盖 commons-lang3 3.18.0 / commons-logging 1.3.6；
+  仅存在于 p5-modern 集成模块，不进入正式 app / RC 包。未运行 CVE 扫描，不得宣称无漏洞。
+- 验证：`LegacyMdbReaderTest` 10 项（生成 Jet 4 库解码、只读哈希不变、默认读取器拒绝）、
+  `MigrationPreviewTest` 3 项；集成 100/0/0/0。
+- 预演 GUI：合成夹具仍 8 类隔离；真实 Jet 库可只读预演并标注“字段兼容未验证”；ACCDB/未知格式拒绝。
+- 未证明：真实小管家库字段/编码/精度/关联兼容；真实样本迁移与持久化仍 BLOCKED。

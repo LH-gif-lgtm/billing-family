@@ -9,7 +9,7 @@
 | 智能库存 | PASS（R10 委托共享算法） | PASS（共享模块、12 规则、调拨/资金） | BLOCKED（正式销售/库存输入） | 算法 PASS；正式输入 BLOCKED |
 | 财务口径 | — | PASS（FORMULA_TESTED，6 金标准 + 4 政策示例） | BLOCKED（D-08～D-11） | 公式 PASS；政策 BLOCKED |
 | 授权读模型 | — | PASS（五端口、撤权、COST/EXPORT、关联遮蔽） | BLOCKED（正式 Service） | 契约 PASS；正式未接 |
-| 迁移 | — | PASS（合成引擎/预演/SPI/夹具/真实库拒绝） | BLOCKED（授权 MDB 副本） | 合成 PASS；真实解码 BLOCKED |
+| 迁移 | — | PASS（合成引擎/预演/SPI/夹具/真实 Jet 只读解码） | BLOCKED（真实小管家样本、持久化目标） | 格式层 PASS；真实兼容 BLOCKED |
 | 安装/发行 | — | PASS（app-image 构建/来源/持久化/生命周期） | BLOCKED（WiX/MSI、多用户、批准） | app-image PASS；安装器 BLOCKED |
 | 备份恢复 | — | PARTIAL（R15-01 65 项，2 项符号链接跳过） | BLOCKED（G0-2） | 隔离 PASS；门禁 BLOCKED |
 | Gate 0 | — | — | BLOCKED | 不得放行正式数据 |

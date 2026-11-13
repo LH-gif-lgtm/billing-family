@@ -4,6 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import com.billing.integration.migration.MigrationPreviewPane;
 import com.billing.integration.migration.mdb.SyntheticMdbFixture;
+import com.healthmarketscience.jackcess.ColumnBuilder;
+import com.healthmarketscience.jackcess.DataType;
+import com.healthmarketscience.jackcess.Database;
+import com.healthmarketscience.jackcess.DatabaseBuilder;
+import com.healthmarketscience.jackcess.TableBuilder;
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -96,18 +102,10 @@ class MigrationPreviewTest {
         });
     }
 
-    @Test void selectingFixtureLoadsItAndRealMdbIsRejected() throws Exception {
+    @Test void selectingFixtureLoadsItAndUnsupportedFormatIsRejected() throws Exception {
         var fixture = SyntheticMdbFixture.write(temp.resolve("case.mdb"));
-        var fake = temp.resolve("real-looking.mdb");
-        var header = new byte[512];
-        header[0] = 0x00;
-        header[1] = 0x01;
-        header[2] = 0x00;
-        header[3] = 0x00;
-        byte[] signature = "Standard Jet DB".getBytes(StandardCharsets.ISO_8859_1);
-        System.arraycopy(signature, 0, header, 4, signature.length);
-        header[20] = 0x01;
-        Files.write(fake, header);
+        var unknown = temp.resolve("unknown.mdb");
+        Files.writeString(unknown, "not a jet database", StandardCharsets.UTF_8);
 
         fx(() -> {
             var pane = new MigrationPreviewPane();
@@ -116,12 +114,36 @@ class MigrationPreviewTest {
             assertTrue(pane.summaryText().contains("隔离 8 条"));
             assertTrue(pane.statusText().contains("结构完整"));
 
-            assertFalse(pane.load(fake));
-            assertTrue(pane.statusText().contains("NOT_VERIFIED"));
-            assertTrue(pane.sourceText().contains("被拒绝"));
-            assertTrue(pane.summaryText().contains("隔离 8 条"), "拒绝真实库后不得改写预演源");
+            assertFalse(pane.load(unknown));
+            assertTrue(pane.statusText().contains("仅支持 Jet MDB"));
+            assertTrue(pane.sourceText().contains("格式不支持"));
+            assertTrue(pane.summaryText().contains("隔离 8 条"), "拒绝未知格式后不得改写预演源");
             return null;
         });
+    }
+
+    @Test void realJetMdbLoadsReadOnlyWithCompatibilityWarning() throws Exception {
+        var real = temp.resolve("generated.mdb");
+        try (var database = new DatabaseBuilder(real).setFileFormat(Database.FileFormat.V2000).create()) {
+            new TableBuilder("商品资料")
+                    .addColumn(new ColumnBuilder("商品编码", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("商品名称", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("单位", DataType.TEXT))
+                    .addColumn(new ColumnBuilder("成本价", DataType.MONEY))
+                    .addColumn(new ColumnBuilder("售价", DataType.MONEY))
+                    .toTable(database)
+                    .addRow("S1", "折叠周转箱", "件", new BigDecimal("10.00"), new BigDecimal("15.00"));
+        }
+        var before = Files.readAllBytes(real);
+        fx(() -> {
+            var pane = new MigrationPreviewPane();
+            assertTrue(pane.load(real));
+            assertTrue(pane.sourceText().contains("真实 MDB 只读"));
+            assertTrue(pane.statusText().contains("NOT_VERIFIED"));
+            assertTrue(pane.summaryText().contains("SKU 1"));
+            return null;
+        });
+        assertArrayEquals(before, Files.readAllBytes(real), "预演加载不得修改真实源文件");
     }
 
     private static final String CAPTURES = System.getenv("P5_R11_CAPTURES");
