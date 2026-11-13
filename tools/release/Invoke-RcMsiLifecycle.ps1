@@ -72,6 +72,7 @@ function Stats([string]$text) {
     return (($map.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ';')
 }
 
+$installedMsi = $msi
 $exit = Install-Msi $msi "base"
 if ($exit -ne 0 -or -not (Test-Path $exe)) { Add "result=MSI_LIFECYCLE_FAILED"; $lines | Set-Content -Encoding UTF8 (Join-Path $root "MSI_LIFECYCLE.txt"); exit 1 }
 $seed = Cli @("seed-demo", "--force")
@@ -91,12 +92,17 @@ Start-Sleep -Seconds 4
 Get-Process Billing -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 if ($upgrade) {
     $exit = Install-Msi $upgrade "upgrade"
-    if ($exit -ne 0) { Add "upgradeResult=FAILED" } else { Add "upgradeResult=PASS" }
+    if ($exit -ne 0) {
+        Add "upgradeResult=FAILED"
+    } else {
+        Add "upgradeResult=PASS"
+        $installedMsi = $upgrade
+    }
 }
 $stats2 = Stats((Cli @("stats")).Text)
 Add "statsAfterUpgrade=$stats2"
 Add "statsPreservedAfterUpgrade=$($stats1 -eq $stats2)"
-$exit = Uninstall-Msi $(if ($upgrade) { $upgrade } else { $msi }) "uninstall"
+$exit = Uninstall-Msi $installedMsi "uninstall"
 Add "programRemoved=$([bool](-not (Test-Path $exe)))"
 Add "dataPreservedAfterUninstall=$([bool](Test-Path (Join-Path $env:LOCALAPPDATA 'Billing\data\billing.db')))"
 $exit = Install-Msi $msi "reinstall"
