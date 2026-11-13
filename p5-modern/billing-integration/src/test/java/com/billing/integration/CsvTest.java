@@ -23,4 +23,11 @@ class CsvTest {
         assertEquals("\"a\nb\"", Csv.escape("a\nb"));
         assertEquals("\"a\rb\"", Csv.escape("a\rb"));
     }
+
+    @Test void formulaPrefixesAreNeutralizedButNegativeNumbersAreNot() {
+        assertEquals("'=1+1", Csv.escape("=1+1"));
+        assertEquals("'+cmd", Csv.escape("+cmd"));
+        assertEquals("'@SUM(A1)", Csv.escape("@SUM(A1)"));
+        assertEquals("-12.30", Csv.escape("-12.30"));
+    }
 }

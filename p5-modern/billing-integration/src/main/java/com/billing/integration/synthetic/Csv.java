@@ -17,10 +17,14 @@ public final class Csv {
 
     public static String escape(String value) {
         if (value == null) return "";
-        if (value.indexOf(',') < 0 && value.indexOf('"') < 0
-                && value.indexOf('\n') < 0 && value.indexOf('\r') < 0) {
-            return value;
+        var safe = value;
+        if (!safe.isEmpty() && "=+@\t\r".indexOf(safe.charAt(0)) >= 0) {
+            safe = "'" + safe;
         }
-        return '"' + value.replace("\"", "\"\"") + '"';
+        if (safe.indexOf(',') < 0 && safe.indexOf('"') < 0
+                && safe.indexOf('\n') < 0 && safe.indexOf('\r') < 0) {
+            return safe;
+        }
+        return '"' + safe.replace("\"", "\"\"") + '"';
     }
 }
