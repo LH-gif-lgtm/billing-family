@@ -99,6 +99,9 @@ powershell -File tools\trade\Collect-Gate0Evidence.ps1 -RunR7Gate -RunSymlinkPro
 > **G0-1 仍 BLOCKED**；Semgrep 修复只补了部分确定性扫描，不改变调用图缺口，
 > 也不清除 3 条 open ledger findings。证据：`evidence/gate0/20261113-semgrep/` 与
 > `evidence/gate0/20261113-semgrep-shim/`。
+> 辅助扫描见 `G0-1_AUXILIARY_SCAN_NOTES.md`：git-secrets 332 提交未发现硬编码凭据；
+> PII 2 条 high 均为误报（Acklam 系数、UUID 夹具）；license/supply-chain 检查面向 Node，
+> **不覆盖 Maven/Jackcess**。辅助结果不能关闭 G0-1。
 > 回退 shim：把 `C:\Users\L.L\.zcode\mimosa-runtime\semgrep-1.136.0\Scripts\pysemgrep.exe.mimosa-original`
 > 复制回 `pysemgrep.exe`；该文件在用户级工具目录，不在仓库。
 

@@ -22,6 +22,7 @@
 | R12-06h | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 101 / 0 fail / 0 error / 0 skip；重复库存/凭证号隔离 | 2026-11-13 |
 | R12-04c | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 102 / 0 fail / 0 error / 0 skip；空模块撤权用例 | 2026-11-13 |
 | R12-01f | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 107 / 0 fail / 0 error / 0 skip；25 导出 + CSV 转义/公式中和 | 2026-11-13 |
+| 现代全 reactor（最终复跑） | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 107 / 原型 48 = 168 全过 | 2026-11-13 |
 | MSI 生命周期助手 | `powershell -File tools/release/Invoke-RcMsiLifecycle.ps1` | dry-run exit 0；检测到真实账本 `realLedgerPresent=True`，`-Run` 将拒绝安装 | 2026-11-13 |
 | 现代全 reactor（复跑） | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 101 / 原型 48 = 162 全过 | 2026-11-13 |
 | R12-07f 构建 | `powershell -File tools/release/Build-RcCandidate.ps1 -SkipTests` | APP_IMAGE_BUILT；sourceCommit 7ba77b8；inputJarSha256 f97d886b… | 2026-11-13 |

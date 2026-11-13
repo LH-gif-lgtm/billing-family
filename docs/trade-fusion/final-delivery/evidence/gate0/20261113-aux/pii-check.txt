@@ -1,0 +1,6 @@
+Mimosa PII / 隐私数据暴露检查：C:\Users\L.L\Desktop\billing
+  已检查 740 个源码文件
+  ✗ 高危 [hardcoded-pii] p5-modern/billing-inventory-intelligence/src/main/java/com/billing/inventory/InventoryIntelligence.java:L78 — 源码含疑似信用卡号（Luhn 校验通过，已掩码：***************）。
+    ↳ 从源码/历史中移除该卡号并作废；测试数据用官方测试卡号或脱敏占位，敏感数据不入库到代码仓库。
+  ✗ 高危 [hardcoded-pii] src/test/java/com/billing/trade/TradeVoucherLifecycleMigrationTest.java:L35 — 源码含疑似信用卡号（Luhn 校验通过，已掩码：********-****-****）。
+    ↳ 从源码/历史中移除该卡号并作废；测试数据用官方测试卡号或脱敏占位，敏感数据不入库到代码仓库。
