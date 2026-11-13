@@ -99,6 +99,8 @@ powershell -File tools\trade\Collect-Gate0Evidence.ps1 -RunR7Gate -RunSymlinkPro
 > **G0-1 仍 BLOCKED**；Semgrep 修复只补了部分确定性扫描，不改变调用图缺口，
 > 也不清除 3 条 open ledger findings。证据：`evidence/gate0/20261113-semgrep/` 与
 > `evidence/gate0/20261113-semgrep-shim/`。
+> 回退 shim：把 `C:\Users\L.L\.zcode\mimosa-runtime\semgrep-1.136.0\Scripts\pysemgrep.exe.mimosa-original`
+> 复制回 `pysemgrep.exe`；该文件在用户级工具目录，不在仓库。
 
 1. **R7 文件型门禁控制组**：14 项 SQL 控制 + 故障注入全部通过（本次新鲜结果，见证据）。
 2. **字节码/源码人工追踪**：对新增调用链用 `javap -p -c` 与源码逐点核查；不声称全路径。
