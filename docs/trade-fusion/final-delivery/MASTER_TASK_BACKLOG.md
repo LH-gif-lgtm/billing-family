@@ -41,6 +41,7 @@
 | R12-07g | 安装 | 候选级备份/损坏拒绝/恢复/体检（合成数据、CLI） | R12-07f | DONE | `CANDIDATE_BACKUP_RESTORE_TESTED`；损坏备份 exit 2，账本不变 |
 | R12-07h | 安装 | 本地 WiX 3.14.1 + per-machine MSI 构建 + 载荷/哈希/GUI 提取验证 | R12-07f | DONE（生命周期 BLOCKED） | MSI `e8184a02…`；载荷 jar 一致；安装/升级/卸载需管理员环境 |
 | R12-07i | 安装 | 便携 ZIP（含用户指南）+ 解压 jar/GUI 验证 | R12-07f | DONE | ZIP 74,686,778 bytes；187 entries；解压 GUI PASS |
+| R12-07j | 安装 | 便携 ZIP 双部署验收：登录/seed/重启/备份恢复/数据隔离 | R12-07i | DONE | A 145 账单；B 0 账单；DB 哈希不同；真实账本元数据不变 |
 | R12-08 | 文档 | 候选使用、备份恢复、更新卸载、故障排查与限制说明 | R12-07f | DONE | CANDIDATE_USER_GUIDE.md；明确非正式发行 |
 | R12-09 | 文档 | 候选发行说明、风险登记、依赖图与依赖评审校正 | R12-07g | DONE | CANDIDATE_RELEASE_NOTES.md；RK-01/02 CLOSED、RK-09 新登记 |
 | R12-10 | UI | 正式 JavaFX 桌面 E2E（采购/销售/退货/质量/退款/核销/原生保存/视觉矩阵/1 万行） | 正式 Billing | DONE | 19 个用例全部执行（18 主运行 + 原生保存 1）、0 fail、0 skip；272+ 截图 |
