@@ -322,7 +322,8 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 ## 2026-11-13 G0-1 链路丢失点检查点
 
-- 实际 HEAD：`62bc45b`（本轮第一个提交；第二批证据提交后以 `git log -1` 为准）；
+- 实际 HEAD：以 `git log -1` 为准（本轮提交：`62bc45b` 链路定位/复现、
+  `dfb9ae8` 门禁 `scanner_enobufs` 实测；本文件 HEAD 同步提交在其后）；
   工作区仍只有 3 个 R6/R7 遗留修改（`TradeGuiE2ETest.java`、
   `native-save-picker.ps1`、`R6CallGraph.java`）和用户未跟踪目录。
 - 新增：`G0-1_PIPELINE_LOSS_ANALYSIS.md`、
