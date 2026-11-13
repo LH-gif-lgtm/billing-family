@@ -533,7 +533,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   - 旧 Mimosa Hook `373de4fe...`，双备份：
     `build/security-hook-backup/pre-commit.mimosa-373de4fe` 和
     `.git/billing-security-hook-backup/20261113-212251/pre-commit`；
-  - 新 Billing Hook `9c0e1771...`；
+  - 新 Billing Hook `3d0098ac...`；
   - 首次真实提交 `7070d16` 输出 `BSG_OK staged=1 java=0`；
   - 安装后失败关闭复核 `HOOK_REPLACEMENT_CONTROLS_VERIFIED`；
   - 回滚：`Uninstall-BillingSecurityHook.ps1 -BackupDir ...`，恢复旧哈希。

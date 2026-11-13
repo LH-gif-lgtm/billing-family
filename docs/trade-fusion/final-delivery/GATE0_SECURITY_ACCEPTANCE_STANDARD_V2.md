@@ -33,7 +33,7 @@
 | G0V2-07 | 敏感信息/成本/导出权限 | **VERIFIED** | `VoucherSecurityTest`、`ExportActorBindingTest`、`ReportAuthorizationTest`、`PrivilegedGuardNegativeTest` | 保持；补 UI 导出实测 |
 | G0V2-08 | 文件路径/符号链接 | **VERIFIED** | `PathBoundarySecurityTest` + gate symlink/path | 保持；补更多 Windows 路径 |
 | G0V2-09 | 备份恢复权限/所有权 | **VERIFIED** | `BackupRestoreTest`、`BackupSettingAuditTest`、`RestoreOwnershipIsolationTest` | 保持 |
-| G0V2-10 | Git 提交门禁 | **VERIFIED** | 临时仓库全通过；真实 hook 已替换（`9c0e1771...`），首次提交 `7070d16` BSG_OK；旧 hook `373de4fe...` 双备份 | 保持；回滚可用 |
+| G0V2-10 | Git 提交门禁 | **VERIFIED** | 临时仓库全通过；真实 hook 已替换（`3d0098ac...`），首次提交 `7070d16` BSG_OK；旧 hook `373de4fe...` 双备份 | 保持；回滚可用 |
 | G0V2-11 | 工具失败关闭/不完整输出 | **VERIFIED** | 工具缺失、SQL 覆盖不完整、Hook 损坏均拒绝提交 | 保持 |
 | G0V2-12 | 依赖清单/策略 | **VERIFIED（清单）** | 32 包/30 未知/2 策略；`SECURITY_ACCEPTANCE_VERIFIED` | 不构成 CVE 覆盖 |
 | G0V2-13 | 依赖 CVE（OSV） | **IMPLEMENTED_VERIFIED_LOCAL** | OSV 28 个唯一包：0 known/0 unknown；未接入周期性 CI；OWASP 未运行 | 保持 OSV + 加 OWASP CI 交叉验证 |

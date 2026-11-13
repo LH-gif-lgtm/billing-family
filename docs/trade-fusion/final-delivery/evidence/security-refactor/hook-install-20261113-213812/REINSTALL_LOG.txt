@@ -1,0 +1,9 @@
+backup=true backupFile=C:\Users\L.L\Desktop\billing\.git\billing-security-hook-backup\20261113-213812\pre-commit sha256=9c0e1771ea0b6c5d7c6d604e4a0dc43723b6a9afc28edbe44b7a77a61e1f334d
+repo=C:\Users\L.L\Desktop\billing
+hook=C:\Users\L.L\Desktop\billing\.git\hooks\pre-commit
+backupDir=C:\Users\L.L\Desktop\billing\.git\billing-security-hook-backup\20261113-213812
+backupFile=C:\Users\L.L\Desktop\billing\.git\billing-security-hook-backup\20261113-213812\pre-commit
+installedSha256=3d0098ac7ee87f78778348abac054ff0310f6adb6ded8f2a5fa564bce3a47320
+installedAt=2026-11-13T21:38:12.6143174+08:00
+rollback=powershell -NoProfile -ExecutionPolicy Bypass -File tools/security/Uninstall-BillingSecurityHook.ps1 -Repo "C:\Users\L.L\Desktop\billing" -BackupDir "C:\Users\L.L\Desktop\billing\.git\billing-security-hook-backup\20261113-213812"
+receipt=C:\Users\L.L\Desktop\billing\.git\billing-security-hook-backup\20261113-213812\INSTALL_RECEIPT.txt

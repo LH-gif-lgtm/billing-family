@@ -1,0 +1,4 @@
+Rollback to the original Mimosa hook:
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/security/Uninstall-BillingSecurityHook.ps1 -Repo "C:\Users\L.L\Desktop\billing" -BackupDir "C:\Users\L.L\Desktop\billing\.git\billing-security-hook-backup\20261113-212251"
+Expected restored SHA-256: 373de4fe47d1011889b3b282c2fdb27901bb7692f7e976d49d178594c4693f2a
+Intermediate classpath-aware rollback target: .git/billing-security-hook-backup/20261113-213812/pre-commit (9c0e1771...)

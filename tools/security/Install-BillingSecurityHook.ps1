@@ -33,6 +33,7 @@ $hookBody = @'
 #!/usr/bin/env node
 "use strict";
 const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
 const path = require("node:path");
 const rootResult = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
 if (rootResult.status !== 0) {
@@ -40,6 +41,17 @@ if (rootResult.status !== 0) {
   process.exit(1);
 }
 const root = rootResult.stdout.trim();
+if (!process.env.BILLING_SECURITY_CLASSPATH) {
+  const classpathFile = path.join(root, "build", "security-classpath.txt");
+  try {
+    const classpath = fs.readFileSync(classpathFile, "utf8").trim();
+    if (!classpath) throw new Error("empty classpath");
+    process.env.BILLING_SECURITY_CLASSPATH = classpath;
+  } catch {
+    process.stderr.write("Billing security hook: missing build/security-classpath.txt; run tools/security/Prepare-SecurityGate.ps1" + String.fromCharCode(10));
+    process.exit(1);
+  }
+}
 const gate = path.join(root, "tools", "security", "BillingSecurityGate.mjs");
 const args = [gate, "--repo", root];
 if (process.env.BILLING_SECURITY_CORE) args.push("--core", process.env.BILLING_SECURITY_CORE);

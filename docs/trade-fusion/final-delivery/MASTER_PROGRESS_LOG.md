@@ -15,7 +15,7 @@
 | 2026-11-13 | 本轮 | 独立安全验收方案：本地 Semgrep/规则、SQL gate、依赖清单、动态安全套件；Mimosa 证据保留 | `SECURITY_ACCEPTANCE_VERIFIED`；现代 22 + 正式 119；真实 hook 未变 | HEAD 提交后 |
 | 2026-11-13 | 本轮 | 安全体系 V2 标准 + Hook 替换临时验证（安装/注入/弱加密/符号链接/工具故障/备份恢复/全新 checkout 中文空格） | `HOOK_REPLACEMENT_CONTROLS_VERIFIED`；真实 hook 未变；V2 标准待细批 | HEAD 提交后 |
 | 2026-11-13 | 本轮 | OSV 公开漏洞查询接入安全套件 | 28 unique / 0 known / 0 unknown；OSV 控件三态通过 | HEAD 提交后 |
-| 2026-11-13 | 本轮 | **V7.2 Git Hook 正式替换**；OSV 交叉核对；依赖 32/28 差异说明 | 新 `9c0e1771...`，旧双备份；首次提交 BSG_OK；OSV 28/0/0 | HEAD 提交后 |
+| 2026-11-13 | 本轮 | **V7.2 Git Hook 正式替换**；OSV 交叉核对；依赖 32/28 差异说明 | 新 `3d0098ac...`，旧双备份；首次提交 BSG_OK；OSV 28/0/0 | HEAD 提交后 |
 | 2026-11-13 | 6694794 | 便携 ZIP 74.7MB；187 entries；解压 GUI PASS | `PORTABLE_ARCHIVE_BUILT` | 6694794 |
 | 2026-11-13 | 6db53a1 | CSV 公式前缀中和；集成 107/107 | 集成 107/0/0/0 | 6db53a1 |
 | 2026-11-13 | 8cd7c84 | MSI 生命周期助手 dry-run；检测到真实账本，拒绝 -Run | dry-run exit 0 | 8cd7c84 |

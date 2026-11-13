@@ -105,7 +105,7 @@ APPROVE_HOOK_REPLACEMENT = YES
 范围：仅 .git/hooks/pre-commit；保留备份；可回滚；不触碰真实数据/发行物。
 ```
 
-- 已安装新 Hook：SHA-256 `9c0e1771...`
+- 已安装新 Hook：SHA-256 `3d0098ac...`
 - 旧 Mimosa Hook：`373de4fe...`，双备份
 - 首次真实提交：`7070d16`，输出 `BSG_OK staged=1 java=0`
 - 安装后失败关闭复核：`HOOK_REPLACEMENT_CONTROLS_VERIFIED`

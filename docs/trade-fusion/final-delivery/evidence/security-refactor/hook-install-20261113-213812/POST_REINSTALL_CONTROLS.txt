@@ -1,0 +1,11 @@
+hook install: PASS; old hook backed up
+normal commit: accepted
+SQL injection: denied; HEAD unchanged
+weak crypto: denied; HEAD unchanged
+symlink: denied; HEAD unchanged
+tool missing: denied; HEAD unchanged
+incomplete SQL output: denied; HEAD unchanged
+corrupt hook: denied; HEAD unchanged
+hook rollback: PASS; old hook hash restored
+fresh checkout spaces/Chinese: safe accepted; unsafe denied
+HOOK_REPLACEMENT_CONTROLS_VERIFIED realRepoHookUnchanged=true

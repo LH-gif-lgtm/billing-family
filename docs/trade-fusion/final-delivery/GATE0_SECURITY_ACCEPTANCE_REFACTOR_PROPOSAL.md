@@ -187,7 +187,7 @@ result=SECURITY_ACCEPTANCE_VERIFIED
 
 证据：`evidence/security-refactor/hook-replacement-20261113T130258/TEST_LOG.txt` 与
 `SHA256SUMS.txt`；审批请求见 `HOOK_REPLACEMENT_APPROVAL_REQUEST.md`。
-**已按 V7.2 批准实施：新 hook `9c0e1771...`；旧 hook `373de4fe...` 双备份；回滚见安装记录。**
+**已按 V7.2 批准实施：新 hook `3d0098ac...`；旧 hook `373de4fe...` 双备份；回滚见安装记录。**
 
 ## 8. 审批状态与剩余请求
 

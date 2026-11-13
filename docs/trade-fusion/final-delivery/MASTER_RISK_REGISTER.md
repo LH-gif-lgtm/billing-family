@@ -18,5 +18,5 @@
 | RK-10 | 统一入口未接正式 Service | 高 | BLOCKED | 需 Gate 0/用户批准；合成 Shell 不得冒充正式产品 |
 | RK-11 | 多 Windows 用户/真实 DPI 未验 | 中 | BLOCKED | 需第二用户与真实显示环境 |
 | RK-14 | 新安全方案残余：依赖 CVE/静态规则/无 sealed ledger | 高 | OPEN | OSV 28 unique/0 known/0 unknown 已实测；OSV 未命中非证明；OWASP CI/规则扩展/归档待补 |
-| RK-15 | Git Hook 替换未批准 | 高 | CLOSED | V7.2 已批准并安装：新 `9c0e1771...`；旧 `373de4fe...` 双备份；首次提交 BSG_OK；临时/安装后正反例与回滚通过 |
+| RK-15 | Git Hook 替换未批准 | 高 | CLOSED | V7.2 已批准并安装：新 `3d0098ac...`；旧 `373de4fe...` 双备份；首次提交 BSG_OK；临时/安装后正反例与回滚通过 |
 | RK-16 | Gate 0 V2 正式准入未完成 | 高 | OPEN | G0V2-13/14/15/17/19 未完成；正式数据/发行前必须补齐；当前仅隔离开发 |

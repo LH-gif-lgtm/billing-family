@@ -1,0 +1,5 @@
+BSG_OK staged=9 java=2 sqlSinks=0 semgrepWarnings=0
+[feature/trade-fusion-p4-r1-closure b99da8b] feat(finance): add isolated D-11 dual-aging business service
+ 9 files changed, 125 insertions(+), 13 deletions(-)
+ create mode 100644 p5-modern/billing-integration/src/main/java/com/billing/integration/finance/ReceivableAgingService.java
+ create mode 100644 p5-modern/billing-integration/src/test/java/com/billing/integration/ReceivableAgingServiceTest.java

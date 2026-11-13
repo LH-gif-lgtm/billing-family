@@ -20,9 +20,33 @@ powershell -NoProfile -ExecutionPolicy Bypass `
   -Repo . -Apply -ApproveToken I_APPROVE_G0_SECURITY_HOOK_REPLACEMENT
 ```
 
-- 新 Hook SHA-256：`9c0e1771ea0b6c5d7c6d604e4a0dc43723b6a9afc28edbe44b7a77a61e1f334d`
+- 首次安装 Hook SHA-256：`9c0e1771ea0b6c5d7c6d604e4a0dc43723b6a9afc28edbe44b7a77a61e1f334d`
 - 安装时间：2026-11-13T21:22:51+08:00
-- 安装回执：`.git/billing-security-hook-backup/20261113-212251/INSTALL_RECEIPT.txt`
+- 首次安装回执：`.git/billing-security-hook-backup/20261113-212251/INSTALL_RECEIPT.txt`
+
+### 2.1 类路径感知升级（当前）
+
+首次安装后，真实 Java 提交暴露了 R7SqlCheck 需要项目 classpath 的问题。新增：
+
+- `tools/security/Prepare-SecurityGate.ps1`：编译/生成
+  `build/security-classpath.txt`；
+- 新 Hook 自动读取该文件；缺失时 fail-closed 并提示运行准备脚本。
+
+重新安装：
+
+```powershell
+powershell -File tools/security/Prepare-SecurityGate.ps1
+powershell -File tools/security/Install-BillingSecurityHook.ps1 -Repo . -Apply `
+  -ApproveToken I_APPROVE_G0_SECURITY_HOOK_REPLACEMENT
+```
+
+- 当前 Hook SHA-256：`3d0098ac7ee87f78778348abac054ff0310f6adb6ded8f2a5fa564bce3a47320`
+- 中间 Hook 备份：`.git/billing-security-hook-backup/20261113-213812/pre-commit`
+  （`9c0e1771...`）
+- Mimosa 原 Hook 备份仍为 `.git/billing-security-hook-backup/20261113-212251/pre-commit`
+  （`373de4fe...`）
+- 当前真实提交：`b99da8b`，输出 `BSG_OK staged=9 java=2 sqlSinks=0`
+- 证据：`evidence/security-refactor/hook-install-20261113-213812/`
 
 ## 3. 真实仓库只读冒烟
 
@@ -85,8 +109,9 @@ powershell -NoProfile -ExecutionPolicy Bypass `
   -BackupDir "C:\Users\L.L\Desktop\billing\.git\billing-security-hook-backup\20261113-212251"
 ```
 
-回滚后校验 `.git/hooks/pre-commit` SHA-256 =
+回滚到 Mimosa 原 Hook 后校验 SHA-256 =
 `373de4fe47d1011889b3b282c2fdb27901bb7692f7e976d49d178594c4693f2a`。
+当前 Hook 为 `3d0098ac...`；中间版本 `9c0e1771...` 备份在 `20261113-213812`。
 
 ## 6. 状态边界
 
