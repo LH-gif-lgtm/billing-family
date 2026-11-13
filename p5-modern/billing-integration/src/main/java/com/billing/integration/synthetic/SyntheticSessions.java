@@ -58,7 +58,8 @@ public final class SyntheticSessions {
 
         @Override public void revokeModule(Module module) {
             if (current == null) return;
-            var modules = EnumSet.copyOf(current.modules());
+            var modules = current.modules().isEmpty()
+                    ? EnumSet.noneOf(Module.class) : EnumSet.copyOf(current.modules());
             modules.remove(module);
             current = new SessionContext(current.userId(), current.operatorId(), current.displayName(), modules,
                     current.warehouses(), current.cost(), current.export(), current.readOnly(), ++generation);

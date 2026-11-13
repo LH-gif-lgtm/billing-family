@@ -58,6 +58,36 @@ if ($directories.Values -match "LocalAppDataFolder") {
 }
 if ((Get-Item $msi).Length -lt 50MB) { $problems.Add("MSI smaller than expected") | Out-Null }
 
+$removeDirs = @()
+$view3 = $db.GetType().InvokeMember("OpenView", "InvokeMethod", $null, $db, @("SELECT DirProperty FROM RemoveFile"))
+$view3.GetType().InvokeMember("Execute", "InvokeMethod", $null, $view3, $null) | Out-Null
+while ($true) {
+    $record = $view3.GetType().InvokeMember("Fetch", "InvokeMethod", $null, $view3, $null)
+    if (-not $record) { break }
+    $removeDirs += $record.GetType().InvokeMember("StringData", "GetProperty", $null, $record, @(1))
+}
+Add "removeFileDirs=$($removeDirs -join ',')"
+foreach ($removeDir in $removeDirs) {
+    if ($directories.ContainsKey($removeDir)) {
+        Add "removeFileDirMapping=$removeDir -> $($directories[$removeDir])"
+        if ($directories[$removeDir] -match "LocalAppDataFolder") {
+            $problems.Add("RemoveFile touches LocalAppDataFolder (user data risk)") | Out-Null
+        }
+    } else {
+        $problems.Add("RemoveFile references unknown directory: $removeDir") | Out-Null
+    }
+}
+$shortcuts = 0
+$view4 = $db.GetType().InvokeMember("OpenView", "InvokeMethod", $null, $db, @("SELECT Directory_ FROM Shortcut"))
+$view4.GetType().InvokeMember("Execute", "InvokeMethod", $null, $view4, $null) | Out-Null
+while ($true) {
+    $record = $view4.GetType().InvokeMember("Fetch", "InvokeMethod", $null, $view4, $null)
+    if (-not $record) { break }
+    $shortcuts++
+}
+Add "shortcutEntries=$shortcuts"
+if ($shortcuts -eq 0) { $problems.Add("no shortcut entries in MSI") | Out-Null }
+
 if ($problems.Count -eq 0) {
     Add "result=INSTALLER_PACKAGE_VERIFIED"
 } else {

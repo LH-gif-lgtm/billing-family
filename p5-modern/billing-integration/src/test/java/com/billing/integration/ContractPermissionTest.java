@@ -100,6 +100,14 @@ class ContractPermissionTest {
                 () -> adapters.new ReportAdapter().export("sales-orders", BusinessQuery.all())).code());
     }
 
+    @Test void revokingFromEmptyModuleSetDoesNotCrash() {
+        login("无授权成员");
+        assertDoesNotThrow(() -> sessions.revokeModule(Module.REPORTS));
+        assertEquals(0, sessions.current().modules().size());
+        assertEquals(ErrorCode.MODULE_DENIED, assertThrows(AccessDeniedException.class,
+                () -> adapters.new ReportAdapter().run("sales-orders", BusinessQuery.all())).code());
+    }
+
     @Test void portsDoNotAcceptCallerSuppliedIdentity() {
         for (var type : List.of(OrderReadPort.class, InventoryReadPort.class, SettlementReadPort.class,
                 ReportReadPort.class, InventoryDecisionReadPort.class)) {
