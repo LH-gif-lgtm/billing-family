@@ -60,8 +60,8 @@
 | GATE-12 | Gate0 | 供应商级缺陷报告（最小样例/正负例/封印缺口/ENOBUFS/修复边界/问题清单） | GATE-11 | DONE（准备；未提交） | MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md；无授权渠道，未声称已提交 |
 | GATE-13 | Gate0 | 隔离工程安全控制套件（IR enforce/参数绑定/敏感读/成本导出/隔离/撤权/路径/备份/变更审查） | GATE-11 | DONE（隔离验证） | `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`；22+42 tests 0 skip；G0-2 24/2 skip；非 G0_PASS |
 | GATE-14 | Gate0 | 两个扫描问题分离记录（输出体积/ENOBUFS vs 封印路径覆盖） | GATE-12/13 | DONE（准备） | G0-1_TWO_ISSUES_SEPARATION.md；A OPEN、B BLOCKED |
-| GATE-15 | Gate0 | 独立于 Mimosa 的安全验收方案：本地规则、SQL 检查、提交门禁、依赖清单、动态安全套件、提案 | GATE-14 | DONE（提案待批） | GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md；SECURITY_ACCEPTANCE_VERIFIED；真实 hook 未替换 |
-| GATE-16 | Gate0 | 新方案正反例：SQL/命令/MD5、跨文件、符号链接、工具故障、身份/越权/隔离/撤权/路径/备份 | GATE-15 | DONE（隔离） | 现代 22 + 正式 119；semgrep 3/0；gate controls；依赖 32/30 未知 |
+| GATE-15 | Gate0 | 独立于 Mimosa 的安全验收方案：本地规则、SQL 检查、提交门禁、依赖清单/OSV、动态安全套件、提案 | GATE-14 | DONE（方向已批；Hook 替换待批） | GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md；SECURITY_ACCEPTANCE_VERIFIED；OSV 28/0/0；真实 hook 未替换 |
+| GATE-16 | Gate0 | 新方案正反例：SQL/命令/MD5、跨文件、符号链接、工具故障、身份/越权/隔离/撤权/路径/备份 | GATE-15 | DONE（隔离） | 现代 22 + 正式 119；semgrep 3/0；gate controls；依赖 32/30 未知 + OSV 28/0/0 |
 | GATE-17 | Gate0 | 临时仓库 Hook 替换验证：安装/正常/注入/弱加密/符号链接/工具缺失/不完整输出/Hook 损坏/备份恢复/全新 checkout/中文空格 | GATE-16 | DONE（验证；真实替换待批） | `HOOK_REPLACEMENT_APPROVAL_REQUEST.md`；`HOOK_REPLACEMENT_CONTROLS_VERIFIED`；真实 hook 未变 |
 | GATE-18 | Gate0 | Gate 0 V2 标准：状态矩阵/正式准入条件/残余风险/取代 Mimosa 路径 | GATE-17 | DONE（标准；待批准细则） | `GATE0_SECURITY_ACCEPTANCE_STANDARD_V2.md` |
 | R12-07k | 安装 | 便携版同版本替换（升级形状）、导出冒烟、中文/空格路径、损坏实时库失败关闭、配置损坏失败关闭/恢复 | R12-07j | DONE（扩展验收） | `PORTABLE_DEPLOYMENT_VERIFIED` 扩展：A2 GUI/check/backup，145 账单；导出 144 行/BOM/表头；中文/空格路径 GUI/PASS；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5；真实版本升级 NOT_VERIFIED |
