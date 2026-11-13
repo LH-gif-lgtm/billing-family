@@ -77,6 +77,23 @@ class AllDatasetsTest {
                 () -> adapters.new ReportAdapter().export("sales-orders", BusinessQuery.all())).code());
     }
 
+    @Test void everyDatasetExportsWithExportPermissionAndDeniesWithoutIt() {
+        login("管理员");
+        var definitions = adapters.new ReportAdapter().definitions();
+        for (ReportDefinition definition : definitions) {
+            var csv = adapters.new ReportAdapter().export(definition.id(),
+                    new BusinessQuery("", "", null, PageRequest.first(200)));
+            assertFalse(csv.isBlank(), definition.id());
+            assertTrue(csv.startsWith(definition.fields().getFirst().label()), definition.id() + " CSV 表头");
+        }
+        login("无导出权限");
+        for (ReportDefinition definition : definitions) {
+            assertEquals(ErrorCode.EXPORT_DENIED, assertThrows(AccessDeniedException.class,
+                    () -> adapters.new ReportAdapter().export(definition.id(),
+                            new BusinessQuery("", "", null, PageRequest.first(20)))).code(), definition.id());
+        }
+    }
+
     @Test void derivedValuesMatchUnderlyingBusinessState() {
         login("管理员");
         var flows = adapters.new ReportAdapter().run("inventory-flow", BusinessQuery.all());

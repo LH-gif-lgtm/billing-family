@@ -208,9 +208,9 @@ public final class SyntheticAdapters {
             require(sessions, Module.REPORTS, query.warehouseId(), false, true);
             var result = run(reportId, query);
             var csv = new StringBuilder();
-            csv.append(String.join(",", result.columns())).append(System.lineSeparator());
+            csv.append(Csv.line(result.columns())).append(System.lineSeparator());
             for (var row : result.rows()) {
-                csv.append(String.join(",", row)).append(System.lineSeparator());
+                csv.append(Csv.line(row)).append(System.lineSeparator());
             }
             return csv.toString();
         }
@@ -261,9 +261,9 @@ public final class SyntheticAdapters {
             var csv = new StringBuilder("凭证号,日期,状态,仓库,来源,借方合计,贷方合计");
             csv.append(System.lineSeparator());
             for (var row : result.rows()) {
-                csv.append(String.join(",", row.number(), row.date(), row.status(), row.warehouseName(),
+                csv.append(Csv.line(java.util.List.of(row.number(), row.date(), row.status(), row.warehouseName(),
                         row.sourceRef(), row.debitTotal() == null ? "-" : row.debitTotal().toPlainString(),
-                        row.creditTotal() == null ? "-" : row.creditTotal().toPlainString()));
+                        row.creditTotal() == null ? "-" : row.creditTotal().toPlainString())));
                 csv.append(System.lineSeparator());
             }
             return csv.toString();
