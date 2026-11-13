@@ -46,14 +46,14 @@
 | R12-09 | 文档 | 候选发行说明、风险登记、依赖图与依赖评审校正 | R12-07g | DONE | CANDIDATE_RELEASE_NOTES.md；RK-01/02 CLOSED、RK-09 新登记 |
 | R12-10 | UI | 正式 JavaFX 桌面 E2E（采购/销售/退货/质量/退款/核销/原生保存/视觉矩阵/1 万行） | 正式 Billing | DONE | 19 个用例全部执行（18 主运行 + 原生保存 1）、0 fail、0 skip；272+ 截图 |
 | GATE-01 | Gate0 | G0-1 原始证据、工具修复方案、补偿控制与局限 | 无 | DONE（准备） | GATE0_UNBLOCK_PACKAGE.md；R7 控制组通过；G0-1 仍 BLOCKED |
-| GATE-02 | Gate0 | G0-2 管理员助手、准确类/方法/命令/判定 | 无 | DONE（准备） | G02_SYMLINK_ADMIN_RUNBOOK.md；非管理员 2 skip |
+| GATE-02 | Gate0 | G0-2 管理员助手、准确类/方法/命令/判定 | 无 | DONE（**PASS**） | G02_SYMLINK_ADMIN_RUNBOOK.md；管理员实测 2/0/0/0；`Accept-G02Evidence.ps1` → `G02_PASS`；证据 `evidence/gate0/g02-pass-20261113-1907/` |
 | GATE-03 | 安装 | WiX 3.14.1 本地 ZIP 方案与 MSI 生命周期矩阵 | 无 | DONE（准备） | WIX_LOCAL_INSTALL_AND_MSI_PLAN.md |
 | GATE-04 | 迁移 | 真实 MDB 只读隔离副本授权包 | 无 | DONE（准备） | MDB_READ_ONLY_AUTHORIZATION_PACK.md |
 | GATE-05 | 决策 | D-05～D-11 原始定义与选项/审批格式 | 无 | DONE（准备） | D05_D11_DECISION_SHEET.md |
 | GATE-06 | 环境 | 双 Windows 用户与真实 DPI 验收计划 | 无 | DONE（准备） | MULTIUSER_DPI_TEST_PLAN.md |
 | GATE-07 | 集成 | Gate0 PASS 后正式集成顺序、权限/回滚/验收 | 无 | DONE（准备） | GATE0_POST_APPROVAL_INTEGRATION_PLAN.md |
 | GATE-08 | Gate0 | 最小 Java 跨文件 callEdges 复现与封印扫描对照 | 无 | DONE（准备） | G0-1_MINIMAL_JAVA_CALLGRAPH_REPRO.md；内部边 3 条，sealed pathAnalysis=0 |
-| GATE-09 | Gate0 | G0-2 原始结果接收脚本（拒绝 skip；强制 RunLog/特权/2-0-0-0） | 无 | DONE（准备） | Accept-G02Evidence.ps1；非管理员实测 G02_REJECTED；接收器逻辑以标注合成形状验证，非真实证据 |
+| GATE-09 | Gate0 | G0-2 原始结果接收脚本（拒绝 skip；强制 RunLog/特权/2-0-0-0） | 无 | DONE（准备 + 实战） | 接收器支持 `-RunLog` + `-MavenLog`；管理员原始证据 `G02_PASS`；非管理员仍 `G02_REJECTED` |
 | GATE-10 | 安装 | MSI 干净环境预检（管理员/真实账本/旧安装） | 无 | DONE（准备） | Test-RcMsiEnvironment.ps1；本机 NOT_READY |
 | GATE-11 | Gate0 | G0-1 分析链路丢失点定位：封印投影 vs Java 调用图；IR enforce 对照与最小复现 | 无 | DONE（准备；G0-1 仍 BLOCKED） | G0-1_PIPELINE_LOSS_ANALYSIS.md；21 symbols/23 edges vs pathAnalysis=0；enforce sink 2 high / 安全对照 0；Repro-G01-JavaFlow.ps1 通过 |
 | GATE-12 | Gate0 | 供应商级缺陷报告（最小样例/正负例/封印缺口/ENOBUFS/修复边界/问题清单） | GATE-11 | DONE（准备；未提交） | MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md；无授权渠道，未声称已提交 |
@@ -63,6 +63,12 @@
 | GATE-05b | 决策 | D-08～D-11 集中确认表（公式/案例/默认行为） | 无 | DONE（准备） | D08_D11_CONFIRMATION.md；政策仍待批 |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
 
-## 本轮进展
+## 本轮进展（2026-11-13）
 
-R12-06b 已交付只读 MDB SPI、合成夹具与结构映射；真实 MDB 解码仍 BLOCKED（需获准隔离副本）。
+- G0-2：管理员真实执行 `2 tests / 0 skipped / 0 failures / 0 errors`，
+  `Accept-G02Evidence.ps1` 复核原始 Surefire + 助手摘要 + Maven 日志 →
+  `G02_PASS`；证据 `evidence/gate0/g02-pass-20261113-1907/`。
+- G0-1：仍 **BLOCKED**；A（Git gate ENOBUFS）OPEN、B（封印 Java 路径覆盖）
+  BLOCKED，供应商报告已备未提交，隔离控制 `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`
+  不等于 G0_PASS。
+- 真实 MDB 解码仍 BLOCKED（需获准隔离副本）；MSI 生命周期仍 NOT_VERIFIED。

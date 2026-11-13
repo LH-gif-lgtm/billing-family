@@ -7,10 +7,10 @@
 已具备（2026-11-13）：候选来源核对（`RC_PROVENANCE_VERIFIED`，219 项哈希 0 失败，sourceCommit `7ba77b8`）；只读 MDB SPI + 合成夹具 + Jackcess 真实 Jet 只读解码（生成样本）；app-image 安装/卸载/重装生命周期预演（145 账单保留）；候选级备份/损坏拒绝/恢复（145 账单不变）；per-machine MSI 已构建并通过载荷/GUI 校验（`INSTALLER_BUILT`，未签名）。
 已定位（2026-11-13）：G0-1 封印扫描的 `pathAnalysis` 不消费 Java `callGraph.factsV1`；同一引擎的 IR enforce 能检测合成 sink（2 high，安全对照 0）。证据见 `G0-1_PIPELINE_LOSS_ANALYSIS.md`；G0-1 仍 BLOCKED，等供应商修复或补偿批准。
 已具备（2026-11-13，隔离验证）：`ISOLATED_ENGINEERING_CONTROLS_VERIFIED`（IR enforce/参数绑定/敏感读/成本导出/仓库隔离/撤权/路径/备份/变更审查）；便携同版本替换与坏配置失败关闭/恢复通过（145 账单保留）。均非 G0_PASS/RELEASE_APPROVED。
-未具备：正式授权 UI、真实小管家 MDB 兼容与持久化迁移、MSI/EXE 安装与升级验收、备份恢复演练、真实性能/安全验收、Gate 0、财务政策、发行批准。
+已通过（2026-11-13）：**G0-2** 管理员真实执行 2 tests / 0 skipped / 0 failures / 0 errors；`Accept-G02Evidence.ps1` 复核原始 Surefire + 助手摘要 + Maven 日志 → `G02_PASS`。证据 `evidence/gate0/g02-pass-20261113-1907/`。**G0-2 PASS 不等于 Gate 0 PASS。**
+未具备：正式授权 UI、真实小管家 MDB 兼容与持久化迁移、MSI/EXE 安装与升级验收、备份恢复演练、真实性能/安全验收、Gate 0（仍受 G0-1 与政策阻断）、财务政策、发行批准。
 
 最小人工动作：
-1. 管理员执行 G0-2 两条符号链接用例。
-2. 批准 G0-1 补偿控制方案。
-3. 确认 4 项会计政策（D-01..D-04）。
-4. 批准试点与最终发行。
+1. 将 G0-1 供应商报告交给 Mimosa 维护方，或正式批准补偿控制与覆盖边界。
+2. 确认 4 项会计政策（D-01..D-04）及 D-08～D-11。
+3. 批准试点与最终发行。

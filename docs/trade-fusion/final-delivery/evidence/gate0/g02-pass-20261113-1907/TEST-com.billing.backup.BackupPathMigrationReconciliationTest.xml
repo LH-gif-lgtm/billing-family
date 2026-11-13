@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.billing.backup.BackupPathMigrationReconciliationTest" time="1.63" tests="2" errors="0" skipped="0" failures="0">
+  <properties>
+    <property name="java.specification.version" value="21"/>
+    <property name="sun.cpu.isalist" value="amd64"/>
+    <property name="sun.jnu.encoding" value="GBK"/>
+    <property name="java.class.path" value="C:\Users\L.L\Desktop\billing\target\test-classes;C:\Users\L.L\Desktop\billing\target\classes;C:\Users\L.L\.m2\repository\org\openjfx\javafx-controls\21.0.12\javafx-controls-21.0.12.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-controls\21.0.12\javafx-controls-21.0.12-win.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-graphics\21.0.12\javafx-graphics-21.0.12.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-graphics\21.0.12\javafx-graphics-21.0.12-win.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-base\21.0.12\javafx-base-21.0.12.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-base\21.0.12\javafx-base-21.0.12-win.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-fxml\21.0.12\javafx-fxml-21.0.12.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-fxml\21.0.12\javafx-fxml-21.0.12-win.jar;C:\Users\L.L\.m2\repository\org\xerial\sqlite-jdbc\3.53.4.0\sqlite-jdbc-3.53.4.0.jar;C:\Users\L.L\.m2\repository\net\java\dev\jna\jna-platform\5.17.0\jna-platform-5.17.0.jar;C:\Users\L.L\.m2\repository\net\java\dev\jna\jna\5.17.0\jna-5.17.0.jar;C:\Users\L.L\.m2\repository\com\fasterxml\jackson\core\jackson-databind\2.18.11\jackson-databind-2.18.11.jar;C:\Users\L.L\.m2\repository\com\fasterxml\jackson\core\jackson-annotations\2.18.11\jackson-annotations-2.18.11.jar;C:\Users\L.L\.m2\repository\com\fasterxml\jackson\core\jackson-core\2.18.11\jackson-core-2.18.11.jar;C:\Users\L.L\.m2\repository\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.18.11\jackson-datatype-jsr310-2.18.11.jar;C:\Users\L.L\.m2\repository\org\apache\poi\poi-ooxml\5.4.1\poi-ooxml-5.4.1.jar;C:\Users\L.L\.m2\repository\org\apache\poi\poi\5.4.1\poi-5.4.1.jar;C:\Users\L.L\.m2\repository\org\apache\commons\commons-math3\3.6.1\commons-math3-3.6.1.jar;C:\Users\L.L\.m2\repository\com\zaxxer\SparseBitSet\1.3\SparseBitSet-1.3.jar;C:\Users\L.L\.m2\repository\org\apache\poi\poi-ooxml-lite\5.4.1\poi-ooxml-lite-5.4.1.jar;C:\Users\L.L\.m2\repository\org\apache\xmlbeans\xmlbeans\5.3.0\xmlbeans-5.3.0.jar;C:\Users\L.L\.m2\repository\commons-io\commons-io\2.18.0\commons-io-2.18.0.jar;C:\Users\L.L\.m2\repository\com\github\virtuald\curvesapi\1.08\curvesapi-1.08.jar;C:\Users\L.L\.m2\repository\org\apache\logging\log4j\log4j-api\2.25.5\log4j-api-2.25.5.jar;C:\Users\L.L\.m2\repository\org\apache\commons\commons-collections4\4.4\commons-collections4-4.4.jar;C:\Users\L.L\.m2\repository\org\apache\commons\commons-compress\1.27.1\commons-compress-1.27.1.jar;C:\Users\L.L\.m2\repository\commons-codec\commons-codec\1.17.1\commons-codec-1.17.1.jar;C:\Users\L.L\.m2\repository\org\apache\commons\commons-lang3\3.18.0\commons-lang3-3.18.0.jar;C:\Users\L.L\.m2\repository\org\slf4j\slf4j-api\2.0.16\slf4j-api-2.0.16.jar;C:\Users\L.L\.m2\repository\org\apache\logging\log4j\log4j-to-slf4j\2.25.5\log4j-to-slf4j-2.25.5.jar;C:\Users\L.L\.m2\repository\ch\qos\logback\logback-classic\1.5.34\logback-classic-1.5.34.jar;C:\Users\L.L\.m2\repository\ch\qos\logback\logback-core\1.5.34\logback-core-1.5.34.jar;C:\Users\L.L\.m2\repository\org\junit\jupiter\junit-jupiter\5.12.2\junit-jupiter-5.12.2.jar;C:\Users\L.L\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.12.2\junit-jupiter-api-5.12.2.jar;C:\Users\L.L\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\L.L\.m2\repository\org\junit\platform\junit-platform-commons\1.12.2\junit-platform-commons-1.12.2.jar;C:\Users\L.L\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\L.L\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.12.2\junit-jupiter-params-5.12.2.jar;C:\Users\L.L\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.12.2\junit-jupiter-engine-5.12.2.jar;C:\Users\L.L\.m2\repository\org\junit\platform\junit-platform-engine\1.12.2\junit-platform-engine-1.12.2.jar;"/>
+    <property name="java.vm.vendor" value="Oracle Corporation"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="user.variant" value=""/>
+    <property name="java.vendor.url" value="https://java.oracle.com/"/>
+    <property name="user.timezone" value="Asia/Shanghai"/>
+    <property name="os.name" value="Windows 11"/>
+    <property name="java.vm.specification.version" value="21"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="user.country" value="CN"/>
+    <property name="sun.boot.library.path" value="C:\Program Files\Java\jdk-21.0.11\bin"/>
+    <property name="sun.java.command" value="C:\Users\L.L\AppData\Local\Temp\surefire17158329667209885672\surefirebooter-20261113190219673_3.jar C:\Users\L.L\AppData\Local\Temp\surefire17158329667209885672 2026-11-13T19-02-19_534-jvmRun1 surefire-20261113190219673_1tmp surefire_0-20261113190219673_2tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="test" value="com.billing.backup.BackupPathMigrationReconciliationTest#t12ExternalSymbolicLinkWithMatchingShaIsRejected+t12InternalSymbolicLinkWithMatchingShaIsRejected"/>
+    <property name="surefire.test.class.path" value="C:\Users\L.L\Desktop\billing\target\test-classes;C:\Users\L.L\Desktop\billing\target\classes;C:\Users\L.L\.m2\repository\org\openjfx\javafx-controls\21.0.12\javafx-controls-21.0.12.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-controls\21.0.12\javafx-controls-21.0.12-win.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-graphics\21.0.12\javafx-graphics-21.0.12.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-graphics\21.0.12\javafx-graphics-21.0.12-win.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-base\21.0.12\javafx-base-21.0.12.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-base\21.0.12\javafx-base-21.0.12-win.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-fxml\21.0.12\javafx-fxml-21.0.12.jar;C:\Users\L.L\.m2\repository\org\openjfx\javafx-fxml\21.0.12\javafx-fxml-21.0.12-win.jar;C:\Users\L.L\.m2\repository\org\xerial\sqlite-jdbc\3.53.4.0\sqlite-jdbc-3.53.4.0.jar;C:\Users\L.L\.m2\repository\net\java\dev\jna\jna-platform\5.17.0\jna-platform-5.17.0.jar;C:\Users\L.L\.m2\repository\net\java\dev\jna\jna\5.17.0\jna-5.17.0.jar;C:\Users\L.L\.m2\repository\com\fasterxml\jackson\core\jackson-databind\2.18.11\jackson-databind-2.18.11.jar;C:\Users\L.L\.m2\repository\com\fasterxml\jackson\core\jackson-annotations\2.18.11\jackson-annotations-2.18.11.jar;C:\Users\L.L\.m2\repository\com\fasterxml\jackson\core\jackson-core\2.18.11\jackson-core-2.18.11.jar;C:\Users\L.L\.m2\repository\com\fasterxml\jackson\datatype\jackson-datatype-jsr310\2.18.11\jackson-datatype-jsr310-2.18.11.jar;C:\Users\L.L\.m2\repository\org\apache\poi\poi-ooxml\5.4.1\poi-ooxml-5.4.1.jar;C:\Users\L.L\.m2\repository\org\apache\poi\poi\5.4.1\poi-5.4.1.jar;C:\Users\L.L\.m2\repository\org\apache\commons\commons-math3\3.6.1\commons-math3-3.6.1.jar;C:\Users\L.L\.m2\repository\com\zaxxer\SparseBitSet\1.3\SparseBitSet-1.3.jar;C:\Users\L.L\.m2\repository\org\apache\poi\poi-ooxml-lite\5.4.1\poi-ooxml-lite-5.4.1.jar;C:\Users\L.L\.m2\repository\org\apache\xmlbeans\xmlbeans\5.3.0\xmlbeans-5.3.0.jar;C:\Users\L.L\.m2\repository\commons-io\commons-io\2.18.0\commons-io-2.18.0.jar;C:\Users\L.L\.m2\repository\com\github\virtuald\curvesapi\1.08\curvesapi-1.08.jar;C:\Users\L.L\.m2\repository\org\apache\logging\log4j\log4j-api\2.25.5\log4j-api-2.25.5.jar;C:\Users\L.L\.m2\repository\org\apache\commons\commons-collections4\4.4\commons-collections4-4.4.jar;C:\Users\L.L\.m2\repository\org\apache\commons\commons-compress\1.27.1\commons-compress-1.27.1.jar;C:\Users\L.L\.m2\repository\commons-codec\commons-codec\1.17.1\commons-codec-1.17.1.jar;C:\Users\L.L\.m2\repository\org\apache\commons\commons-lang3\3.18.0\commons-lang3-3.18.0.jar;C:\Users\L.L\.m2\repository\org\slf4j\slf4j-api\2.0.16\slf4j-api-2.0.16.jar;C:\Users\L.L\.m2\repository\org\apache\logging\log4j\log4j-to-slf4j\2.25.5\log4j-to-slf4j-2.25.5.jar;C:\Users\L.L\.m2\repository\ch\qos\logback\logback-classic\1.5.34\logback-classic-1.5.34.jar;C:\Users\L.L\.m2\repository\ch\qos\logback\logback-core\1.5.34\logback-core-1.5.34.jar;C:\Users\L.L\.m2\repository\org\junit\jupiter\junit-jupiter\5.12.2\junit-jupiter-5.12.2.jar;C:\Users\L.L\.m2\repository\org\junit\jupiter\junit-jupiter-api\5.12.2\junit-jupiter-api-5.12.2.jar;C:\Users\L.L\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\L.L\.m2\repository\org\junit\platform\junit-platform-commons\1.12.2\junit-platform-commons-1.12.2.jar;C:\Users\L.L\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\L.L\.m2\repository\org\junit\jupiter\junit-jupiter-params\5.12.2\junit-jupiter-params-5.12.2.jar;C:\Users\L.L\.m2\repository\org\junit\jupiter\junit-jupiter-engine\5.12.2\junit-jupiter-engine-5.12.2.jar;C:\Users\L.L\.m2\repository\org\junit\platform\junit-platform-engine\1.12.2\junit-platform-engine-1.12.2.jar;"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="user.home" value="C:\Users\L.L"/>
+    <property name="user.language" value="zh"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.version.date" value="2026-04-21"/>
+    <property name="java.home" value="C:\Program Files\Java\jdk-21.0.11"/>
+    <property name="file.separator" value="\"/>
+    <property name="basedir" value="C:\Users\L.L\Desktop\billing"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="surefire.real.class.path" value="C:\Users\L.L\AppData\Local\Temp\surefire17158329667209885672\surefirebooter-20261113190219673_3.jar"/>
+    <property name="user.script" value=""/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="java.runtime.version" value="21.0.11+9-LTS-211"/>
+    <property name="billing.logs.dir" value="C:\Users\L.L\Desktop\billing\target/test-logs"/>
+    <property name="user.name" value="L.L"/>
+    <property name="stdout.encoding" value="GBK"/>
+    <property name="path.separator" value=";"/>
+    <property name="os.version" value="10.0"/>
+    <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="jnidispatch.path" value="C:\Users\L.L\AppData\Local\Temp\jna-74538\jna15396726079618350596.dll"/>
+    <property name="java.vm.name" value="Java HotSpot(TM) 64-Bit Server VM"/>
+    <property name="localRepository" value="C:\Users\L.L\.m2\repository"/>
+    <property name="jna.loaded" value="true"/>
+    <property name="java.vendor.url.bug" value="https://bugreport.java.com/bugreport/"/>
+    <property name="java.io.tmpdir" value="C:\Users\L.L\AppData\Local\Temp\"/>
+    <property name="java.version" value="21.0.11"/>
+    <property name="user.dir" value="C:\Users\L.L\Desktop\billing"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="sun.os.patch.level" value=""/>
+    <property name="native.encoding" value="GBK"/>
+    <property name="java.library.path" value="C:\Program Files\Java\jdk-21.0.11\bin;C:\Windows\Sun\Java\bin;C:\Windows\system32;C:\Windows;C:\Program Files\ImageMagick-7.1.2-Q16-HDRI;C:\Program Files\Common Files\Oracle\Java\javapath;D:\py\Scripts\;D:\py\;D:\Scripts\;D:\;C:\Windows\system32;C:\Windows;C:\Windows\System32\Wbem;C:\Windows\System32\WindowsPowerShell\v1.0\;C:\Windows\System32\OpenSSH\;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Program Files\NVIDIA Corporation\NVIDIA App\NvDLISR;C:\Program Files\dotnet\;D:\java\bin;D:\java\jre\bin;C:\Program Files\Git\cmd;C:\Program Files\nodejs\;C:\Users\L.L\.cargo\bin;C:\Users\L.L\.grok\bin;C:\Program Files (x86)\sox-14-4-2;c:\Users\L.L\AppData\Local\Programs\Trae CN\bin;C:\Users\L.L\AppData\Local\Programs\Python\Python311\Scripts\;C:\Users\L.L\AppData\Local\Programs\Python\Python311\;C:\Users\L.L\AppData\Local\Microsoft\WindowsApps;D:\PyCharm 2025.3.3\bin;D:\idea\IntelliJ IDEA 2026.1\bin;C:\Users\L.L\AppData\Local\Programs\cursor\resources\app\bin;C:\Users\L.L\AppData\Local\Programs\Ollama;C:\tools\apache-maven-3.9.9\bin;C:\Users\L.L\Tools\Redis;C:\Users\L.L\AppData\Local\Programs\gh-cli\bin;C:\Users\L.L\.lmstudio\bin;C:\Users\L.L\AppData\Roaming\npm;."/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="stderr.encoding" value="GBK"/>
+    <property name="java.vendor" value="Oracle Corporation"/>
+    <property name="java.vm.version" value="21.0.11+9-LTS-211"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="java.class.version" value="65.0"/>
+  </properties>
+  <testcase name="t12InternalSymbolicLinkWithMatchingShaIsRejected" classname="com.billing.backup.BackupPathMigrationReconciliationTest" time="1.289">
+    <system-out><![CDATA[2026-11-13 19:02:20.801 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\junit-3849858163718895837\prog\data\billing.db
+2026-11-13 19:02:20.848 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-13 19:02:20.854 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-13 19:02:20.865 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-13 19:02:20.873 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-13 19:02:20.887 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-13 19:02:20.895 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-13 19:02:20.912 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-13 19:02:20.915 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-13 19:02:20.919 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-13 19:02:20.922 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-13 19:02:20.930 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-13 19:02:20.936 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-13 19:02:20.947 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-13 19:02:20.956 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-13 19:02:20.966 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-13 19:02:20.975 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-13 19:02:20.978 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-13 19:02:20.978 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-13 19:02:20.987 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-13 19:02:21.377 INFO  [main] com.billing.service.TransactionService - 已记账：账单 1
+2026-11-13 19:02:21.422 INFO  [main] com.billing.backup.BackupService - 已生成备份（手动备份）：backup_2026-11-13_190221_MANUAL.db（1 笔账单，1.2 MB）
+2026-11-13 19:02:21.431 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-13 19:02:21.447 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\junit-3849858163718895837\moved-prog\data\billing.db
+2026-11-13 19:02:21.447 INFO  [main] com.billing.db.Migrator - 数据库结构已是最新（schema v17）
+2026-11-13 19:02:21.449 WARN  [main] com.billing.backup.BackupService - 备份路径迁移检查跳过（候选不是普通文件）：C:\Users\L.L\AppData\Local\Temp\junit-3849858163718895837\moved-prog\backup\backup_2026-11-13_190221_MANUAL.db
+2026-11-13 19:02:21.501 INFO  [main] com.billing.db.Database - 数据库已关闭
+]]></system-out>
+  </testcase>
+  <testcase name="t12ExternalSymbolicLinkWithMatchingShaIsRejected" classname="com.billing.backup.BackupPathMigrationReconciliationTest" time="0.328">
+    <system-out><![CDATA[2026-11-13 19:02:21.530 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\junit-66527770149891135\prog\data\billing.db
+2026-11-13 19:02:21.541 INFO  [main] com.billing.db.Migrator - 已应用迁移 v1（V1__init.sql，共 118 条语句）
+2026-11-13 19:02:21.544 INFO  [main] com.billing.db.Migrator - 已应用迁移 v2（V2__family_security.sql，共 18 条语句）
+2026-11-13 19:02:21.547 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-13 19:02:21.556 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-13 19:02:21.566 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-13 19:02:21.571 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-13 19:02:21.584 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-13 19:02:21.586 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-13 19:02:21.589 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-13 19:02:21.592 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-13 19:02:21.599 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-13 19:02:21.606 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-13 19:02:21.617 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-13 19:02:21.625 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-13 19:02:21.632 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-13 19:02:21.640 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-13 19:02:21.642 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-13 19:02:21.642 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-13 19:02:21.643 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-13 19:02:21.728 INFO  [main] com.billing.service.TransactionService - 已记账：账单 1
+2026-11-13 19:02:21.766 INFO  [main] com.billing.backup.BackupService - 已生成备份（手动备份）：backup_2026-11-13_190221_MANUAL.db（1 笔账单，1.2 MB）
+2026-11-13 19:02:21.777 INFO  [main] com.billing.db.Database - 数据库已关闭
+2026-11-13 19:02:21.789 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\junit-66527770149891135\moved-prog\data\billing.db
+2026-11-13 19:02:21.790 INFO  [main] com.billing.db.Migrator - 数据库结构已是最新（schema v17）
+2026-11-13 19:02:21.791 WARN  [main] com.billing.backup.BackupService - 备份路径迁移检查跳过（候选不是普通文件）：C:\Users\L.L\AppData\Local\Temp\junit-66527770149891135\moved-prog\backup\backup_2026-11-13_190221_MANUAL.db
+2026-11-13 19:02:21.835 INFO  [main] com.billing.db.Database - 数据库已关闭
+]]></system-out>
+  </testcase>
+</testsuite>

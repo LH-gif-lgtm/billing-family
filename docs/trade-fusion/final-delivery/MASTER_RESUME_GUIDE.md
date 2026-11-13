@@ -397,3 +397,37 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 下一可执行：继续检查 FINAL_PROJECT_ACCEPTANCE 中不依赖真实数据/管理员/
   供应商的正式用户场景；若只剩外部条件，按 EXTERNAL_BLOCKED 报告最小人工
   操作。
+
+
+## 2026-11-13 G0-2 管理员 PASS 检查点
+
+- 实际 HEAD：以 `git log -1` 为准（本检查点之前为 `b01c9f7`）；工作区仍只有
+  3 个 R6/R7 遗留修改和用户未跟踪目录。
+- 管理员真实执行 `tools\trade\Invoke-G02SymlinkTests.ps1 -Run`，原始结果：
+  `elevated=True`、`mavenExit=0`、`Tests run: 2, Failures: 0, Errors: 0,
+  Skipped: 0`、`result=G02_PASS`。助手文件同时记录
+  `privilegePresent=True privilegeEnabled=False`；接收器按“`elevated=True`
+  或 privilege 标记 + 原始 Surefire 2/0/0/0 + Maven BUILD SUCCESS”判定，
+  不因 `privilegeEnabled=False` 否定零跳过通过。
+- 接收命令：
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools\trade\Accept-G02Evidence.ps1 `
+    -SurefireXml target\surefire-reports\TEST-com.billing.backup.BackupPathMigrationReconciliationTest.xml `
+    -RunLog build\g02-symlink\G02_EVIDENCE.txt `
+    -MavenLog build\g02-symlink\mvn-g02.txt
+  ```
+
+  输出 `result=G02_PASS`；证据归档
+  `evidence/gate0/g02-pass-20261113-1907/`（含 XML、TXT、助手摘要、Maven 日志、
+  接收报告、SHA256SUMS）。
+- 状态：**G0-2 PASS**；**Gate 0 仍 BLOCKED**（G0-1 A OPEN / B BLOCKED，
+  D-05～D-11 未批）。G0-2 PASS 不得解释为整个 Gate 0 PASS。
+- 下一可执行（均需外部条件）：
+  1. G0-1：提交供应商报告或批准补偿；修复后重跑复现脚本，要求封印
+     `pathAnalysis` 有与调用图等价的证据。
+  2. MSI 真实 2.1.0→2.1.1 升级/回滚：干净 Windows VM/测试用户。
+  3. 真实 MDB：授权隔离副本。
+  4. D-05～D-11：业务签字。
+- 未做：未接正式敏感 Service/Repository，未改 Schema V17，未触碰真实账本/
+  旧 MDB/发行物，未提权，未 push。

@@ -1,0 +1,10 @@
+﻿surefire=C:\Users\L.L\Desktop\billing\target\surefire-reports\TEST-com.billing.backup.BackupPathMigrationReconciliationTest.xml
+runLog=build/g02-symlink/G02_EVIDENCE.txt
+mavenLog=build/g02-symlink/mvn-g02.txt
+suite=com.billing.backup.BackupPathMigrationReconciliationTest
+tests=2 skipped=0 failures=0 errors=0
+testNames=t12InternalSymbolicLinkWithMatchingShaIsRejected,t12ExternalSymbolicLinkWithMatchingShaIsRejected
+logElevated=True logPrivilege=False logSurefireZeroSkip=True
+mavenBuildSuccess=True mavenSummaryZeroSkip=True
+result=G02_PASS
+checkedAt=2026-11-13T19:07:37.9042985+08:00

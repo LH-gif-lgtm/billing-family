@@ -19,10 +19,10 @@
 
 - 现代 reactor：169 项全过（UI Kit 2 / 共享 11 / 集成 108 / 原型 48）；正式全量（GUI 启用）1297/0/0/2（仅符号链接 skip）。
 - 当前候选：`build/r12-rc`，sourceCommit `7ba77b8`，`RC_PROVENANCE_VERIFIED`。
-- 主要边界：正式 Service/Repository 接线、真实 MDB、MSI、G0-2、财务政策。
+- 主要边界：正式 Service/Repository 接线、真实 MDB、MSI、G0-1、财务政策。
 
 ## 下一步（可自主）
 
 1. 用户文档/恢复手册与迁移说明补齐。
 2. 不依赖正式数据的覆盖补强与验收证据索引。
-3. 外部条件满足后：G0-2 管理员用例、WiX 安装生命周期、授权 MDB 解码、正式集成。
+3. 外部条件满足后：G0-1 供应商/补偿结论、WiX 安装生命周期、授权 MDB 解码、正式集成。

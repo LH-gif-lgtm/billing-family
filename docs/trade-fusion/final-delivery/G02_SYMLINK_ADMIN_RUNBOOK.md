@@ -49,8 +49,20 @@ mvn -o -B -Dtest="com.billing.backup.BackupPathMigrationReconciliationTest#t12Ex
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\trade\Accept-G02Evidence.ps1 `
   -SurefireXml target\surefire-reports\TEST-com.billing.backup.BackupPathMigrationReconciliationTest.xml `
-  -RunLog build\g02-symlink\G02_EVIDENCE.txt
+  -RunLog build\g02-symlink\G02_EVIDENCE.txt `
+  -MavenLog build\g02-symlink\mvn-g02.txt
 ```
+
+`-MavenLog` 为新增参数：助手摘要含 `elevated=True`/`mavenExit=0`，原始 Maven
+日志含 `BUILD SUCCESS` 与 `Tests run: 2, Failures: 0, Errors: 0, Skipped: 0`，
+两者必须一致。
+
+**2026-11-13 管理员已执行并通过**：`elevated=True`、`Tests run: 2,
+Failures: 0, Errors: 0, Skipped: 0`，接收器输出 `G02_PASS`；证据归档
+`evidence/gate0/g02-pass-20261113-1907/`（含 SHA256SUMS）。
+助手文件记录 `privilegePresent=True privilegeEnabled=False`，但 `elevated=True`
+且原始测试零跳过，接收器按实际执行与原始证据判定 PASS；不因
+`privilegeEnabled=False` 否定零跳过通过。**G0-2 PASS 不等于 Gate 0 PASS。**
 
 只有输出 `G02_PASS`（tests=2、skipped=0、failures=0、errors=0、两个方法名齐全、
 日志含 `elevated=True` 或 `privilegeEnabled=True`、`Tests run: 2, Failures: 0,

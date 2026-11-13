@@ -5,6 +5,12 @@
 状态：**Gate 0 = BLOCKED；产品 = INCOMPLETE。** 本包只做核查、准备和安全独立工作，
 不把任何补偿或候选验收写成 Gate 0 PASS，也不接真实敏感数据。
 
+> 2026-11-13 更新：**G0-2 已 PASS**。管理员真实执行两条符号链接测试
+> `2 tests / 0 skipped / 0 failures / 0 errors`，`Accept-G02Evidence.ps1`
+> 复核原始 Surefire + 助手摘要 + Maven 日志 → `G02_PASS`；证据
+> `evidence/gate0/g02-pass-20261113-1907/`。**Gate 0 仍 BLOCKED**，剩余为
+> G0-1（A OPEN / B BLOCKED）与 D-05～D-11 政策。
+
 ## 0. 本次独立完成并已验证
 
 | 项 | 结果 | 证据 |

@@ -37,7 +37,7 @@ note=This result is not G0_PASS and not RELEASE_APPROVED.
 | 7 | 路径安全 | `PathBoundarySecurityTest` | 10 tests / 0 skip | PASS |
 | 8 | 备份恢复 | `BackupRestoreTest` | 19 tests / 0 skip（损坏拒绝、回滚、残留恢复） | PASS |
 | 9 | 修改文件/调用链审查 | `git diff` + Mimosa 单文件扫描 + PowerShell 语法/危险模式 | 26 个变更条目；0 个新增 Java 高危；0 个受保护路径越界；2 个 PowerShell 检查 0 问题 | PASS |
-| 10 | G0-2 符号链接状态 | `BackupPathMigrationReconciliationTest` | 24 tests / 2 skipped / 0 fail | **NOT_VERIFIED**（信息项，不计入通过） |
+| 10 | G0-2 符号链接状态 | `BackupPathMigrationReconciliationTest` | 该次隔离运行 24 tests / 2 skipped / 0 fail | **该次运行 NOT_VERIFIED**；管理员后续真实执行 2/0/0/0，接收器 `G02_PASS`（见 `evidence/gate0/g02-pass-20261113-1907/`） |
 
 汇总：
 
@@ -85,7 +85,8 @@ ISOLATED_ENGINEERING_CONTROLS_VERIFIED
 该判定只表示上述隔离控制真实执行并通过；不表示：
 
 - 封印扫描已覆盖 Java 路径分析（G0-1 仍 BLOCKED）；
-- G0-2 符号链接已通过（2 项仍 skip）；
+- G0-2 符号链接已通过（该次非管理员运行 2 项仍 skip；管理员后续独立运行已
+  2/0/0/0 并 `G02_PASS`，见 `evidence/gate0/g02-pass-20261113-1907/`）；
 - MSI 安装/升级/卸载已验收；
 - 真实 MDB 迁移、财务政策或发行已批准。
 
