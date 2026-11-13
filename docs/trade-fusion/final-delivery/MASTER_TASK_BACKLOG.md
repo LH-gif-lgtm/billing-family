@@ -41,7 +41,7 @@
 | R12-07h | 安装 | 本地 WiX 3.14.1 + per-machine MSI 构建 + 载荷/哈希/GUI 提取验证 | R12-07f | DONE（生命周期 BLOCKED） | MSI `c7c10fe3…`；载荷 jar 一致；安装/升级/卸载需管理员环境 |
 | R12-08 | 文档 | 候选使用、备份恢复、更新卸载、故障排查与限制说明 | R12-07f | DONE | CANDIDATE_USER_GUIDE.md；明确非正式发行 |
 | R12-09 | 文档 | 候选发行说明、风险登记、依赖图与依赖评审校正 | R12-07g | DONE | CANDIDATE_RELEASE_NOTES.md；RK-01/02 CLOSED、RK-09 新登记 |
-| R12-10 | UI | 正式 JavaFX 桌面 E2E（采购/销售/退货/质量/退款/核销/对账/视觉矩阵/1 万行） | 正式 Billing | DONE（原生保存 1 项 skip） | 19 run / 18 pass / 0 fail / 1 skip；272 截图 |
+| R12-10 | UI | 正式 JavaFX 桌面 E2E（采购/销售/退货/质量/退款/核销/原生保存/视觉矩阵/1 万行） | 正式 Billing | DONE | 19 个用例全部执行（18 主运行 + 原生保存 1）、0 fail、0 skip；272+ 截图 |
 | GATE-01 | Gate0 | G0-1 原始证据、工具修复方案、补偿控制与局限 | 无 | DONE（准备） | GATE0_UNBLOCK_PACKAGE.md；R7 控制组通过；G0-1 仍 BLOCKED |
 | GATE-02 | Gate0 | G0-2 管理员助手、准确类/方法/命令/判定 | 无 | DONE（准备） | G02_SYMLINK_ADMIN_RUNBOOK.md；非管理员 2 skip |
 | GATE-03 | 安装 | WiX 3.14.1 本地 ZIP 方案与 MSI 生命周期矩阵 | 无 | DONE（准备） | WIX_LOCAL_INSTALL_AND_MSI_PLAN.md |

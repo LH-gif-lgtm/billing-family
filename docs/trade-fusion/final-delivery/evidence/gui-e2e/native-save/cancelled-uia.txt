@@ -1,0 +1,2 @@
+Verified Java owner PID, #32770 and expected title; scenario=Normal
+Picker closed normally
