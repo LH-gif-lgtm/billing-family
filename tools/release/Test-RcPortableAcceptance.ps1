@@ -183,6 +183,21 @@ $programDb = Join-Path $a2.App "data\billing.db"
 Add "A2.programDirDatabase=$([bool](Test-Path $programDb))"
 if (Test-Path $programDb) { Fail "A2 wrote a database into the program directory" }
 
+# Portable functional export smoke: same packaged jar, sandbox ledger, read-only CSV.
+$exportSmokeScript = Join-Path $repo "tools\acceptance\Test-PortableExportSmoke.ps1"
+$exportOut = & powershell -NoProfile -ExecutionPolicy Bypass -File $exportSmokeScript `
+    -Deployment (Join-Path $root "A") 2>&1
+$exportCode = $LASTEXITCODE
+$exportLine = ($exportOut | Where-Object { "$_" -match "EXPORT_OK" } | Select-Object -First 1)
+Add "A.exportExit=$exportCode"
+Add "A.exportResult=$exportLine"
+if ($exportCode -ne 0 -or -not $exportLine -or
+    $exportLine -notmatch "rows=144" -or
+    $exportLine -notmatch "bom=true" -or
+    $exportLine -notmatch "header=true") {
+    Fail "A portable CSV export smoke failed"
+}
+
 # Corrupt live DB must fail closed, preserve the file, and recover from a known-good copy.
 $liveDb = Join-Path $a.Data "LocalAppData\Billing\data\billing.db"
 $goodDb = "$liveDb.good"

@@ -431,3 +431,44 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   4. D-05～D-11：业务签字。
 - 未做：未接正式敏感 Service/Repository，未改 Schema V17，未触碰真实账本/
   旧 MDB/发行物，未提权，未 push。
+
+
+## 2026-11-13 财务政策隔离实现 / MDB 范围分析 / ZIP 导出检查点
+
+- 实际 HEAD：以 `git log -1` 为准（本批之前为 `5e1a4c1`）；工作区仍只有
+  3 个 R6/R7 遗留修改和用户未跟踪目录。
+- 财务政策：用户选择 **D-08=A、D-09=A、D-10=A、D-11=B（开票账龄+到期逾期
+  双口径）**。新增 `ApprovedFinancePolicy.java` 与 24 项测试，状态
+  `APPROVED_ISOLATED`（非 `FORMAL_APPROVED`）；正式会计待验。
+  - D-08：过账期归属、原出库成本恢复、正常/待检/报损、关账/重复/关联/重大
+    更正守卫；
+  - D-09：净销售扣折扣/退货、税不进毛利、销售运费单列、采购运费不二次扣、
+    COST 权限拒绝、经营贡献非净利润；
+  - D-10：期初/期末平均、月/季/年、在途排除、零/不可靠 undefined、成本口径
+    一致、日加权仅扩展位；
+  - D-11：开票账龄 + 到期逾期双报表、部分收款/多次核销/贷项/退款、重复回调、
+    跨年/边界/无到期日/截止日早于开票日、预览不自动坏账。
+- 回归：`ApprovedFinancePolicyTest` 24/0/0/0；
+  `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify`
+  → UI Kit 2 / 共享 11 / 集成 139 / 原型 48 = 200，0 fail / 0 error / 0 skip。
+- MDB 范围：`TARGET_SCOPE_AND_RELEASE_DECISIONS.md` 提供拟定变更、范围对照、
+  10 个问题的直接回答、影响清单与“不删除代码”的边界。真实 MDB 仍
+  **NOT_VERIFIED / OUT_OF_SCOPE_PENDING_CONFIRMATION**，待用户确认。
+- 期初建账：发现 `OPENING_BALANCE_UNCONFIRMED` 缺口；新增隔离
+  `OpeningBalancePlan`（6 项测试）校验现金/应收/应付/库存/权益平衡、重复/
+  负数/日期与预览；**受权写库、审计、库存成本衔接仍未实现**，见
+  `OPENING_BALANCE_ISOLATED_PLAN.md`。
+- ZIP 便携：`Test-RcPortableAcceptance.ps1` 增加导出冒烟（144 行、BOM、表头）
+  与替换/损坏库/坏配置；`PORTABLE_DEPLOYMENT_VERIFIED`。MSI 仍
+  **NOT_VERIFIED**，不因便携通过而标记。
+- G0-2：**PASS**（管理员 2/0/0/0；`G02_PASS`；证据
+  `evidence/gate0/g02-pass-20261113-1907/`）。
+- G0-1：**BLOCKED**（A OPEN / B BLOCKED）；Gate 0 仍 BLOCKED，G0-2 PASS
+  不等于 Gate 0 PASS。
+- 下一步可执行（按依赖）：
+  1. 用户确认 MDB 范围变更；确认后更新验收 #9/用户指南，不删除代码。
+  2. 若批准期初建账继续，设计受权写入/审计/冲销与成本池衔接（隔离、合成数据）。
+  3. D-08～D-11 正式会计适用性验证（科目/税额/结账/披露/真实样本）。
+  4. G0-1 供应商/补偿；MSI 干净 VM；真实 MDB 仅授权副本；多用户/DPI。
+- 未做：未接正式敏感 Service/Repository，未改 Schema V17，未触碰真实账本/
+  旧 MDB/发行物，未提权，未 push。

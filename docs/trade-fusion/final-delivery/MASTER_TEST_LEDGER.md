@@ -56,6 +56,10 @@
 | G0-1 Semgrep core 复跑 | 设置 `MIMOSA_SEMGREP_CORE_PATH` 后 `scan --deep` | 输出与默认逐字节相同（SHA-256 `121183ac…`）；Java IR 仍 partial | 2026-11-13 |
 | G0-2 接收器硬化 | `Accept-G02Evidence.ps1` 非管理员真实报告 + 标注合成形状 | 非管理员 `G02_REJECTED`（skipped=2、无特权标记、无 2/0/0/0）；合成形状 `G02_PASS`（仅逻辑自测，非真实证据）；G0-2 仍 NOT_VERIFIED | 2026-11-13 |
 | **G0-2 管理员 PASS** | `Invoke-G02SymlinkTests.ps1 -Run` + `Accept-G02Evidence.ps1 -RunLog ... -MavenLog ...` | XML `tests=2 skipped=0 failures=0 errors=0`；两方法名齐全；`elevated=True`、`mavenExit=0`、Maven `BUILD SUCCESS`；输出 `G02_PASS` | 2026-11-13 |
+| R12-03c 政策隔离实现 | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test -Dtest=ApprovedFinancePolicyTest` | 24/0/0/0；D-08/09/10/11 正负例与双口径预览 | 2026-11-13 |
+| R12-03c 现代回归 | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 139 / 原型 48 = 200，0 fail / 0 error / 0 skip | 2026-11-13 |
+| R12-07l 期初计划 | `mvn ... -Dtest=ApprovedFinancePolicyTest,OpeningBalancePlanTest` | 31/0/0/0；期初平衡/差额/重复/负数/日期/预览 7 项 | 2026-11-13 |
+| R12-07k 便携导出 | `Test-PortableExportSmoke.ps1`（portable acceptance 内） | `EXPORT_OK rows=144 bytes=13750 bom=true header=true`；exit 0 | 2026-11-13 |
 | G0-1 Git 门禁 ENOBUFS | `mimosa scan . --deep --no-deps --json`（默认与 10k 边上限） | 默认输出 362,973,435 bytes（callGraph 228,924,639、100,000 边、truncated）；10k 边 35,583,650 bytes 但仍 partial；`scanner_enobufs` 为结构性 | 2026-11-13 |
 | GATE-13 隔离控制 | `Test-IsolatedEngineeringControls.ps1` | `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`：IR enforce sink 2 high/安全 0；现代 22/0/0/0；正式 42/0/0/0；G0-2 24/2 skip；真实账本元数据不变 | 2026-11-13 |
 | R12-07k 便携替换/配置恢复 | `Test-RcPortableAcceptance.ps1`（扩展） | `PORTABLE_DEPLOYMENT_VERIFIED`：A2 替换 GUI/check/backup 145；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5 无回退；恢复 145 | 2026-11-13 |

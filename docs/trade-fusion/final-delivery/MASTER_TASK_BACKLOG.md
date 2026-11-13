@@ -13,8 +13,9 @@
 | R12-01 | 报表 | 25 数据集 + 设计器完整收口（a–e） | R11 | DONE | 集成 42、原型 48、Stage 13 |
 | R12-02a | 智能库存 | 共享模块 `billing-inventory-intelligence`；R11 全量使用 | R10/R11 | VERIFIED | 共享金标准 9 项 + 集成 26 项通过，提交 7d76dc7 |
 | R12-02b | 智能库存 | R10 全量委托共享模块；包迁移与依赖白名单审计 | 7d76dc7 | DONE | reactor 全绿：共享 11、集成 26→31、原型 48（Stage 13）提交 0aa7739 |
-| R12-03 | 财务口径 | 四项指标事实审计 + FinanceMetrics 契约 + 6 项金标准 | 正式成本审计 | DONE（政策项待批） | R12_FINANCE_METRICS_AUDIT.md；D-08..D-11 |
-| R12-03b | 财务口径 | D-08～D-11 选项包 + 4 项数字示例测试 | R12-03 | DONE（政策待批） | R12_POLICY_DECISION_PACK.md；FORMULA_TESTED，非正式默认 |
+| R12-03 | 财务口径 | 四项指标事实审计 + FinanceMetrics 契约 + 6 项金标准 | 正式成本审计 | DONE（政策已选；正式会计待验） | R12_FINANCE_METRICS_AUDIT.md；D-08..D-11 |
+| R12-03b | 财务口径 | D-08～D-11 选项包 + 4 项数字示例测试 | R12-03 | DONE（政策已选；正式会计待验） | R12_POLICY_DECISION_PACK.md；FORMULA_TESTED，非正式默认 |
+| R12-03c | 财务口径 | D-08=A/D-09=A/D-10=A/D-11=B 隔离实现：成本关联/退货类型、净销售与 COST 权限、周转期间与在途、开票+到期双口径、活动/预览 | R12-03b | DONE（APPROVED_ISOLATED） | ApprovedFinancePolicy.java；24 项测试；集成 139/0/0/0；正式会计待验 |
 | R12-04 | 授权契约 | 凭证端口 + 合成凭证 + 12 类负例 | R11 | DONE | 集成 54/54，R12_AUTHORIZATION_MATRIX.md |
 | R12-04b | 授权契约 | ReportGateway 对 COST_LEDGER 或 costSensitive 定义在网关边界强制 COST（run/export）；目录/映射一致性 | R12-04 | DONE | 集成 98/98；成本敏感数据集×2 操作负例 |
 | R12-04c | 授权契约 | 空模块集撤权不崩溃；MSI RemoveFile/快捷方式静态校验 | R12-04b | DONE | 集成 102/102；`INSTALLER_PACKAGE_VERIFIED` |
@@ -59,7 +60,8 @@
 | GATE-12 | Gate0 | 供应商级缺陷报告（最小样例/正负例/封印缺口/ENOBUFS/修复边界/问题清单） | GATE-11 | DONE（准备；未提交） | MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md；无授权渠道，未声称已提交 |
 | GATE-13 | Gate0 | 隔离工程安全控制套件（IR enforce/参数绑定/敏感读/成本导出/隔离/撤权/路径/备份/变更审查） | GATE-11 | DONE（隔离验证） | `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`；22+42 tests 0 skip；G0-2 24/2 skip；非 G0_PASS |
 | GATE-14 | Gate0 | 两个扫描问题分离记录（输出体积/ENOBUFS vs 封印路径覆盖） | GATE-12/13 | DONE（准备） | G0-1_TWO_ISSUES_SEPARATION.md；A OPEN、B BLOCKED |
-| R12-07k | 安装 | 便携版同版本替换（升级形状）、损坏实时库失败关闭、配置损坏失败关闭/恢复 | R12-07j | DONE（扩展验收） | `PORTABLE_DEPLOYMENT_VERIFIED` 扩展：A2 GUI/check/backup，145 账单；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5；真实版本升级 NOT_VERIFIED |
+| R12-07k | 安装 | 便携版同版本替换（升级形状）、导出冒烟、损坏实时库失败关闭、配置损坏失败关闭/恢复 | R12-07j | DONE（扩展验收） | `PORTABLE_DEPLOYMENT_VERIFIED` 扩展：A2 GUI/check/backup，145 账单；导出 144 行/BOM/表头；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5；真实版本升级 NOT_VERIFIED |
+| R12-07l | 期初 | 期初建账隔离计划/校验：现金、应收、应付、库存、权益平衡、重复/负数/日期、预览 | R12-06 范围分析 | DONE（隔离计划；写入未实现） | OpeningBalancePlan.java；7 项测试；正式受权写入/审计/库存成本衔接待做 |
 | GATE-05b | 决策 | D-08～D-11 集中确认表（公式/案例/默认行为） | 无 | DONE（准备） | D08_D11_CONFIRMATION.md；政策仍待批 |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
 

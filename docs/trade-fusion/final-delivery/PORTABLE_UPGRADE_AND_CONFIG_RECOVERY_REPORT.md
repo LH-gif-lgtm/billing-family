@@ -19,6 +19,9 @@
 3. **配置损坏失败关闭与恢复**：把 `config/app.properties` 的 `data.dir` 改为
    用户数据根外的路径，验证 CLI 以隔离错误退出、不会回退到程序目录、不会在
    外部路径创建数据库；恢复原配置后 145 账单可继续读取。
+4. **便携导出冒烟**：使用同一打包 jar 与沙箱账本，调用只读导出服务生成 CSV，
+   验证行数、UTF-8 BOM 与表头；不经过 UI，但验证便携包内实际 jar 的导出能力。
+   导出授权负例由正式 `ContractPermissionTest`/`VoucherSecurityTest` 覆盖。
 
 注意：这不是 2.1.0 → 2.1.1 的真实版本升级验收；MSI 升级/回滚仍需独立
 Windows 环境，状态仍为 **NOT_VERIFIED**。
@@ -42,6 +45,9 @@ A2.statsAfterReplacement=...账单总数=145...
 A2.backupExit=0
 A2.programDirDatabase=False
 
+A.exportExit=0
+A.exportResult=EXPORT_OK rows=144 file=...\export\账单_20261113_195422.csv bytes=13750 bom=true header=true
+
 A.corruptLiveDbExit=2
 A.corruptLiveDbMessage=执行失败：无法打开数据库文件...
 A.corruptLiveDbSizeBefore=1409024 sizeAfter=1409024
@@ -59,6 +65,8 @@ result=PORTABLE_DEPLOYMENT_VERIFIED
 ## 3. 判定与边界
 
 - 便携版替换后 GUI 可启动、体检通过、145 账单保留、可再次备份。
+- 便携导出冒烟：同一打包 jar 导出 144 条未作废账单（145 总数含 1 条作废），
+  CSV 有 UTF-8 BOM 与中文表头；导出授权负例由正式权限测试覆盖，不在本冒烟中替代。
 - 程序目录未出现 `data\billing.db`；数据仍在测试沙箱的
   `%LOCALAPPDATA%\Billing\data`。
 - 损坏的实时数据库被失败关闭（exit 2），文件大小/内容未被静默重建；用良好

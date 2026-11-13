@@ -1,7 +1,10 @@
 # R12-03b 财务政策选项包（D-08～D-11）
 
 日期：2026-11-13
-状态：**POLICY_PENDING — 未批准，不得作为生产默认**。
+状态：**APPROVED_ISOLATED — 用户已选择，正式会计适用性待验**。
+2026-11-13 用户选择 **D-08=A、D-09=A、D-10=A、D-11=B（双口径）**；
+隔离实现见 `D08_D11_APPROVED_ISOLATED_IMPLEMENTATION.md`。本文件保留选项历史，
+不得把 `APPROVED_ISOLATED` 写成 `FORMAL_APPROVED`。
 用途：把待决政策压缩成可选择项、数字示例和影响说明，供用户/会计一次性确认。
 计算能力证据：`FinancePolicyScenarioTest`（4 项，全部通过，`FORMULA_TESTED`）。
 

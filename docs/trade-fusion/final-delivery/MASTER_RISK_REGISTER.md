@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | RK-01 | R10/R11 库存算法双实现 | 高 | CLOSED | R12-02 共享模块，原型与集成均委托，隔离审计通过 |
 | RK-02 | 17 数据集仅定义 | 高 | CLOSED | R12-01 25 数据集全部执行，设计器与方案测试通过 |
-| RK-03 | 财务政策未定 | 高 | OPEN | R12-03b 选项包与数字示例；D-05～D-11 待用户/会计批准 |
+| RK-03 | 财务政策未定 | 高 | APPROVED_ISOLATED | 用户选择 D-08=A/D-09=A/D-10=A/D-11=B；隔离实现 24 项通过；正式会计适用性待验 |
 | RK-04 | G0-1 引擎覆盖不足 | 高 | BLOCKED | `G0-1_PIPELINE_LOSS_ANALYSIS.md`：封印投影不消费 Java callGraph facts；同一引擎 IR enforce 能检测 sink；Git 门禁 346 MiB/100k 边结构性 `scanner_enobufs`；Semgrep/MCP/PyCG 入口仍不完整 |
 | RK-12 | 封印扫描未运行 IR enforce | 高 | BLOCKED | `G0-1_TWO_ISSUES_SEPARATION.md`：A 输出体积 OPEN、B 封印覆盖 BLOCKED；供应商报告已备未提交；隔离控制 `ISOLATED_ENGINEERING_CONTROLS_VERIFIED` 不等于 G0_PASS |
 | RK-13 | 便携替换非真实版本升级 | 中 | PARTIAL | A2 同版本替换/坏配置恢复通过；MSI 2.1.0→2.1.1 升级/回滚仍 NOT_VERIFIED |
