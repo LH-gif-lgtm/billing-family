@@ -3,6 +3,7 @@ package com.billing.integration;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.billing.integration.contract.Contracts;
+import com.billing.integration.contract.ReportCatalog;
 import com.billing.integration.report.ReportGateway;
 import com.billing.integration.synthetic.SyntheticAdapters;
 import com.billing.integration.synthetic.SyntheticSessions;
@@ -66,10 +67,15 @@ class ReportGatewayTest {
 
     @Test void gatewayEnforcesCostAtBoundaryForEveryCostDataset() {
         var gateway = ReportGateway.synthetic(sessions, adapters);
-        var costDatasets = gateway.plans().stream()
-                .filter(plan -> plan.source() == ReportGateway.FormalSource.COST_LEDGER)
-                .map(ReportGateway.DatasetPlan::reportId).toList();
-        assertEquals(java.util.List.of("inventory-valuation", "inventory-capital", "abc"), costDatasets);
+        var definitions = ReportCatalog.definitions();
+        var costDatasets = definitions.stream().filter(definition -> definition.costSensitive())
+                .map(definition -> definition.id()).toList();
+        assertTrue(costDatasets.containsAll(java.util.List.of("inventory-valuation", "inventory-capital",
+                "abc", "party-aging")), "成本敏感数据集必须包含成本台账与金额类报表");
+        for (String id : costDatasets) {
+            assertTrue(gateway.requiresCost(id), id);
+        }
+        assertFalse(gateway.requiresCost("inventory-flow"), "非成本数据集不应被误伤");
         login("无成本权限");
         for (String id : costDatasets) {
             assertEquals(Contracts.ErrorCode.COST_DENIED, assertThrows(Contracts.AccessDeniedException.class,

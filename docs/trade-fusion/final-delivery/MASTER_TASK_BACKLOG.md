@@ -15,7 +15,7 @@
 | R12-03 | 财务口径 | 四项指标事实审计 + FinanceMetrics 契约 + 6 项金标准 | 正式成本审计 | DONE（政策项待批） | R12_FINANCE_METRICS_AUDIT.md；D-08..D-11 |
 | R12-03b | 财务口径 | D-08～D-11 选项包 + 4 项数字示例测试 | R12-03 | DONE（政策待批） | R12_POLICY_DECISION_PACK.md；FORMULA_TESTED，非正式默认 |
 | R12-04 | 授权契约 | 凭证端口 + 合成凭证 + 12 类负例 | R11 | DONE | 集成 54/54，R12_AUTHORIZATION_MATRIX.md |
-| R12-04b | 授权契约 | ReportGateway 对 COST_LEDGER 数据集在网关边界强制 COST（run/export） | R12-04 | DONE | 集成 94/94；3 数据集×2 操作负例 |
+| R12-04b | 授权契约 | ReportGateway 对 COST_LEDGER 或 costSensitive 定义在网关边界强制 COST（run/export） | R12-04 | DONE | 集成 94/94；全部成本敏感数据集×2 操作负例 |
 | R12-05a | UI | 凭证工作台迁移到 UI Kit（表格/分页/状态/权限拒绝） | R11 | DONE | Stage 4，提交见 HEAD |
 | R12-05b | UI | 主题/缩放、3 尺寸矩阵、关键控件 Bounds/越界断言 | R12-05a | DONE（真实 DPI NOT_VERIFIED） | 集成 72/72 |
 | R13-01 | 集成 | IntegrationBridge：默认无生产数据源、无回退、页面/模块/撤权校验 | R11 | DONE | 集成 65/65，本轮提交 |

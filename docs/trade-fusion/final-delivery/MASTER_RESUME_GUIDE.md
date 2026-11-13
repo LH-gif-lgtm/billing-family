@@ -155,8 +155,8 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 ## 2026-11-13 R12-04b 检查点
 
-- `ReportGateway.run/export` 现在按数据集来源在网关边界强制 COST：
-  `inventory-valuation`、`inventory-capital`、`abc` 在无 COST 时 run 与 export 均 `COST_DENIED`，
-  不依赖适配器自觉；管理员可正常执行。
+- `ReportGateway.run/export` 现在按数据集来源或定义声明在网关边界强制 COST：
+  全部 `costSensitive` 数据集在无 COST 时 run 与 export 均 `COST_DENIED`，不依赖适配器自觉；
+  非成本数据集不被误伤；管理员可正常执行。
 - 验证：集成 94/0/0/0（`ReportGatewayTest` 5 项）。
 - 未改变正式数据源状态：`FORMAL_UNCONFIGURED` 仍拒绝全部调用，Gate 0 未放行。

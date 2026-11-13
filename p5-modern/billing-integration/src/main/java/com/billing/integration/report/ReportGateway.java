@@ -3,6 +3,7 @@ package com.billing.integration.report;
 import static com.billing.integration.contract.Contracts.*;
 
 import com.billing.integration.contract.Contracts.Module;
+import com.billing.integration.contract.ReportCatalog;
 import com.billing.integration.synthetic.SyntheticAdapters;
 import com.billing.integration.synthetic.SyntheticSessions;
 import java.util.List;
@@ -95,18 +96,23 @@ public final class ReportGateway {
 
     public ReportResult run(String reportId, BusinessQuery query) {
         requireAvailable();
-        var plan = plan(reportId);
-        SyntheticSessions.require(sessions, Module.REPORTS, query.warehouseId(),
-                plan.source() == FormalSource.COST_LEDGER, false);
+        SyntheticSessions.require(sessions, Module.REPORTS, query.warehouseId(), requiresCost(reportId), false);
         return synthetic.new ReportAdapter().run(reportId, query);
     }
 
     public String export(String reportId, BusinessQuery query) {
         requireAvailable();
-        var plan = plan(reportId);
-        SyntheticSessions.require(sessions, Module.REPORTS, query.warehouseId(),
-                plan.source() == FormalSource.COST_LEDGER, true);
+        SyntheticSessions.require(sessions, Module.REPORTS, query.warehouseId(), requiresCost(reportId), true);
         return synthetic.new ReportAdapter().export(reportId, query);
+    }
+
+    /** 成本门禁在网关边界执行：成本台账来源或定义声明 costSensitive 都要求 COST。 */
+    public boolean requiresCost(String reportId) {
+        var plan = plan(reportId);
+        if (plan.source() == FormalSource.COST_LEDGER) return true;
+        return ReportCatalog.definitions().stream()
+                .filter(definition -> definition.id().equals(reportId))
+                .findFirst().map(definition -> definition.costSensitive()).orElse(false);
     }
 
     private static DatasetPlan plan(String id, FormalSource source) {
