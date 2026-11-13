@@ -345,7 +345,51 @@ public static ResultSet select(String sql) throws Exception {
 | `MIMOSA_SEMGREP_CORE_PATH` 复跑 | 输出与默认逐字节相同 | Java IR 仍固定 partial；不改变投影 |
 | MCP | 未注册；`mcp enable` 失败 | 宿主集成问题，不影响 CLI 覆盖率 |
 | PyCG | 面向 Python；未配置 | 不能补 Java 调用图 |
-| `scanner_enobufs` | `AUe` 把 `ENOBUFS` 映射为 `output_too_large`；maxBuffer 16 MiB，源码上限 128 KiB | 大文件会退回轻量前端，进一步降低覆盖；本例未触发 |
+| `scanner_enobufs`（单文件 AST） | `AUe` 把 `ENOBUFS` 映射为 `output_too_large`；maxBuffer 16 MiB，源码上限 128 KiB | 大文件会退回轻量前端，进一步降低覆盖；本例未触发 |
+| `scanner_enobufs`（Git 门禁） | 门禁 `spawnSync` maxBuffer 64 MiB；全仓 deep scan 输出 362,973,435 bytes，其中 `callGraph` 228,924,639 bytes、100,000 条边 | 门禁结构性 ENOBUFS，无法得到完整结论；见 7.1 |
+
+### 7.1 Git 门禁 `scanner_enobufs` 的实测
+
+提交 62bc45b 时门禁输出“未得到完整扫描结论（scanner_enobufs）”，随后按兼容
+策略继续。只读检查门禁实现后确认其命令为：
+
+```text
+spawnSync(node, [cli, "scan", <repo>, "--deep", "--no-deps", "--json",
+                 "--fail-on", "none"],
+          { timeout: 300000, maxBuffer: 64*1024*1024 })
+```
+
+实测全仓默认扫描：
+
+```text
+output bytes = 362,973,435 (346 MiB)
+callGraph 字段 = 228,924,639 bytes
+scannedFiles=737, discoveredSymbols=18,890
+emittedEdges=100,000（默认上限）, truncated=true
+reasons=[ambiguous-call-target, edge-limit-exceeded, ir-module-partial,
+         unresolved-call-target]
+callGraph.findings=0
+```
+
+即门禁的 JSON 含完整 `factsV1.edges`（10 万条、每条约 1.6–3.0 KiB），
+不是只含 findings/coverage；64 MiB 上限在本仓库必然被突破。这是结构性
+失败，不是偶发错误。
+
+候选补偿（**未批准、未使用**）：
+
+```text
+MIMOSA_CALLGRAPH_MAXEDGES=10000 mimosa scan . --deep --no-deps --json
+-> 35,583,650 bytes (33.9 MiB), emittedEdges=10,000, truncated=true,
+   status=partial, runStatus=inconclusive
+```
+
+10,000 条边可落入 64 MiB，但主动丢弃 90% 调用边，仍然
+`edge-limit-exceeded`/`partial`。它只能作为需 G0-1 正式批准的补偿控制，
+不能用来宣称完整扫描或 PASS。首选供应商修复是给门禁提供省略
+`factsV1.edges` 的 summary JSON（门禁只消费 findings/coverage），或流式解析
+子进程输出；单纯提高 maxBuffer 需要约 346 MiB 内存，是最不理想的选项。
+
+证据：`evidence/gate0/g01-flow/git-gate-enobufs.txt` / `.json`。
 
 结论：Semgrep 入口故障会降低第二意见和 generic AST 的成功率，但**不是**
 `pathAnalysis=0` 的直接原因；即使显式指向可用的 `semgrep-core.exe`，封印投影
@@ -383,6 +427,10 @@ public static ResultSet select(String sql) throws Exception {
    `MIMOSA_SEMGREP_CORE_PATH`。
 7. **修复或文档化 console entry**：`pysemgrep.exe`/`semgrep.exe` 在本机
    exit 1 且无 stderr；至少应回退到 `python -m semgrep` 并给出明确诊断。
+8. **Git 门禁 summary/流式输出**：门禁只需要 findings/coverage，不应把
+   10 万条 `factsV1.edges`（本仓库 229 MB）整体缓冲到 64 MiB maxBuffer。
+   建议增加省略 `factsV1.edges` 的 gate JSON 模式或流式解析；否则
+   `scanner_enobufs` 会对任何大型 Java 仓库结构性复现。
 
 ## 9. 复现与判定
 

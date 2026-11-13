@@ -7,7 +7,7 @@
 | RK-01 | R10/R11 库存算法双实现 | 高 | CLOSED | R12-02 共享模块，原型与集成均委托，隔离审计通过 |
 | RK-02 | 17 数据集仅定义 | 高 | CLOSED | R12-01 25 数据集全部执行，设计器与方案测试通过 |
 | RK-03 | 财务政策未定 | 高 | OPEN | R12-03b 选项包与数字示例；D-05～D-11 待用户/会计批准 |
-| RK-04 | G0-1 引擎覆盖不足 | 高 | BLOCKED | `G0-1_PIPELINE_LOSS_ANALYSIS.md`：封印投影不消费 Java callGraph facts；同一引擎 IR enforce 能检测 sink；Semgrep/MCP/PyCG 入口仍不完整 |
+| RK-04 | G0-1 引擎覆盖不足 | 高 | BLOCKED | `G0-1_PIPELINE_LOSS_ANALYSIS.md`：封印投影不消费 Java callGraph facts；同一引擎 IR enforce 能检测 sink；Git 门禁 346 MiB/100k 边结构性 `scanner_enobufs`；Semgrep/MCP/PyCG 入口仍不完整 |
 | RK-12 | 封印扫描未运行 IR enforce | 高 | BLOCKED | 9 文件复现：deep scan 21 symbols/23 edges，sealed pathAnalysis=0/findings=0；enforce 对 sink 2 high。需供应商修复或批准补偿 |
 | RK-05 | G0-2 符号链接未验 | 中 | BLOCKED | G02_SYMLINK_ADMIN_RUNBOOK.md；非管理员实测 2 skip，管理员窗口待批 |
 | RK-06 | 正式数据未接入 | 高 | 设计内 | Gate 0 关闭前禁止；正式源未配置时失败关闭 |

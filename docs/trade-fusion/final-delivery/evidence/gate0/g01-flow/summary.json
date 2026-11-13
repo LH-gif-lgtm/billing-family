@@ -202,5 +202,52 @@
     "semgrep_exe": "exit 1, no stdout/stderr",
     "python_module": "python -m semgrep --version exit 0 (deprecated entry)",
     "explicit_core_scan": "MIMOSA_SEMGREP_CORE_PATH set; scan-deep-with-semgrep-core.json is byte-identical to scan-deep.json"
+  },
+  "git_gate_enobufs": {
+    "schema": "billing-g01-git-gate-enobufs/v1",
+    "observedAt": "2026-11-13",
+    "hook": {
+      "command": "spawnSync(node, [cli, 'scan', repo, '--deep', '--no-deps', '--json', '--fail-on', 'none'])",
+      "maxBufferBytes": 67108864,
+      "errorCode": "scanner_enobufs",
+      "compatibilityMode": "continued with explicit warning; no security claim"
+    },
+    "fullScan": {
+      "outputBytes": 362973435,
+      "callGraphFieldBytes": 228924639,
+      "scannedFiles": 737,
+      "discoveredSymbols": 18890,
+      "emittedEdges": 100000,
+      "truncated": true,
+      "reasons": [
+        "ambiguous-call-target",
+        "edge-limit-exceeded",
+        "ir-module-partial",
+        "unresolved-call-target"
+      ],
+      "findings": 0
+    },
+    "cappedScan": {
+      "env": "MIMOSA_CALLGRAPH_MAXEDGES=10000",
+      "outputBytes": 35583650,
+      "emittedEdges": 10000,
+      "truncated": true,
+      "runStatus": "inconclusive",
+      "coverageStatus": "partial",
+      "reasons": [
+        "ambiguous-call-target",
+        "edge-limit-exceeded",
+        "ir-module-partial",
+        "unresolved-call-target"
+      ],
+      "approvedForUse": false,
+      "status": "candidate compensating control; requires G0-1 approval"
+    },
+    "supplierFixes": [
+      "gate/summary JSON mode omitting factsV1.edges",
+      "streaming child-output parsing",
+      "documented maxBuffer increase (least desirable; full output ~346 MiB)",
+      "surface edge-limit-exceeded on the ENOBUFS path"
+    ]
   }
 }

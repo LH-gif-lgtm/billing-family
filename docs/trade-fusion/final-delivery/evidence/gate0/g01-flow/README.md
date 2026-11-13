@@ -29,6 +29,7 @@
 | `repro-output.txt` | `Repro-G01-JavaFlow.ps1` 的成功输出 |
 | `hook-block.txt` | 写入门禁阻断 SQL 注入 sink 的原始观察 |
 | `semgrep-entry.txt` | Semgrep 托管入口、core、Python 模块入口的对照 |
+| `git-gate-enobufs.txt` / `.json` | Git 门禁 `scanner_enobufs` 实测：全仓输出 346 MiB、100k 边；10k 边补偿 33.9 MiB 但仍 partial |
 | `fixture/*.java.txt` | 合成样例；不进入产品构建、不执行、不连接数据库 |
 
 ## 样例数据流
@@ -90,6 +91,16 @@ whitelist (allowlist)      -> 0, exit 0
 constant SQL               -> 0, exit 0
 tainted builder only       -> 0, exit 0
 entry only                 -> 0, exit 0
+```
+
+Git 门禁 `scanner_enobufs`：
+
+```text
+hook maxBuffer=64 MiB
+full deep scan output=362,973,435 bytes (346 MiB)
+callGraph facts=228,924,639 bytes, 100,000 edges, truncated=true
+MIMOSA_CALLGRAPH_MAXEDGES=10000 -> 35,583,650 bytes (33.9 MiB)
+but still partial/truncated (edge-limit-exceeded) -> compensation only
 ```
 
 ## 复现

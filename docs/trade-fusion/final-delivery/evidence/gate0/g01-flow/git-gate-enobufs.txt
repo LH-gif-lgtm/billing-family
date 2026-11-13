@@ -1,0 +1,76 @@
+Git gate `scanner_enobufs` measurement (2026-11-13)
+====================================================
+
+Trigger
+-------
+The commit 62bc45b printed:
+
+  ✓ Mimosa Git 门禁：已检查 0 个变更源码文件，未发现需阻断的高危
+  (PreToolUse) Mimosa 在 git commit 前没有得到完整扫描结论（scanner_enobufs）。
+  本次按兼容策略继续，但不要宣称项目安全；请尽快重新运行完整审计。
+
+The git-gate hook (decrypted in memory, read-only) runs:
+
+  spawnSync(process.execPath,
+    [cli, "scan", repo, "--deep", "--no-deps", "--json", "--fail-on", "none"],
+    { encoding:"utf8", env, timeout:300000, maxBuffer:64*1024*1024 })
+
+It maps a spawn error to `scanner_<code>`; `scanner_enobufs` therefore means the
+child's stdout exceeded 64 MiB.
+
+Measured full scan
+------------------
+Command (repository root, default max edges):
+
+  mimosa scan . --deep --no-deps --json --fail-on none > gate-scan.json
+
+Result:
+  exit=0
+  output bytes=362,973,435 (346 MiB)
+  callGraph field bytes=228,924,639 (~218 MiB)
+  callGraph.factsV1.coverage.scannedFiles=737
+  discoveredSymbols=18,890
+  emittedEdges=100,000  (default maxEdges)
+  truncated=true
+  reasons=[ambiguous-call-target, edge-limit-exceeded, ir-module-partial,
+           unresolved-call-target]
+  callGraph.findings=0
+  files/crossFile/reachable fields are all under 1 KiB
+
+Root cause: the gate's JSON includes the complete `callGraph.factsV1.edges`
+array (100,000 edge objects, ~1.6–3.0 KiB each), not just findings/coverage.
+At the default 100,000-edge limit the gate can never fit in 64 MiB on this
+repository. `scanner_enobufs` is structural, not a transient failure.
+
+Candidate mitigation (NOT approved, NOT used)
+---------------------------------------------
+Process-scoped cap:
+
+  MIMOSA_CALLGRAPH_MAXEDGES=10000 mimosa scan . --deep --no-deps --json
+
+Measured:
+  output bytes=35,583,650 (33.9 MiB)  -> fits 64 MiB
+  emittedEdges=10,000
+  truncated=true
+  status=partial, runStatus=inconclusive
+  reasons=[ambiguous-call-target, edge-limit-exceeded, ir-module-partial,
+           unresolved-call-target]
+
+This avoids ENOBUFS but deliberately discards 90% of call edges; it is a
+compensating control that would need explicit G0-1 approval and a documented
+coverage boundary. It must not be used to claim a complete scan or G0-1 PASS.
+
+Preferred supplier fix
+----------------------
+1. Add a gate/summary JSON mode that omits `factsV1.edges` (or emits only
+   coverage counts and findings); the git gate only consumes `findings`,
+   `runStatus`, `coverage`, and issue codes.
+2. Or stream/parse the child output instead of buffering 64 MiB whole.
+3. Or raise the hook maxBuffer with a documented memory budget; note the full
+   output is ~346 MiB, so this is the least desirable option.
+4. Report `edge-limit-exceeded` as a coverage gap in the gate message even when
+   findings are empty (the current code does include coverage issues when
+   runStatus=inconclusive, but the ENOBUFS path hides them behind
+   `scanner_enobufs`).
+
+No vendor file was modified. No scan output was committed as product data.

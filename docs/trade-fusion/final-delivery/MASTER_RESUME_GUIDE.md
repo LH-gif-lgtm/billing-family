@@ -322,9 +322,9 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 ## 2026-11-13 G0-1 链路丢失点检查点
 
-- 实际 HEAD：`255b808`（本批提交后以 `git log -1` 为准）；工作区仍只有
-  3 个 R6/R7 遗留修改（`TradeGuiE2ETest.java`、`native-save-picker.ps1`、
-  `R6CallGraph.java`）和用户未跟踪目录。
+- 实际 HEAD：`62bc45b`（本轮第一个提交；第二批证据提交后以 `git log -1` 为准）；
+  工作区仍只有 3 个 R6/R7 遗留修改（`TradeGuiE2ETest.java`、
+  `native-save-picker.ps1`、`R6CallGraph.java`）和用户未跟踪目录。
 - 新增：`G0-1_PIPELINE_LOSS_ANALYSIS.md`、
   `evidence/gate0/g01-flow/`（8/9 文件扫描、sealed coverage/findings、
   IR enforce 对照、sink 阻断记录、Semgrep 入口记录、summary/repro 输出）、
@@ -340,6 +340,14 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   0 findings；enforce sink 2 high、PreparedStatement/白名单 0。
 - Semgrep：托管 `semgrep-core.exe` 可用；`pysemgrep.exe`/`semgrep.exe`
   exit 1；`python -m semgrep` 可用；显式 core 路径复跑输出逐字节相同。
+- Git 门禁 `scanner_enobufs`：门禁 `spawnSync` maxBuffer 64 MiB，全仓
+  `scan . --deep --no-deps --json` 实测 362,973,435 bytes（`callGraph`
+  228,924,639 bytes、100,000 边、`truncated=true`），因此结构性失败。
+  `MIMOSA_CALLGRAPH_MAXEDGES=10000` 可降到 35,583,650 bytes，但仍
+  `partial/truncated`；仅为需批准的补偿控制，未使用。证据：
+  `evidence/gate0/g01-flow/git-gate-enobufs.*`。
+- 本轮提交 62bc45b 的门禁在 ENOBUFS 兼容模式下放行并明确警告；不得把该
+  提交解释为“项目安全”或 G0-1 PASS。
 - 状态：G0-1 **仍 BLOCKED**（等供应商修复或补偿控制批准）；G0-2
   **NOT_VERIFIED**（仅剩管理员符号链接两条）；MSI 生命周期
   **NOT_VERIFIED**（无干净 VM）；真实 MDB **BLOCKED**；D-05～D-11
