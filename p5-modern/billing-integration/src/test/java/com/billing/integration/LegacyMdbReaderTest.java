@@ -198,6 +198,9 @@ class LegacyMdbReaderTest {
         assertEquals(1, plan.skus().size());
         assertEquals(1, plan.vouchers().size());
         assertArrayEquals(before, Files.readAllBytes(file), "真实库读取不得修改源文件");
+        var missing = assertThrows(MdbAccessException.class,
+                () -> reader.read(file, List.of("不存在的表")));
+        assertEquals("TABLE_NOT_FOUND", missing.code());
 
         var unavailable = assertThrows(MdbAccessException.class,
                 () -> new UnavailableMdbReader().read(file, List.of("商品资料")));
