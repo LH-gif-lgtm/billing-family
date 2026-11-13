@@ -77,6 +77,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\Build-RcInstal
 MSI 产物验收只到 `INSTALLER_BUILT`；全部矩阵通过才是 `INSTALL_LIFECYCLE_VERIFIED`，
 仍需发行批准才是 `RELEASE_APPROVED`。
 
+可用辅助脚本（默认 dry-run，不自动提权）：
+
+```powershell
+powershell -File tools/release/Invoke-RcMsiLifecycle.ps1
+```
+
+`-Run` 仅允许在已提升的干净测试机/测试用户执行；若检测到当前用户已有真实
+`%LOCALAPPDATA%\Billing\data\billing.db`，脚本拒绝安装。当前开发机就是此情况，
+不得在本机执行 `-Run`。
+
 ## 4. 回滚与数据保护
 
 - 测试用户/VM 内操作；不触碰当前用户的真实 `%LOCALAPPDATA%\Billing`。
