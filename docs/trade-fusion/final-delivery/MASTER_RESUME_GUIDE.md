@@ -296,8 +296,15 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 ## 2026-11-13 最终检查点（本轮窗口）
 
-- HEAD：`7f77742`；工作区仅 3 个 R6/R7 修改，未提交；真实账本
+- HEAD：`976f241`；工作区仅 3 个 R6/R7 修改，未提交；真实账本
   `%LOCALAPPDATA%\Billing\data\billing.db` 存在，所有候选测试均使用沙箱 env，未触碰。
+- G0-1 最小复现：`scan --deep` 对 2 文件 Java 样例输出 4 symbols / 3 edges
+  （含 `Caller.main → Callee.value`）；sealed `security-scan` 仍 `pathAnalysis=0`。
+  供应商问题单：`G0-1_MINIMAL_JAVA_CALLGRAPH_REPRO.md`；G0-1 仍 BLOCKED。
+- G0-2 接收器：`Accept-G02Evidence.ps1` 已用非管理员报告验证为 `G02_REJECTED`（skipped=2）；
+  管理员运行后用原始 surefire + 日志复核。
+- MSI 环境预检：`Test-RcMsiEnvironment.ps1` 输出 `MSI_ENV_NOT_READY`（非管理员 + 真实账本），
+  未发现可用 VM 工具（Get-VM/vmrun/VBoxManage 均无）。
 - 本轮新增：正式 JavaFX 桌面 E2E 19/19（含原生保存框、调拨/盘点/报损/领料/质量/凭证/
   视觉矩阵/1 万行）；正式全量（GUI 启用）1297/0/0/2（仅符号链接 skip）；便携 ZIP
   74.7MB 及 A/B 双部署验收（A 145 账单/重启/备份恢复；B 0 账单独立）；per-machine MSI
