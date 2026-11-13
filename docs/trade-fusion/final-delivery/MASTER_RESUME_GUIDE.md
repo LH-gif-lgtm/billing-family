@@ -289,8 +289,9 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   同一凭证号多行 → `DUPLICATE_VOUCHER_NUMBER`；只导入首条合法记录，不猜测合并。
 - 验证：集成 101/0/0/0（`LegacyMigrationTest` 8 项）。
 - 预演 GUI 新增“映射状态（结构）”表：对象/源表/源行/结构问题。
-- G0-1：Semgrep 1.136.0 已安装并用 shim 修复入口（备份 `pysemgrep.exe.mimosa-original`），
-  `semgrepAvailable=true`；但 deep scan 仍 partial/inconclusive、callEdges=0，G0-1 仍 BLOCKED。
+- G0-1：Semgrep 1.136.0 已安装，但原 `pysemgrep.exe` 启动器不可用；临时 shim 因命令注入
+  风险已回退并删除，`semgrepAvailable=false`；deep scan 仍 partial/inconclusive、callEdges=0，
+  G0-1 仍 BLOCKED。
 
 
 ## 2026-11-13 最终检查点（本轮窗口）
@@ -299,7 +300,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   `%LOCALAPPDATA%\Billing\data\billing.db` 存在，所有候选测试均使用沙箱 env，未触碰。
 - 本轮新增：迁移映射状态表、重复库存/凭证键隔离、CSV 转义/公式中和、空模块撤权修复、
   25 数据集导出覆盖；per-machine MSI（含 2.1.1 升级元数据）、载荷/GUI 校验、
-  受控 MSI 生命周期助手；Semgrep 安装/shim 与辅助扫描证据。
+  受控 MSI 生命周期助手；Semgrep 安装与辅助扫描证据（临时 shim 已因命令注入风险回退）。
 - 测试：正式 1297/0/0/21（5:48，正式源码未变）；现代 reactor 168/0/0/0
   （UI Kit 2 / 共享 11 / 集成 107 / 原型 48）；候选 `RC_PROVENANCE_VERIFIED`。
 - 状态：Gate 0 **BLOCKED**，G0-2 **NOT_VERIFIED**，MSI 生命周期 **NOT_VERIFIED**，

@@ -90,20 +90,18 @@ powershell -File tools\trade\Collect-Gate0Evidence.ps1 -RunR7Gate -RunSymlinkPro
 
 > **2026-11-13 工具尝试结果**：`mimosa semgrep install --accept-license` 成功，
 > `semgrep status` 显示 installed/healthy 1.136.0。原 `Scripts\pysemgrep.exe` 启动器
-> 在本机无法运行；已用本地编译 shim 替换（原文件备份为 `pysemgrep.exe.mimosa-original`），
-> 之后 `mimosa scan --engine semgrep` 报告 `semgrepAvailable=true`。但重跑
-> `security-scan run --depth deep` 后仍为 `completeness=partial / runStatus=inconclusive`、
-> `pathAnalysis=not_applicable`、`callEdges=0`，并有 2 条 medium advisory 跨文件告警
+> 在本机无法运行；曾用本地编译 shim 临时替换，使 `mimosa scan --engine semgrep`
+> 报告 `semgrepAvailable=true`，但该 shim 在本轮安全复查中被判定存在命令注入风险，
+> **已回退原启动器并删除 shim**；`semgrepAvailable=false`。回退备份
+> `pysemgrep.exe.mimosa-original` 仍保留在用户级工具目录。
+> 重跑 `security-scan run --depth deep`（shim 回退前）仍为
+> `completeness=partial / runStatus=inconclusive`、`pathAnalysis=not_applicable`、
+> `callEdges=0`，并有 2 条 medium advisory 跨文件告警
 > （`tools/trade/R7SqlCheck.java` 命令行参数 → 文件路径操作）。
 > `mimosa mcp enable` 仍失败（ZCode 未注册 MCP）；PyCG 未配置。
-> **G0-1 仍 BLOCKED**；Semgrep 修复只补了部分确定性扫描，不改变调用图缺口，
-> 也不清除 3 条 open ledger findings。证据：`evidence/gate0/20261113-semgrep/` 与
-> `evidence/gate0/20261113-semgrep-shim/`。
-> 辅助扫描见 `G0-1_AUXILIARY_SCAN_NOTES.md`：git-secrets 332 提交未发现硬编码凭据；
-> PII 2 条 high 均为误报（Acklam 系数、UUID 夹具）；license/supply-chain 检查面向 Node，
-> **不覆盖 Maven/Jackcess**。辅助结果不能关闭 G0-1。
-> 回退 shim：把 `C:\Users\L.L\.zcode\mimosa-runtime\semgrep-1.136.0\Scripts\pysemgrep.exe.mimosa-original`
-> 复制回 `pysemgrep.exe`；该文件在用户级工具目录，不在仓库。
+> **G0-1 仍 BLOCKED**；Semgrep 安装不改变调用图缺口，也不清除 3 条 open ledger findings。
+> 证据：`evidence/gate0/20261113-semgrep/`；shim 尝试仅作为历史记录保留在
+> `evidence/gate0/20261113-semgrep-shim/`，不作为当前能力。
 
 1. **R7 文件型门禁控制组**：14 项 SQL 控制 + 故障注入全部通过（本次新鲜结果，见证据）。
 2. **字节码/源码人工追踪**：对新增调用链用 `javap -p -c` 与源码逐点核查；不声称全路径。
