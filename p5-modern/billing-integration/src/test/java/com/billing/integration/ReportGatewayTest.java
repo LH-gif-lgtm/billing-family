@@ -63,4 +63,23 @@ class ReportGatewayTest {
         login("管理员");
         assertTrue(gateway.export("sales-orders", Contracts.BusinessQuery.all()).startsWith("单号"));
     }
+
+    @Test void gatewayEnforcesCostAtBoundaryForEveryCostDataset() {
+        var gateway = ReportGateway.synthetic(sessions, adapters);
+        var costDatasets = gateway.plans().stream()
+                .filter(plan -> plan.source() == ReportGateway.FormalSource.COST_LEDGER)
+                .map(ReportGateway.DatasetPlan::reportId).toList();
+        assertEquals(java.util.List.of("inventory-valuation", "inventory-capital", "abc"), costDatasets);
+        login("无成本权限");
+        for (String id : costDatasets) {
+            assertEquals(Contracts.ErrorCode.COST_DENIED, assertThrows(Contracts.AccessDeniedException.class,
+                    () -> gateway.run(id, Contracts.BusinessQuery.all())).code(), id + " run");
+            assertEquals(Contracts.ErrorCode.COST_DENIED, assertThrows(Contracts.AccessDeniedException.class,
+                    () -> gateway.export(id, Contracts.BusinessQuery.all())).code(), id + " export");
+        }
+        login("管理员");
+        for (String id : costDatasets) {
+            assertFalse(gateway.run(id, Contracts.BusinessQuery.all()).rows().isEmpty(), id);
+        }
+    }
 }

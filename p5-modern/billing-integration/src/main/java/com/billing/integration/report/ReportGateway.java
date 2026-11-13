@@ -95,13 +95,17 @@ public final class ReportGateway {
 
     public ReportResult run(String reportId, BusinessQuery query) {
         requireAvailable();
-        SyntheticSessions.require(sessions, Module.REPORTS, query.warehouseId(), false, false);
+        var plan = plan(reportId);
+        SyntheticSessions.require(sessions, Module.REPORTS, query.warehouseId(),
+                plan.source() == FormalSource.COST_LEDGER, false);
         return synthetic.new ReportAdapter().run(reportId, query);
     }
 
     public String export(String reportId, BusinessQuery query) {
         requireAvailable();
-        SyntheticSessions.require(sessions, Module.REPORTS, query.warehouseId(), false, true);
+        var plan = plan(reportId);
+        SyntheticSessions.require(sessions, Module.REPORTS, query.warehouseId(),
+                plan.source() == FormalSource.COST_LEDGER, true);
         return synthetic.new ReportAdapter().export(reportId, query);
     }
 

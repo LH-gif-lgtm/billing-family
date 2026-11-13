@@ -151,3 +151,12 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   更新/重装/卸载、故障排查、安全边界与已知限制。
 - 明确候选不是正式发行：无 MSI、真实 MDB 不可用、统一商贸入口未接正式账本、多用户未验证。
 - 下一步可自主：验收证据索引/覆盖补强；外部条件满足后进入 G0-2、WiX、授权 MDB、正式集成。
+
+
+## 2026-11-13 R12-04b 检查点
+
+- `ReportGateway.run/export` 现在按数据集来源在网关边界强制 COST：
+  `inventory-valuation`、`inventory-capital`、`abc` 在无 COST 时 run 与 export 均 `COST_DENIED`，
+  不依赖适配器自觉；管理员可正常执行。
+- 验证：集成 94/0/0/0（`ReportGatewayTest` 5 项）。
+- 未改变正式数据源状态：`FORMAL_UNCONFIGURED` 仍拒绝全部调用，Gate 0 未放行。

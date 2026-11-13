@@ -25,3 +25,4 @@
 | R12-07f 生命周期 | `powershell -File tools/release/Test-RcAppImageLifecycle.ps1` | exit 0；`APP_IMAGE_LIFECYCLE_TESTED`；145 账单卸载/重装保留 | 2026-11-13 |
 | R12-03b | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test -Dtest=FinancePolicyScenarioTest` | 4/4 通过；跨期退货/毛利扣减/周转平均/账龄起算示例 | 2026-11-13 |
 | 现代全 reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 93 / 原型 48 = 154 全过，0 fail / 0 error / 0 skip | 2026-11-13 |
+| R12-04b | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 94 / 0 fail / 0 error / 0 skip；COST_LEDGER 3 数据集 run/export 网关拒绝 | 2026-11-13 |
