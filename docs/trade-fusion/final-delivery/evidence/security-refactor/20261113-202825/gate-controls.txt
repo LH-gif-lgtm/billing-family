@@ -1,0 +1,10 @@
+﻿parameter binding: accepted
+fixed SQL: accepted
+non-SQL concat: accepted
+direct SQL concat: denied; HEAD unchanged
+cross-file SQL concat: denied; HEAD unchanged
+MD5: denied; HEAD unchanged
+command concat: denied; HEAD unchanged
+staged symlink: denied; HEAD unchanged
+semgrep-core unavailable: denied; HEAD unchanged
+BSG_CONTROLS_VERIFIED realRepoHookUnchanged=true

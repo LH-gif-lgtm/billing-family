@@ -1,0 +1,46 @@
+rules:
+  - id: billing-java-command-exec-concat
+    languages: [java]
+    severity: ERROR
+    message: "Command execution receives a concatenated command string. Use a fixed executable plus argument array."
+    pattern-either:
+      - pattern: Runtime.getRuntime().exec($A + $B)
+      - pattern: (Runtime.getRuntime()).exec($A + $B)
+      - pattern: new ProcessBuilder($A + $B)
+
+  - id: billing-java-weak-hash-md5
+    languages: [java]
+    severity: ERROR
+    message: "MD5 is not acceptable for security-sensitive hashing."
+    pattern: MessageDigest.getInstance("MD5")
+
+  - id: billing-java-weak-hash-sha1
+    languages: [java]
+    severity: WARNING
+    message: "SHA-1 is not acceptable for new security-sensitive hashing."
+    pattern-either:
+      - pattern: MessageDigest.getInstance("SHA-1")
+      - pattern: MessageDigest.getInstance("SHA1")
+
+  - id: billing-java-weak-cipher-des
+    languages: [java]
+    severity: ERROR
+    message: "DES/RC4 ciphers are not acceptable."
+    pattern-either:
+      - pattern: Cipher.getInstance("DES")
+      - pattern: Cipher.getInstance("DES/ECB/PKCS5Padding")
+      - pattern: Cipher.getInstance("DESede")
+      - pattern: Cipher.getInstance("RC4")
+
+  - id: billing-java-sql-concat-direct
+    languages: [java]
+    severity: ERROR
+    message: "SQL text is built by concatenation at a JDBC sink. Use parameter binding."
+    pattern-either:
+      - pattern: $DB.prepareStatement($A + $B)
+      - pattern: $DB.prepareCall($A + $B)
+      - pattern: $STMT.executeQuery($A + $B)
+      - pattern: $STMT.executeUpdate($A + $B)
+      - pattern: $STMT.executeLargeUpdate($A + $B)
+      - pattern: $STMT.execute($A + $B)
+      - pattern: $STMT.addBatch($A + $B)

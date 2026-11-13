@@ -12,6 +12,7 @@
 | 2026-11-13 | 本轮 | 供应商报告 + 两问题分离 + 隔离工程控制 + 便携替换/配置恢复 | 控制 22+42/0 skip；G0-2 24/2 skip；便携 145 | HEAD 提交后 |
 | 2026-11-13 | 本轮 | **G0-2 管理员 PASS**：原始 Surefire + Maven 日志 + 助手摘要复核 | 2/0/0/0；`G02_PASS`；Gate 0 仍 BLOCKED（G0-1） | HEAD 提交后 |
 | 2026-11-13 | 本轮 | D-08=A/D-09=A/D-10=A/D-11=B 隔离实现；MDB 范围分析；期初计划；便携导出 | 政策 24 项；期初 7 项；现代 200 全过；导出 144 行/BOM | HEAD 提交后 |
+| 2026-11-13 | 本轮 | 独立安全验收方案：本地 Semgrep/规则、SQL gate、依赖清单、动态安全套件；Mimosa 证据保留 | `SECURITY_ACCEPTANCE_VERIFIED`；现代 22 + 正式 119；真实 hook 未变 | HEAD 提交后 |
 | 2026-11-13 | 6694794 | 便携 ZIP 74.7MB；187 entries；解压 GUI PASS | `PORTABLE_ARCHIVE_BUILT` | 6694794 |
 | 2026-11-13 | 6db53a1 | CSV 公式前缀中和；集成 107/107 | 集成 107/0/0/0 | 6db53a1 |
 | 2026-11-13 | 8cd7c84 | MSI 生命周期助手 dry-run；检测到真实账本，拒绝 -Run | dry-run exit 0 | 8cd7c84 |

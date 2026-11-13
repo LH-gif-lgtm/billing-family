@@ -1,0 +1,16 @@
+import java.security.MessageDigest;
+import java.sql.Connection;
+
+final class UnsafeProbe {
+    void sql(Connection connection, String id) throws Exception {
+        connection.prepareStatement("SELECT * FROM demo WHERE id=" + id);
+    }
+
+    void command(String input) throws Exception {
+        Runtime.getRuntime().exec("cmd /c " + input);
+    }
+
+    void weakHash() throws Exception {
+        MessageDigest.getInstance("MD5");
+    }
+}

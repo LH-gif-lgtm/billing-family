@@ -12,6 +12,6 @@
 | 迁移 | — | PASS（合成引擎/预演/SPI/夹具/真实 Jet 只读解码） | BLOCKED（真实小管家样本、持久化目标） | 格式层 PASS；真实兼容 BLOCKED |
 | 安装/发行 | — | PASS（app-image 生命周期；per-machine MSI 构建 + 载荷/GUI 验证） | BLOCKED（MSI 安装/升级/卸载、签名、多用户、批准） | app-image & 构建 PASS；安装生命周期 BLOCKED |
 | 备份恢复 | — | PARTIAL（R15-01 65 项；G0-2 两项符号链接已管理员 PASS） | BLOCKED（其余 G0-1/政策） | 隔离 PASS；G0-2 PASS |
-| Gate 0 | — | G0-1 丢失点已定位（封印投影不消费 Java callGraph facts；IR enforce 可检测） | BLOCKED（G0-1 供应商/补偿、政策；G0-2 已 PASS） | 不得放行正式数据 |
+| Gate 0 | — | G0-1 丢失点已定位（封印投影不消费 Java callGraph facts；IR enforce 可检测） | BLOCKED（G0-1 供应商/补偿或新安全方案批准、政策；G0-2 已 PASS） | 不得放行正式数据 |
 
 总体：**INCOMPLETE**。合成/契约层证据充分；正式数据与发行批准受外部门禁。

@@ -1,0 +1,38 @@
+﻿{
+    "suite":  "billing-security-acceptance",
+    "result":  "SECURITY_ACCEPTANCE_VERIFIED",
+    "head":  "450bd847978fc2bd20b92677afb05413d6eb318c",
+    "checkedAt":  "2026-11-13T20:29:35.0848636+08:00",
+    "semgrepCoreVersion":  "semgrep-core version: 1.136.0",
+    "semgrepRules":  {
+                         "pass":  true,
+                         "exit":  0
+                     },
+    "gateControls":  {
+                         "pass":  true,
+                         "exit":  0
+                     },
+    "dependencyControls":  {
+                               "pass":  true,
+                               "exit":  0
+                           },
+    "dependencyInventory":  {
+                                "pass":  true,
+                                "exit":  0
+                            },
+    "modernSecurity":  {
+                           "skipped":  0,
+                           "tests":  22,
+                           "exit":  0
+                       },
+    "formalSecurity":  {
+                           "skipped":  0,
+                           "tests":  119,
+                           "exit":  0
+                       },
+    "realRepoHookUnchanged":  true,
+    "failures":  [
+
+                 ],
+    "note":  "Not G0_PASS; Mimosa G0-1 remains BLOCKED; proposal approval pending."
+}

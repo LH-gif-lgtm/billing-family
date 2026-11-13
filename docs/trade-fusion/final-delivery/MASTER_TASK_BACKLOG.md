@@ -60,6 +60,8 @@
 | GATE-12 | Gate0 | 供应商级缺陷报告（最小样例/正负例/封印缺口/ENOBUFS/修复边界/问题清单） | GATE-11 | DONE（准备；未提交） | MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md；无授权渠道，未声称已提交 |
 | GATE-13 | Gate0 | 隔离工程安全控制套件（IR enforce/参数绑定/敏感读/成本导出/隔离/撤权/路径/备份/变更审查） | GATE-11 | DONE（隔离验证） | `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`；22+42 tests 0 skip；G0-2 24/2 skip；非 G0_PASS |
 | GATE-14 | Gate0 | 两个扫描问题分离记录（输出体积/ENOBUFS vs 封印路径覆盖） | GATE-12/13 | DONE（准备） | G0-1_TWO_ISSUES_SEPARATION.md；A OPEN、B BLOCKED |
+| GATE-15 | Gate0 | 独立于 Mimosa 的安全验收方案：本地规则、SQL 检查、提交门禁、依赖清单、动态安全套件、提案 | GATE-14 | DONE（提案待批） | GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md；SECURITY_ACCEPTANCE_VERIFIED；真实 hook 未替换 |
+| GATE-16 | Gate0 | 新方案正反例：SQL/命令/MD5、跨文件、符号链接、工具故障、身份/越权/隔离/撤权/路径/备份 | GATE-15 | DONE（隔离） | 现代 22 + 正式 119；semgrep 3/0；gate controls；依赖 32/30 未知 |
 | R12-07k | 安装 | 便携版同版本替换（升级形状）、导出冒烟、损坏实时库失败关闭、配置损坏失败关闭/恢复 | R12-07j | DONE（扩展验收） | `PORTABLE_DEPLOYMENT_VERIFIED` 扩展：A2 GUI/check/backup，145 账单；导出 144 行/BOM/表头；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5；真实版本升级 NOT_VERIFIED |
 | R12-07l | 期初 | 期初建账隔离计划/校验：现金、应收、应付、库存、权益平衡、重复/负数/日期、预览 | R12-06 范围分析 | DONE（隔离计划；写入未实现） | OpeningBalancePlan.java；7 项测试；正式受权写入/审计/库存成本衔接待做 |
 | GATE-05b | 决策 | D-08～D-11 集中确认表（公式/案例/默认行为） | 无 | DONE（准备） | D08_D11_CONFIRMATION.md；政策仍待批 |
@@ -74,3 +76,5 @@
   BLOCKED，供应商报告已备未提交，隔离控制 `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`
   不等于 G0_PASS。
 - 真实 MDB 解码仍 BLOCKED（需获准隔离副本）；MSI 生命周期仍 NOT_VERIFIED。
+- 新安全验收方案 `SECURITY_ACCEPTANCE_VERIFIED`（现代 22 + 正式 119，真实 hook 未替换）；
+  G0-1 仍 BLOCKED，D-12 提案待批。

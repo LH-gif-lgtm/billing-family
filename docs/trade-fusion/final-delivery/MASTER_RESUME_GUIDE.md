@@ -472,3 +472,31 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   4. G0-1 供应商/补偿；MSI 干净 VM；真实 MDB 仅授权副本；多用户/DPI。
 - 未做：未接正式敏感 Service/Repository，未改 Schema V17，未触碰真实账本/
   旧 MDB/发行物，未提权，未 push。
+
+## 2026-11-13 G0-1 安全验收重构提案检查点
+
+- 实际 HEAD：以 `git log -1` 为准（本检查点之前为 `450bd84`）；工作区仍只有
+  3 个 R6/R7 遗留修改和用户未跟踪目录。
+- 用户确认：Mimosa 非必选安全工具；不接受已知缺陷无限期阻断，也不批准跳过
+  真实安全验证。G0-1 保持 **BLOCKED**，全部 Mimosa 原始证据保留。
+- 新方案（独立于 Mimosa）：
+  - `tools/security/BillingSecurityGate.mjs`：staged Java 路径/符号链接校验、
+    javac 属性化 SQL 检查、本地 Semgrep 规则；工具失败 fail-closed；
+  - `tools/security/semgrep/java-security.yml` + `Test-SemgrepRules.ps1`：
+    SQL/命令直接拼接、MD5/SHA-1、DES/RC4；unsafe 3 / safe 0；
+  - `tools/security/Test-BillingSecurityGate.mjs`：参数绑定/固定 SQL/非 SQL
+    放行；直接/跨文件 SQL、MD5、命令拼接、符号链接、工具故障拒绝；真实 hook
+    哈希不变；
+  - `tools/security/DependencyInventory.mjs` + policy：32 包、30 未知、
+    2 项策略；**不是 CVE 全扫**；
+  - `tools/security/Test-SecurityAcceptance.ps1`：现代 22 + 正式 119 安全测试，
+    `SECURITY_ACCEPTANCE_VERIFIED`，真实 hook 未替换。
+- 证据：`evidence/security-refactor/20261113-202825/`；提案
+  `GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md`。
+- 状态：G0-1 **BLOCKED**；G0-2 **PASS**；Gate 0 **BLOCKED**；新方案
+  **待用户批准**；真实 hook 未改动；未接真实账本/敏感 Service/正式迁移。
+- 审批请求：批准新方案作为 G0-1 替代评估基础；批准并行 gate；批准最终替换
+  hook（备份/回滚）；批准联网 CI 的 OWASP/OSV；接受 30/32 未知依赖等残余风险。
+- 未做：未自动禁用/替换 Git Hook，未把 `SECURITY_ACCEPTANCE_VERIFIED` 写成
+  `G0_PASS`，未 push/提权/触碰真实数据。
+

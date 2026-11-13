@@ -58,3 +58,9 @@ git gate 在 commit/push 前运行 L3 深度审计，未给出输出落盘/流�
   不是 `G0_PASS`，也不是 `RELEASE_APPROVED`。
 - 供应商材料见 `MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md`；隔离控制见
   `ISOLATED_ENGINEERING_CONTROLS_REPORT.md`。
+
+## 2026-11-13 新安全方案提案
+
+`GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md` 已提交独立于 Mimosa 的
+安全验收方案与证据；`SECURITY_ACCEPTANCE_VERIFIED` 只表示新方案在所列控制上
+通过，A/B 状态不变：**A OPEN、B BLOCKED、G0-1 BLOCKED**。真实 Git Hook 未替换。

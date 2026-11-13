@@ -1,0 +1,4 @@
+﻿UNSAFE_FINDINGS=3
+UNSAFE_RULES=billing-java-command-exec-concat,billing-java-sql-concat-direct,billing-java-weak-hash-md5
+SAFE_FINDINGS=0
+SEMGREP_RULE_TEST=PASS

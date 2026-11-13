@@ -1,0 +1,14 @@
+﻿{
+  "schema": "billing-dependency-inventory/v1",
+  "result": "PASS",
+  "packages": 32,
+  "unknownPackages": 30,
+  "policyChecks": 2,
+  "blocked": [],
+  "coverage": "explicit policy only; NOT a full CVE scan",
+  "limitations": [
+    "No vulnerability database lookup in this offline gate.",
+    "Unknown packages are counted, not certified safe.",
+    "Run OWASP Dependency-Check/OSV in a networked release job for CVE coverage."
+  ]
+}

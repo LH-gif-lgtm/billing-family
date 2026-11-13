@@ -1,0 +1,7 @@
+{
+  "rejectSnapshots": true,
+  "minimumVersions": {
+    "ch.qos.logback:logback-core": "1.5.13",
+    "ch.qos.logback:logback-classic": "1.5.13"
+  }
+}

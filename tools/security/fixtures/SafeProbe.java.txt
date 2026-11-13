@@ -1,0 +1,18 @@
+import java.security.MessageDigest;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+
+final class SafeProbe {
+    void sql(Connection connection, String id) throws Exception {
+        PreparedStatement statement = connection.prepareStatement("SELECT * FROM demo WHERE id=?");
+        statement.setString(1, id);
+    }
+
+    void command() throws Exception {
+        Runtime.getRuntime().exec(new String[]{"cmd", "/c", "echo", "ok"});
+    }
+
+    void strongHash() throws Exception {
+        MessageDigest.getInstance("SHA-256");
+    }
+}
