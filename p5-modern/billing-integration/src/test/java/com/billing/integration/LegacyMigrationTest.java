@@ -100,6 +100,20 @@ class LegacyMigrationTest {
         assertEquals(2, target.skus().size(), "不同内容不得被幂等判断跳过");
     }
 
+    @Test void rollbackKeepsPriorIdempotencyMarkers() {
+        var first = LegacyMigration.plan(clean());
+        var secondSource = new LegacyMigration.Source(
+                List.of(new LegacyMigration.Sku("S3", "胶带", "卷", "2.00", "4.00")),
+                List.of(), List.of(), List.of(), List.of());
+        var second = LegacyMigration.plan(secondSource);
+        var store = new LegacyMigration.TargetStore();
+        LegacyMigration.apply(first, store, false);
+        assertThrows(IllegalStateException.class, () -> LegacyMigration.apply(second, store, true));
+        var afterRollback = LegacyMigration.apply(first, store, false);
+        assertEquals(2, afterRollback.skus().size(), "回滚后重放已提交计划不得重复导入");
+        assertFalse(store.applied(second.checksum()), "失败计划不得留下已提交标记");
+    }
+
     @Test void reconciliationReportsDifferencesWithoutAutoBalancing() {
         var plan = LegacyMigration.plan(clean());
         var store = new LegacyMigration.TargetStore();

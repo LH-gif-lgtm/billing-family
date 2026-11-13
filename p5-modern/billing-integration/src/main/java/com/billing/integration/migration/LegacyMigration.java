@@ -75,6 +75,12 @@ public final class LegacyMigration {
         public Target current() { return current; }
         public boolean applied(String checksum) { return applied.contains(checksum); }
         void commit(Target next, String checksum) { current = next; applied.add(checksum); }
+        Set<String> appliedChecksums() { return Set.copyOf(applied); }
+        void restore(Target target, Set<String> checksums) {
+            current = target;
+            applied.clear();
+            applied.addAll(checksums);
+        }
         public void reset() { current = Target.empty(); applied.clear(); }
     }
 
@@ -185,6 +191,7 @@ public final class LegacyMigration {
     public static Target apply(Plan plan, TargetStore store, boolean failMidway) {
         if (store.applied(plan.checksum())) return store.current();
         var previous = store.current();
+        var previousApplied = store.appliedChecksums();
         var target = new Target(
                 concat(previous.skus(), plan.skus()),
                 concat(previous.parties(), plan.parties()),
@@ -196,9 +203,7 @@ public final class LegacyMigration {
             store.commit(target, plan.checksum());
             return target;
         } catch (RuntimeException error) {
-            store.reset();
-            for (var item : previous.skus()) { /* 回滚保持 previous 快照 */ }
-            store.commit(previous, "rollback-" + plan.checksum());
+            store.restore(previous, previousApplied);
             throw error;
         }
     }

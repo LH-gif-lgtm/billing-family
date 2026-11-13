@@ -166,5 +166,6 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 - 修复迁移幂等缺陷：`Plan.checksum` 由“记录数量”改为源内容 SHA-256 指纹；
   相同数量但不同记录不会再被误判为已迁移而跳过。新增同数量不同内容用例。
+- 修复回滚缺陷：失败回滚恢复之前的已提交标记，重放已成功计划不会被重复导入。
 - `MdbTable` 将 null 单元格归一为空串，避免第三方读取器空值导致映射 NPE。
-- 验证：集成 96/0/0/0（`LegacyMigrationTest` 6 项、`LegacyMdbReaderTest` 9 项）。
+- 验证：集成 97/0/0/0（`LegacyMigrationTest` 7 项、`LegacyMdbReaderTest` 9 项）。
