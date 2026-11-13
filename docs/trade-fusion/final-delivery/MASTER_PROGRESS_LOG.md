@@ -6,7 +6,8 @@
 | 2026-11-11 | 080615d | R11 UI Kit + 契约 + 四适配器 + Showcase | R11 26/26；正式 1297 | 080615d |
 | 2026-11-11 | 5aa6160 | R11 文档收口 | 资产 6/6、112/112、31/31 | 16d1042/5aa6160 |
 | 2026-11-13 | 本轮 | R12-09：候选发行说明、风险登记/依赖图校正；正式 1297 + 现代 161 已复跑 | 全量 BUILD SUCCESS | HEAD 提交后 |
-| 2026-11-13 | 本轮 | WiX 3.14.1 本地工具链 + per-machine MSI 构建 + 载荷/GUI 验证；Semgrep 安装但扫描仍 partial | MSI `INSTALLER_BUILT`；payload PASS | HEAD 提交后 |
+| 2026-11-13 | 本轮 | R12-06g：迁移预演映射状态表；集成 100 全过 | Stage 3 项 | HEAD 提交后 |
+| 2026-11-13 | 3b9cb7a | MSI 固定 UpgradeCode；2.1.1 升级元数据验证；载荷 GUI 通过 | `INSTALLER_PACKAGE_VERIFIED` | 3b9cb7a |
 | 2026-11-13 | 30aed27 | Gate0 解阻包：G0-1 证据/补偿、G0-2 助手、WiX/MDB/决策/多用户/集成计划 | R7 exit 0；G0-2 2 skip | 30aed27 |
 | 2026-11-13 | e3b3088 | 全量复跑：正式 1297/0/0/21（5:48）；现代 reactor 161/0/0/0；候选来源复核通过 | BUILD SUCCESS | e3b3088 |
 | 2026-11-13 | de4bb6a | R12-07g：候选级备份/损坏拒绝/恢复/体检；145 账单不变 | `CANDIDATE_BACKUP_RESTORE_TESTED` | de4bb6a |

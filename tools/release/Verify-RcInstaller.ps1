@@ -1,6 +1,8 @@
 # Verify MSI metadata without installing. Read-only.
 param(
-    [string]$MsiPath = "build\r12-installer\Billing-2.1.0.msi"
+    [string]$MsiPath = "build\r12-installer\Billing-2.1.0.msi",
+    [string]$ExpectedVersion = "2.1.0",
+    [string]$ExpectedUpgradeCode = "75453E03-80E2-4682-96C3-66652429C9B9"
 )
 $ErrorActionPreference = "Stop"
 $repo = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -32,7 +34,8 @@ foreach ($key in @("ProductName", "ProductVersion", "Manufacturer", "ProductCode
     Add "$key=$($properties[$key])"
 }
 if ($properties["ProductName"] -ne "Billing") { $problems.Add("ProductName != Billing") | Out-Null }
-if ($properties["ProductVersion"] -ne "2.1.0") { $problems.Add("ProductVersion != 2.1.0") | Out-Null }
+if ($properties["ProductVersion"] -ne $ExpectedVersion) { $problems.Add("ProductVersion != $ExpectedVersion") | Out-Null }
+if ($properties["UpgradeCode"] -ne "{$ExpectedUpgradeCode}") { $problems.Add("UpgradeCode != $ExpectedUpgradeCode") | Out-Null }
 if ($properties["ALLUSERS"] -ne "1") { $problems.Add("ALLUSERS != 1 (per-machine expected)") | Out-Null }
 
 $directories = @{}

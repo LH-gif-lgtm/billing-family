@@ -1,0 +1,11 @@
+﻿outputRoot=C:\Users\L.L\Desktop\billing\build\r12-installer-211
+checkedAt=2026-11-13T15:44:49.2137984+08:00
+jdk=C:\Program Files\Java\jdk-21.0.11
+wixSource=local:C:\Users\L.L\Desktop\billing\build\tools\wix314
+wixStatus=FOUND
+candle=C:\Users\L.L\Desktop\billing\build\tools\wix314\candle.exe
+light=C:\Users\L.L\Desktop\billing\build\tools\wix314\light.exe
+installerStatus=INSTALLER_BUILT
+msi=C:\Users\L.L\Desktop\billing\build\r12-installer-211\Billing-2.1.1.msi
+msiSha256=efb2a54cb18a4788c8657090553757e64ed22f4df0a81f730ce9b6ffa9a5e4f1
+lifecycle=NOT_VERIFIED (install/upgrade/uninstall must be tested in a controlled environment)

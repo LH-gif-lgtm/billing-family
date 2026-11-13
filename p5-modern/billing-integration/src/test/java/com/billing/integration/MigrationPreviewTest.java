@@ -73,6 +73,8 @@ class MigrationPreviewTest {
                 var scene = stage.getScene();
                 assertTrue(scene.getRoot().lookupAll(".label").stream()
                         .map(node -> ((Label) node).getText()).anyMatch(text -> text.contains("隔离预演")));
+                assertTrue(scene.getRoot().lookupAll(".label").stream()
+                        .map(node -> ((Label) node).getText()).anyMatch(text -> text.contains("映射状态（结构）")));
                 assertTrue(scene.getRoot().lookupAll(".muted").stream()
                         .map(node -> ((Label) node).getText()).anyMatch(text -> text.contains("隔离 8 条")),
                         "合成源应产生 8 类隔离记录");

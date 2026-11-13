@@ -89,13 +89,16 @@ powershell -File tools\trade\Collect-Gate0Evidence.ps1 -RunR7Gate -RunSymlinkPro
 ### 1.4 补偿控制（可批准，但不等于 PASS）
 
 > **2026-11-13 工具尝试结果**：`mimosa semgrep install --accept-license` 成功，
-> `semgrep status` 显示 installed/healthy 1.136.0；但 Mimosa 调用的 `pysemgrep.exe`
-> 进程仍不可用（直接运行 exit 1/无输出；`python -m semgrep.console_scripts.pysemgrep`
-> 可跑单文件扫描）。重跑 `security-scan run --depth deep` 后：
-> `completeness=partial / runStatus=inconclusive`、`pathAnalysis=not_applicable`、
-> `callEdges=0`、2 条 medium advisory 跨文件告警（`tools/trade/R7SqlCheck.java` 的命令行
-> 参数 → 文件路径操作）。**G0-1 仍 BLOCKED**；Semgrep 安装不改变调用图缺口，也不清除
-> 3 条 open ledger findings。证据：`evidence/gate0/20261113-semgrep/`。
+> `semgrep status` 显示 installed/healthy 1.136.0。原 `Scripts\pysemgrep.exe` 启动器
+> 在本机无法运行；已用本地编译 shim 替换（原文件备份为 `pysemgrep.exe.mimosa-original`），
+> 之后 `mimosa scan --engine semgrep` 报告 `semgrepAvailable=true`。但重跑
+> `security-scan run --depth deep` 后仍为 `completeness=partial / runStatus=inconclusive`、
+> `pathAnalysis=not_applicable`、`callEdges=0`，并有 2 条 medium advisory 跨文件告警
+> （`tools/trade/R7SqlCheck.java` 命令行参数 → 文件路径操作）。
+> `mimosa mcp enable` 仍失败（ZCode 未注册 MCP）；PyCG 未配置。
+> **G0-1 仍 BLOCKED**；Semgrep 修复只补了部分确定性扫描，不改变调用图缺口，
+> 也不清除 3 条 open ledger findings。证据：`evidence/gate0/20261113-semgrep/` 与
+> `evidence/gate0/20261113-semgrep-shim/`。
 
 1. **R7 文件型门禁控制组**：14 项 SQL 控制 + 故障注入全部通过（本次新鲜结果，见证据）。
 2. **字节码/源码人工追踪**：对新增调用链用 `javap -p -c` 与源码逐点核查；不声称全路径。

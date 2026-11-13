@@ -61,6 +61,21 @@ powershell -File tools/release/Test-RcInstallerPayload.ps1 -StartGui
 - MSI 未签名；正式发行前需要代码签名证书（当前无证书，不伪造）。
 - 安装需要管理员；未自动提权，未在当前真实用户配置上安装。
 
+## 升级身份元数据（不安装）
+
+为验证升级识别，另构建 2.1.1 到 `build/r12-installer-211`：
+
+```text
+Billing-2.1.1.msi sha256=efb2a54cb18a4788c8657090553757e64ed22f4df0a81f730ce9b6ffa9a5e4f1
+ProductVersion=2.1.1
+ProductCode={9FF2A917-FD6F-3246-85BB-928B8E74DE8B}
+UpgradeCode={75453E03-80E2-4682-96C3-66652429C9B9}
+result=INSTALLER_PACKAGE_VERIFIED
+```
+
+2.1.0 与 2.1.1 的 UpgradeCode 相同、ProductCode 不同，符合 MSI 升级识别要求；
+真实升级安装/失败回滚仍未执行，`INSTALL_LIFECYCLE_VERIFIED` 仍 NOT_VERIFIED。
+
 ## 证据
 
 `evidence/r12-install/INSTALLER_STATUS.txt`、`INSTALLER_VERIFICATION.txt`、

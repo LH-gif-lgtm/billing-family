@@ -34,6 +34,7 @@ public final class MigrationPreviewPane extends BorderPane {
     private final Label summary = Kit.text("尚未校验。", "muted");
     private final Label sourceLabel = Kit.wrap("源：内置合成 MDB 夹具（内存）", "muted", "small");
     private final VBox issueHost = Kit.box(6, null);
+    private final VBox mappingHost = Kit.box(6, null);
     private final VBox targetHost = Kit.box(6, null);
     private final Label log = Kit.wrap("", "muted", "small");
     private LegacyMigration.Plan plan;
@@ -54,6 +55,7 @@ public final class MigrationPreviewPane extends BorderPane {
                 Kit.wrap("映射 → 校验/隔离 → 试迁 → 对账；真实字段兼容未验证。", "muted", "small")),
                 Kit.stretch());
         page.getChildren().addAll(banner, actions, sourceLabel, summary,
+                Kit.text("映射状态（结构）", "field-caption"), mappingHost,
                 Kit.text("隔离记录", "field-caption"), issueHost,
                 Kit.text("试迁目标（内存）", "field-caption"), targetHost, log);
         setTop(header);
@@ -150,6 +152,27 @@ public final class MigrationPreviewPane extends BorderPane {
         issueHost.getChildren().setAll(issues().isEmpty()
                 ? States.empty("没有隔离记录。", null) : table);
         log.setText(issues().isEmpty() ? "校验通过，可试迁。" : "存在隔离记录；试迁只写入合法记录。");
+        refreshMapping();
+    }
+
+    /** 结构映射状态：表、源行数、结构问题数；真实库加载后先看这里。 */
+    private void refreshMapping() {
+        var rows = List.of(
+                mappingRow("SKU", MdbMappingProfile.XGJ_V1.skus().table(), source.skus().size()),
+                mappingRow("PARTY", MdbMappingProfile.XGJ_V1.parties().table(), source.parties().size()),
+                mappingRow("STOCK", MdbMappingProfile.XGJ_V1.stocks().table(), source.stocks().size()),
+                mappingRow("OPEN_ITEM", MdbMappingProfile.XGJ_V1.openItems().table(), source.openItems().size()),
+                mappingRow("VOUCHER", MdbMappingProfile.XGJ_V1.vouchers().table(), source.vouchers().size()));
+        var table = Kit.table(List.of(new Column("对象", 110), new Column("源表", 150),
+                new Column("源行", 80), new Column("结构状态", 120)));
+        table.getItems().setAll(rows);
+        mappingHost.getChildren().setAll(table);
+    }
+
+    private Record mappingRow(String object, String table, int rows) {
+        long issues = fixture.issues().stream().filter(issue -> issue.object().equals(object)).count();
+        return new Record((Runnable) null, object, table, rows + " 行",
+                issues == 0 ? "结构完整" : "结构问题 " + issues);
     }
 
     private void apply(boolean failMidway) {
