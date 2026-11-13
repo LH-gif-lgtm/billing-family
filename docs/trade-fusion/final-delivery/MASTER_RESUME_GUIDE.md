@@ -111,3 +111,17 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   8 类隔离；真实 MDB/ACCDB 只做文件头探测并拒绝，界面显示 `NOT_VERIFIED`，不读取业务数据。
 - 验证：集成 89/0/0/0；`MigrationPreviewTest` 2 项（工作台流程 + 文件选择/拒绝真实库）。
 - 未证明：真实旧库解码、字段/编码兼容仍 NOT_VERIFIED；文件选择对话框未做自动化点击。
+
+
+## 2026-11-13 R12-07f 检查点
+
+- 已用 `Build-RcCandidate.ps1 -SkipTests` 重建 `build/r12-rc`（sourceCommit `7ba77b8`，
+  MANIFEST 记录 `inputJarSha256=f97d886b…5d51`）。
+- 已跑通：来源核对（219 哈希 0 失败）、持久化（145 账单 seed→GUI→重启→check）、
+  运行时两次 GUI、app-image 安装/卸载/重装数据保留；证据在 `evidence/r12-rc/` 与
+  `evidence/r12-install/`。
+- 新增 `tools/release/Test-RcPersistence.ps1`；`Verify-RcRuntime.ps1` 增加窗口标题等待。
+- 当前候选状态：APP_IMAGE_BUILT + APP_IMAGE_RUNTIME_VERIFIED（app-image）；
+  `INSTALLER_BUILT` / `INSTALL_LIFECYCLE_VERIFIED` 仍 NOT_VERIFIED（无 WiX）。
+- 下一项可执行：D-08～D-11 政策选项与数字示例；或更新验收矩阵/覆盖清单。
+  真实 MDB、MSI、G0-2、正式 Service 集成仍受外部条件或 Gate 0 限制。

@@ -60,3 +60,28 @@ result=APP_IMAGE_DEPLOYMENT_TESTED
 ## 结论
 
 R12-07 达到 `APP_IMAGE_BUILT / LAUNCH_SMOKE_PASS / INSTALLER_NOT_VERIFIED`，不是正式安装包，不得标记 RELEASE_READY。下一步需 WiX 或人工安装验收环境。
+
+## 2026-11-13 重建与复核
+
+以 `Build-RcCandidate.ps1 -SkipTests` 重建隔离候选（正式 `src/main`/`pom.xml` 无变更；
+上一真实全量为 1297/0/0/21）：
+
+```text
+sourceCommit=7ba77b8（MANIFEST 自描述）
+inputJarSha256=f97d886bd5fd5029d1001ef4fa7cad901246b40fda39b1401c687658f7ba5d51
+buildStatus=APP_IMAGE_BUILT
+```
+
+复核结果：
+
+| 项 | 状态 | 证据 |
+|---|---|---|
+| 候选 ↔ 源码一致性、219 项哈希 | PASS | `evidence/r12-rc/RC_PROVENANCE.txt` |
+| GUI 首次启动/关闭/重启（真实窗口） | PASS | `evidence/r12-rc/RUNTIME_VERIFICATION.txt` |
+| 145 账单 seed → GUI → 重启读取 → check | PASS | `evidence/r12-rc/PERSISTENCE_VERIFICATION.txt` |
+| app-image 安装/卸载/重装数据保留 | PASS | `evidence/r12-install/LIFECYCLE_VERIFICATION.txt` |
+| MSI/EXE 安装器 | NOT_VERIFIED | `evidence/r12-install/INSTALLER_STATUS.txt`（WiX 未安装） |
+| 多 Windows 用户 | NOT_VERIFIED | 需第二用户/受控环境 |
+
+新候选仅为隔离 app-image；`INSTALLER_BUILT`、`INSTALL_LIFECYCLE_VERIFIED`、
+`RELEASE_APPROVED` 均未取得。

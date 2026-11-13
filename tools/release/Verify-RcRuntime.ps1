@@ -21,7 +21,14 @@ function Wait-MainWindow([int]$timeoutSeconds) {
     while ((Get-Date) -lt $deadline) {
         $proc = Get-Process BillingRC -ErrorAction SilentlyContinue |
             Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
-        if ($proc) { return $proc }
+        if ($proc) {
+            $titleDeadline = (Get-Date).AddSeconds(5)
+            while ([string]::IsNullOrWhiteSpace($proc.MainWindowTitle) -and (Get-Date) -lt $titleDeadline) {
+                Start-Sleep -Milliseconds 250
+                $proc.Refresh()
+            }
+            return $proc
+        }
         Start-Sleep -Milliseconds 300
     }
     return $null

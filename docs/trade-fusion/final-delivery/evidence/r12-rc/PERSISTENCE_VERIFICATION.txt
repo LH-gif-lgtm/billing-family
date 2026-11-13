@@ -1,0 +1,13 @@
+﻿candidate=C:\Users\L.L\Desktop\billing\build\r12-rc\app-image\BillingRC
+sandbox=C:\Users\L.L\Desktop\billing\build\r12-rc\persistence-sandbox
+seedExit=0
+statsAfterSeed=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
+guiWindow=PASS
+guiTitle=家庭成员登录
+statsAfterRestart=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
+statsStable=True
+checkExit=0
+database=C:\Users\L.L\Desktop\billing\build\r12-rc\persistence-sandbox\LocalAppData\Billing\data\billing.db
+databaseBytes=1409024
+result=CANDIDATE_PERSISTENCE_VERIFIED
+checkedAt=2026-11-13T13:00:14.9984827+08:00

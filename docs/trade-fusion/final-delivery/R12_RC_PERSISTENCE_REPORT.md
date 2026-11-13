@@ -23,3 +23,19 @@ check：schema v17，表 93 / 索引 101 / 触发器 8 / 视图 4；quick_check 
 - 数据仅位于 `build/r12-rc/persistence-sandbox/LocalAppData/Billing`。
 - 未验证：MSI/EXE 安装生命周期、多 Windows 用户、升级回滚、真实旧库迁移。
 - 不得据此宣称正式安装或发行通过。
+
+## 2026-11-13 重建候选复验
+
+`Build-RcCandidate.ps1 -SkipTests` 重建（sourceCommit `7ba77b8`），运行
+`tools/release/Test-RcPersistence.ps1`，exit 0：
+
+```text
+seedExit=0
+statsAfterSeed=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
+guiWindow=PASS guiTitle=家庭成员登录
+statsAfterRestart=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
+statsStable=True checkExit=0 databaseBytes=1409024
+result=CANDIDATE_PERSISTENCE_VERIFIED
+```
+
+证据：`evidence/r12-rc/PERSISTENCE_VERIFICATION.txt`。

@@ -2,7 +2,7 @@
 
 日期：2026-11-13
 分支：`feature/trade-fusion-p4-r1-closure`
-候选：`build/r12-rc/app-image/BillingRC`（来源核对见 `R12_RC_PROVENANCE_REPORT.md`）
+候选：`build/r12-rc/app-image/BillingRC`（sourceCommit `7ba77b8`）
 隔离根：`build/r12-lifecycle`
 
 ## 结果
@@ -18,11 +18,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/release/Test-RcAppImag
 | CLI `seed-demo --force` | exit 0，145 账单 / 4 账户 / 3 成员 / 66 分类 |
 | CLI `check` | exit 0 |
 | 首次启动 GUI | 窗口 PASS，标题“家庭成员登录”，可正常退出 |
-| 首次启动后业务统计 | 与安装后一致（数量/金额字段不变） |
+| 首次启动后业务统计 | 与安装后一致 |
 | 卸载程序文件（保留用户数据） | 程序目录删除，`billing.db` 保留 |
 | 重装并读取 | 统计与安装后一致 |
 | 重装后再次启动 GUI | 窗口 PASS，标题“家庭成员登录”，可正常退出 |
-| 数据库哈希前后 | 一致 `D0366DE6…24B8` |
+| 数据库哈希前后 | 一致 `FB640C1D…B245` |
 | 结论 | `APP_IMAGE_LIFECYCLE_TESTED` |
 
 证据原文：`evidence/r12-install/LIFECYCLE_VERIFICATION.txt`。
