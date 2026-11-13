@@ -31,6 +31,7 @@
 | R12-06f | 迁移 | Jackcess 4.0.8 只读真实 Jet 解码 + 依赖评审 + GUI 真实库只读预演 | R12-06b | DONE（真实样本 BLOCKED） | R12_MDB_READER_REPORT.md；生成 Jet 库 100/100；非发行包依赖 |
 | R12-06g | 迁移 | 预演映射状态表（对象/源表/源行/结构问题） | R12-06f | DONE | Stage 3 项；真实库加载后先看结构问题 |
 | R12-06h | 迁移 | 重复库存键/凭证号隔离，禁止猜测合并 | R12-06e | DONE | 集成 101/101；重复行不导入 |
+| R12-06i | 迁移 | 商品/往来/仓库/凭证编码去空白后再查重与导入 | R12-06h | DONE | 集成 108/108；带空格编码归一 |
 | R12-07a | 安装 | 隔离 app-image 构建 + 沙箱启动冒烟 | 无 | DONE | 提交见 HEAD；176MB；217 哈希 |
 | R12-07b | 安装 | MSI/EXE 安装器、安装/升级/卸载/多用户验收 | WiX/人工环境 | BLOCKED（安装器已构建） | `INSTALLER_BUILT` + 载荷验证；生命周期仍 NOT_VERIFIED |
 | R12-07c | 安装 | RC 合成业务数据持久化（seed→GUI 启动→重启→stats/check） | R12-07a | DONE | 145 账单重启一致、quick_check 通过 |

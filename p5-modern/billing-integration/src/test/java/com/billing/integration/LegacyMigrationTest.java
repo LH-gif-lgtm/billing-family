@@ -133,6 +133,21 @@ class LegacyMigrationTest {
         assertEquals(1, plan.vouchers().size());
     }
 
+    @Test void whitespaceAroundCodesIsNormalizedBeforeLookup() {
+        var source = new LegacyMigration.Source(
+                List.of(new LegacyMigration.Sku(" S1 ", "商品", "件", "10.00", "15.00")),
+                List.of(new LegacyMigration.Party(" P1 ", "客户", "CUSTOMER")),
+                List.of(new LegacyMigration.StockRow(" S1 ", " A ", 3, "10.00")),
+                List.of(new LegacyMigration.OpenItem(" AR-1 ", " P1 ", true, "10.00", "5.00", "2026-10-01")),
+                List.of(new LegacyMigration.Voucher(" V1 ", "2026-11-01", "10.00", "10.00")));
+        var plan = LegacyMigration.plan(source);
+        assertTrue(plan.clean(), plan.issues().toString());
+        assertEquals("S1", plan.skus().getFirst().code());
+        assertEquals("S1", plan.stocks().getFirst().skuCode());
+        assertEquals("P1", plan.openItems().getFirst().partyCode());
+        assertEquals("V1", plan.vouchers().getFirst().number());
+    }
+
     @Test void reconciliationReportsDifferencesWithoutAutoBalancing() {
         var plan = LegacyMigration.plan(clean());
         var store = new LegacyMigration.TargetStore();

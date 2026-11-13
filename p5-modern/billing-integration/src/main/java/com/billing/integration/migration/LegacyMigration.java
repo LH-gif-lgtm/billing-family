@@ -125,12 +125,14 @@ public final class LegacyMigration {
         var warehouses = Set.of("A", "B");
         var stockKeys = new HashSet<String>();
         for (var stock : source.stocks()) {
-            String key = text(stock.skuCode()) + "@" + text(stock.warehouseCode());
-            if (!codes.contains(stock.skuCode())) {
+            String skuCode = text(stock.skuCode());
+            String warehouseCode = text(stock.warehouseCode());
+            String key = skuCode + "@" + warehouseCode;
+            if (!codes.contains(skuCode)) {
                 issues.add(new Issue("STOCK", key, "ORPHAN_SKU", "库存引用了不存在的商品"));
                 continue;
             }
-            if (!warehouses.contains(text(stock.warehouseCode()))) {
+            if (!warehouses.contains(warehouseCode)) {
                 issues.add(new Issue("STOCK", key, "UNKNOWN_WAREHOUSE", "仓库不在允许范围"));
                 continue;
             }
@@ -147,13 +149,14 @@ public final class LegacyMigration {
                         "同一商品/仓库出现多行库存，禁止猜测合并"));
                 continue;
             }
-            stocks.add(new StockRow(stock.skuCode(), stock.warehouseCode(), stock.quantity(),
+            stocks.add(new StockRow(skuCode, warehouseCode, stock.quantity(),
                     canonical(stock.rawUnitCost())));
         }
         var openItems = new ArrayList<OpenItem>();
         for (var item : source.openItems()) {
             String no = text(item.documentNo());
-            if (!partyCodes.contains(item.partyCode())) {
+            String partyCode = text(item.partyCode());
+            if (!partyCodes.contains(partyCode)) {
                 issues.add(new Issue("OPEN_ITEM", no, "ORPHAN_PARTY", "往来单据引用了不存在的单位"));
                 continue;
             }
@@ -169,30 +172,31 @@ public final class LegacyMigration {
                 issues.add(new Issue("OPEN_ITEM", no, "INVALID_DATE", "日期格式无效"));
                 continue;
             }
-            openItems.add(new OpenItem(no, item.partyCode(), item.receivable(), canonical(item.rawOriginal()),
+            openItems.add(new OpenItem(no, partyCode, item.receivable(), canonical(item.rawOriginal()),
                     canonical(item.rawRemaining()), date.toString()));
         }
         var vouchers = new ArrayList<Voucher>();
         var voucherNumbers = new HashSet<String>();
         for (var voucher : source.vouchers()) {
+            String number = text(voucher.number());
             BigDecimal debit = money(voucher.debit());
             BigDecimal credit = money(voucher.credit());
             if (debit == null || credit == null || debit.compareTo(credit) != 0) {
-                issues.add(new Issue("VOUCHER", text(voucher.number()), "UNBALANCED",
+                issues.add(new Issue("VOUCHER", number, "UNBALANCED",
                         "借贷不平衡，禁止自动调平"));
                 continue;
             }
             LocalDate date = date(voucher.date());
             if (date == null) {
-                issues.add(new Issue("VOUCHER", text(voucher.number()), "INVALID_DATE", "日期格式无效"));
+                issues.add(new Issue("VOUCHER", number, "INVALID_DATE", "日期格式无效"));
                 continue;
             }
-            if (!voucherNumbers.add(text(voucher.number()))) {
-                issues.add(new Issue("VOUCHER", text(voucher.number()), "DUPLICATE_VOUCHER_NUMBER",
+            if (!voucherNumbers.add(number)) {
+                issues.add(new Issue("VOUCHER", number, "DUPLICATE_VOUCHER_NUMBER",
                         "凭证号重复，禁止覆盖或猜测"));
                 continue;
             }
-            vouchers.add(new Voucher(text(voucher.number()), date.toString(), canonical(voucher.debit()),
+            vouchers.add(new Voucher(number, date.toString(), canonical(voucher.debit()),
                     canonical(voucher.credit())));
         }
         var checksum = fingerprint(source);
