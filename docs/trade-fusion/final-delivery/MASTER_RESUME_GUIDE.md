@@ -302,7 +302,8 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   25 数据集导出覆盖；per-machine MSI（含 2.1.1 升级元数据）、载荷/GUI 校验、
   受控 MSI 生命周期助手；Semgrep 安装与辅助扫描证据（临时 shim 已因命令注入风险回退）。
 - 测试：正式 1297/0/0/21（5:48，正式源码未变）；现代 reactor 168/0/0/0
-  （UI Kit 2 / 共享 11 / 集成 107 / 原型 48）；候选 `RC_PROVENANCE_VERIFIED`。
+  （UI Kit 2 / 共享 11 / 集成 107 / 原型 48）；正式 JavaFX 桌面 E2E
+  19 run / 18 pass / 0 fail / 1 skip（原生保存）；候选 `RC_PROVENANCE_VERIFIED`。
 - 状态：Gate 0 **BLOCKED**，G0-2 **NOT_VERIFIED**，MSI 生命周期 **NOT_VERIFIED**，
   G0-1 cross-file **BLOCKED**；产品 **INCOMPLETE**。
 - 下一可执行（需外部条件）：管理员 G0-2；干净 VM/测试用户的 MSI 安装/升级/卸载；
