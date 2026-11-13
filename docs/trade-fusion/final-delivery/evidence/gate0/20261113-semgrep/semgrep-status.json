@@ -1,0 +1,10 @@
+{
+  "schemaVersion": "mimosa-managed-semgrep-status/v1",
+  "installed": true,
+  "healthy": true,
+  "version": "1.136.0",
+  "semgrepPath": "C:\\Users\\L.L\\.zcode\\mimosa-runtime\\semgrep-1.136.0\\Scripts\\pysemgrep.exe",
+  "installDir": "C:\\Users\\L.L\\.zcode\\mimosa-runtime\\semgrep-1.136.0",
+  "source": "https://pypi.org/simple",
+  "license": "LGPL-2.1-only"
+}

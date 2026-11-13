@@ -259,3 +259,24 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 状态：Gate 0 仍 BLOCKED；G0-1 不得宣称 PASS；G0-2 仍 NOT_VERIFIED。
 - 解阻方式：用户按 `GATE0_UNBLOCK_PACKAGE.md` 第 8 节回复审批清单；ZCode 收到后按顺序
   执行 D-06 → D-05/工具修复 → WiX/MDB/政策/环境 → D-07，并继续依赖满足的工程。
+
+
+## 2026-11-13 MSI/工具链进展检查点
+
+- 实际 HEAD：提交后以 `git log -1` 为准；此前 `30aed27`。
+- WiX：本地 ZIP 已解压到 `build/tools/wix314`（3.14.1.8722，ZIP SHA-256
+  `6ac824e1…43d31`），不全局安装；`Build-RcInstaller.ps1` 自动发现。
+- MSI：`build/r12-installer/Billing-2.1.0.msi`，76,111,461 bytes，
+  SHA-256 `c7c10fe3c4ae2a45370b5f225ea132cb8c3a65a029e590c2035c7dc1ea673fde`；
+  `ProductName=Billing`、`2.1.0`、`ALLUSERS=1`、
+  `INSTALLDIR=ProgramFiles64Folder\Billing`；未签名。
+- 为什么 per-machine：per-user 默认 `%LOCALAPPDATA%\Billing` 与账本根目录冲突；
+  自定义 per-user 子目录被 WiX ICE64 拒绝。安装需要管理员。
+- 载荷：`Test-RcInstallerPayload.ps1 -StartGui` → `INSTALLER_PAYLOAD_VERIFIED`；
+  提取的 jar 与候选一致，GUI“家庭成员登录”启动通过。
+- 未完成：MSI 真实安装/升级/卸载/回滚/多用户（需管理员或独立测试用户/VM）。
+- G0-1：Semgrep 1.136.0 已安装且 healthy，但 Mimosa 的 `pysemgrep.exe` 调用 exit 1；
+  `security-scan --deep` 仍 partial/inconclusive、callEdges=0、2 条 medium advisory
+  （R7SqlCheck 命令行→文件路径）。G0-1 仍 BLOCKED。
+- 下一可执行：MSI 管理员/VM 生命周期（需用户环境）；G0-2 管理员窗口；G0-1 修复
+  pysemgrep 调用/继续补偿；MDB 合成样本扩展；安装包签名（需证书）。

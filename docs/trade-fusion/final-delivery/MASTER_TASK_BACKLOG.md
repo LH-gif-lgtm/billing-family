@@ -28,12 +28,13 @@
 | R12-06e | 迁移 | 幂等指纹按内容；回滚保留已提交标记；SPI 空单元格归一 | R12-06b | DONE | 集成 97/97；同数量不同内容与回滚重放用例 |
 | R12-06f | 迁移 | Jackcess 4.0.8 只读真实 Jet 解码 + 依赖评审 + GUI 真实库只读预演 | R12-06b | DONE（真实样本 BLOCKED） | R12_MDB_READER_REPORT.md；生成 Jet 库 100/100；非发行包依赖 |
 | R12-07a | 安装 | 隔离 app-image 构建 + 沙箱启动冒烟 | 无 | DONE | 提交见 HEAD；176MB；217 哈希 |
-| R12-07b | 安装 | MSI/EXE 安装器、安装/升级/卸载/多用户验收 | WiX/人工环境 | BLOCKED | NOT_VERIFIED |
+| R12-07b | 安装 | MSI/EXE 安装器、安装/升级/卸载/多用户验收 | WiX/人工环境 | BLOCKED（安装器已构建） | `INSTALLER_BUILT` + 载荷验证；生命周期仍 NOT_VERIFIED |
 | R12-07c | 安装 | RC 合成业务数据持久化（seed→GUI 启动→重启→stats/check） | R12-07a | DONE | 145 账单重启一致、quick_check 通过 |
 | R12-07d | 安装 | 候选来源核对：源码一致、jar 哈希、启动类、运行时、依赖、219 项哈希 | R12-07a | DONE | `RC_PROVENANCE_VERIFIED`，报告 R12_RC_PROVENANCE_REPORT.md |
 | R12-07e | 安装 | app-image 安装/使用/卸载/重装生命周期预演；MSI 构建脚本就绪 | R12-07a | DONE（MSI BLOCKED） | `APP_IMAGE_LIFECYCLE_TESTED`；145 账单保留；多用户 NOT_VERIFIED |
 | R12-07f | 安装 | 重建 RC（自描述 MANIFEST）+ 来源/持久化/运行时/生命周期复核 | R12-07d/e | DONE | sourceCommit 7ba77b8；四项证据全过；MSI 仍 BLOCKED |
 | R12-07g | 安装 | 候选级备份/损坏拒绝/恢复/体检（合成数据、CLI） | R12-07f | DONE | `CANDIDATE_BACKUP_RESTORE_TESTED`；损坏备份 exit 2，账本不变 |
+| R12-07h | 安装 | 本地 WiX 3.14.1 + per-machine MSI 构建 + 载荷/哈希/GUI 提取验证 | R12-07f | DONE（生命周期 BLOCKED） | MSI `c7c10fe3…`；载荷 jar 一致；安装/升级/卸载需管理员环境 |
 | R12-08 | 文档 | 候选使用、备份恢复、更新卸载、故障排查与限制说明 | R12-07f | DONE | CANDIDATE_USER_GUIDE.md；明确非正式发行 |
 | R12-09 | 文档 | 候选发行说明、风险登记、依赖图与依赖评审校正 | R12-07g | DONE | CANDIDATE_RELEASE_NOTES.md；RK-01/02 CLOSED、RK-09 新登记 |
 | GATE-01 | Gate0 | G0-1 原始证据、工具修复方案、补偿控制与局限 | 无 | DONE（准备） | GATE0_UNBLOCK_PACKAGE.md；R7 控制组通过；G0-1 仍 BLOCKED |

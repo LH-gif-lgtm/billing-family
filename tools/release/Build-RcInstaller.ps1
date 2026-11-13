@@ -28,6 +28,15 @@ $status.Add("jdk=$jdk")
 $wix = Get-Command candle.exe -ErrorAction SilentlyContinue
 $light = Get-Command light.exe -ErrorAction SilentlyContinue
 if (-not $wix -or -not $light) {
+    $localWix = Join-Path $repo "build\tools\wix314"
+    if ((Test-Path (Join-Path $localWix "candle.exe")) -and (Test-Path (Join-Path $localWix "light.exe"))) {
+        $env:PATH = $localWix + ";" + $env:PATH
+        $status.Add("wixSource=local:$localWix")
+        $wix = Get-Command candle.exe -ErrorAction SilentlyContinue
+        $light = Get-Command light.exe -ErrorAction SilentlyContinue
+    }
+}
+if (-not $wix -or -not $light) {
     $status.Add("wixStatus=NOT_FOUND")
     $status.Add("installerStatus=BLOCKED")
     $status.Add("reason=WiX 3.x (candle.exe/light.exe) is not installed; jpackage cannot build MSI/EXE.")
@@ -44,11 +53,16 @@ $input = Join-Path $repo "build\r12-rc\input"
 if (-not (Test-Path (Join-Path $input "billing.jar"))) {
     throw "Candidate input missing; run Build-RcCandidate.ps1 first."
 }
+# Per-machine MSI: installs under Program Files\Billing.
+# Per-user MSI would install under %LOCALAPPDATA%\Billing, colliding with the
+# application's data root (%LOCALAPPDATA%\Billing). Do not enable per-user here
+# without a separate program/data layout.
 & $jpackage --type msi --name Billing --app-version $Version --dest $root `
     --input $input --main-jar billing.jar --main-class com.billing.Launcher `
     --add-modules java.base,java.desktop,java.logging,java.sql,java.xml,java.management,java.naming,java.scripting,jdk.crypto.ec,jdk.unsupported `
     --java-options "-Dfile.encoding=UTF-8" `
-    --win-per-user-install --win-dir-chooser --win-menu --win-shortcut
+    --vendor "Billing" --description "Billing offline finance and trade" `
+    --win-dir-chooser --win-menu --win-shortcut
 if ($LASTEXITCODE -ne 0) {
     $status.Add("installerStatus=BUILD_FAILED")
     $status | Set-Content -Encoding UTF8 (Join-Path $root "INSTALLER_STATUS.txt")

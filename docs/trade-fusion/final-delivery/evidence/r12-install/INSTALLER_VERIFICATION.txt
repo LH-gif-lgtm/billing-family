@@ -1,0 +1,13 @@
+﻿msi=C:\Users\L.L\Desktop\billing\build\r12-installer\Billing-2.1.0.msi
+bytes=76111461
+sha256=c7c10fe3c4ae2a45370b5f225ea132cb8c3a65a029e590c2035c7dc1ea673fde
+signatureStatus=NotSigned
+signer=
+ProductName=Billing
+ProductVersion=2.1.0
+Manufacturer=Billing
+ProductCode={F7EBFD47-8636-39FB-8DF0-68344821AEBA}
+UpgradeCode={502BF29A-4C2A-3981-8ECA-611EFDA2DF4B}
+ALLUSERS=1
+INSTALLDIR=ProgramFiles64Folder|Billing
+result=INSTALLER_PACKAGE_VERIFIED

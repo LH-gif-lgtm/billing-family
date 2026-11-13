@@ -1,0 +1,10 @@
+﻿msi=C:\Users\L.L\Desktop\billing\build\r12-installer\Billing-2.1.0.msi
+msiexecExit=0
+exe=C:\Users\L.L\Desktop\billing\build\r12-installer-payload\Billing\Billing.exe
+payloadJarSha256=f97d886bd5fd5029d1001ef4fa7cad901246b40fda39b1401c687658f7ba5d51
+candidateJarSha256=f97d886bd5fd5029d1001ef4fa7cad901246b40fda39b1401c687658f7ba5d51
+libJars=32
+guiWindow=PASS
+guiTitle=家庭成员登录
+result=INSTALLER_PAYLOAD_VERIFIED
+checkedAt=2026-11-13T15:37:12.5518242+08:00

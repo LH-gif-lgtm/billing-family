@@ -1,7 +1,11 @@
 ﻿outputRoot=C:\Users\L.L\Desktop\billing\build\r12-installer
-checkedAt=2026-11-13T12:52:51.4068281+08:00
+checkedAt=2026-11-13T15:30:36.5652695+08:00
 jdk=C:\Program Files\Java\jdk-21.0.11
-wixStatus=NOT_FOUND
-installerStatus=BLOCKED
-reason=WiX 3.x (candle.exe/light.exe) is not installed; jpackage cannot build MSI/EXE.
-unblock=Install WiX 3.x and re-run this script; no global tool was installed automatically.
+wixSource=local:C:\Users\L.L\Desktop\billing\build\tools\wix314
+wixStatus=FOUND
+candle=C:\Users\L.L\Desktop\billing\build\tools\wix314\candle.exe
+light=C:\Users\L.L\Desktop\billing\build\tools\wix314\light.exe
+installerStatus=INSTALLER_BUILT
+msi=C:\Users\L.L\Desktop\billing\build\r12-installer\Billing-2.1.0.msi
+msiSha256=c7c10fe3c4ae2a45370b5f225ea132cb8c3a65a029e590c2035c7dc1ea673fde
+lifecycle=NOT_VERIFIED (install/upgrade/uninstall must be tested in a controlled environment)

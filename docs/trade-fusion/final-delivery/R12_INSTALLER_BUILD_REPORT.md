@@ -1,0 +1,64 @@
+# R12-07h MSI 构建与载荷验证报告
+
+日期：2026-11-13
+状态：`INSTALLER_BUILT` + `INSTALLER_PAYLOAD_VERIFIED`；`INSTALL_LIFECYCLE_VERIFIED` 仍 **NOT_VERIFIED**
+（per-machine MSI 安装/升级/卸载需要管理员或独立测试用户/VM）。
+
+## 工具链
+
+| 项 | 值 |
+|---|---|
+| JDK/jpackage | 21.0.11 |
+| WiX | 3.14.1（本地 ZIP 解压，非全局安装） |
+| WiX ZIP | `build/tools/wix314-binaries.zip`，SHA-256 `6ac824e1642d6f7277d0ed7ea09411a508f6116ba6fae0aa5f2c7daa2ff43d31` |
+| candle/light | `build/tools/wix314/candle.exe` / `light.exe`；`candle -?` 版本 3.14.1.8722 |
+| 构建脚本 | `tools/release/Build-RcInstaller.ps1`（自动发现本地 WiX） |
+
+## 产物
+
+```text
+build/r12-installer/Billing-2.1.0.msi
+bytes=76111461
+sha256=c7c10fe3c4ae2a45370b5f225ea132cb8c3a65a029e590c2035c7dc1ea673fde
+ProductName=Billing
+ProductVersion=2.1.0
+Manufacturer=Billing
+ProductCode={F7EBFD47-8636-39FB-8DF0-68344821AEBA}
+UpgradeCode={502BF29A-4C2A-3981-8ECA-611EFDA2DF4B}
+ALLUSERS=1
+INSTALLDIR=ProgramFiles64Folder\Billing
+signature=NotSigned
+result=INSTALLER_PACKAGE_VERIFIED
+```
+
+## 为什么是 per-machine
+
+jpackage 的 per-user MSI 默认安装到 `%LOCALAPPDATA%\Billing`，与应用的账本根目录
+`%LOCALAPPDATA%\Billing` 冲突；尝试自定义 `--install-dir Programs\Billing` 时
+WiX light 以 ICE64 拒绝（用户配置目录未列入 RemoveFile）。因此采用 per-machine：
+`Program Files\Billing`，用户数据仍在各自 `%LOCALAPPDATA%\Billing`，避免程序/账本混放。
+安装需要管理员；不是自动提权，安装动作留给用户在受控环境执行。
+
+## 载荷验证（未安装系统）
+
+```powershell
+powershell -File tools/release/Test-RcInstallerPayload.ps1 -StartGui
+```
+
+结果：
+- `msiexec /a`（administrative extraction）exit 0，仅写 `build/r12-installer-payload`；
+- 载荷 `app/billing.jar` SHA-256 = `f97d886b…5d51`，与 `build/r12-rc` 候选一致；
+- `app/lib` 32 个 jar；`runtime/bin/server/jvm.dll` 存在；
+- 提取的 `Billing.exe` 在 ACL 沙箱中启动，窗口“家庭成员登录”，可关闭；
+- `result=INSTALLER_PAYLOAD_VERIFIED`。
+
+## 未验证
+
+- 真实 MSI 新装、重复安装、首次登录、升级、升级失败回滚、卸载保留、重装、多用户、并行。
+- MSI 未签名；正式发行前需要代码签名证书（当前无证书，不伪造）。
+- 安装需要管理员；未自动提权，未在当前真实用户配置上安装。
+
+## 证据
+
+`evidence/r12-install/INSTALLER_STATUS.txt`、`INSTALLER_VERIFICATION.txt`、
+`PAYLOAD_VERIFICATION.txt`。

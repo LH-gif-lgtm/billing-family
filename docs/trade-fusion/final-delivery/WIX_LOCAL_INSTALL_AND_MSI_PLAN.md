@@ -56,6 +56,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\Build-RcInstal
 **必须使用独立的 Windows 测试用户或干净 VM/Windows Sandbox。** 不得在当前真实用户配置上
 安装：jpackage 的 per-user MSI 会写 `%LOCALAPPDATA%\Billing`，可能与真实账本冲突。
 
+> 2026-11-13 实测补充：per-user MSI 的默认 `%LOCALAPPDATA%\Billing` 与账本根目录冲突；
+> 自定义 per-user 子目录又被 WiX ICE64 拒绝。因此当前候选改为 **per-machine**
+> （`Program Files\Billing`，`ALLUSERS=1`），安装需要管理员。详见
+> `R12_INSTALLER_BUILD_REPORT.md`。管理员安装/升级/卸载仍需独立环境验收。
+
 | 场景 | 步骤 | 通过标准 | 回滚 |
 |---|---|---|---|
 | 新装 | `msiexec /i Billing-2.1.0.msi /qn /norestart` | 退出 0；程序菜单/快捷方式存在；首次启动登录窗口 | `msiexec /x` |

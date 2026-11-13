@@ -1,0 +1,64 @@
+{
+  "schemaVersion": "mimosa-security-scan-findings/v1",
+  "scanId": "scan-2026-11-13T07-36-15.426Z-65946e32b2b1",
+  "verdictEffect": "none",
+  "findings": [
+    {
+      "findingId": "finding:ec0510c273382254eb2179b6",
+      "occurrenceId": "occurrence:e6f0450f41a39ae764a17d39",
+      "identity": {
+        "publicClass": "other-security",
+        "anchor": "sha256:4dfaf3ffed98aef922fb4687234c4ef11c5d5f2cec0510c273382254eb2179b6",
+        "instance": "sha256:11632bfbcabbb6dd454333065e6e54694ec56439e6f0450f41a39ae764a17d39"
+      },
+      "kind": "cross-file",
+      "severity": "medium",
+      "title": "疑似跨文件污点",
+      "message": "命令行参数 → mdb/FixtureMdbReader.java:34 的 文件路径操作",
+      "cwe": [],
+      "advisory": true,
+      "evidenceState": "static-finding",
+      "verdictEffect": "none",
+      "location": {
+        "path": "tools/trade/R7SqlCheck.java",
+        "line": 23,
+        "endLine": 23
+      },
+      "proofGaps": [
+        "静态 advisory 需要人工确认真实数据流和可利用性。"
+      ]
+    },
+    {
+      "findingId": "finding:ec0510c273382254eb2179b6",
+      "occurrenceId": "occurrence:495e282b632b07a3d61cf7f8",
+      "identity": {
+        "publicClass": "other-security",
+        "anchor": "sha256:4dfaf3ffed98aef922fb4687234c4ef11c5d5f2cec0510c273382254eb2179b6",
+        "instance": "sha256:c9ceaefd946b4525612d75876685ce86badeb945495e282b632b07a3d61cf7f8"
+      },
+      "kind": "cross-file",
+      "severity": "medium",
+      "title": "疑似跨文件污点",
+      "message": "命令行参数 → mdb/FixtureMdbReader.java:34 的 文件路径操作",
+      "cwe": [],
+      "advisory": true,
+      "evidenceState": "static-finding",
+      "verdictEffect": "none",
+      "location": {
+        "path": "tools/trade/R7SqlCheck.java",
+        "line": 151,
+        "endLine": 151
+      },
+      "proofGaps": [
+        "静态 advisory 需要人工确认真实数据流和可利用性。"
+      ]
+    }
+  ],
+  "totals": {
+    "high": 0,
+    "medium": 2,
+    "low": 0,
+    "info": 0,
+    "businessLogic": 0
+  }
+}
