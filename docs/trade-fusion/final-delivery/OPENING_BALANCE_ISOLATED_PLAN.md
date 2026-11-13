@@ -50,7 +50,7 @@
 mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test \
   -Dtest=ApprovedFinancePolicyTest,OpeningBalancePlanTest \
   -Dsurefire.failIfNoSpecifiedTests=false
-Tests run: 31, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 32, Failures: 0, Errors: 0, Skipped: 0
 ```
 
 其中 `OpeningBalancePlanTest` 7 项：

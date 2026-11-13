@@ -395,6 +395,17 @@ class ApprovedFinancePolicyTest {
         assertTrue(preview.contains("不自动核销或坏账"));
     }
 
+    @Test
+    void d11DualReportCsvHasBomAndBothBases() {
+        var items = List.of(new Receivable(1, "客户甲", LocalDate.of(2026, 1, 15),
+                LocalDate.of(2026, 3, 15), new BigDecimal("100.00"), new BigDecimal("100.00")));
+        var result = ApprovedFinancePolicy.receivableAgingDual(items, LocalDate.of(2026, 4, 15));
+        String csv = ApprovedFinancePolicy.renderDualAgingCsv(result);
+        assertTrue(csv.startsWith("\uFEFF口径,桶,金额,笔数\n"));
+        assertTrue(csv.contains("\"开票账龄\",\"61-90 天\",100.00,1"));
+        assertTrue(csv.contains("\"到期逾期\",\"逾期 31-60 天\",100.00,1"));
+    }
+
     private static CostMovement sale(String documentId, String lineId, String sku, int quantity,
                                      String unitCost, LocalDate postingDate) {
         return new CostMovement(documentId, lineId, sku, quantity, new BigDecimal(unitCost),

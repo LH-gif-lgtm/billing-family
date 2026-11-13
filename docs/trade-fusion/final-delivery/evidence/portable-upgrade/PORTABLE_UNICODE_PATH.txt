@@ -1,0 +1,13 @@
+﻿root=C:\Users\L.L\AppData\Local\Temp\Billing 渚挎惡 涓枃 绌烘牸 bbc8e7f63eab4d0e931cd1fe1c792b16
+program=C:\Users\L.L\AppData\Local\Temp\Billing 渚挎惡 涓枃 绌烘牸 bbc8e7f63eab4d0e931cd1fe1c792b16\绋嬪簭 鐩綍\BillingRC
+data=C:\Users\L.L\AppData\Local\Temp\Billing 渚挎惡 涓枃 绌烘牸 bbc8e7f63eab4d0e931cd1fe1c792b16\鏁版嵁 鐩綍\LocalAppData
+seedExit=0
+statsExit=0
+statsLine=
+checkExit=0
+dbExists=True
+programDbExists=False
+guiWindow=PASS
+guiTitle=家庭成员登录
+result=PORTABLE_UNICODE_PATH_VERIFIED
+checkedAt=2026-11-13T21:08:40.0499677+08:00

@@ -26,6 +26,9 @@
    `PORTABLE_STATUS.txt`；包内 `billing.jar` 必须匹配候选
    `build\r12-rc\input\billing.jar` 与 MANIFEST `inputJarSha256`；
    `USER_GUIDE.md` 必须存在。
+6. **中文/空格路径**：把 ZIP 解压到含中文与空格的程序目录、数据目录也含中文与
+   空格；`seed-demo`、`stats`、`check`、GUI 启动均通过，数据只写沙箱
+   `LOCALAPPDATA`。
 
 注意：这不是 2.1.0 → 2.1.1 的真实版本升级验收；MSI 升级/回滚仍需独立
 Windows 环境，状态仍为 **NOT_VERIFIED**。
@@ -79,6 +82,8 @@ result=PORTABLE_DEPLOYMENT_VERIFIED
   CSV 有 UTF-8 BOM 与中文表头；导出授权负例由正式权限测试覆盖，不在本冒烟中替代。
 - ZIP 来源：记录版本/字节/SHA-256 与实际 ZIP 一致；包内 jar 与候选输入 jar
   及 MANIFEST `inputJarSha256` 一致；`USER_GUIDE.md` 存在。
+- 中文/空格路径：`PORTABLE_UNICODE_PATH_VERIFIED`；seed 145、check 0、
+  GUI“家庭成员登录”通过；程序目录无 `billing.db`。
 - 程序目录未出现 `data\billing.db`；数据仍在测试沙箱的
   `%LOCALAPPDATA%\Billing\data`。
 - 损坏的实时数据库被失败关闭（exit 2），文件大小/内容未被静默重建；用良好

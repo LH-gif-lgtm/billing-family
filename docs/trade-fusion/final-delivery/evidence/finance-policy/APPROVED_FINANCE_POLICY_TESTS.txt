@@ -12,16 +12,16 @@ mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test \
   -Dsurefire.failIfNoSpecifiedTests=false
 
 结果：
-Tests run: 31, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 32, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 
 拆分：
-- ApprovedFinancePolicyTest: 24 项（D-08=A / D-09=A / D-10=A / D-11=B 双口径）
+- ApprovedFinancePolicyTest: 25 项（D-08=A / D-09=A / D-10=A / D-11=B 双口径）
 - OpeningBalancePlanTest: 7 项（现金/应收/应付/库存/权益平衡、重复/负数/日期、预览）
 
 全现代 reactor 回归：
 P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify
-UI Kit 2 / 共享 11 / 集成 139 / 原型 48 = 200
+UI Kit 2 / 共享 11 / 集成 140 / 原型 48 = 201
 0 fail / 0 error / 0 skip
 BUILD SUCCESS
 

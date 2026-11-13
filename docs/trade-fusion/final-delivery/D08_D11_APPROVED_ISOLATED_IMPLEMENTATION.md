@@ -141,7 +141,7 @@ dueDate 缺失            → 无到期日（单列，不推算）
 
 ## 6. 测试与回归
 
-新增 `ApprovedFinancePolicyTest` 24 项：
+新增 `ApprovedFinancePolicyTest` 25 项：
 
 - 元数据为 `APPROVED_ISOLATED`，不是正式会计批准；
 - D-08 跨期退货 1 月 40 / 2 月 -10；跨年（2025-12 → 2026-01）同口径；
@@ -168,10 +168,10 @@ dueDate 缺失            → 无到期日（单列，不推算）
 ```text
 mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test \
   -Dtest=ApprovedFinancePolicyTest -Dsurefire.failIfNoSpecifiedTests=false
-Tests run: 24, Failures: 0, Errors: 0, Skipped: 0
+Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
 
 P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify
-UI Kit 2 / 共享 11 / 集成 139 / 原型 48 = 200，0 fail / 0 error / 0 skip
+UI Kit 2 / 共享 11 / 集成 140 / 原型 48 = 201，0 fail / 0 error / 0 skip
 ```
 
 ## 7. 报表与历史影响

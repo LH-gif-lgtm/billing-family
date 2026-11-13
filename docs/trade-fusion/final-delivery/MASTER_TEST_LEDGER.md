@@ -58,10 +58,11 @@
 | GATE-15/16 安全验收重构 | `tools/security/Test-SecurityAcceptance.ps1` | `SECURITY_ACCEPTANCE_VERIFIED`：semgrep 3/0；gate controls；依赖 32/30 未知；现代 22/0；正式 119/0；真实 hook 哈希不变 | 2026-11-13 |
 | GATE-17 Hook 替换验证 | `node tools/security/Test-BillingSecurityHookReplacement.mjs` | `HOOK_REPLACEMENT_CONTROLS_VERIFIED`：安装/正常/注入/弱加密/符号链接/工具缺失/不完整输出/Hook 损坏拒绝；备份恢复；全新 checkout 中文空格；真实 hook 未变 | 2026-11-13 |
 | **G0-2 管理员 PASS** | `Invoke-G02SymlinkTests.ps1 -Run` + `Accept-G02Evidence.ps1 -RunLog ... -MavenLog ...` | XML `tests=2 skipped=0 failures=0 errors=0`；两方法名齐全；`elevated=True`、`mavenExit=0`、Maven `BUILD SUCCESS`；输出 `G02_PASS` | 2026-11-13 |
-| R12-03c 政策隔离实现 | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test -Dtest=ApprovedFinancePolicyTest` | 24/0/0/0；D-08/09/10/11 正负例与双口径预览 | 2026-11-13 |
-| R12-03c 现代回归 | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 139 / 原型 48 = 200，0 fail / 0 error / 0 skip | 2026-11-13 |
-| R12-07l 期初计划 | `mvn ... -Dtest=ApprovedFinancePolicyTest,OpeningBalancePlanTest` | 31/0/0/0；期初平衡/差额/重复/负数/日期/预览 7 项 | 2026-11-13 |
+| R12-03c 政策隔离实现 | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test -Dtest=ApprovedFinancePolicyTest` | 25/0/0/0；D-08/09/10/11 正负例与双口径预览/CSV | 2026-11-13 |
+| R12-03c 现代回归 | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 140 / 原型 48 = 201，0 fail / 0 error / 0 skip | 2026-11-13 |
+| R12-07l 期初计划 | `mvn ... -Dtest=ApprovedFinancePolicyTest,OpeningBalancePlanTest` | 32/0/0/0；政策 25 + 期初 7 | 2026-11-13 |
 | R12-07k 便携导出 | `Test-PortableExportSmoke.ps1`（portable acceptance 内） | `EXPORT_OK rows=144 bytes=13750 bom=true header=true`；exit 0 | 2026-11-13 |
+| R12-07k 中文/空格路径 | `Test-PortableUnicodePath.ps1` | `PORTABLE_UNICODE_PATH_VERIFIED`；seed 145、check 0、GUI 家庭成员登录；程序目录无 DB | 2026-11-13 |
 | G0-1 Git 门禁 ENOBUFS | `mimosa scan . --deep --no-deps --json`（默认与 10k 边上限） | 默认输出 362,973,435 bytes（callGraph 228,924,639、100,000 边、truncated）；10k 边 35,583,650 bytes 但仍 partial；`scanner_enobufs` 为结构性 | 2026-11-13 |
 | GATE-13 隔离控制 | `Test-IsolatedEngineeringControls.ps1` | `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`：IR enforce sink 2 high/安全 0；现代 22/0/0/0；正式 42/0/0/0；G0-2 24/2 skip；真实账本元数据不变 | 2026-11-13 |
 | R12-07k 便携替换/配置恢复 | `Test-RcPortableAcceptance.ps1`（扩展） | `PORTABLE_DEPLOYMENT_VERIFIED`：A2 替换 GUI/check/backup 145；导出 144 行/BOM；ZIP SHA/字节/版本与包内 jar/指南匹配；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5 无回退；恢复 145 | 2026-11-13 |

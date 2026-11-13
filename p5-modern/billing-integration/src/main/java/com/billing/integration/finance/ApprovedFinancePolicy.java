@@ -573,6 +573,32 @@ public final class ApprovedFinancePolicy {
         }
     }
 
+    /** 双口径报表 CSV（UTF-8 BOM）；两节分列口径/桶/金额/笔数，不自动坏账。 */
+    public static String renderDualAgingCsv(DualAgingResult result) {
+        Objects.requireNonNull(result, "result");
+        StringBuilder csv = new StringBuilder("\uFEFF口径,桶,金额,笔数\n");
+        appendCsv(csv, "开票账龄", result.invoiceAging());
+        appendCsv(csv, "到期逾期", result.overdueAging());
+        return csv.toString();
+    }
+
+    private static void appendCsv(StringBuilder csv, String basis, AgingResult aging) {
+        for (AgingBucket bucket : aging.buckets()) {
+            csv.append(csvCell(basis)).append(',')
+                    .append(csvCell(bucket.label())).append(',')
+                    .append(bucket.amount().toPlainString()).append(',')
+                    .append(bucket.count()).append('\n');
+        }
+    }
+
+    private static String csvCell(String value) {
+        String text = value == null ? "" : value;
+        if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
+            text = "'" + text;
+        }
+        return '"' + text.replace("\"", "\"\"") + '"';
+    }
+
     private static Map<String, BigDecimal[]> invoiceBuckets() {
         Map<String, BigDecimal[]> map = new LinkedHashMap<>();
         for (String label : List.of("0-30 天", "31-60 天", "61-90 天", "90 天以上")) {

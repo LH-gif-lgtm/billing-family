@@ -1,0 +1,15 @@
+root=C:\Users\L.L\AppData\Local\Temp\Billing 便携 中文 空格 bbc8e7f63eab4d0e931cd1fe1c792b16
+program=C:\Users\L.L\AppData\Local\Temp\Billing 便携 中文 空格 bbc8e7f63eab4d0e931cd1fe1c792b16\程序 目录\BillingRC
+data=C:\Users\L.L\AppData\Local\Temp\Billing 便携 中文 空格 bbc8e7f63eab4d0e931cd1fe1c792b16\数据 目录\LocalAppData
+seedExit=0
+statsExit=0
+statsLine=
+checkExit=0
+dbExists=True
+programDbExists=False
+guiWindow=PASS
+guiTitle=��ͥ��Ա��¼
+result=PORTABLE_UNICODE_PATH_VERIFIED
+checkedAt=2026-11-13T21:08:40.0499677+08:00
+report=C:\Users\L.L\AppData\Local\Temp\Billing 便携 中文 空格 bbc8e7f63eab4d0e931cd1fe1c792b16\UNICODE_PATH_ACCEPTANCE.txt
+artifact=C:\Users\L.L\Desktop\billing\build\portable-unicode-path-report.txt

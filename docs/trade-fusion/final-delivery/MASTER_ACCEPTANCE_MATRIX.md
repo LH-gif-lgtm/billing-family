@@ -7,7 +7,7 @@
 | 采购/销售/库存/资金 | PASS | PASS（五链路 E2E、凭证授权） | BLOCKED（Gate 0） | 合成 PASS；正式未接 |
 | 25 报表数据集 | PASS（25） | PASS（25 可执行、设计器、方案） | BLOCKED（正式源未配置） | 报表引擎 PASS；正式源 BLOCKED |
 | 智能库存 | PASS（R10 委托共享算法） | PASS（共享模块、12 规则、调拨/资金） | BLOCKED（正式销售/库存输入） | 算法 PASS；正式输入 BLOCKED |
-| 财务口径 | — | PASS（6 金标准 + 4 政策示例 + 24 项隔离实现） | PARTIAL（USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED；正式会计/正式数据待验） | 公式与隔离实现 PASS；正式会计 BLOCKED |
+| 财务口径 | — | PASS（6 金标准 + 4 政策示例 + 25 项隔离实现） | PARTIAL（USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED；正式会计/正式数据待验） | 公式与隔离实现 PASS；正式会计 BLOCKED |
 | 授权读模型 | — | PASS（五端口、撤权、COST/EXPORT、关联遮蔽） | BLOCKED（正式 Service） | 契约 PASS；正式未接 |
 | 迁移 | — | PASS（合成引擎/预演/SPI/夹具/真实 Jet 只读解码） | BLOCKED（真实小管家样本、持久化目标） | 格式层 PASS；真实兼容 BLOCKED |
 | 安装/发行 | — | PASS（app-image 生命周期；per-machine MSI 构建 + 载荷/GUI 验证） | BLOCKED（MSI 安装/升级/卸载、签名、多用户、批准） | app-image & 构建 PASS；安装生命周期 BLOCKED |
