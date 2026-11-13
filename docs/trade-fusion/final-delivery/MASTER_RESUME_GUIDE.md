@@ -125,3 +125,12 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   `INSTALLER_BUILT` / `INSTALL_LIFECYCLE_VERIFIED` 仍 NOT_VERIFIED（无 WiX）。
 - 下一项可执行：D-08～D-11 政策选项与数字示例；或更新验收矩阵/覆盖清单。
   真实 MDB、MSI、G0-2、正式 Service 集成仍受外部条件或 Gate 0 限制。
+
+
+## 2026-11-13 R12-03b 检查点
+
+- 新增 `R12_POLICY_DECISION_PACK.md`：D-08～D-11 各 2–3 个选项、推荐值、数字示例、
+  跨期/退货影响、批准方式；`FinancePolicyScenarioTest` 4 项通过（FORMULA_TESTED）。
+- 政策仍 `NEEDS_POLICY_DECISION`，不得作为正式默认；`FinanceMetrics` 未改生产口径。
+- 下一步可执行：验收矩阵/覆盖清单更新；或报表/智能库存未覆盖项梳理。
+- 外部阻塞未变：Gate 0、真实 MDB、WiX/MSI、G0-2、D-08～D-11 批准。

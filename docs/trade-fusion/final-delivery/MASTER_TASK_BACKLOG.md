@@ -13,6 +13,7 @@
 | R12-02a | 智能库存 | 共享模块 `billing-inventory-intelligence`；R11 全量使用 | R10/R11 | VERIFIED | 共享金标准 9 项 + 集成 26 项通过，提交 7d76dc7 |
 | R12-02b | 智能库存 | R10 全量委托共享模块；包迁移与依赖白名单审计 | 7d76dc7 | DONE | reactor 全绿：共享 11、集成 26→31、原型 48（Stage 13）提交 0aa7739 |
 | R12-03 | 财务口径 | 四项指标事实审计 + FinanceMetrics 契约 + 6 项金标准 | 正式成本审计 | DONE（政策项待批） | R12_FINANCE_METRICS_AUDIT.md；D-08..D-11 |
+| R12-03b | 财务口径 | D-08～D-11 选项包 + 4 项数字示例测试 | R12-03 | DONE（政策待批） | R12_POLICY_DECISION_PACK.md；FORMULA_TESTED，非正式默认 |
 | R12-04 | 授权契约 | 凭证端口 + 合成凭证 + 12 类负例 | R11 | DONE | 集成 54/54，R12_AUTHORIZATION_MATRIX.md |
 | R12-05a | UI | 凭证工作台迁移到 UI Kit（表格/分页/状态/权限拒绝） | R11 | DONE | Stage 4，提交见 HEAD |
 | R12-05b | UI | 主题/缩放、3 尺寸矩阵、关键控件 Bounds/越界断言 | R12-05a | DONE（真实 DPI NOT_VERIFIED） | 集成 72/72 |

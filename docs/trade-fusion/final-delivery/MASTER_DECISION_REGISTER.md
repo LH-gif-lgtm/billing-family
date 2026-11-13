@@ -15,3 +15,7 @@
 | D-11 | 应收账龄起算/截止/节假日/坏账 | NEEDS_POLICY_DECISION | 用户/会计 |
 
 已定：MOVING_AVERAGE 正式 + FIFO 保留；不引入 weighted_fifo；不接网络/云。
+
+D-08～D-11 的候选选项、推荐值与数字示例见 `R12_POLICY_DECISION_PACK.md`；
+`FinancePolicyScenarioTest` 4 项已证明现有契约可表达各候选口径。政策仍未批准，
+正式报表不得采用候选默认值。
