@@ -9,11 +9,11 @@
 已具备（2026-11-13，隔离验证）：`ISOLATED_ENGINEERING_CONTROLS_VERIFIED`（IR enforce/参数绑定/敏感读/成本导出/仓库隔离/撤权/路径/备份/变更审查）；便携同版本替换与坏配置失败关闭/恢复通过（145 账单保留）。均非 G0_PASS/RELEASE_APPROVED。
 已通过（2026-11-13）：**G0-2** 管理员真实执行 2 tests / 0 skipped / 0 failures / 0 errors；`Accept-G02Evidence.ps1` 复核原始 Surefire + 助手摘要 + Maven 日志 → `G02_PASS`。证据 `evidence/gate0/g02-pass-20261113-1907/`。**G0-2 PASS 不等于 Gate 0 PASS。**
 已具备（2026-11-13，隔离）：D-08～D-11 已选政策实现 24 项、期初建账计划/校验 7 项、便携导出冒烟；均非正式会计/正式发行批准。
-已具备（2026-11-13，隔离）：独立于 Mimosa 的安全验收方案 `SECURITY_ACCEPTANCE_VERIFIED`（本地 Semgrep 3/0、gate controls、依赖清单 32/30 未知、现代 22、正式 119；真实 hook 未替换）。提案待用户批准，G0-1 仍 BLOCKED。
+已具备（2026-11-13，隔离）：独立于 Mimosa 的安全验收方案 `SECURITY_ACCEPTANCE_VERIFIED`（本地 Semgrep 3/0、gate controls、依赖清单 32/30 未知、现代 22、正式 119）；Hook 替换临时验证 `HOOK_REPLACEMENT_CONTROLS_VERIFIED`；真实 hook 未替换。V7.1 已批方向/并行；正式 Hook 替换与依赖 CVE CI 待批。G0-1 仍 BLOCKED。
 未具备：正式授权 UI、真实小管家 MDB 兼容与持久化迁移（范围变更待确认，代码保留）、MSI/EXE 安装与升级验收、备份恢复演练、真实性能/安全验收、Gate 0（仍受 G0-1 阻断）、正式会计适用性（D-08～D-11 已选并隔离实现，APPROVED_ISOLATED）、发行批准。
 
 最小人工动作：
-1. 将 G0-1 供应商报告交给 Mimosa 维护方，或正式批准补偿控制与覆盖边界。
+1. 将 G0-1 供应商报告交给 Mimosa 维护方，或批准 V2 正式准入/Hook 替换。
 2. 审批新安全验收方案/是否并行/是否替换 hook（D-12）；批准联网依赖 CVE 工具。
 3. 确认旧 MDB 范围变更（取消真实迁移、保留代码）。
 4. 确认 D-01～D-04（如仍适用）；D-08～D-11 已选并隔离实现。

@@ -500,3 +500,27 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 未做：未自动禁用/替换 Git Hook，未把 `SECURITY_ACCEPTANCE_VERIFIED` 写成
   `G0_PASS`，未 push/提权/触碰真实数据。
 
+## 2026-11-13 独立安全体系审批与 Hook 替换验证检查点
+
+- 实际 HEAD：以 `git log -1` 为准（本检查点之前为 `9df098d`）；工作区仅
+  3 个 R6/R7 遗留修改和用户未跟踪目录。
+- 用户 V7.1 审批：1 新体系 **APPROVED**；2 并行门禁 **APPROVED**；
+  3 正式 Hook 替换 **CONDITIONALLY_DEFERRED**；4 依赖 CVE
+  **APPROVED_WITH_CONDITIONS**；5 残余风险 **ISOLATED_DEVELOPMENT_ONLY**。
+- 新标准：`GATE0_SECURITY_ACCEPTANCE_STANDARD_V2.md`，含 20 项控制状态、
+  正式准入条件、残余风险与取代 Mimosa 路径。G0-1 仍 **BLOCKED**。
+- Hook 替换临时验证：`Test-BillingSecurityHookReplacement.mjs` →
+  `HOOK_REPLACEMENT_CONTROLS_VERIFIED`：
+  - 安装/正常提交/SQL 注入/弱加密/符号链接/工具缺失/不完整输出/Hook 损坏；
+  - 旧 Hook 备份/恢复 SHA 一致；
+  - 全新 clone（空格+中文路径）安全通过、注入拒绝；
+  - 真实 `.git/hooks/pre-commit` 哈希前后不变（`373de4fe…`）。
+  - 审批请求：`HOOK_REPLACEMENT_APPROVAL_REQUEST.md`；证据
+    `evidence/security-refactor/hook-replacement-*/`。
+- 状态：G0-1 **BLOCKED**；G0-2 **PASS**；Gate 0 **BLOCKED**；真实 Hook
+  **未替换**；正式数据/敏感 Service/正式迁移 **未接入**。
+- 下一步：P1 D-11 双口径真实实现/合成回归（已有基础，继续补强）；
+  P2 D-08～D-10；P3 期初建账；P4 ZIP 缺口；P5 依赖 CVE/规则扩展/待批
+  Hook 替换；P6 MDB 范围等待最终决策。
+- 未做：未自动替换 hook，未 push/提权，未触碰真实账本/旧 MDB/发行物。
+

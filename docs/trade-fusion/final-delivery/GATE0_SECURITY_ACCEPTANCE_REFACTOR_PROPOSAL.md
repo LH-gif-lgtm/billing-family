@@ -1,7 +1,8 @@
 # Gate 0 安全验收体系变更提案
 
 日期：2026-11-13  
-状态：**提案（待用户批准）**。G0-1 仍 **BLOCKED**；本提案不是 `G0_PASS`，不是发行批准。  
+状态：**审批 1 APPROVED / 审批 2 APPROVED / 审批 3 CONDITIONALLY_DEFERRED / 审批 4 APPROVED_WITH_CONDITIONS / 审批 5 ISOLATED_DEVELOPMENT_ONLY**。  
+G0-1 仍 **BLOCKED**；本提案不是 `G0_PASS`，不是发行批准。真实 Git Hook 未替换。  
 范围：Billing × 小管家商贸通 Java 21 工程；只使用隔离/合成数据。
 
 ## 1. 背景与决策
@@ -161,18 +162,46 @@ result=SECURITY_ACCEPTANCE_VERIFIED
 
 回滚不需要修改源码、Schema 或真实数据；Mimosa 证据保留。
 
-## 8. 审批请求
+### 7.4 临时仓库 Hook 替换验证（已完成，未实施）
 
-请用户明确回复以下各项（可只批准部分）：
+`tools/security/Test-BillingSecurityHookReplacement.mjs` 已在临时 Git 仓库完成：
 
-1. **是否批准新安全验收方案**作为 G0-1 的替代评估基础（仍不写 G0_PASS）？
-2. **是否批准并行使用** `BillingSecurityGate.mjs` 做隔离开发提交检查
-   （保留现有 Mimosa hook，不替换）？
-3. **是否批准最终替换** `.git/hooks/pre-commit` 为新 gate（需备份/回滚）？
-4. **依赖 CVE 工具选择**：是否批准在联网 CI 运行 OWASP Dependency-Check
-   或 OSV，并把结果作为发布门禁？当前离线 gate 仅清单/策略。
-5. **残余风险接受**：是否接受“30/32 依赖未知、静态规则有限、无 sealed
-   ledger”作为新方案的已知边界，直到 CI/CVE 工具补齐？
+| 项 | 结果 |
+|---|---|
+| 新 Hook 安装 | PASS；旧 hook 备份 SHA-256 一致 |
+| 正常提交 | 通过 |
+| SQL 注入提交 | 拒绝；HEAD 不变 |
+| 弱加密提交 | 拒绝；HEAD 不变 |
+| 符号链接提交 | 拒绝；HEAD 不变 |
+| 安全工具缺失 | 拒绝（fail-closed） |
+| 不完整 SQL 输出 | 拒绝（coverage incomplete） |
+| Hook 自身损坏 | 拒绝；HEAD 不变 |
+| 旧 Hook 备份/恢复 | PASS；旧 hook 哈希恢复 |
+| 全新 checkout + 空格/中文路径 | 安全提交通过；SQL 注入拒绝 |
+| 真实仓库 hook | 哈希前后不变 |
+
+证据：`evidence/security-refactor/hook-replacement-20261113T130258/TEST_LOG.txt` 与
+`SHA256SUMS.txt`；审批请求见 `HOOK_REPLACEMENT_APPROVAL_REQUEST.md`。
+**未执行真实替换。**
+
+## 8. 审批状态与剩余请求
+
+| 审批 | 用户决定 | 当前处置 |
+|---|---|---|
+| 1. 新安全验收体系 | **APPROVED** | 作为 G0-1 替代评估候选基础；仍不写 G0_PASS |
+| 2. 并行新门禁 | **APPROVED** | `tools/security` 可在隔离开发使用；失败关闭；保留 Mimosa hook |
+| 3. 正式替换 Hook | **CONDITIONALLY_DEFERRED** | 临时仓库验证已完成；真实 hook 未改；需再次批准替换动作 |
+| 4. 依赖漏洞检查 | **APPROVED_WITH_CONDITIONS** | 仅公开元数据/漏洞库；不上传业务数据/源码；不自动升级；CI 未实施 |
+| 5. 残余风险 | **ISOLATED_DEVELOPMENT_ONLY** | 仅合成数据/隔离开发；不得带入正式家庭财务数据 |
+
+剩余请求：
+
+1. 批准 **实际替换** `.git/hooks/pre-commit`（范围仅 hook；备份/回滚；
+   不触碰源码、Schema、真实数据、发行物）。
+2. 批准联网 CI 的 OWASP Dependency-Check/OSV 实施与网络范围；未获批准前
+   不创建外部仓库、不上传源码。
+3. 确认 30/32 依赖未知、静态规则有限、无 sealed ledger 的残余风险继续
+   作为正式发行前必须补齐项。
 
 未获批准前：
 - G0-1 保持 **BLOCKED**；

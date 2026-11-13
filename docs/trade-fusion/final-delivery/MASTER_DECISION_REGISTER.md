@@ -13,7 +13,7 @@
 | D-09 | 毛利是否扣运费/折扣/税 | USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED（A；正式会计待验） | 用户 |
 | D-10 | 库存周转平均库存法与期间 | USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED（A；正式会计待验） | 用户 |
 | D-11 | 应收账龄起算/截止/节假日/坏账 | USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED（B：开票账龄+到期逾期双口径；正式会计待验） | 用户 |
-| D-12 | G0-1 安全验收体系是否由 Mimosa 专项迁移到独立方案 | PROPOSED_PENDING_APPROVAL | 用户 |
+| D-12 | G0-1 安全验收体系迁移到独立方案 | APPROVED_DIRECTION / HOOK_REPLACEMENT_DEFERRED | 用户 |
 
 已定：MOVING_AVERAGE 正式 + FIFO 保留；不引入 weighted_fifo；不接网络/云。
 
@@ -26,3 +26,6 @@ D-08～D-11 的推荐政策、公式、两个数字案例、跨期/退货、报�
 状态 `APPROVED_ISOLATED`，正式会计适用性、法定报表与生产默认仍待审批；
 不得据此重算历史、改 Schema V17 或写真实账本。
 旧 MDB 范围变更待用户确认，见 `TARGET_SCOPE_AND_RELEASE_DECISIONS.md`。
+
+D-12 审批 1 APPROVED（新体系候选基础）、2 APPROVED（并行门禁）、3 CONDITIONALLY_DEFERRED（正式 Hook 替换）、4 APPROVED_WITH_CONDITIONS（依赖 CVE）、5 ISOLATED_DEVELOPMENT_ONLY（残余风险）。
+新标准见 `GATE0_SECURITY_ACCEPTANCE_STANDARD_V2.md`；临时 Hook 验证见 `HOOK_REPLACEMENT_APPROVAL_REQUEST.md`；真实 Hook 未替换。
