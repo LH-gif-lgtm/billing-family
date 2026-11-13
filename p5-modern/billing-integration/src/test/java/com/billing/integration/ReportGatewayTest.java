@@ -41,6 +41,22 @@ class ReportGatewayTest {
         assertTrue(gateway.plan("sales-orders").status().contains("FORMAL_ADAPTER_REQUIRED"));
     }
 
+    @Test void gatewayPlansExactlyMatchCatalog() {
+        var gateway = ReportGateway.synthetic(sessions, adapters);
+        var catalog = ReportCatalog.definitions().stream().map(definition -> definition.id())
+                .collect(java.util.stream.Collectors.toSet());
+        var plans = gateway.plans().stream().map(ReportGateway.DatasetPlan::reportId)
+                .collect(java.util.stream.Collectors.toSet());
+        assertEquals(catalog, plans, "报表目录与正式来源映射必须一一对应");
+        assertEquals(25, catalog.size());
+        for (String id : catalog) {
+            assertEquals(ReportCatalog.definitions().stream()
+                            .filter(definition -> definition.id().equals(id)).findFirst().orElseThrow()
+                            .costSensitive(),
+                    gateway.requiresCost(id), id);
+        }
+    }
+
     @Test void syntheticGatewayRunsWithAuthorizedSessionAndRevocation() {
         var gateway = ReportGateway.synthetic(sessions, adapters);
         assertEquals(Contracts.ErrorCode.NO_SESSION, assertThrows(Contracts.AccessDeniedException.class,
