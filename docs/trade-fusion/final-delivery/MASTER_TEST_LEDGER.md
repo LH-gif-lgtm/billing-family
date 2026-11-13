@@ -25,6 +25,7 @@
 | 现代全 reactor（最终复跑） | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 107 / 原型 48 = 168 全过 | 2026-11-13 |
 | R12-10 桌面 E2E | `BILLING_P4_R2_GUI_DIR=build/gui-e2e mvn -o -Dtest=com.billing.ui.trade.TradeGuiE2ETest test` | 19 run / 18 pass / 0 fail / 1 skip（原生保存）/ 497s；272 截图 | 2026-11-13 |
 | R12-10 原生保存 | `BILLING_P5_NATIVE_EXPORT_DIR=build/native-export mvn -o -Dtest='...#nativeInventorySaveThroughWindowsPicker' test` | 1 run / 1 pass / 0 fail / 0 skip；保存/取消/撤权/CSV 验证 | 2026-11-13 |
+| 正式全量（GUI 启用） | `BILLING_P4_R2_GUI_DIR=build/gui-e2e-full BILLING_P5_NATIVE_EXPORT_DIR=build/native-export-full mvn -B clean verify` | 1297 / 0 fail / 0 error / **2 skip（仅符号链接）** / BUILD SUCCESS（14:13）；GUI 19/19 | 2026-11-13 |
 | MSI 生命周期助手 | `powershell -File tools/release/Invoke-RcMsiLifecycle.ps1` | dry-run exit 0；检测到真实账本 `realLedgerPresent=True`，`-Run` 将拒绝安装 | 2026-11-13 |
 | 现代全 reactor（复跑） | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 101 / 原型 48 = 162 全过 | 2026-11-13 |
 | R12-07f 构建 | `powershell -File tools/release/Build-RcCandidate.ps1 -SkipTests` | APP_IMAGE_BUILT；sourceCommit 7ba77b8；inputJarSha256 f97d886b… | 2026-11-13 |

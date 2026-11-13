@@ -28,6 +28,24 @@ mvn -q -o -Dtest="com.billing.ui.trade.TradeGuiE2ETest#nativeInventorySaveThroug
 成员单仓/无成本、拒绝/覆盖确认；CSV 为 17 列、含授权仓与零库存仓。
 证据：`evidence/gui-e2e/native-save/`（CSV、UIA 输出、窗口截图）。
 
+## 全量回归（GUI 启用）
+
+```powershell
+$env:BILLING_P4_R2_GUI_DIR="build/gui-e2e-full"
+$env:BILLING_P5_NATIVE_EXPORT_DIR="build/native-export-full"
+mvn -B clean verify
+```
+
+```text
+Tests run: 1297, Failures: 0, Errors: 0, Skipped: 2
+BUILD SUCCESS（14:13）
+GUI E2E: 19 / 0 fail / 0 skip
+剩余 2 skip：t12ExternalSymbolicLinkWithMatchingShaIsRejected、
+            t12InternalSymbolicLinkWithMatchingShaIsRejected（G0-2 特权）
+```
+
+这证明 GUI/原生保存不再是全量回归的跳过项；唯一剩余跳过是 G0-2 符号链接。
+
 生成 272 张截图；代表性 10 张已归档到 `evidence/gui-e2e/`：
 工作台、采购列表、三次收货、库存、成本、应付、销售退货、质量记录、退款付款、对账。
 

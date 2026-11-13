@@ -1,0 +1,8 @@
+command=BILLING_P4_R2_GUI_DIR=build/gui-e2e-full BILLING_P5_NATIVE_EXPORT_DIR=build/native-export-full mvn -B clean verify
+exit=0
+formal=Tests run: 1297, Failures: 0, Errors: 0, Skipped: 2
+build=BUILD SUCCESS
+totalTime=14:13 min
+gui=Tests run: 19, Failures: 0, Errors: 0, Skipped: 0
+remainingSkips=2 (t12InternalSymbolicLinkWithMatchingShaIsRejected, t12ExternalSymbolicLinkWithMatchingShaIsRejected)
+checkedAt=2026-11-13T16:47:44+08:00
