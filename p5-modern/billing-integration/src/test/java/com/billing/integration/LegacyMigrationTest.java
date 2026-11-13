@@ -114,6 +114,25 @@ class LegacyMigrationTest {
         assertFalse(store.applied(second.checksum()), "失败计划不得留下已提交标记");
     }
 
+    @Test void duplicateStockAndVoucherKeysAreIsolatedWithoutGuessing() {
+        var base = clean();
+        var source = new LegacyMigration.Source(
+                base.skus(),
+                base.parties(),
+                List.of(new LegacyMigration.StockRow("S1", "A", 10, "10.00"),
+                        new LegacyMigration.StockRow("S2", "B", 5, "3.50"),
+                        new LegacyMigration.StockRow("S1", "A", 3, "10.00")),
+                base.openItems(),
+                List.of(new LegacyMigration.Voucher("V1", "2026-11-01", "100.00", "100.00"),
+                        new LegacyMigration.Voucher("V1", "2026-11-02", "50.00", "50.00")));
+        var plan = LegacyMigration.plan(source);
+        var types = plan.issues().stream().map(LegacyMigration.Issue::type).toList();
+        assertTrue(types.contains("DUPLICATE_STOCK_KEY"));
+        assertTrue(types.contains("DUPLICATE_VOUCHER_NUMBER"));
+        assertEquals(2, plan.stocks().size(), "重复库存行不得被合并或重复导入");
+        assertEquals(1, plan.vouchers().size());
+    }
+
     @Test void reconciliationReportsDifferencesWithoutAutoBalancing() {
         var plan = LegacyMigration.plan(clean());
         var store = new LegacyMigration.TargetStore();

@@ -123,6 +123,7 @@ public final class LegacyMigration {
         }
         var stocks = new ArrayList<StockRow>();
         var warehouses = Set.of("A", "B");
+        var stockKeys = new HashSet<String>();
         for (var stock : source.stocks()) {
             String key = text(stock.skuCode()) + "@" + text(stock.warehouseCode());
             if (!codes.contains(stock.skuCode())) {
@@ -139,6 +140,11 @@ public final class LegacyMigration {
             }
             if (money(stock.rawUnitCost()) == null) {
                 issues.add(new Issue("STOCK", key, "INVALID_COST", "单位成本格式无效，不能编造成本"));
+                continue;
+            }
+            if (!stockKeys.add(key)) {
+                issues.add(new Issue("STOCK", key, "DUPLICATE_STOCK_KEY",
+                        "同一商品/仓库出现多行库存，禁止猜测合并"));
                 continue;
             }
             stocks.add(new StockRow(stock.skuCode(), stock.warehouseCode(), stock.quantity(),
@@ -167,6 +173,7 @@ public final class LegacyMigration {
                     canonical(item.rawRemaining()), date.toString()));
         }
         var vouchers = new ArrayList<Voucher>();
+        var voucherNumbers = new HashSet<String>();
         for (var voucher : source.vouchers()) {
             BigDecimal debit = money(voucher.debit());
             BigDecimal credit = money(voucher.credit());
@@ -178,6 +185,11 @@ public final class LegacyMigration {
             LocalDate date = date(voucher.date());
             if (date == null) {
                 issues.add(new Issue("VOUCHER", text(voucher.number()), "INVALID_DATE", "日期格式无效"));
+                continue;
+            }
+            if (!voucherNumbers.add(text(voucher.number()))) {
+                issues.add(new Issue("VOUCHER", text(voucher.number()), "DUPLICATE_VOUCHER_NUMBER",
+                        "凭证号重复，禁止覆盖或猜测"));
                 continue;
             }
             vouchers.add(new Voucher(text(voucher.number()), date.toString(), canonical(voucher.debit()),

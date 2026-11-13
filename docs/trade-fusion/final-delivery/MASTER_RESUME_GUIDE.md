@@ -281,3 +281,13 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   （R7SqlCheck 命令行→文件路径）。G0-1 仍 BLOCKED。
 - 下一可执行：MSI 管理员/VM 生命周期（需用户环境）；G0-2 管理员窗口；G0-1 修复
   pysemgrep 调用/继续补偿；MDB 合成样本扩展；安装包签名（需证书）。
+
+
+## 2026-11-13 R12-06h 检查点
+
+- 迁移引擎新增重复键隔离：同一 `SKU@仓库` 多行库存 → `DUPLICATE_STOCK_KEY`；
+  同一凭证号多行 → `DUPLICATE_VOUCHER_NUMBER`；只导入首条合法记录，不猜测合并。
+- 验证：集成 101/0/0/0（`LegacyMigrationTest` 8 项）。
+- 预演 GUI 新增“映射状态（结构）”表：对象/源表/源行/结构问题。
+- G0-1：Semgrep 1.136.0 已安装并用 shim 修复入口（备份 `pysemgrep.exe.mimosa-original`），
+  `semgrepAvailable=true`；但 deep scan 仍 partial/inconclusive、callEdges=0，G0-1 仍 BLOCKED。
