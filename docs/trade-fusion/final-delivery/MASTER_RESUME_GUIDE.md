@@ -181,3 +181,12 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   `MigrationPreviewTest` 3 项；集成 100/0/0/0。
 - 预演 GUI：合成夹具仍 8 类隔离；真实 Jet 库可只读预演并标注“字段兼容未验证”；ACCDB/未知格式拒绝。
 - 未证明：真实小管家库字段/编码/精度/关联兼容；真实样本迁移与持久化仍 BLOCKED。
+
+
+## 2026-11-13 R12-07g 检查点
+
+- 新增 `Test-RcBackupRestore.ps1`：候选 CLI 备份 → 损坏备份恢复被拒绝（exit 2）→
+  账本 145 账单不变且 `check` 通过 → 恢复原始备份 exit 0 → 统计一致、`check` 通过。
+- 证据：`R12_RC_BACKUP_RESTORE_REPORT.md`、`evidence/r12-rc/BACKUP_RESTORE_VERIFICATION.txt`。
+- 状态：`CANDIDATE_BACKUP_RESTORE_TESTED`；不等同 R15-01 模块级验收，也不证明 UI 恢复/磁盘满/中断。
+- 下一步可自主：继续补候选级诊断/文档；外部条件满足后进入 G0-2、WiX、真实样本迁移、正式集成。

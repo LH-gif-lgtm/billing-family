@@ -28,3 +28,4 @@
 | R12-04b | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 98 / 0 fail / 0 error / 0 skip；成本敏感数据集 run/export 网关拒绝；目录与映射一致 | 2026-11-13 |
 | R12-06e | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 97 / 0 fail / 0 error / 0 skip；内容指纹、回滚标记、空单元格新用例 | 2026-11-13 |
 | R12-06f | `mvn -f p5-modern/pom.xml -pl billing-integration test` | 集成 100 / 0 fail / 0 error / 0 skip；生成 Jet 4 库只读解码 + GUI 真实库预演 | 2026-11-13 |
+| R12-07g | `powershell -File tools/release/Test-RcBackupRestore.ps1` | exit 0；`CANDIDATE_BACKUP_RESTORE_TESTED`；损坏备份拒绝、账本 145 不变、有效恢复通过 | 2026-11-13 |
