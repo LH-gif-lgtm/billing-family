@@ -1,0 +1,57 @@
+﻿{
+    "suite":  "isolated-engineering-controls",
+    "result":  "ISOLATED_ENGINEERING_CONTROLS_VERIFIED",
+    "head":  "d729643f411a986ce470a3c4c507d44207a16099",
+    "baseRef":  "d729643",
+    "checkedAt":  "2026-11-13T18:11:10.0031950+08:00",
+    "controls":  {
+                     "java_ir_enforce_cross_file":  {
+                                                        "status":  "PASS",
+                                                        "evidence":  "java-ir-enforce.txt"
+                                                    },
+                     "sql_parameter_binding_negative":  {
+                                                            "status":  "PASS",
+                                                            "evidence":  "java-ir-enforce.txt"
+                                                        },
+                     "sensitive_read_permission_negative":  {
+                                                                "status":  "PASS",
+                                                                "evidence":  "modern-permission-cost-export.log"
+                                                            },
+                     "cost_and_export_permission":  {
+                                                        "status":  "PASS",
+                                                        "evidence":  "modern-permission-cost-export.log"
+                                                    },
+                     "same_session_revocation":  {
+                                                     "status":  "PASS",
+                                                     "evidence":  "formal-isolation-session-path-backup.log"
+                                                 },
+                     "repository_isolation":  {
+                                                  "status":  "PASS",
+                                                  "evidence":  "formal-isolation-session-path-backup.log"
+                                              },
+                     "path_safety":  {
+                                         "status":  "PASS",
+                                         "evidence":  "formal-isolation-session-path-backup.log"
+                                     },
+                     "backup_restore":  {
+                                            "status":  "PASS",
+                                            "evidence":  "formal-isolation-session-path-backup.log"
+                                        },
+                     "g02_symlink_status":  {
+                                                "status":  "NOT_VERIFIED",
+                                                "evidence":  "g02-symlink.log"
+                                            },
+                     "changed_files_and_call_chain_review":  {
+                                                                 "status":  "PASS",
+                                                                 "evidence":  "changed-files.txt"
+                                                             }
+                 },
+    "failures":  [
+
+                 ],
+    "realLedger":  {
+                       "present":  true,
+                       "metadataUnchanged":  true
+                   },
+    "note":  "Not G0_PASS; not RELEASE_APPROVED."
+}

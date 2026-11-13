@@ -365,3 +365,34 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
      移除 `POLICY_PENDING` 默认。
 - 未做：未接正式敏感 Service/Repository，未改 Schema V17，未触碰真实账本/
   旧 MDB/发行物，未提权，未 push，未重写历史。
+
+
+## 2026-11-13 G0-1 供应商材料 + 隔离控制 + 便携扩展检查点
+
+- 实际 HEAD：以 `git log -1` 为准（本批之前为 `d729643`）；工作区仍只有
+  3 个 R6/R7 遗留修改和用户未跟踪目录。
+- 新增：
+  - `MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md`：可直接提交的最小样例、deep/
+    sealed/IR enforce 正负例、Git gate ENOBUFS、预期/实际、修复边界、
+    9 个供应商问题。状态“待提交”；无授权渠道，未声称已提交。
+  - `G0-1_TWO_ISSUES_SEPARATION.md`：A `G0-1-A-GATE-ENOBUFS` OPEN；
+    B `G0-1-B-SEALED-PATH-COVERAGE` BLOCKED；分别验收。
+  - `ISOLATED_ENGINEERING_CONTROLS_REPORT.md` +
+    `tools/trade/Test-IsolatedEngineeringControls.ps1` +
+    `evidence/isolated-controls/20261113-180544/`：
+    `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`（非 G0_PASS）。
+  - `PORTABLE_UPGRADE_AND_CONFIG_RECOVERY_REPORT.md` +
+    扩展 `Test-RcPortableAcceptance.ps1` +
+    `evidence/portable-upgrade/PORTABLE_ACCEPTANCE_EXTENDED.txt`。
+- 实测：
+  - 隔离控制：现代 22 / 0 skip / 0 fail；正式 42 / 0 skip / 0 fail；
+    G0-2 符号链接 24 / 2 skip（仍 NOT_VERIFIED）；IR enforce sink 2 high、
+    安全/白名单 0；真实账本元数据不变。
+  - 便携扩展：A2 同版本替换 GUI/check/backup 通过且 145 账单保留；
+    `data.dir` 越界 exit 5、无程序目录回退；恢复配置后 145 账单可读。
+- 状态：G0-1 **BLOCKED**（A OPEN、B BLOCKED，等供应商/补偿批准）；
+  G0-2 **NOT_VERIFIED**；MSI 真实升级 **NOT_VERIFIED**；真实 MDB
+  **BLOCKED**；D-05～D-11 **POLICY_PENDING**；产品 **INCOMPLETE**。
+- 下一可执行：继续检查 FINAL_PROJECT_ACCEPTANCE 中不依赖真实数据/管理员/
+  供应商的正式用户场景；若只剩外部条件，按 EXTERNAL_BLOCKED 报告最小人工
+  操作。

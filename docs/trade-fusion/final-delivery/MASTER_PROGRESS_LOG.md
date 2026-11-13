@@ -9,6 +9,7 @@
 | 2026-11-13 | 本轮 | G0-1 最小 Java 复现：scan 3 边含跨文件，sealed pathAnalysis=0；G0-2 接收器/MSI 预检/D08-D11 表 | 证据归档 | HEAD 提交后 |
 | 2026-11-13 | 本轮 | G0-1 链路丢失点：封印投影只读 TS/JS/Python projectModel；Java callGraph facts 未消费；IR enforce 可检测 sink | 9 文件 21/23 边；sealed 0；enforce 2 high vs 对照 0；Repro exit 0 | 62bc45b |
 | 2026-11-13 | 本轮 | G0-1 Git 门禁 ENOBUFS：全仓 346 MiB / 100k 边；10k 边 33.9 MiB 仍 partial | `scanner_enobufs` 结构性定位 | HEAD 提交后 |
+| 2026-11-13 | 本轮 | 供应商报告 + 两问题分离 + 隔离工程控制 + 便携替换/配置恢复 | 控制 22+42/0 skip；G0-2 24/2 skip；便携 145 | HEAD 提交后 |
 | 2026-11-13 | 6694794 | 便携 ZIP 74.7MB；187 entries；解压 GUI PASS | `PORTABLE_ARCHIVE_BUILT` | 6694794 |
 | 2026-11-13 | 6db53a1 | CSV 公式前缀中和；集成 107/107 | 集成 107/0/0/0 | 6db53a1 |
 | 2026-11-13 | 8cd7c84 | MSI 生命周期助手 dry-run；检测到真实账本，拒绝 -Run | dry-run exit 0 | 8cd7c84 |

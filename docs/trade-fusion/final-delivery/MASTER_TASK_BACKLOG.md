@@ -56,6 +56,10 @@
 | GATE-09 | Gate0 | G0-2 原始结果接收脚本（拒绝 skip；强制 RunLog/特权/2-0-0-0） | 无 | DONE（准备） | Accept-G02Evidence.ps1；非管理员实测 G02_REJECTED；接收器逻辑以标注合成形状验证，非真实证据 |
 | GATE-10 | 安装 | MSI 干净环境预检（管理员/真实账本/旧安装） | 无 | DONE（准备） | Test-RcMsiEnvironment.ps1；本机 NOT_READY |
 | GATE-11 | Gate0 | G0-1 分析链路丢失点定位：封印投影 vs Java 调用图；IR enforce 对照与最小复现 | 无 | DONE（准备；G0-1 仍 BLOCKED） | G0-1_PIPELINE_LOSS_ANALYSIS.md；21 symbols/23 edges vs pathAnalysis=0；enforce sink 2 high / 安全对照 0；Repro-G01-JavaFlow.ps1 通过 |
+| GATE-12 | Gate0 | 供应商级缺陷报告（最小样例/正负例/封印缺口/ENOBUFS/修复边界/问题清单） | GATE-11 | DONE（准备；未提交） | MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md；无授权渠道，未声称已提交 |
+| GATE-13 | Gate0 | 隔离工程安全控制套件（IR enforce/参数绑定/敏感读/成本导出/隔离/撤权/路径/备份/变更审查） | GATE-11 | DONE（隔离验证） | `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`；22+42 tests 0 skip；G0-2 24/2 skip；非 G0_PASS |
+| GATE-14 | Gate0 | 两个扫描问题分离记录（输出体积/ENOBUFS vs 封印路径覆盖） | GATE-12/13 | DONE（准备） | G0-1_TWO_ISSUES_SEPARATION.md；A OPEN、B BLOCKED |
+| R12-07k | 安装 | 便携版同版本替换（升级形状）与配置损坏失败关闭/恢复 | R12-07j | DONE（扩展验收） | `PORTABLE_DEPLOYMENT_VERIFIED` 扩展：A2 GUI/check/backup，145 账单；坏 data.dir exit 5；恢复 145；真实升级 NOT_VERIFIED |
 | GATE-05b | 决策 | D-08～D-11 集中确认表（公式/案例/默认行为） | 无 | DONE（准备） | D08_D11_CONFIRMATION.md；政策仍待批 |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
 

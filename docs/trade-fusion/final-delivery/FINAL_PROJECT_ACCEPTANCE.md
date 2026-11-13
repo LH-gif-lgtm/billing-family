@@ -5,7 +5,7 @@
 
 | # | 验收条件 | 当前状态 | 证据与阻断 |
 |---|---|---|---|
-| 1 | 普通 Windows 用户无需开发环境安装、登录、离线使用 | PARTIAL | 便携 ZIP 双部署验收：首次登录、145 账单、重启、备份恢复、B 部署 0 账单隔离；MSI 已构建，生命周期未验 |
+| 1 | 普通 Windows 用户无需开发环境安装、登录、离线使用 | PARTIAL | 便携 ZIP 双部署：首次登录、145 账单、重启、备份恢复、B 部署 0 账单隔离；扩展：A2 同版本替换 GUI/check/backup 保留 145，坏 data.dir exit 5 无回退；MSI 生命周期未验 |
 | 2 | 正式入口提供融合后的家庭与商贸产品 | NOT_MET | 正式 Launcher 已有家庭应用；现代 Shell 与正式 Service 接线受 Gate 0 阻断 |
 | 3 | 家庭记账/账户/预算/储蓄/共享隐私 | PARTIAL | 正式应用既有实现与 1297 回归；家庭 GUI 未在融合入口重新验收 |
 | 4 | 采购/销售/退货/调拨/盘点/收付款/核销/冲正持久化 | PARTIAL | 正式 GUI E2E 18 项通过（采购/销售/退货/质量/退款/核销）；融合 UI 未验收 |
@@ -14,8 +14,8 @@
 | 7 | 报表/智能库存接正式业务数据并符合政策 | NOT_MET | `ReportGateway` 正式源未配置；D-08～D-11 待批准 |
 | 8 | 备份恢复/损坏拒绝/中断保护/路径安全/回滚 | PARTIAL | R15-01 65 项（0 fail / 2 skip 符号链接）；候选 CLI 损坏拒绝/有效恢复通过；G0-2 仍阻塞 |
 | 9 | 真实样本迁移、预演、持久化、幂等、回滚、对账 | PARTIAL | 合成迁移 + 预演 + 生成 Jet 样本只读解码；真实小管家兼容与持久化目标 NOT_VERIFIED |
-| 10 | 安装/重启/升级失败回滚/卸载保留/重装 | PARTIAL | app-image 生命周期通过；MSI 已构建但安装/升级/回滚 NOT_VERIFIED |
-| 11 | 全量回归、GUI、Windows、安全、性能验收 | PARTIAL | 正式 1297（GUI 启用，仅 2 个符号链接 skip）、现代 168、GUI 19/19；真实 Windows 安装/DPI/安全门禁未全验 |
+| 10 | 安装/重启/升级失败回滚/卸载保留/重装 | PARTIAL | app-image 生命周期通过；便携同版本替换（升级形状）通过；MSI 真实 2.1.0→2.1.1 升级/回滚 NOT_VERIFIED |
+| 11 | 全量回归、GUI、Windows、安全、性能验收 | PARTIAL | 正式 1297（GUI 启用，仅 2 个符号链接 skip）、现代 168、GUI 19/19；隔离控制 22+42/0 skip 通过；真实 Windows 安装/DPI/封印安全门禁未全验 |
 | 12 | 财务政策、补偿控制、真实数据与发行批准 | NOT_MET | D-05～D-11、G0-1/G0-2、发行均未批准；G0-1 丢失点已定位（封印投影不消费 Java callGraph facts，IR enforce 可检测），等供应商修复/补偿批准 |
 | 13 | 用户说明、恢复手册、迁移/发行说明、源码、依赖、构建、校验 | PARTIAL（候选文档齐全） | CANDIDATE_USER_GUIDE、CANDIDATE_RELEASE_NOTES、R12_MDB_READER_REPORT、依赖评审、构建/校验脚本、候选哈希；最终产品手册待正式发行 |
 | 14 | 候选与已验收源码对应、可按记录重建 | MET（候选范围） | `RC_PROVENANCE_VERIFIED`，sourceCommit `7ba77b8`，219 哈希 0 失败；重建脚本已实测 |

@@ -1,0 +1,6 @@
+NORMAL: symbols=21 edges=23 coverage=partial reasons=ambiguous-call-target,ir-module-partial,unresolved-call-target
+NORMAL engines: project_model=not_applicable business_logic_evidence=not_applicable
+SEALED: completeness=partial runStatus=inconclusive pathAnalysis=not_applicable functions=0 callEdges=0 traces=0 findings=0
+SEALED gaps: 调用图部分不完整:部分调用为动态派发或超出分析规模,跨文件可达性可能不完整
+IR_ENFORCE: sink_high=2 (exit 2) safe=0 (exit 0) whitelist=0 (exit 0)
+G01_PIPELINE_REPRODUCED

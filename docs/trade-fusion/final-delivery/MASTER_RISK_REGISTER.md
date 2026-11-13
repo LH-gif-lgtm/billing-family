@@ -8,7 +8,8 @@
 | RK-02 | 17 数据集仅定义 | 高 | CLOSED | R12-01 25 数据集全部执行，设计器与方案测试通过 |
 | RK-03 | 财务政策未定 | 高 | OPEN | R12-03b 选项包与数字示例；D-05～D-11 待用户/会计批准 |
 | RK-04 | G0-1 引擎覆盖不足 | 高 | BLOCKED | `G0-1_PIPELINE_LOSS_ANALYSIS.md`：封印投影不消费 Java callGraph facts；同一引擎 IR enforce 能检测 sink；Git 门禁 346 MiB/100k 边结构性 `scanner_enobufs`；Semgrep/MCP/PyCG 入口仍不完整 |
-| RK-12 | 封印扫描未运行 IR enforce | 高 | BLOCKED | 9 文件复现：deep scan 21 symbols/23 edges，sealed pathAnalysis=0/findings=0；enforce 对 sink 2 high。需供应商修复或批准补偿 |
+| RK-12 | 封印扫描未运行 IR enforce | 高 | BLOCKED | `G0-1_TWO_ISSUES_SEPARATION.md`：A 输出体积 OPEN、B 封印覆盖 BLOCKED；供应商报告已备未提交；隔离控制 `ISOLATED_ENGINEERING_CONTROLS_VERIFIED` 不等于 G0_PASS |
+| RK-13 | 便携替换非真实版本升级 | 中 | PARTIAL | A2 同版本替换/坏配置恢复通过；MSI 2.1.0→2.1.1 升级/回滚仍 NOT_VERIFIED |
 | RK-05 | G0-2 符号链接未验 | 中 | BLOCKED | G02_SYMLINK_ADMIN_RUNBOOK.md；非管理员实测 2 skip，管理员窗口待批 |
 | RK-06 | 正式数据未接入 | 高 | 设计内 | Gate 0 关闭前禁止；正式源未配置时失败关闭 |
 | RK-07 | 旧系统迁移兼容未验 | 高 | PARTIAL | 只读 SPI、合成夹具、Jackcess 生成 Jet 样本解码；真实小管家样本仍 BLOCKED |

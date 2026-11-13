@@ -1,0 +1,44 @@
+﻿suite=isolated-engineering-controls
+generatedAt=2026-11-13T18:05:44.9515235+08:00
+repo=C:\Users\L.L\Desktop\billing
+head=d729643f411a986ce470a3c4c507d44207a16099
+baseRef=d729643
+mimosaCli=C:\Users\L.L\.zcode\cli\plugins\cache\zcode-plugins-official\mimosa\1.0.3\payload\dist\cli.js
+notice=This suite does not close G0-1/G0-2 and does not approve release.
+realLedgerPresent=True
+realLedgerTicksBefore=639300483096187509 lengthBefore=278528
+javaIrEnforceExit=0
+javaIrEnforceResult=IR_ENFORCE: sink_high=2 (exit 2) safe=0 (exit 0) whitelist=0 (exit 0) | G01_PIPELINE_REPRODUCED
+control=java_ir_enforce_cross_file status=PASS evidence=java-ir-enforce.txt
+control=sql_parameter_binding_negative status=PASS evidence=java-ir-enforce.txt
+modernExit=0 tests=22 skipped=0 failures=0 errors=0 missing=
+control=sensitive_read_permission_negative status=PASS evidence=modern-permission-cost-export.log
+control=cost_and_export_permission status=PASS evidence=modern-permission-cost-export.log
+control=same_session_revocation status=PASS evidence=modern-permission-cost-export.log
+formalExit=0 tests=42 skipped=0 failures=0 errors=0 missing=
+control=repository_isolation status=PASS evidence=formal-isolation-session-path-backup.log
+control=same_session_revocation status=PASS evidence=formal-isolation-session-path-backup.log
+control=path_safety status=PASS evidence=formal-isolation-session-path-backup.log
+control=backup_restore status=PASS evidence=formal-isolation-session-path-backup.log
+realLedgerTicksAfter=639300483096187509 lengthAfter=278528
+realLedgerMetadataUnchanged=True
+g02Exit=0 tests=24 skipped=2 failures=0 errors=0
+control=g02_symlink_status status=NOT_VERIFIED evidence=g02-symlink.log
+changedFiles=8
+changed=docs/trade-fusion/final-delivery/MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md
+changed=src/test/java/com/billing/ui/trade/TradeGuiE2ETest.java
+changed=src/test/resources/ui/native-save-picker.ps1
+changed=tools/trade/R6CallGraph.java
+changed=tools/trade/R7GateTest.mjs
+changed=tools/trade/R7GitGate.mjs
+changed=tools/trade/R7SqlCheck.java
+changed=tools/trade/Test-IsolatedEngineeringControls.ps1
+preExistingProtectedChanged=src/test/java/com/billing/ui/trade/TradeGuiE2ETest.java,src/test/resources/ui/native-save-picker.ps1,tools/trade/R6CallGraph.java
+changedJavaScanned=0 changedJavaHigh=0
+changedPowerShellChecked=1 problems=0
+protectedPathProblems=0
+control=changed_files_and_call_chain_review status=PASS evidence=changed-files.txt
+result=ISOLATED_ENGINEERING_CONTROLS_VERIFIED
+g02Status=NOT_VERIFIED
+note=This result is not G0_PASS and not RELEASE_APPROVED.
+checkedAt=2026-11-13T18:06:25.2557241+08:00

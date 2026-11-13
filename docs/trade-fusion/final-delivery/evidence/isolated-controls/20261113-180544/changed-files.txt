@@ -1,0 +1,8 @@
+﻿docs/trade-fusion/final-delivery/MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md
+src/test/java/com/billing/ui/trade/TradeGuiE2ETest.java
+src/test/resources/ui/native-save-picker.ps1
+tools/trade/R6CallGraph.java
+tools/trade/R7GateTest.mjs
+tools/trade/R7GitGate.mjs
+tools/trade/R7SqlCheck.java
+tools/trade/Test-IsolatedEngineeringControls.ps1

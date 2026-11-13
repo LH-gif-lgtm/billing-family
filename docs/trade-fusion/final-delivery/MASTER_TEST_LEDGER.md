@@ -56,3 +56,5 @@
 | G0-1 Semgrep core 复跑 | 设置 `MIMOSA_SEMGREP_CORE_PATH` 后 `scan --deep` | 输出与默认逐字节相同（SHA-256 `121183ac…`）；Java IR 仍 partial | 2026-11-13 |
 | G0-2 接收器硬化 | `Accept-G02Evidence.ps1` 非管理员真实报告 + 标注合成形状 | 非管理员 `G02_REJECTED`（skipped=2、无特权标记、无 2/0/0/0）；合成形状 `G02_PASS`（仅逻辑自测，非真实证据）；G0-2 仍 NOT_VERIFIED | 2026-11-13 |
 | G0-1 Git 门禁 ENOBUFS | `mimosa scan . --deep --no-deps --json`（默认与 10k 边上限） | 默认输出 362,973,435 bytes（callGraph 228,924,639、100,000 边、truncated）；10k 边 35,583,650 bytes 但仍 partial；`scanner_enobufs` 为结构性 | 2026-11-13 |
+| GATE-13 隔离控制 | `Test-IsolatedEngineeringControls.ps1` | `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`：IR enforce sink 2 high/安全 0；现代 22/0/0/0；正式 42/0/0/0；G0-2 24/2 skip；真实账本元数据不变 | 2026-11-13 |
+| R12-07k 便携替换/配置恢复 | `Test-RcPortableAcceptance.ps1`（扩展） | `PORTABLE_DEPLOYMENT_VERIFIED`：A2 替换 GUI/check/backup 145；坏 data.dir exit 5 无回退；恢复 145 | 2026-11-13 |

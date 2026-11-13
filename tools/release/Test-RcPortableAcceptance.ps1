@@ -156,6 +156,54 @@ $bAfter = Stats((Invoke-BillingCli $b @("stats")).Text)
 Add "B.statsAfterA=$($bAfter)"
 if ($bAfter -notmatch "账单总数=0") { Fail "B must not see A business records" }
 
+# A2: same-version portable replacement (upgrade-shape), same data sandbox.
+# This proves replacing the application directory does not move or lose data.
+$a2Dir = Join-Path $root "A2"
+Expand-Archive -Path $zip -DestinationPath $a2Dir
+$a2 = @{ Name = "A2"; App = (Join-Path $a2Dir "BillingRC"); Data = $a.Data;
+    Jar = (Join-Path $a2Dir "BillingRC\app\billing.jar");
+    Lib = (Join-Path $a2Dir "BillingRC\app\lib\*");
+    Exe = (Join-Path $a2Dir "BillingRC\BillingRC.exe") }
+Set-Sandbox $a
+$wA2 = Start-Gui $a2
+Add "A2.replacementWindow=$(if ($wA2) { 'PASS' } else { 'FAIL' })"
+Add "A2.replacementTitle=$($wA2.MainWindowTitle)"
+if (-not $wA2) { Fail "A2 replacement window missing" }
+Stop-Gui $wA2
+$a2Check = Invoke-BillingCli $a2 @("check")
+Add "A2.checkExit=$($a2Check.Code)"
+if ($a2Check.Code -ne 0) { Fail "A2 check failed after replacement" }
+$a2Stats = Stats((Invoke-BillingCli $a2 @("stats")).Text)
+Add "A2.statsAfterReplacement=$a2Stats"
+if ($a2Stats -ne $aStats) { Fail "A2 stats changed after replacement" }
+$a2Backup = Invoke-BillingCli $a2 @("backup")
+Add "A2.backupExit=$($a2Backup.Code)"
+if ($a2Backup.Code -ne 0) { Fail "A2 backup failed after replacement" }
+$programDb = Join-Path $a2.App "data\billing.db"
+Add "A2.programDirDatabase=$([bool](Test-Path $programDb))"
+if (Test-Path $programDb) { Fail "A2 wrote a database into the program directory" }
+
+# Corrupt config must fail closed and must not fall back to the program directory.
+$cfg = Join-Path $a.Data "LocalAppData\Billing\config\app.properties"
+$cfgOriginal = [IO.File]::ReadAllText($cfg)
+$outside = Join-Path $root "outside-data"
+[IO.File]::WriteAllText($cfg, "data.dir = $outside" + [Environment]::NewLine,
+    (New-Object Text.UTF8Encoding($false)))
+$badRun = Invoke-BillingCli $a @("stats")
+Add "A.badConfigExit=$($badRun.Code)"
+Add "A.badConfigMessage=$(($badRun.Text -split "`n" | Where-Object { $_ -match '数据隔离检查失败|必须位于' } | Select-Object -First 1))"
+if ($badRun.Code -eq 0) { Fail "A corrupt data.dir was accepted" }
+if ($badRun.Text -notmatch "数据隔离检查失败|必须位于") { Fail "A corrupt data.dir did not fail closed" }
+if (Test-Path (Join-Path $outside "billing.db")) { Fail "A fell back to an outside data directory" }
+[IO.File]::WriteAllText($cfg, $cfgOriginal, (New-Object Text.UTF8Encoding($false)))
+$recovered = Invoke-BillingCli $a @("stats")
+Add "A.recoveredExit=$($recovered.Code)"
+$recoveredStats = Stats($recovered.Text)
+Add "A.recoveredStats=$recoveredStats"
+if ($recovered.Code -ne 0 -or $recoveredStats -ne $aStats) {
+    Fail "A did not recover after restoring config"
+}
+
 # Real ledger metadata must remain untouched.
 $realMetaAfter = if (Test-Path $real) { (Get-Item $real).LastWriteTimeUtc } else { $null }
 Add "realLedgerMetadataUnchanged=$($realMeta -eq $realMetaAfter)"
