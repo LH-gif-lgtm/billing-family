@@ -20,7 +20,8 @@
 | R13-02 | 集成 | IntegrationShell：导航/面包屑/身份/权限态；生产默认拒绝，合成模式可导航 | R13-01 | DONE | 集成 67/67（Shell 2 项 Stage） |
 | R13-03 | 集成 | Shell 内五链路 E2E：采购/销售/调拨/核销/撤权，库存与应收通过 UI 断言 | R13-02 | DONE | Stage E2E 1 项（68/68），提交见 HEAD |
 | R12-06a | 迁移 | 隔离迁移引擎（映射/隔离/幂等/回滚/对账） | 无 | DONE | 集成 60/60；MDB 解码未验证 |
-| R12-06b | 迁移 | 真实 MDB 解码（需授权副本）与预演 GUI | 用户授权 | BLOCKED | NOT_VERIFIED |
+| R12-06b | 迁移 | 真实 MDB 解码（需授权副本） | 用户授权 | BLOCKED | NOT_VERIFIED |
+| R12-06c | 迁移 | 迁移预演 GUI：合成校验/隔离/试迁/回滚/对账 | R12-06a | DONE | 集成 80/80，Stage 1，截图 r12/migration-* |
 | R12-07a | 安装 | 隔离 app-image 构建 + 沙箱启动冒烟 | 无 | DONE | 提交见 HEAD；176MB；217 哈希 |
 | R12-07b | 安装 | MSI/EXE 安装器、安装/升级/卸载/多用户验收 | WiX/人工环境 | BLOCKED | NOT_VERIFIED |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
