@@ -190,3 +190,21 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 证据：`R12_RC_BACKUP_RESTORE_REPORT.md`、`evidence/r12-rc/BACKUP_RESTORE_VERIFICATION.txt`。
 - 状态：`CANDIDATE_BACKUP_RESTORE_TESTED`；不等同 R15-01 模块级验收，也不证明 UI 恢复/磁盘满/中断。
 - 下一步可自主：继续补候选级诊断/文档；外部条件满足后进入 G0-2、WiX、真实样本迁移、正式集成。
+
+
+## 2026-11-13 全量复跑检查点
+
+- 正式：`mvn -B clean verify` → 1297 / 0 fail / 0 error / 21 skip / BUILD SUCCESS（5:48）。
+- 现代：`P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify`
+  → UI Kit 2 / 共享 11 / 集成 100 / 原型 48 = 161 全过。
+- 候选：`build/r12-rc` sourceCommit `7ba77b8`；在 HEAD `de4bb6a` 下复核
+  `RC_PROVENANCE_VERIFIED`（正式 `src/main`/`pom.xml` 无差异，219 哈希 0 失败）。
+- 未变阻塞：G0-2、WiX/MSI、真实小管家样本、D-05～D-11、正式 Service 集成。
+
+
+## 2026-11-13 R12-09 检查点
+
+- 新增 `CANDIDATE_RELEASE_NOTES.md`：版本、源码提交、jar 哈希、已复核项、已知限制、恢复入口。
+- 风险登记校正：RK-01/RK-02 CLOSED，RK-07/RK-08 PARTIAL，新增 RK-09（Jackcess CVE 扫描缺失）、
+  RK-10（正式 Service 接线阻塞）、RK-11（多用户/DPI 未验）。
+- 依赖图标注当前完成/阻塞状态；FINAL #13 候选文档链已补齐。

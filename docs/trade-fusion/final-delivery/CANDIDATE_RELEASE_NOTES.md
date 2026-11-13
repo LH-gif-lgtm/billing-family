@@ -1,0 +1,42 @@
+# 候选发行说明（非正式发行）
+
+版本：`2.1.0` 隔离候选
+构建时间：2026-11-13T12:59:52+08:00
+源码提交：`7ba77b8`（正式 `src/main`/`pom.xml` 与后续 HEAD 无差异）
+候选路径：`build/r12-rc/app-image/BillingRC`
+输入 jar SHA256：`f97d886bd5fd5029d1001ef4fa7cad901246b40fda39b1401c687658f7ba5d51`
+
+## 包含
+
+- 正式家庭财务应用（JavaFX + SQLite，schema v17）。
+- 自带 Java 21 运行时（约 176 MB app-image，无需安装 Java）。
+- 命令行诊断：`stats`、`check`、`backup`、`backups`、`restore`、`seed-demo`。
+- 数据目录：`%LOCALAPPDATA%\Billing`（data/backup/logs/export/temp/config/metadata）。
+
+## 已复核
+
+| 项 | 结果 |
+|---|---|
+| 来源一致性（源码、jar、启动类、运行时、依赖、219 哈希） | `RC_PROVENANCE_VERIFIED` |
+| GUI 首次启动/关闭/重启 | PASS（窗口“家庭成员登录”） |
+| 145 笔合成账单 seed → GUI → 重启读取 → check | `CANDIDATE_PERSISTENCE_VERIFIED` |
+| app-image 安装/卸载程序/重装，数据保留 | `APP_IMAGE_LIFECYCLE_TESTED` |
+| 损坏备份拒绝 + 原账本可用 + 有效恢复 | `CANDIDATE_BACKUP_RESTORE_TESTED` |
+| 正式全量回归 | 1297 / 0 fail / 0 error / 21 skip |
+| 现代 reactor | 161 / 0 fail / 0 error / 0 skip |
+
+## 已知限制
+
+- 无 MSI/EXE 安装器；`INSTALLER_BUILT` / `INSTALL_LIFECYCLE_VERIFIED` 未取得（本机无 WiX）。
+- 多 Windows 用户、真实 DPI、升级/升级失败回滚未验证。
+- 商贸/报表/智能库存统一入口未接正式账本；仅合成/预演可用。
+- 真实小管家 MDB 字段兼容未验证；ACCDB 不支持；仅 Jet MDB 只读预演。
+- 财务政策 D-08～D-11 未批准；Gate 0 未关闭。
+- 不得用于正式经营记账、真实账本迁移或替换现有发行目录。
+
+## 恢复入口
+
+- 使用说明：`CANDIDATE_USER_GUIDE.md`
+- 恢复指南：`MASTER_RESUME_GUIDE.md`
+- 构建/复核命令：`tools/release/Build-RcCandidate.ps1`、`Verify-RcProvenance.ps1`、
+  `Test-RcPersistence.ps1`、`Test-RcAppImageLifecycle.ps1`、`Test-RcBackupRestore.ps1`

@@ -35,6 +35,7 @@
 | R12-07f | 安装 | 重建 RC（自描述 MANIFEST）+ 来源/持久化/运行时/生命周期复核 | R12-07d/e | DONE | sourceCommit 7ba77b8；四项证据全过；MSI 仍 BLOCKED |
 | R12-07g | 安装 | 候选级备份/损坏拒绝/恢复/体检（合成数据、CLI） | R12-07f | DONE | `CANDIDATE_BACKUP_RESTORE_TESTED`；损坏备份 exit 2，账本不变 |
 | R12-08 | 文档 | 候选使用、备份恢复、更新卸载、故障排查与限制说明 | R12-07f | DONE | CANDIDATE_USER_GUIDE.md；明确非正式发行 |
+| R12-09 | 文档 | 候选发行说明、风险登记、依赖图与依赖评审校正 | R12-07g | DONE | CANDIDATE_RELEASE_NOTES.md；RK-01/02 CLOSED、RK-09 新登记 |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
 
 ## 本轮进展

@@ -17,8 +17,7 @@
 
 ## 当前阶段
 
-- 现代 reactor：最近全量 154 项全过（UI Kit 2 / 共享 11 / 集成 93 / 原型 48）；R12-06f 后集成 100 全过。
-- 正式源码：自 1297/0/0/21 全量后未变。
+- 现代 reactor：161 项全过（UI Kit 2 / 共享 11 / 集成 100 / 原型 48）；正式全量 1297/0/0/21（5:48）。
 - 当前候选：`build/r12-rc`，sourceCommit `7ba77b8`，`RC_PROVENANCE_VERIFIED`。
 - 主要边界：正式 Service/Repository 接线、真实 MDB、MSI、G0-2、财务政策。
 
