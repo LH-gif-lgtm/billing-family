@@ -25,6 +25,8 @@
 | R12-07a | 安装 | 隔离 app-image 构建 + 沙箱启动冒烟 | 无 | DONE | 提交见 HEAD；176MB；217 哈希 |
 | R12-07b | 安装 | MSI/EXE 安装器、安装/升级/卸载/多用户验收 | WiX/人工环境 | BLOCKED | NOT_VERIFIED |
 | R12-07c | 安装 | RC 合成业务数据持久化（seed→GUI 启动→重启→stats/check） | R12-07a | DONE | 145 账单重启一致、quick_check 通过 |
+| R12-07d | 安装 | 候选来源核对：源码一致、jar 哈希、启动类、运行时、依赖、219 项哈希 | R12-07a | DONE | `RC_PROVENANCE_VERIFIED`，报告 R12_RC_PROVENANCE_REPORT.md |
+| R12-07e | 安装 | app-image 安装/使用/卸载/重装生命周期预演；MSI 构建脚本就绪 | R12-07a | DONE（MSI BLOCKED） | `APP_IMAGE_LIFECYCLE_TESTED`；145 账单保留；多用户 NOT_VERIFIED |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
 
 ## 本轮进展

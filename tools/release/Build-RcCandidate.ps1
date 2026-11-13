@@ -32,6 +32,10 @@ if ($SkipTests) { $mvnArgs = @("-B", "-DskipTests", "package", "dependency:copy-
 if ($LASTEXITCODE -ne 0) { throw "Maven build failed." }
 New-Item -ItemType Directory -Force -Path (Join-Path $root "input") | Out-Null
 Copy-Item "target\billing.jar" (Join-Path $root "input\billing.jar") -Force
+$sourceCommit = (& git rev-parse HEAD).Trim()
+$sourceBranch = (& git branch --show-current).Trim()
+$formalDirty = @(& git status --porcelain -- src/main pom.xml)
+$inputJarHash = (Get-FileHash (Join-Path $root "input\billing.jar") -Algorithm SHA256).Hash.ToLower()
 
 $appImage = Join-Path $root "app-image"
 $env:LOCALAPPDATA = Join-Path $root "sandbox\LocalAppData"
@@ -65,6 +69,10 @@ $manifest = Join-Path $root "MANIFEST.txt"
     "jdkPath=$jdk",
     "jpackage=$(& $jpackage --version)",
     "builtAt=$(Get-Date -Format o)",
+    "sourceCommit=$sourceCommit",
+    "sourceBranch=$sourceBranch",
+    "formalWorktreeClean=$($formalDirty.Count -eq 0)",
+    "inputJarSha256=$inputJarHash",
     "scope=isolated-candidate; formal data dirs untouched"
 ) | Set-Content -Encoding UTF8 $manifest
 $hashFile = Join-Path $root "SHA256SUMS.txt"

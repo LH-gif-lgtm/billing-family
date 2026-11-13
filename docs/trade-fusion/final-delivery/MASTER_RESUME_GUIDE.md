@@ -86,3 +86,19 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 下一项可执行：安装生命周期脚本准备（WiX 缺失只准备不验收）；或 D-08～D-11 政策选项与数字示例；
   或 RC 候选与源码一致性核对。真实 MDB 解码需获准隔离副本后方可继续。
 - 外部阻塞未变：G0-2（管理员）、WiX、授权 MDB、D-08～D-11。
+
+
+## 2026-11-13 R12-07d/e 检查点
+
+- HEAD：本检查点提交后以 `git log -1` 为准；此前 `2979b79`。
+- 新增脚本：
+  - `tools/release/Verify-RcProvenance.ps1`：候选 ↔ 源码一致性、启动类、运行时、依赖、SHA256SUMS。
+  - `tools/release/Build-RcInstaller.ps1`：WiX 检测；缺失时写 `installerStatus=BLOCKED` 并退出 2，不装全局工具。
+  - `tools/release/Test-RcAppImageLifecycle.ps1`：隔离复制安装 → seed 145 账单 → GUI → 卸载程序保留数据 →
+    重装 → 统计/哈希一致。
+- 证据：`R12_RC_PROVENANCE_REPORT.md`、`R12_INSTALL_LIFECYCLE_REPORT.md`、
+  `evidence/r12-rc/RC_PROVENANCE.txt`、`evidence/r12-install/`。
+- 状态：`RC_PROVENANCE_VERIFIED`、`APP_IMAGE_LIFECYCLE_TESTED`；`INSTALLER_BUILT` /
+  `INSTALL_LIFECYCLE_VERIFIED` 仍 NOT_VERIFIED（无 WiX），多 Windows 用户 NOT_VERIFIED。
+- 下一项可执行：D-08～D-11 政策选项与数字示例（需用户/会计最终批准）；或正式报表/智能库存
+  未覆盖验收项梳理；或 RC 重建脚本改进（保留既有 sandbox 证据）。真实 MDB、MSI、G0-2 仍阻塞。

@@ -14,3 +14,6 @@
 | R12-01a reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | 集成 31 / 原型 48 / 共享 11 / UI Kit 2 全过 | 2026-11-12 |
 | R12-02b reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 26 / 原型 48 全过 | 2026-11-12 |
 | R12-06b | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 88 / 0 fail / 0 error / 0 skip；含 LegacyMdbReaderTest 8 项、MigrationPreviewTest 1 项 | 2026-11-13 |
+| R12-07d | `powershell -File tools/release/Verify-RcProvenance.ps1` | exit 0；`RC_PROVENANCE_VERIFIED`；219 哈希 0 失败；正式源码 UNCHANGED | 2026-11-13 |
+| R12-07e | `powershell -File tools/release/Test-RcAppImageLifecycle.ps1` | exit 0；`APP_IMAGE_LIFECYCLE_TESTED`；145 账单保留；GUI 两次 PASS | 2026-11-13 |
+| R12-07b 探测 | `powershell -File tools/release/Build-RcInstaller.ps1` | exit 2；`installerStatus=BLOCKED`（WiX 未安装）；未改系统 | 2026-11-13 |
