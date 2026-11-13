@@ -61,7 +61,8 @@
 | GATE-17 Hook 正式安装 | `Install-BillingSecurityHook.ps1 -Apply` + 真实 `git commit` | 新 `9c0e1771...`；旧 `373de4fe...` 双备份；首次提交 `7070d16` 输出 `BSG_OK staged=1 java=0`；安装后失败关闭复核通过 | 2026-11-13 |
 | **G0-2 管理员 PASS** | `Invoke-G02SymlinkTests.ps1 -Run` + `Accept-G02Evidence.ps1 -RunLog ... -MavenLog ...` | XML `tests=2 skipped=0 failures=0 errors=0`；两方法名齐全；`elevated=True`、`mavenExit=0`、Maven `BUILD SUCCESS`；输出 `G02_PASS` | 2026-11-13 |
 | R12-03c 政策隔离实现 | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test -Dtest=ApprovedFinancePolicyTest` | 25/0/0/0；D-08/09/10/11 正负例与双口径预览/CSV | 2026-11-13 |
-| R12-03c 现代回归 | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 140 / 原型 48 = 201，0 fail / 0 error / 0 skip | 2026-11-13 |
+| R12-03c 现代回归 | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 143 / 原型 48 = 204，0 fail / 0 error / 0 skip | 2026-11-13 |
+| R12-03d D-11 业务服务 | `mvn ... -Dtest=ReceivableAgingServiceTest` | 3/0/0/0；端口注入/双口径/CSV/预览/错误路径 | 2026-11-13 |
 | R12-07l 期初计划 | `mvn ... -Dtest=ApprovedFinancePolicyTest,OpeningBalancePlanTest` | 32/0/0/0；政策 25 + 期初 7 | 2026-11-13 |
 | R12-07k 便携导出 | `Test-PortableExportSmoke.ps1`（portable acceptance 内） | `EXPORT_OK rows=144 bytes=13750 bom=true header=true`；exit 0 | 2026-11-13 |
 | R12-07k 中文/空格路径 | `Test-PortableUnicodePath.ps1` | `PORTABLE_UNICODE_PATH_VERIFIED`；seed 145、check 0、GUI 家庭成员登录；程序目录无 DB | 2026-11-13 |

@@ -438,7 +438,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 实际 HEAD：以 `git log -1` 为准（本批之前为 `5e1a4c1`）；工作区仍只有
   3 个 R6/R7 遗留修改和用户未跟踪目录。
 - 财务政策：用户选择 **D-08=A、D-09=A、D-10=A、D-11=B（开票账龄+到期逾期
-  双口径）**。新增 `ApprovedFinancePolicy.java` 与 25 项测试，状态
+  双口径）**。新增 `ApprovedFinancePolicy.java` 与 25 项政策/3 项服务测试，状态
   `APPROVED_ISOLATED`（非 `FORMAL_APPROVED`）；正式会计待验。
   - D-08：过账期归属、原出库成本恢复、正常/待检/报损、关账/重复/关联/重大
     更正守卫；
@@ -450,7 +450,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
     跨年/边界/无到期日/截止日早于开票日、预览不自动坏账。
 - 回归：`ApprovedFinancePolicyTest` 24/0/0/0；
   `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify`
-  → UI Kit 2 / 共享 11 / 集成 140 / 原型 48 = 201，0 fail / 0 error / 0 skip。
+  → UI Kit 2 / 共享 11 / 集成 143 / 原型 48 = 204，0 fail / 0 error / 0 skip。
 - MDB 范围：`TARGET_SCOPE_AND_RELEASE_DECISIONS.md` 提供拟定变更、范围对照、
   10 个问题的直接回答、影响清单与“不删除代码”的边界。真实 MDB 仍
   **NOT_VERIFIED / OUT_OF_SCOPE_PENDING_CONFIRMATION**，待用户确认。
@@ -540,7 +540,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 依赖 CVE：OSV 公开 API 查询 28 个唯一运行时坐标，0 known / 0 unknown；
   32 条目与 28 坐标差异为 4 个 JavaFX 平台 classifier 重复；
   详见 `DEPENDENCY_CVE_CROSSCHECK_REPORT.md`。OSV 未命中非证明。
-- P1/P4：D-11 双口径 CSV（25 项）、便携中文/空格路径
+- P1/P4：D-11 双口径 CSV/服务（28 项）、便携中文/空格路径
   `PORTABLE_UNICODE_PATH_VERIFIED`。
 - 状态：**G0-1 仍 BLOCKED**（旧 Mimosa 历史阻断记录保留）；**G0-2 PASS**；
   **Gate 0 BLOCKED**；新体系方向已批、Hook 已替换，但正式数据/发行仍未批准。

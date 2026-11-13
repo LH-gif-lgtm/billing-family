@@ -15,7 +15,7 @@
 | R12-02b | 智能库存 | R10 全量委托共享模块；包迁移与依赖白名单审计 | 7d76dc7 | DONE | reactor 全绿：共享 11、集成 26→31、原型 48（Stage 13）提交 0aa7739 |
 | R12-03 | 财务口径 | 四项指标事实审计 + FinanceMetrics 契约 + 6 项金标准 | 正式成本审计 | DONE（政策已选；正式会计待验） | R12_FINANCE_METRICS_AUDIT.md；D-08..D-11 |
 | R12-03b | 财务口径 | D-08～D-11 选项包 + 4 项数字示例测试 | R12-03 | DONE（政策已选；正式会计待验） | R12_POLICY_DECISION_PACK.md；FORMULA_TESTED，非正式默认 |
-| R12-03c | 财务口径 | D-08=A/D-09=A/D-10=A/D-11=B 隔离实现：成本关联/退货类型、净销售与 COST 权限、周转期间与在途、开票+到期双口径、活动/预览 | R12-03b | DONE（USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED） | ApprovedFinancePolicy.java；25 项测试；集成 140/0/0/0；正式会计待验 |
+| R12-03c | 财务口径 | D-08=A/D-09=A/D-10=A/D-11=B 隔离实现：成本关联/退货类型、净销售与 COST 权限、周转期间与在途、开票+到期双口径、活动/预览 | R12-03b | DONE（USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED） | ApprovedFinancePolicy.java；25 项测试；集成 143/0/0/0；正式会计待验 |
 | R12-04 | 授权契约 | 凭证端口 + 合成凭证 + 12 类负例 | R11 | DONE | 集成 54/54，R12_AUTHORIZATION_MATRIX.md |
 | R12-04b | 授权契约 | ReportGateway 对 COST_LEDGER 或 costSensitive 定义在网关边界强制 COST（run/export）；目录/映射一致性 | R12-04 | DONE | 集成 98/98；成本敏感数据集×2 操作负例 |
 | R12-04c | 授权契约 | 空模块集撤权不崩溃；MSI RemoveFile/快捷方式静态校验 | R12-04b | DONE | 集成 102/102；`INSTALLER_PACKAGE_VERIFIED` |
@@ -60,6 +60,7 @@
 | GATE-12 | Gate0 | 供应商级缺陷报告（最小样例/正负例/封印缺口/ENOBUFS/修复边界/问题清单） | GATE-11 | DONE（准备；未提交） | MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md；无授权渠道，未声称已提交 |
 | GATE-13 | Gate0 | 隔离工程安全控制套件（IR enforce/参数绑定/敏感读/成本导出/隔离/撤权/路径/备份/变更审查） | GATE-11 | DONE（隔离验证） | `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`；22+42 tests 0 skip；G0-2 24/2 skip；非 G0_PASS |
 | GATE-14 | Gate0 | 两个扫描问题分离记录（输出体积/ENOBUFS vs 封印路径覆盖） | GATE-12/13 | DONE（准备） | G0-1_TWO_ISSUES_SEPARATION.md；A OPEN、B BLOCKED |
+| R12-03d | 财务口径 | D-11 双口径隔离业务服务：只读端口、generate/preview/CSV、错误路径 | R12-03c | DONE（隔离） | ReceivableAgingService.java；3 项测试；不接正式数据库 |
 | GATE-15 | Gate0 | 独立于 Mimosa 的安全验收方案：本地规则、SQL 检查、提交门禁、依赖清单/OSV、动态安全套件、提案 | GATE-14 | DONE（方向已批；Hook 替换待批） | GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md；SECURITY_ACCEPTANCE_VERIFIED；OSV 28/0/0；真实 hook 未替换 |
 | GATE-16 | Gate0 | 新方案正反例：SQL/命令/MD5、跨文件、符号链接、工具故障、身份/越权/隔离/撤权/路径/备份 | GATE-15 | DONE（隔离） | 现代 22 + 正式 119；semgrep 3/0；gate controls；依赖 32/30 未知 + OSV 28/0/0 |
 | GATE-17 | Gate0 | Hook 替换验证与正式安装（临时仓库 + 真实仓库） | GATE-16 | DONE（已安装） | `HOOK_REPLACEMENT_INSTALL_RECORD.md`；`HOOK_REPLACEMENT_CONTROLS_VERIFIED`；新 `9c0e1771...`，旧 `373de4fe...` 双备份；首次提交 `7070d16` BSG_OK |

@@ -139,9 +139,19 @@ dueDate 缺失            → 无到期日（单列，不推算）
 - 报表预览 `renderDualAgingPreview` 同时显示开票口径、到期口径、截止日与
   “不自动核销或坏账”。
 
+### 5.3 隔离业务服务
+
+`ReceivableAgingService` 通过只读 `Port` 读取合成/隔离的未结应收活动：
+
+- `generate(cutoff)` → `DualAgingResult`；
+- `preview(cutoff)` → 双报表文本；
+- `exportCsv(cutoff)` → UTF-8 BOM 两节 CSV；
+- 端口返回 null/截止日为空/开票日晚于截止日均拒绝；
+- 不直接访问正式数据库，不自动核销/坏账。
+
 ## 6. 测试与回归
 
-新增 `ApprovedFinancePolicyTest` 25 项：
+新增 `ApprovedFinancePolicyTest` 25 项 + `ReceivableAgingServiceTest` 3 项：
 
 - 元数据为 `APPROVED_ISOLATED`，不是正式会计批准；
 - D-08 跨期退货 1 月 40 / 2 月 -10；跨年（2025-12 → 2026-01）同口径；
@@ -161,7 +171,8 @@ dueDate 缺失            → 无到期日（单列，不推算）
 - D-11 活动口径：部分收款、多次核销、贷项冲抵、退款；重复 movementId /
   重复 activityId 拒绝；负余额（客户信用）明确不在账龄契约；
 - D-11 跨年与 30/31/60/61/90/91 天边界；重复回调结果确定；
-- D-11 双报表预览同时显示开票口径、到期口径、截止日与“不自动核销或坏账”。
+- D-11 双报表预览同时显示开票口径、到期口径、截止日与“不自动核销或坏账”；
+- D-11 业务服务：端口注入、部分收款/贷项/退款、空截止日/null 端口/非法开票日拒绝。
 
 实测：
 
@@ -171,7 +182,7 @@ mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test \
 Tests run: 25, Failures: 0, Errors: 0, Skipped: 0
 
 P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify
-UI Kit 2 / 共享 11 / 集成 140 / 原型 48 = 201，0 fail / 0 error / 0 skip
+UI Kit 2 / 共享 11 / 集成 143 / 原型 48 = 204，0 fail / 0 error / 0 skip
 ```
 
 ## 7. 报表与历史影响
