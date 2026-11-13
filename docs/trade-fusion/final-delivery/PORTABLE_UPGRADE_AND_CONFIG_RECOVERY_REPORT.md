@@ -22,6 +22,10 @@
 4. **便携导出冒烟**：使用同一打包 jar 与沙箱账本，调用只读导出服务生成 CSV，
    验证行数、UTF-8 BOM 与表头；不经过 UI，但验证便携包内实际 jar 的导出能力。
    导出授权负例由正式 `ContractPermissionTest`/`VoucherSecurityTest` 覆盖。
+5. **ZIP 来源/哈希/版本**：ZIP SHA-256 与字节数必须匹配
+   `PORTABLE_STATUS.txt`；包内 `billing.jar` 必须匹配候选
+   `build\r12-rc\input\billing.jar` 与 MANIFEST `inputJarSha256`；
+   `USER_GUIDE.md` 必须存在。
 
 注意：这不是 2.1.0 → 2.1.1 的真实版本升级验收；MSI 升级/回滚仍需独立
 Windows 环境，状态仍为 **NOT_VERIFIED**。
@@ -29,6 +33,12 @@ Windows 环境，状态仍为 **NOT_VERIFIED**。
 ## 2. 实测结果
 
 ```text
+zipSha256=8f44bbb211b10a06ddd1b0d99eaebd615032b8f28ff3293ca3c9b749825247bc
+zipRecordedVersion=2.1.0 zipRecordedBytes=74686778
+zipRecordedSha256=8f44bbb211b10a06ddd1b0d99eaebd615032b8f28ff3293ca3c9b749825247bc
+candidateJarSha256=f97d886b... packagedJarSha256=f97d886b...
+portableUserGuide=True
+
 A.firstLoginWindow=PASS (家庭成员登录)
 A.seedExit=0
 A.statsAfterSeed=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
@@ -67,6 +77,8 @@ result=PORTABLE_DEPLOYMENT_VERIFIED
 - 便携版替换后 GUI 可启动、体检通过、145 账单保留、可再次备份。
 - 便携导出冒烟：同一打包 jar 导出 144 条未作废账单（145 总数含 1 条作废），
   CSV 有 UTF-8 BOM 与中文表头；导出授权负例由正式权限测试覆盖，不在本冒烟中替代。
+- ZIP 来源：记录版本/字节/SHA-256 与实际 ZIP 一致；包内 jar 与候选输入 jar
+  及 MANIFEST `inputJarSha256` 一致；`USER_GUIDE.md` 存在。
 - 程序目录未出现 `data\billing.db`；数据仍在测试沙箱的
   `%LOCALAPPDATA%\Billing\data`。
 - 损坏的实时数据库被失败关闭（exit 2），文件大小/内容未被静默重建；用良好

@@ -93,6 +93,40 @@ $b = Install-Deployment "B"
 Add "deploymentA=$($a.App)"
 Add "deploymentB=$($b.App)"
 
+# Provenance: ZIP must match its build record; packaged jar must match the candidate.
+function Read-KeyValueFile([string]$path) {
+    $map = @{}
+    foreach ($line in Get-Content $path -Encoding UTF8) {
+        if ($line -match '^([^=]+)=(.*)$') { $map[$matches[1].Trim()] = $matches[2].Trim() }
+    }
+    return $map
+}
+$statusPath = Join-Path $repo "build\r12-portable\PORTABLE_STATUS.txt"
+if (-not (Test-Path $statusPath)) { Fail "PORTABLE_STATUS.txt missing" } else {
+    $status = Read-KeyValueFile $statusPath
+    $actualZipSha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+    Add "zipRecordedVersion=$($status['version']) zipRecordedBytes=$($status['bytes'])"
+    Add "zipRecordedSha256=$($status['sha256'])"
+    if ($status['sha256'] -ne $actualZipSha) { Fail "ZIP sha256 does not match PORTABLE_STATUS" }
+    if ([int]$status['bytes'] -ne (Get-Item $zip).Length) { Fail "ZIP bytes do not match PORTABLE_STATUS" }
+    if ($status['version'] -ne "2.1.0") { Fail "unexpected ZIP version: $($status['version'])" }
+}
+$manifestPath = Join-Path $repo "build\r12-rc\MANIFEST.txt"
+$candidateJar = Join-Path $repo "build\r12-rc\input\billing.jar"
+if (-not (Test-Path $manifestPath) -or -not (Test-Path $candidateJar)) {
+    Fail "candidate manifest/input jar missing"
+} else {
+    $manifest = Read-KeyValueFile $manifestPath
+    $candidateJarSha = (Get-FileHash $candidateJar -Algorithm SHA256).Hash.ToLower()
+    $packagedJarSha = (Get-FileHash $a.Jar -Algorithm SHA256).Hash.ToLower()
+    Add "candidateJarSha256=$candidateJarSha packagedJarSha256=$packagedJarSha"
+    if ($manifest['inputJarSha256'] -ne $candidateJarSha) { Fail "candidate input jar changed" }
+    if ($packagedJarSha -ne $candidateJarSha) { Fail "packaged jar does not match candidate input jar" }
+}
+$guide = Join-Path $a.App "USER_GUIDE.md"
+Add "portableUserGuide=$([bool](Test-Path $guide))"
+if (-not (Test-Path $guide)) { Fail "USER_GUIDE.md missing from portable ZIP" }
+
 # B starts empty and independent.
 Set-Sandbox $b
 $bStat = Invoke-BillingCli $b @("stats")

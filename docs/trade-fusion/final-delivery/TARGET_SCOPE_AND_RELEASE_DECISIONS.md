@@ -99,6 +99,7 @@
 | 主发行形式 | **ZIP 便携候选** |
 | 便携验收 | `PORTABLE_DEPLOYMENT_VERIFIED`（双部署、替换、导出、损坏实时库、坏配置恢复） |
 | 便携导出 | 同一打包 jar 只读 CSV 冒烟：144 条未作废账单、UTF-8 BOM、中文表头；导出授权负例由正式权限测试覆盖 |
+| ZIP 来源 | SHA-256/字节/版本匹配 `PORTABLE_STATUS.txt`；包内 jar 匹配候选 MANIFEST；`USER_GUIDE.md` 存在 |
 | MSI | 已构建（`INSTALLER_BUILT`）；生命周期 **推迟 / NOT_VERIFIED** |
 | MSI 安装/升级/回滚 | 不在本轮发行路径；不得标记已验证 |
 | 签名/多用户/真实 DPI | 仍 NOT_VERIFIED，不得写成已支持 |
