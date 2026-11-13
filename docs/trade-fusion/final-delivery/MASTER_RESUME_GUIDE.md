@@ -134,3 +134,12 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 政策仍 `NEEDS_POLICY_DECISION`，不得作为正式默认；`FinanceMetrics` 未改生产口径。
 - 下一步可执行：验收矩阵/覆盖清单更新；或报表/智能库存未覆盖项梳理。
 - 外部阻塞未变：Gate 0、真实 MDB、WiX/MSI、G0-2、D-08～D-11 批准。
+
+
+## 2026-11-13 验收校正检查点
+
+- 已按当前事实重写 `FINAL_PROJECT_ACCEPTANCE.md`（14 条逐项状态）、
+  `MASTER_ACCEPTANCE_MATRIX.md`、`MASTER_EXECUTION_PLAN.md`；旧“R12 起步/8 数据集”描述已移除。
+- 现代 reactor 实测：154/0/0/0（UI Kit 2 / 共享 11 / 集成 93 / 原型 48）。
+- 当前候选：`build/r12-rc`，sourceCommit `7ba77b8`；正式源码自 1297 全量后未变。
+- 可自主剩余：用户文档/恢复手册、覆盖补强、验收证据索引；主代码路径已到 Gate 0 边界。

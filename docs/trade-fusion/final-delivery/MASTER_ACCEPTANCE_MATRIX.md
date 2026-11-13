@@ -1,13 +1,17 @@
 # 验收矩阵
 
-| 能力 | 原型 | 集成契约 | 正式 UI | 判定 |
-|---|---|---|---|---|
-| 采购/销售/库存/资金 | ✅ | ✅ 合成适配器 | ❌ 未接入 | 原型/契约 PASS |
-| 25 报表数据集 | ✅ 25 | ⚠ 8 可执行 | ❌ | R12-01 |
-| 智能库存 | ✅ R10 | ⚠ 简化口径 | ❌ | R12-02 |
-| 财务口径 | — | 9 定义/4 待政策 | ❌ | R12-03 |
-| 授权读模型 | — | 契约/负例 | ❌ | R12-04 |
-| 迁移/安装 | — | — | ❌ | R12-06/07 |
-| Gate 0 | — | — | — | BLOCKED |
+更新：2026-11-13。图例：PASS（本轮证据）/ PARTIAL（部分证据）/ BLOCKED（外部门禁）/ NOT_MET。
 
-总体：INCOMPLETE（存在可自主实施但未完成工程）。
+| 能力 | 原型 | 集成契约/合成 | 正式 UI/数据 | 判定 |
+|---|---|---|---|---|
+| 采购/销售/库存/资金 | PASS | PASS（五链路 E2E、凭证授权） | BLOCKED（Gate 0） | 合成 PASS；正式未接 |
+| 25 报表数据集 | PASS（25） | PASS（25 可执行、设计器、方案） | BLOCKED（正式源未配置） | 报表引擎 PASS；正式源 BLOCKED |
+| 智能库存 | PASS（R10 委托共享算法） | PASS（共享模块、12 规则、调拨/资金） | BLOCKED（正式销售/库存输入） | 算法 PASS；正式输入 BLOCKED |
+| 财务口径 | — | PASS（FORMULA_TESTED，6 金标准 + 4 政策示例） | BLOCKED（D-08～D-11） | 公式 PASS；政策 BLOCKED |
+| 授权读模型 | — | PASS（五端口、撤权、COST/EXPORT、关联遮蔽） | BLOCKED（正式 Service） | 契约 PASS；正式未接 |
+| 迁移 | — | PASS（合成引擎/预演/SPI/夹具/真实库拒绝） | BLOCKED（授权 MDB 副本） | 合成 PASS；真实解码 BLOCKED |
+| 安装/发行 | — | PASS（app-image 构建/来源/持久化/生命周期） | BLOCKED（WiX/MSI、多用户、批准） | app-image PASS；安装器 BLOCKED |
+| 备份恢复 | — | PARTIAL（R15-01 65 项，2 项符号链接跳过） | BLOCKED（G0-2） | 隔离 PASS；门禁 BLOCKED |
+| Gate 0 | — | — | BLOCKED | 不得放行正式数据 |
+
+总体：**INCOMPLETE**。合成/契约层证据充分；正式数据与发行批准受外部门禁。
