@@ -208,3 +208,30 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 风险登记校正：RK-01/RK-02 CLOSED，RK-07/RK-08 PARTIAL，新增 RK-09（Jackcess CVE 扫描缺失）、
   RK-10（正式 Service 接线阻塞）、RK-11（多用户/DPI 未验）。
 - 依赖图标注当前完成/阻塞状态；FINAL #13 候选文档链已补齐。
+
+
+## 2026-11-13 会话停止记录（EXTERNAL_BLOCKED）
+
+- 实际 HEAD：`a44ea03`；工作区仅 3 个 R6/R7 遗留修改（`TradeGuiE2ETest.java`、
+  `native-save-picker.ps1`、`R6CallGraph.java`），未提交；用户未跟踪文件保持。
+- 产品状态：**INCOMPLETE**（不是 FINAL_PASS / ENGINEERING_COMPLETE / RELEASE_BLOCKED）。
+- 本轮已完成：R12-06b/d/e/f（只读 SPI、合成夹具、内容幂等/回滚修复、Jackcess 真实 Jet
+  只读解码、GUI 真实库预演）、R12-04b（网关 COST 与目录一致性）、R12-07d/e/f/g
+  （来源核对、重建候选、持久化、运行时、安装卸载重装、备份损坏拒绝/恢复）、R12-03b
+  政策选项、R12-08/R12-09 文档。
+- 本轮实测：正式 `mvn -B clean verify` = 1297 / 0 fail / 0 error / 21 skip / BUILD SUCCESS（5:48）；
+  现代 reactor = 161 / 0 fail / 0 error / 0 skip；候选 `RC_PROVENANCE_VERIFIED`、
+  `CANDIDATE_PERSISTENCE_VERIFIED`、`APP_IMAGE_LIFECYCLE_TESTED`、
+  `CANDIDATE_BACKUP_RESTORE_TESTED`。
+- 停止原因：`EXTERNAL_BLOCKED`。剩余必要工作全部依赖以下外部条件：
+  1. G0-2：管理员执行两条符号链接用例（当前 2 项 skip，NOT_VERIFIED）。
+  2. G0-1：扫描器跨文件覆盖/补偿控制需审批；`scanner_enobufs` 仍未解除，不能宣称安全完成。
+  3. WiX 3.x：未安装；未获准下载本地工具链，MSI/EXE 与升级/回滚无法构建/验收。
+  4. 获准的小管家真实 MDB 隔离副本：字段/编码/精度/关联兼容与真实迁移未验证。
+  5. D-05～D-11：补偿控制、真实数据、发行与四项财务政策需用户/会计批准。
+  6. 第二 Windows 用户与真实 DPI 显示环境：多用户隔离/真实 DPI 未验证。
+  7. Gate 0 放行后，正式 Service/Repository 接线与统一入口端到端验收。
+- 解除后的下一动作：先管理员跑 G0-2 两条用例；同时批准 WiX 本地构建路径；收到获准 MDB
+  副本后执行真实映射与迁移预演；政策签字后移除 `POLICY_PENDING` 默认。
+- 恢复入口：本文件 + `BILLING_ZCODE_FINAL_EXECUTION_V6.md` + 根 `AGENTS.md`；
+  用户说“继续”即按本检查点接续，不重新规划。
