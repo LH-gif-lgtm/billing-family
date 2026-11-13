@@ -78,6 +78,28 @@ class LegacyMigrationTest {
         assertEquals(java.time.LocalDate.of(2026, 11, 12), LegacyMigration.date("2026-11-12"));
     }
 
+    @Test void sameCountsButDifferentContentAreNotTreatedAsApplied() {
+        var first = new LegacyMigration.Source(
+                List.of(new LegacyMigration.Sku("S1", "甲商品", "件", "10.00", "15.00")),
+                List.of(new LegacyMigration.Party("P1", "客户甲", "CUSTOMER")),
+                List.of(new LegacyMigration.StockRow("S1", "A", 1, "10.00")),
+                List.of(new LegacyMigration.OpenItem("AR-1", "P1", true, "10.00", "5.00", "2026-10-01")),
+                List.of(new LegacyMigration.Voucher("V1", "2026-11-01", "10.00", "10.00")));
+        var second = new LegacyMigration.Source(
+                List.of(new LegacyMigration.Sku("S1", "乙商品", "件", "10.00", "15.00")),
+                List.of(new LegacyMigration.Party("P1", "客户甲", "CUSTOMER")),
+                List.of(new LegacyMigration.StockRow("S1", "A", 1, "10.00")),
+                List.of(new LegacyMigration.OpenItem("AR-1", "P1", true, "10.00", "5.00", "2026-10-01")),
+                List.of(new LegacyMigration.Voucher("V1", "2026-11-01", "10.00", "10.00")));
+        var firstPlan = LegacyMigration.plan(first);
+        var secondPlan = LegacyMigration.plan(second);
+        assertNotEquals(firstPlan.checksum(), secondPlan.checksum(), "同数量不同内容必须不同指纹");
+        var store = new LegacyMigration.TargetStore();
+        LegacyMigration.apply(firstPlan, store, false);
+        var target = LegacyMigration.apply(secondPlan, store, false);
+        assertEquals(2, target.skus().size(), "不同内容不得被幂等判断跳过");
+    }
+
     @Test void reconciliationReportsDifferencesWithoutAutoBalancing() {
         var plan = LegacyMigration.plan(clean());
         var store = new LegacyMigration.TargetStore();

@@ -160,3 +160,11 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   非成本数据集不被误伤；管理员可正常执行。
 - 验证：集成 94/0/0/0（`ReportGatewayTest` 5 项）。
 - 未改变正式数据源状态：`FORMAL_UNCONFIGURED` 仍拒绝全部调用，Gate 0 未放行。
+
+
+## 2026-11-13 R12-06e 检查点
+
+- 修复迁移幂等缺陷：`Plan.checksum` 由“记录数量”改为源内容 SHA-256 指纹；
+  相同数量但不同记录不会再被误判为已迁移而跳过。新增同数量不同内容用例。
+- `MdbTable` 将 null 单元格归一为空串，避免第三方读取器空值导致映射 NPE。
+- 验证：集成 96/0/0/0（`LegacyMigrationTest` 6 项、`LegacyMdbReaderTest` 9 项）。

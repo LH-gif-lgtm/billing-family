@@ -20,7 +20,8 @@ public record MdbTable(String name, List<String> columns, List<Map<String, Strin
         for (var row : rows) {
             var normalized = new LinkedHashMap<String, String>();
             for (var column : columns) {
-                normalized.put(column, row.getOrDefault(column, ""));
+                var value = row.get(column);
+                normalized.put(column, value == null ? "" : value);
             }
             for (var key : row.keySet()) {
                 if (!columns.contains(key)) throw new IllegalArgumentException("未声明的列：" + name + "." + key);

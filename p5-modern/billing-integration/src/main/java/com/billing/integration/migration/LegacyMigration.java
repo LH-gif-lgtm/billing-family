@@ -2,14 +2,19 @@ package com.billing.integration.migration;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -172,8 +177,7 @@ public final class LegacyMigration {
             vouchers.add(new Voucher(text(voucher.number()), date.toString(), canonical(voucher.debit()),
                     canonical(voucher.credit())));
         }
-        var checksum = Integer.toHexString((skus.size() + "|" + parties.size() + "|" + stocks.size() + "|"
-                + openItems.size() + "|" + vouchers.size() + "|" + issues.size()).hashCode());
+        var checksum = fingerprint(source);
         return new Plan(source, skus, parties, stocks, openItems, vouchers, issues, checksum);
     }
 
@@ -241,6 +245,40 @@ public final class LegacyMigration {
         var all = new ArrayList<T>(left);
         all.addAll(right);
         return all;
+    }
+
+    /** 内容指纹：相同数量但不同记录不得被当作已迁移而跳过。 */
+    static String fingerprint(Source source) {
+        var text = new StringBuilder();
+        for (var sku : source.skus()) {
+            append(text, "SKU", sku.code(), sku.name(), sku.unit(), sku.rawCost(), sku.rawPrice());
+        }
+        for (var party : source.parties()) {
+            append(text, "PARTY", party.code(), party.name(), party.kind());
+        }
+        for (var stock : source.stocks()) {
+            append(text, "STOCK", stock.skuCode(), stock.warehouseCode(),
+                    String.valueOf(stock.quantity()), stock.rawUnitCost());
+        }
+        for (var item : source.openItems()) {
+            append(text, "OPEN_ITEM", item.documentNo(), item.partyCode(), String.valueOf(item.receivable()),
+                    item.rawOriginal(), item.rawRemaining(), item.date());
+        }
+        for (var voucher : source.vouchers()) {
+            append(text, "VOUCHER", voucher.number(), voucher.date(), voucher.debit(), voucher.credit());
+        }
+        try {
+            var digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(text.toString().getBytes(StandardCharsets.UTF_8)), 0, 12);
+        } catch (NoSuchAlgorithmException error) {
+            throw new IllegalStateException("SHA-256 不可用", error);
+        }
+    }
+
+    private static void append(StringBuilder text, String type, String... values) {
+        text.append(type);
+        for (var value : values) text.append('\u0000').append(Objects.toString(value, ""));
+        text.append('\n');
     }
 
     private static String text(String value) { return value == null ? "" : value.strip(); }

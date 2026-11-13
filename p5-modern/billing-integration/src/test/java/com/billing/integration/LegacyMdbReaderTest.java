@@ -122,6 +122,15 @@ class LegacyMdbReaderTest {
         assertEquals(1, plan.vouchers().size());
     }
 
+    @Test void nullCellsAreNormalizedToEmptyInsteadOfCrashingMapping() {
+        var row = new java.util.HashMap<String, String>();
+        row.put("商品编码", "S1");
+        row.put("商品名称", null);
+        var table = new MdbTable("商品资料", List.of("商品编码", "商品名称"), List.of(row));
+        assertEquals("", table.rows().getFirst().get("商品名称"));
+        assertEquals("S1", table.rows().getFirst().get("商品编码"));
+    }
+
     @Test void missingTableAndColumnAreReportedWithoutGuessing() {
         var stockOnly = new MdbTable("库存余额", List.of("商品编码", "仓库编码", "单位成本"),
                 List.of(Map.of("商品编码", "S1", "仓库编码", "A", "单位成本", "10.00")));
