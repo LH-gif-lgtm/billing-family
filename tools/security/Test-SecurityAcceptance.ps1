@@ -120,6 +120,34 @@ try {
     Add "dependencyInventoryPackages=$($dep.packages) unknown=$($dep.unknownPackages) policyChecks=$($dep.policyChecks)"
 } catch { Fail "dependency inventory JSON unreadable" }
 
+$osvControlLog = Join-Path $runDir "osv-controls.log"
+$osvControlCode = Invoke-NodeScript (Join-Path $repo "tools\security\Test-OsvDependencyCheck.mjs") $osvControlLog
+$osvControlText = Get-Content $osvControlLog -Raw -Encoding UTF8
+Add "osvControlsExit=$osvControlCode"
+if ($osvControlCode -ne 0 -or $osvControlText -notmatch "OSV_DEPENDENCY_CONTROLS_VERIFIED") {
+    Fail "OSV fixture controls failed"
+}
+$osvJson = Join-Path $runDir "osv-dependency-check.json"
+$oldEap = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+& node (Join-Path $repo "tools\security\OsvDependencyCheck.mjs") --file $depList 2>&1 |
+    Out-File -FilePath $osvJson -Encoding UTF8
+$osvCode = $LASTEXITCODE
+$ErrorActionPreference = $oldEap
+Add "osvScanExit=$osvCode"
+$osvResult = "UNKNOWN"
+if ($osvCode -eq 0) {
+    try {
+        $osv = Get-Content $osvJson -Raw -Encoding UTF8 | ConvertFrom-Json
+        $osvResult = $osv.result
+        Add "osvResult=$($osv.result) packages=$($osv.queried) noKnown=$($osv.noKnownVulnerabilities) unknown=$($osv.unknownPackages) vulnerabilities=$($osv.vulnerabilityCount)"
+        if ($osv.result -eq "VULNERABILITIES_FOUND") { Fail "OSV reported vulnerabilities requiring review" }
+        elseif ($osv.result -eq "PARTIAL_UNKNOWN") { Fail "OSV results contain unknown packages" }
+    } catch { Fail "OSV JSON unreadable" }
+} else {
+    Fail "OSV dependency scan unavailable (exit $osvCode)"
+}
+
 $modernClasses = @(
     "com.billing.integration.ContractPermissionTest",
     "com.billing.integration.VoucherSecurityTest",
@@ -182,6 +210,7 @@ $json = [ordered]@{
     gateControls = @{ exit = $gateCode; pass = ($gateCode -eq 0) }
     dependencyControls = @{ exit = $depRuleCode; pass = ($depRuleCode -eq 0) }
     dependencyInventory = @{ exit = $depCheckCode; pass = ($depCheckCode -eq 0) }
+    osvDependency = @{ exit = $osvCode; result = $osvResult }
     modernSecurity = @{ exit = $modernCode; tests = $modern.tests; skipped = $modern.skipped }
     formalSecurity = @{ exit = $formalCode; tests = $formal.tests; skipped = $formal.skipped }
     realRepoHookUnchanged = ($hookAfter -eq $hookBefore)

@@ -1,8 +1,8 @@
 ﻿{
     "suite":  "billing-security-acceptance",
     "result":  "SECURITY_ACCEPTANCE_VERIFIED",
-    "head":  "450bd847978fc2bd20b92677afb05413d6eb318c",
-    "checkedAt":  "2026-11-13T20:29:35.0848636+08:00",
+    "head":  "a5245d47e865ab4cec12562e02af0cde21c5acf4",
+    "checkedAt":  "2026-11-13T21:14:42.2642619+08:00",
     "semgrepCoreVersion":  "semgrep-core version: 1.136.0",
     "semgrepRules":  {
                          "pass":  true,
@@ -20,6 +20,10 @@
                                 "pass":  true,
                                 "exit":  0
                             },
+    "osvDependency":  {
+                          "result":  "NO_KNOWN_VULNERABILITIES",
+                          "exit":  0
+                      },
     "modernSecurity":  {
                            "skipped":  0,
                            "tests":  22,

@@ -80,11 +80,11 @@
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
 [INFO] Running com.billing.integration.ContractPermissionTest
-[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.145 s -- in com.billing.integration.ContractPermissionTest
+[INFO] Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.135 s -- in com.billing.integration.ContractPermissionTest
 [INFO] Running com.billing.integration.ReportGatewayTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.052 s -- in com.billing.integration.ReportGatewayTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.044 s -- in com.billing.integration.ReportGatewayTest
 [INFO] Running com.billing.integration.VoucherSecurityTest
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in com.billing.integration.VoucherSecurityTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in com.billing.integration.VoucherSecurityTest
 [INFO] 
 [INFO] Results:
 [INFO] 
@@ -93,13 +93,13 @@
 [INFO] ------------------------------------------------------------------------
 [INFO] Reactor Summary for P5 Modern Integration 0.1.0-SNAPSHOT:
 [INFO] 
-[INFO] P5 Modern Integration .............................. SUCCESS [  0.002 s]
-[INFO] Billing UI Kit ..................................... SUCCESS [  0.756 s]
-[INFO] Billing Inventory Intelligence ..................... SUCCESS [  1.258 s]
-[INFO] Billing Integration Contracts and Adapters ......... SUCCESS [  3.707 s]
+[INFO] P5 Modern Integration .............................. SUCCESS [  0.001 s]
+[INFO] Billing UI Kit ..................................... SUCCESS [  0.681 s]
+[INFO] Billing Inventory Intelligence ..................... SUCCESS [  1.209 s]
+[INFO] Billing Integration Contracts and Adapters ......... SUCCESS [  3.340 s]
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  5.833 s
-[INFO] Finished at: 2026-11-13T20:28:49+08:00
+[INFO] Total time:  5.337 s
+[INFO] Finished at: 2026-11-13T21:13:59+08:00
 [INFO] ------------------------------------------------------------------------

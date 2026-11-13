@@ -488,15 +488,16 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
     放行；直接/跨文件 SQL、MD5、命令拼接、符号链接、工具故障拒绝；真实 hook
     哈希不变；
   - `tools/security/DependencyInventory.mjs` + policy：32 包、30 未知、
-    2 项策略；**不是 CVE 全扫**；
+    2 项策略；`OsvDependencyCheck.mjs`：28 unique / 0 known / 0 unknown，
+    OSV 未命中非证明；OWASP CI 待接；
   - `tools/security/Test-SecurityAcceptance.ps1`：现代 22 + 正式 119 安全测试，
     `SECURITY_ACCEPTANCE_VERIFIED`，真实 hook 未替换。
-- 证据：`evidence/security-refactor/20261113-202825/`；提案
+- 证据：`evidence/security-refactor/20261113-211334/`；提案
   `GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md`。
 - 状态：G0-1 **BLOCKED**；G0-2 **PASS**；Gate 0 **BLOCKED**；新方案
   **待用户批准**；真实 hook 未改动；未接真实账本/敏感 Service/正式迁移。
 - 审批请求：批准新方案作为 G0-1 替代评估基础；批准并行 gate；批准最终替换
-  hook（备份/回滚）；批准联网 CI 的 OWASP/OSV；接受 30/32 未知依赖等残余风险。
+  hook（备份/回滚）；批准联网 CI 的 OWASP 交叉验证；接受 OSV 未命中非证明/静态规则有限/无 sealed ledger 等残余风险。
 - 未做：未自动禁用/替换 Git Hook，未把 `SECURITY_ACCEPTANCE_VERIFIED` 写成
   `G0_PASS`，未 push/提权/触碰真实数据。
 

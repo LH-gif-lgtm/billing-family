@@ -1,6 +1,6 @@
 ﻿suite=billing-security-acceptance
-generatedAt=2026-11-13T20:28:25.5966167+08:00
-head=450bd847978fc2bd20b92677afb05413d6eb318c
+generatedAt=2026-11-13T21:13:34.8625643+08:00
+head=a5245d47e865ab4cec12562e02af0cde21c5acf4
 notice=Independent of Mimosa; NOT G0_PASS; proposal approval pending.
 realRepoHookBefore=373de4fe47d1011889b3b282c2fdb27901bb7692f7e976d49d178594c4693f2a
 semgrepCore=C:\Users\L.L\.zcode\mimosa-runtime\semgrep-1.136.0\Lib\site-packages\semgrep\bin\semgrep-core.exe
@@ -14,9 +14,12 @@ dependencyControlsExit=0
 dependencyListMavenExit=0
 dependencyInventoryExit=0
 dependencyInventoryPackages=32 unknown=30 policyChecks=2
+osvControlsExit=0
+osvScanExit=0
+osvResult=NO_KNOWN_VULNERABILITIES packages=28 noKnown=28 unknown=0 vulnerabilities=0
 modernSecurityExit=0 tests=22 skipped=0 failures=0 errors=0 missing=
 formalSecurityExit=0 tests=119 skipped=0 failures=0 errors=0 missing=
 realRepoHookAfter=373de4fe47d1011889b3b282c2fdb27901bb7692f7e976d49d178594c4693f2a
 result=SECURITY_ACCEPTANCE_VERIFIED
 note=This is not G0_PASS and not RELEASE_APPROVED; Mimosa G0-1 remains BLOCKED.
-checkedAt=2026-11-13T20:29:35.0598674+08:00
+checkedAt=2026-11-13T21:14:42.2442716+08:00

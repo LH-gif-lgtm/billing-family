@@ -17,6 +17,6 @@
 | RK-09 | MDB 依赖供应链未扫描 | 中 | OPEN | Jackcess/commons 仅集成模块；未运行 CVE 扫描，发布前必须补 |
 | RK-10 | 统一入口未接正式 Service | 高 | BLOCKED | 需 Gate 0/用户批准；合成 Shell 不得冒充正式产品 |
 | RK-11 | 多 Windows 用户/真实 DPI 未验 | 中 | BLOCKED | 需第二用户与真实显示环境 |
-| RK-14 | 新安全方案残余：依赖 CVE/静态规则/无 sealed ledger | 高 | OPEN | GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md；32 包中 30 未知；需联网 OWASP/OSV 与规则补强 |
+| RK-14 | 新安全方案残余：依赖 CVE/静态规则/无 sealed ledger | 高 | OPEN | OSV 28 unique/0 known/0 unknown 已实测；OSV 未命中非证明；OWASP CI/规则扩展/归档待补 |
 | RK-15 | Git Hook 替换未批准 | 高 | CONDITIONALLY_DEFERRED | 临时仓库安装/正反例/回滚/全新 checkout/中文空格通过；真实 hook 哈希未变；需再次批准替换 |
 | RK-16 | Gate 0 V2 正式准入未完成 | 高 | OPEN | G0V2-13/14/15/17/19 未完成；正式数据/发行前必须补齐；当前仅隔离开发 |

@@ -36,7 +36,7 @@
 | G0V2-10 | Git 提交门禁 | **IMPLEMENTED_NOT_VERIFIED（正式仓库）** | 临时仓库安装/正反例/回滚/全新 checkout/中文空格路径全部通过；真实 hook 未替换 | 需再次批准替换 hook |
 | G0V2-11 | 工具失败关闭/不完整输出 | **VERIFIED** | 工具缺失、SQL 覆盖不完整、Hook 损坏均拒绝提交 | 保持 |
 | G0V2-12 | 依赖清单/策略 | **VERIFIED（清单）** | 32 包/30 未知/2 策略；`SECURITY_ACCEPTANCE_VERIFIED` | 不构成 CVE 覆盖 |
-| G0V2-13 | 依赖 CVE（OWASP/OSV） | **NOT_IMPLEMENTED** | 未安装/未联网；仅有清单与最低版本策略 | **PRE_RELEASE_REQUIRED** |
+| G0V2-13 | 依赖 CVE（OSV） | **IMPLEMENTED_VERIFIED_LOCAL** | OSV 28 个唯一包：0 known/0 unknown；未接入周期性 CI；OWASP 未运行 | 保持 OSV + 加 OWASP CI 交叉验证 |
 | G0V2-14 | Java 全量污点/跨语言 | **EXTEND_REQUIRED** | 本地规则+保守 SQL 检查；无完整指针/反射/JavaFX 事件链 | 补规则/第二意见 |
 | G0V2-15 | 真实 UI/多用户/DPI | **NOT_IMPLEMENTED** | 仅服务/合成/临时仓库；无第二 Windows 用户/真实显示 | **PRE_RELEASE_REQUIRED** |
 | G0V2-16 | 正式数据链路权限 | **NOT_IMPLEMENTED（按设计）** | Gate 0 未通过，禁止接真实账本/敏感 Service | 准入后单独验收 |
@@ -48,7 +48,7 @@
 ## 4. 正式准入条件（全部满足才可取代 Mimosa / 接正式数据）
 
 1. G0V2-01～12、G0V2-11 保持 VERIFIED；新增规则/测试通过。
-2. G0V2-13 依赖 CVE 流程在联网 CI 可复现，结果有“已发现/无已知/无法确认”状态。
+2. G0V2-13 依赖 CVE 流程在联网 CI 可复现（OSV 本地已实测；OWASP 交叉验证待接），结果有“已发现/无已知/无法确认”状态。
 3. G0V2-14/17/19 扩展到明确范围并有证据；残余风险书面接受。
 4. G0V2-15 在独立 Windows 用户/真实 DPI 环境完成。
 5. 用户**再次明确批准**替换 `.git/hooks/pre-commit`，并保留备份/回滚。

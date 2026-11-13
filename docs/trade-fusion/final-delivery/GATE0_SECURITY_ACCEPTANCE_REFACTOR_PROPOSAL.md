@@ -60,7 +60,7 @@ vendor hook 有独特审计价值，但不足以让已知 ENOBUFS/partial 无限
 | 门禁正反例 | `tools/security/Test-BillingSecurityGate.mjs` | 参数绑定/固定 SQL/非 SQL 拼接放行；直接/跨文件 SQL、MD5、命令拼接、符号链接拒绝；工具不可用拒绝；真实 hook 不变 |
 | 动态安全套件 | `tools/security/Test-SecurityAcceptance.ps1` | 身份伪造/越权/跨成员/撤权/敏感泄露/路径/备份恢复权限；现代 + 正式测试 |
 | 依赖策略 | `tools/security/DependencyInventory.mjs` + `dependency-policy.json` | 运行时清单、SNAPSHOT/已知最低版本策略、未知包计数；**不是 CVE 全扫** |
-| 证据 | `evidence/security-refactor/20261113-202825/` | 汇总、日志、清单、哈希 |
+| 证据 | `evidence/security-refactor/20261113-211334/` | 汇总、日志、清单、哈希 |
 
 ### 3.2 风险覆盖矩阵
 
@@ -86,6 +86,9 @@ dependencyControlsExit=0
 dependencyListMavenExit=0
 dependencyInventoryExit=0
 dependencyInventoryPackages=32 unknown=30 policyChecks=2
+osvControlsExit=0
+osvScanExit=0
+osvResult=NO_KNOWN_VULNERABILITIES packages=28 noKnown=28 unknown=0 vulnerabilities=0
 modernSecurityExit=0 tests=22 skipped=0 failures=0 errors=0
 formalSecurityExit=0 tests=119 skipped=0 failures=0 errors=0
 realRepoHookBefore=373de4fe...
@@ -93,7 +96,7 @@ realRepoHookAfter=373de4fe...
 result=SECURITY_ACCEPTANCE_VERIFIED
 ```
 
-证据：`evidence/security-refactor/20261113-202825/CONTROLS_SUMMARY.txt` / `.json`。
+证据：`evidence/security-refactor/20261113-211334/CONTROLS_SUMMARY.txt` / `.json`。
 
 **该结果只表示新方案在所列控制上通过，不是 G0_PASS。**
 
@@ -104,7 +107,8 @@ result=SECURITY_ACCEPTANCE_VERIFIED
 | Semgrep core 1.136.0 | 可用（直接 `-rules ... -lang java`） | **选用** | console/Python 入口实际扫描失败；core 直接运行稳定；本地规则有限，无全量 taint |
 | R7SqlCheck | JDK 21 编译器 API 可用 | **选用** | 已有 14 项 SQL 控制 + 新 gate 正反例；保守、非完整引擎 |
 | SpotBugs/FindSecBugs | 未安装/未缓存 | **暂不选用** | 需额外下载与 Java 21 适配验证；不能凭未运行声称覆盖 |
-| OWASP Dependency-Check | 未安装/未缓存；NVD 下载重 | **暂不选用** | 离线不可用；建议联网发布 CI 运行并固定数据库；当前仅清单/策略，CVE 盲区明确 |
+| OSV public API | **选用（本地已实测）** | 28 个唯一运行时包查询；0 known / 0 unknown；仅发送 Maven 坐标+版本；固定 `api.osv.dev`、拒绝私有地址、不跟随重定向 |
+| OWASP Dependency-Check | 未安装/未缓存；NVD 下载重 | **暂不选用** | 离线不可用；OSV 已提供公开漏洞查询；正式 CI 可并行 OWASP 交叉验证 |
 | Mimosa | 厂商 hook/sealed ledger 仍存在 | **不用于新 gate** | 保留历史与 hook；G0-1 仍 BLOCKED，未删除/替换 |
 | CodeQL/Infer | 需构建/重型 | **不选用** | 超出当前离线窗口；可作为后续第二意见 |
 
@@ -123,8 +127,9 @@ result=SECURITY_ACCEPTANCE_VERIFIED
 
 ## 6. 残余风险与盲区
 
-1. **依赖 CVE 未覆盖**：32 个运行时包中 30 个仅登记未知；最低版本策略只覆盖
-   Logback 两条已知公告。需要联网 OWASP Dependency-Check/OSV 或 CI。
+1. **依赖 CVE 已做 OSV 查询但非证明**：28 个唯一运行时包 OSV 结果
+   0 known / 0 unknown；OSV 未命中不等于安全，仍需周期性 CI/OWASP 交叉验证与
+   实际使用评估。依赖清单策略仍只覆盖 Logback 最低版本。
 2. **静态规则有限**：本地 Semgrep 规则不是全量规则集；R7SqlCheck 不是完整
    污点/指针分析；动态回调/反射/JavaFX 事件链可能遗漏。
 3. **运行时权限**：JUnit 覆盖服务/端口/会话，不等于真实 UI/OS 多用户验收；
@@ -212,7 +217,7 @@ result=SECURITY_ACCEPTANCE_VERIFIED
 ## 9. 证据索引
 
 - 新方案脚本：`tools/security/`
-- 证据：`evidence/security-refactor/20261113-202825/`
+- 证据：`evidence/security-refactor/20261113-211334/`
 - Mimosa 原始证据：`evidence/gate0/g01-flow/`、`evidence/gate0/20261113-*`
 - 供应商报告：`MIMOSA_G0-1_SUPPLIER_DEFECT_REPORT.md`
 - 两问题分离：`G0-1_TWO_ISSUES_SEPARATION.md`
