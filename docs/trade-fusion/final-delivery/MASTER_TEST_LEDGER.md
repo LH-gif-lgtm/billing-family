@@ -43,4 +43,5 @@
 | 正式全量（复跑） | `mvn -B clean verify` | 1297 / 0 fail / 0 error / 21 skip / BUILD SUCCESS（5:48） | 2026-11-13 |
 | R12-07h MSI | `Build-RcInstaller.ps1`（本地 WiX 3.14.1） | `INSTALLER_BUILT`；MSI 76,111,461 bytes；sha256 e8184a02…；UpgradeCode 固定 | 2026-11-13 |
 | R12-07h 载荷 | `Test-RcInstallerPayload.ps1 -StartGui` | `INSTALLER_PAYLOAD_VERIFIED`；jar 哈希一致；提取 GUI PASS | 2026-11-13 |
+| R12-07i 便携 ZIP | `Build-RcPortable.ps1` + 解压启动 | `PORTABLE_ARCHIVE_BUILT`；187 entries；jar 一致；GUI PASS | 2026-11-13 |
 | G0-1 工具尝试 | `Mimosa.ps1 semgrep install --accept-license` + `security-scan run --deep` | Semgrep installed/healthy；入口 shim 因命令注入风险已回退，`semgrepAvailable=false`；扫描仍 partial/inconclusive、callEdges=0、2 medium advisory | 2026-11-13 |

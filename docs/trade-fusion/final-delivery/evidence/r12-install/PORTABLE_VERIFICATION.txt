@@ -1,0 +1,7 @@
+command=powershell -File tools/release/Build-RcPortable.ps1
+result=PORTABLE_ARCHIVE_BUILT
+archive=build/r12-portable/BillingRC-2.1.0-portable.zip
+bytes=74686778
+sha256=8f44bbb211b10a06ddd1b0d99eaebd615032b8f28ff3293ca3c9b749825247bc
+jarSha256=f97d886bd5fd5029d1001ef4fa7cad901246b40fda39b1401c687658f7ba5d51
+extractedGui=PASS title=家庭成员登录

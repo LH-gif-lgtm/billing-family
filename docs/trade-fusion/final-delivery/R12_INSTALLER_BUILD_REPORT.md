@@ -55,6 +55,23 @@ powershell -File tools/release/Test-RcInstallerPayload.ps1 -StartGui
 - 提取的 `Billing.exe` 在 ACL 沙箱中启动，窗口“家庭成员登录”，可关闭；
 - `result=INSTALLER_PAYLOAD_VERIFIED`。
 
+## 便携 ZIP（无管理员安装路径）
+
+```powershell
+powershell -File tools/release/Build-RcPortable.ps1
+```
+
+```text
+build/r12-portable/BillingRC-2.1.0-portable.zip
+bytes=74,686,778
+sha256=8f44bbb2…47bc
+entries=187
+result=PORTABLE_ARCHIVE_BUILT
+```
+
+解压后 `BillingRC/app/billing.jar` 哈希与候选一致；在 ACL 沙箱中从解压目录启动
+`BillingRC.exe`，窗口“家庭成员登录”出现。ZIP 内含 `USER_GUIDE.md`；不需要管理员。
+
 ## 未验证
 
 - 真实 MSI 新装、重复安装、首次登录、升级、升级失败回滚、卸载保留、重装、多用户、并行。

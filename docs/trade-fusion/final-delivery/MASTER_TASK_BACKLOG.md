@@ -38,7 +38,8 @@
 | R12-07e | 安装 | app-image 安装/使用/卸载/重装生命周期预演；MSI 构建脚本就绪 | R12-07a | DONE（MSI BLOCKED） | `APP_IMAGE_LIFECYCLE_TESTED`；145 账单保留；多用户 NOT_VERIFIED |
 | R12-07f | 安装 | 重建 RC（自描述 MANIFEST）+ 来源/持久化/运行时/生命周期复核 | R12-07d/e | DONE | sourceCommit 7ba77b8；四项证据全过；MSI 仍 BLOCKED |
 | R12-07g | 安装 | 候选级备份/损坏拒绝/恢复/体检（合成数据、CLI） | R12-07f | DONE | `CANDIDATE_BACKUP_RESTORE_TESTED`；损坏备份 exit 2，账本不变 |
-| R12-07h | 安装 | 本地 WiX 3.14.1 + per-machine MSI 构建 + 载荷/哈希/GUI 提取验证 | R12-07f | DONE（生命周期 BLOCKED） | MSI `c7c10fe3…`；载荷 jar 一致；安装/升级/卸载需管理员环境 |
+| R12-07h | 安装 | 本地 WiX 3.14.1 + per-machine MSI 构建 + 载荷/哈希/GUI 提取验证 | R12-07f | DONE（生命周期 BLOCKED） | MSI `e8184a02…`；载荷 jar 一致；安装/升级/卸载需管理员环境 |
+| R12-07i | 安装 | 便携 ZIP（含用户指南）+ 解压 jar/GUI 验证 | R12-07f | DONE | ZIP 74,686,778 bytes；187 entries；解压 GUI PASS |
 | R12-08 | 文档 | 候选使用、备份恢复、更新卸载、故障排查与限制说明 | R12-07f | DONE | CANDIDATE_USER_GUIDE.md；明确非正式发行 |
 | R12-09 | 文档 | 候选发行说明、风险登记、依赖图与依赖评审校正 | R12-07g | DONE | CANDIDATE_RELEASE_NOTES.md；RK-01/02 CLOSED、RK-09 新登记 |
 | R12-10 | UI | 正式 JavaFX 桌面 E2E（采购/销售/退货/质量/退款/核销/原生保存/视觉矩阵/1 万行） | 正式 Billing | DONE | 19 个用例全部执行（18 主运行 + 原生保存 1）、0 fail、0 skip；272+ 截图 |

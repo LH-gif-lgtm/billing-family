@@ -5,7 +5,7 @@
 
 | # | 验收条件 | 当前状态 | 证据与阻断 |
 |---|---|---|---|
-| 1 | 普通 Windows 用户无需开发环境安装、登录、离线使用 | PARTIAL | app-image 可启动、持久化；per-machine MSI 已构建并通过载荷/GUI 校验；MSI 生命周期未验 |
+| 1 | 普通 Windows 用户无需开发环境安装、登录、离线使用 | PARTIAL | 便携 ZIP/app-image 解压即用；per-machine MSI 已构建并通过载荷/GUI 校验；MSI 生命周期未验 |
 | 2 | 正式入口提供融合后的家庭与商贸产品 | NOT_MET | 正式 Launcher 已有家庭应用；现代 Shell 与正式 Service 接线受 Gate 0 阻断 |
 | 3 | 家庭记账/账户/预算/储蓄/共享隐私 | PARTIAL | 正式应用既有实现与 1297 回归；家庭 GUI 未在融合入口重新验收 |
 | 4 | 采购/销售/退货/调拨/盘点/收付款/核销/冲正持久化 | PARTIAL | 正式 GUI E2E 18 项通过（采购/销售/退货/质量/退款/核销）；融合 UI 未验收 |

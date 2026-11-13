@@ -26,6 +26,7 @@
 | 形态 | 使用方式 | 权限/数据 |
 |---|---|---|
 | 便携 app-image | 复制 `BillingRC` 文件夹，双击 `BillingRC.exe` | 无需管理员；数据在 `%LOCALAPPDATA%\Billing` |
+| 便携 ZIP | 解压 `BillingRC-2.1.0-portable.zip`，双击 `BillingRC\BillingRC.exe` | 无需管理员；含 `USER_GUIDE.md` |
 | MSI 安装包 | `Billing-2.1.0.msi` | per-machine，安装到 `Program Files\Billing`，需要管理员；数据仍在各用户 `%LOCALAPPDATA%\Billing` |
 
 MSI 当前未签名；安装/升级/卸载生命周期尚未完成正式验收。没有管理员环境时继续使用 app-image。
