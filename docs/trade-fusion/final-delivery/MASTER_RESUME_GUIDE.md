@@ -296,16 +296,17 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 ## 2026-11-13 最终检查点（本轮窗口）
 
-- HEAD：`e0d9150`；工作区仅 3 个 R6/R7 修改，未提交；真实账本
+- HEAD：`419c5c2`；工作区仅 3 个 R6/R7 修改，未提交；真实账本
   `%LOCALAPPDATA%\Billing\data\billing.db` 存在，所有候选测试均使用沙箱 env，未触碰。
-- 本轮新增：迁移映射状态表、重复库存/凭证键隔离、CSV 转义/公式中和、空模块撤权修复、
-  25 数据集导出覆盖；per-machine MSI（含 2.1.1 升级元数据）、载荷/GUI 校验、
-  受控 MSI 生命周期助手；Semgrep 安装与辅助扫描证据（临时 shim 已因命令注入风险回退）。
+- 本轮新增：正式 JavaFX 桌面 E2E 19/19（含原生保存框、调拨/盘点/报损/领料/质量/凭证/
+  视觉矩阵/1 万行）；正式全量（GUI 启用）1297/0/0/2（仅符号链接 skip）；便携 ZIP
+  74.7MB；per-machine MSI 2.1.0/2.1.1 元数据与载荷验证；迁移映射状态、重复键与空格归一、
+  CSV 转义/公式中和、空模块撤权修复；25 数据集导出覆盖。
 - 测试：正式全量（GUI 启用）1297 / 0 fail / 0 error / **2 skip（仅符号链接）** / BUILD SUCCESS
   （14:13）；现代 reactor 169/0/0/0（UI Kit 2 / 共享 11 / 集成 108 / 原型 48）；
   GUI E2E 19/19；候选 `RC_PROVENANCE_VERIFIED`。
-- 状态：Gate 0 **BLOCKED**，G0-2 **NOT_VERIFIED**，MSI 生命周期 **NOT_VERIFIED**，
-  G0-1 cross-file **BLOCKED**；产品 **INCOMPLETE**。
+- 状态：Gate 0 **BLOCKED**，G0-2 **NOT_VERIFIED**（仅剩 2 条符号链接），
+  MSI 生命周期 **NOT_VERIFIED**，G0-1 cross-file **BLOCKED**；产品 **INCOMPLETE**。
 - 下一可执行（需外部条件）：管理员 G0-2；干净 VM/测试用户的 MSI 安装/升级/卸载；
   G0-1 MCP/PyCG/供应商调用图修复；获准真实 MDB 副本；D-05～D-11 批准。
 - 停止原因：`EXTERNAL_BLOCKED`；无可继续的正式数据/安装/安全门禁工作。
