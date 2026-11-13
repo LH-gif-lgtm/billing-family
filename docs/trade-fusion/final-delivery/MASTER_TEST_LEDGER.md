@@ -13,3 +13,4 @@
 | R12-01c | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` + `mvn -B clean verify` | 集成 38 / 原型 48 / 正式 1297 全过 | 2026-11-12 |
 | R12-01a reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | 集成 31 / 原型 48 / 共享 11 / UI Kit 2 全过 | 2026-11-12 |
 | R12-02b reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 26 / 原型 48 全过 | 2026-11-12 |
+| R12-06b | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 88 / 0 fail / 0 error / 0 skip；含 LegacyMdbReaderTest 8 项、MigrationPreviewTest 1 项 | 2026-11-13 |

@@ -70,3 +70,19 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   或安装生命周期脚本（WiX 缺失前只能准备，不能验收）。
 - 外部阻塞未变：G0-2（管理员）、WiX、授权 MDB、D-08～D-11。
 - 停止原因：ENVIRONMENT_INTERRUPTED；产品状态 INCOMPLETE。
+
+
+## 2026-11-13 R12-06b 检查点
+
+- HEAD：提交本检查点后以 `git log -1` 为准；此前 `0075f5c`。工作区：3 个 R6/R7 修改 +
+  1 个证据 PNG 差异；用户未跟踪文件保持。
+- 新增：`migration/mdb/` 只读 SPI（`LegacyMdbReader`、`ReadOnlyMdbFiles`、`UnavailableMdbReader`、
+  `FixtureMdbReader`、`SyntheticMdbFixture`、`MdbMappingProfile`、`LegacyMdbMapper`）；
+  预演 GUI 源改为“映射夹具 → 业务校验”，仍显示 8 类隔离。
+- 验证：`mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` → 88/0/0/0；
+  其中 `LegacyMdbReaderTest` 8 项：探测/结构/只读通道拒写/失败关闭/确定性/映射/缺表缺列。
+- 未证明：真实 MDB/ACCDB 解码（`UnavailableMdbReader` 明确失败关闭，`REAL_MDB_DECODER_UNAVAILABLE`）；
+  真实字段名、GBK 编码、精度与主外键关联均 NOT_VERIFIED。
+- 下一项可执行：安装生命周期脚本准备（WiX 缺失只准备不验收）；或 D-08～D-11 政策选项与数字示例；
+  或 RC 候选与源码一致性核对。真实 MDB 解码需获准隔离副本后方可继续。
+- 外部阻塞未变：G0-2（管理员）、WiX、授权 MDB、D-08～D-11。

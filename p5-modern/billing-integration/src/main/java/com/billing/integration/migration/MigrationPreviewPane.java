@@ -1,10 +1,12 @@
 package com.billing.integration.migration;
 
+import com.billing.integration.migration.mdb.LegacyMdbMapper;
+import com.billing.integration.migration.mdb.MdbMappingProfile;
+import com.billing.integration.migration.mdb.SyntheticMdbFixture;
 import com.billing.uikit.Kit;
 import com.billing.uikit.Kit.Column;
 import com.billing.uikit.Kit.Record;
 import com.billing.uikit.States;
-import java.util.ArrayList;
 import java.util.List;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -17,7 +19,9 @@ import javafx.scene.layout.VBox;
  * 不读取真实 MDB、不写正式账本；显式标注“隔离预演”。
  */
 public final class MigrationPreviewPane extends BorderPane {
-    private final LegacyMigration.Source source = demoSource();
+    private final LegacyMdbMapper.MappingResult fixture =
+            LegacyMdbMapper.map(SyntheticMdbFixture.tables(), MdbMappingProfile.XGJ_V1);
+    private final LegacyMigration.Source source = fixture.source();
     private final LegacyMigration.TargetStore store = new LegacyMigration.TargetStore();
     private final VBox page = Kit.box(12, "kit-page");
     private final Label summary = Kit.text("尚未校验。", "muted");
@@ -29,7 +33,8 @@ public final class MigrationPreviewPane extends BorderPane {
     public MigrationPreviewPane() {
         getStyleClass().add("kit-root");
         var banner = Kit.box(4, "callout", Kit.text("隔离预演 · 合成数据", "section-title"),
-                Kit.wrap("不会读取真实 MDB，不会修改正式账本或发行目录。", "muted", "small"));
+                Kit.wrap("源为合成 MDB 夹具（非真实数据库）；真实 MDB 解码 NOT_VERIFIED。"
+                        + "不会读取真实 MDB，不会修改正式账本或发行目录。", "muted", "small"));
         var actions = Kit.flow(
                 Kit.button("校验合成源", "migration-validate", "primary", this::validate),
                 Kit.button("执行试迁", "migration-apply", "secondary", () -> apply(false)),
@@ -54,14 +59,14 @@ public final class MigrationPreviewPane extends BorderPane {
                 + " · 凭证 " + source.vouchers().size()
                 + "；可迁入 " + plan.skus().size() + "/" + plan.parties().size() + "/"
                 + plan.stocks().size() + "/" + plan.openItems().size() + "/" + plan.vouchers().size()
-                + "；隔离 " + plan.issues().size() + " 条。");
+                + "；隔离 " + issues().size() + " 条。");
         var table = Kit.table(List.of(new Column("对象", 90), new Column("引用", 130),
                 new Column("类型", 160), new Column("说明", 260)));
-        table.getItems().setAll(plan.issues().stream().map(issue -> new Record((Runnable) null,
+        table.getItems().setAll(issues().stream().map(issue -> new Record((Runnable) null,
                 issue.object(), issue.reference(), issue.type(), issue.detail())).toList());
-        issueHost.getChildren().setAll(plan.issues().isEmpty()
+        issueHost.getChildren().setAll(issues().isEmpty()
                 ? States.empty("没有隔离记录。", null) : table);
-        log.setText(plan.clean() ? "校验通过，可试迁。" : "存在隔离记录；试迁只写入合法记录。");
+        log.setText(issues().isEmpty() ? "校验通过，可试迁。" : "存在隔离记录；试迁只写入合法记录。");
     }
 
     private void apply(boolean failMidway) {
@@ -84,7 +89,7 @@ public final class MigrationPreviewPane extends BorderPane {
                 new Column("源", 120), new Column("目标", 120)));
         table.getItems().setAll(result.differences().stream().map(difference -> new Record((Runnable) null,
                 difference.object(), difference.key(), difference.source(), difference.target())).toList());
-        targetHost.getChildren().addAll(Kit.text(result.balanced() ? "对账一致。" : "存在差异，禁止自动调平。",
+        targetHost.getChildren().setAll(Kit.text(result.balanced() ? "对账一致。" : "存在差异，禁止自动调平。",
                 result.balanced() ? "value" : "negative"), table);
         log.setText("对账差异 " + result.differences().size() + " 项；不自动调平。");
     }
@@ -106,25 +111,10 @@ public final class MigrationPreviewPane extends BorderPane {
         log.setText("已重置隔离目标。");
     }
 
-    /** 合成源：包含合法记录与 8 类可预期异常，不来自真实旧库。 */
-    static LegacyMigration.Source demoSource() {
-        var skus = new ArrayList<LegacyMigration.Sku>();
-        skus.add(new LegacyMigration.Sku("S1", "折叠周转箱", "件", "10.00", "15.00"));
-        skus.add(new LegacyMigration.Sku("S1", "重复编码", "件", "10.00", "15.00"));
-        skus.add(new LegacyMigration.Sku("S2", "标签纸", "卷", "3.5", "5"));
-        skus.add(new LegacyMigration.Sku("S3", "坏金额", "件", "abc", "5"));
-        var parties = List.of(new LegacyMigration.Party("P1", "客户甲", "CUSTOMER"),
-                new LegacyMigration.Party("P2", "供应商乙", "SUPPLIER"));
-        var stocks = List.of(new LegacyMigration.StockRow("S1", "A", 10, "10.00"),
-                new LegacyMigration.StockRow("S2", "B", 5, "3.50"),
-                new LegacyMigration.StockRow("S1", "A", -2, "10.00"),
-                new LegacyMigration.StockRow("S9", "A", 5, "10.00"),
-                new LegacyMigration.StockRow("S1", "Z", 5, "10.00"));
-        var items = List.of(new LegacyMigration.OpenItem("AR-1", "P1", true, "100.00", "60.00", "2026-10-01"),
-                new LegacyMigration.OpenItem("AR-2", "P9", true, "10", "5", "2026-10-01"),
-                new LegacyMigration.OpenItem("AR-3", "P1", true, "10", "5", "2026-13-40"));
-        var vouchers = List.of(new LegacyMigration.Voucher("V1", "2026-11-01", "100.00", "100.00"),
-                new LegacyMigration.Voucher("V2", "2026-11-02", "90", "100"));
-        return new LegacyMigration.Source(skus, parties, stocks, items, vouchers);
+    /** 映射结构问题 + 业务校验问题；两类都不静默丢弃。 */
+    private List<LegacyMigration.Issue> issues() {
+        var all = new java.util.ArrayList<LegacyMigration.Issue>(fixture.issues());
+        if (plan != null) all.addAll(plan.issues());
+        return List.copyOf(all);
     }
 }
