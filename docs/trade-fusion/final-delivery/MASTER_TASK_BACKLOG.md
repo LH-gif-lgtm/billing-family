@@ -62,8 +62,8 @@
 | GATE-14 | Gate0 | 两个扫描问题分离记录（输出体积/ENOBUFS vs 封印路径覆盖） | GATE-12/13 | DONE（准备） | G0-1_TWO_ISSUES_SEPARATION.md；A OPEN、B BLOCKED |
 | GATE-15 | Gate0 | 独立于 Mimosa 的安全验收方案：本地规则、SQL 检查、提交门禁、依赖清单/OSV、动态安全套件、提案 | GATE-14 | DONE（方向已批；Hook 替换待批） | GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md；SECURITY_ACCEPTANCE_VERIFIED；OSV 28/0/0；真实 hook 未替换 |
 | GATE-16 | Gate0 | 新方案正反例：SQL/命令/MD5、跨文件、符号链接、工具故障、身份/越权/隔离/撤权/路径/备份 | GATE-15 | DONE（隔离） | 现代 22 + 正式 119；semgrep 3/0；gate controls；依赖 32/30 未知 + OSV 28/0/0 |
-| GATE-17 | Gate0 | 临时仓库 Hook 替换验证：安装/正常/注入/弱加密/符号链接/工具缺失/不完整输出/Hook 损坏/备份恢复/全新 checkout/中文空格 | GATE-16 | DONE（验证；真实替换待批） | `HOOK_REPLACEMENT_APPROVAL_REQUEST.md`；`HOOK_REPLACEMENT_CONTROLS_VERIFIED`；真实 hook 未变 |
-| GATE-18 | Gate0 | Gate 0 V2 标准：状态矩阵/正式准入条件/残余风险/取代 Mimosa 路径 | GATE-17 | DONE（标准；待批准细则） | `GATE0_SECURITY_ACCEPTANCE_STANDARD_V2.md` |
+| GATE-17 | Gate0 | Hook 替换验证与正式安装（临时仓库 + 真实仓库） | GATE-16 | DONE（已安装） | `HOOK_REPLACEMENT_INSTALL_RECORD.md`；`HOOK_REPLACEMENT_CONTROLS_VERIFIED`；新 `9c0e1771...`，旧 `373de4fe...` 双备份；首次提交 `7070d16` BSG_OK |
+| GATE-18 | Gate0 | Gate 0 V2 标准：状态矩阵/正式准入条件/残余风险/取代 Mimosa 路径 | GATE-17 | DONE（标准；G0V2-10 VERIFIED） | `GATE0_SECURITY_ACCEPTANCE_STANDARD_V2.md` |
 | R12-07k | 安装 | 便携版同版本替换（升级形状）、导出冒烟、中文/空格路径、损坏实时库失败关闭、配置损坏失败关闭/恢复 | R12-07j | DONE（扩展验收） | `PORTABLE_DEPLOYMENT_VERIFIED` 扩展：A2 GUI/check/backup，145 账单；导出 144 行/BOM/表头；中文/空格路径 GUI/PASS；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5；真实版本升级 NOT_VERIFIED |
 | R12-07l | 期初 | 期初建账隔离计划/校验：现金、应收、应付、库存、权益平衡、重复/负数/日期、预览 | R12-06 范围分析 | DONE（隔离计划；写入未实现） | OpeningBalancePlan.java；7 项测试；正式受权写入/审计/库存成本衔接待做 |
 | GATE-05b | 决策 | D-08～D-11 集中确认表（公式/案例/默认行为） | 无 | DONE（准备） | D08_D11_CONFIRMATION.md；政策仍待批 |

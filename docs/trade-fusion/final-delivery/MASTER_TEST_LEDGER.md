@@ -57,7 +57,8 @@
 | G0-2 接收器硬化 | `Accept-G02Evidence.ps1` 非管理员真实报告 + 标注合成形状 | 非管理员 `G02_REJECTED`（skipped=2、无特权标记、无 2/0/0/0）；合成形状 `G02_PASS`（仅逻辑自测，非真实证据）；G0-2 仍 NOT_VERIFIED | 2026-11-13 |
 | GATE-15/16 安全验收重构 | `tools/security/Test-SecurityAcceptance.ps1` | `SECURITY_ACCEPTANCE_VERIFIED`：semgrep 3/0；gate controls；依赖 32/30 未知；OSV 28 unique/0 known/0 unknown；现代 22/0；正式 119/0；真实 hook 哈希不变 | 2026-11-13 |
 | GATE-15 OSV 控件 | `node tools/security/Test-OsvDependencyCheck.mjs` | `OSV_DEPENDENCY_CONTROLS_VERIFIED`：found/no-known/unavailable 三态 | 2026-11-13 |
-| GATE-17 Hook 替换验证 | `node tools/security/Test-BillingSecurityHookReplacement.mjs` | `HOOK_REPLACEMENT_CONTROLS_VERIFIED`：安装/正常/注入/弱加密/符号链接/工具缺失/不完整输出/Hook 损坏拒绝；备份恢复；全新 checkout 中文空格；真实 hook 未变 | 2026-11-13 |
+| GATE-17 Hook 临时验证 | `node tools/security/Test-BillingSecurityHookReplacement.mjs` | `HOOK_REPLACEMENT_CONTROLS_VERIFIED`：安装/正常/注入/弱加密/符号链接/工具缺失/不完整输出/Hook 损坏拒绝；备份恢复；全新 checkout 中文空格 | 2026-11-13 |
+| GATE-17 Hook 正式安装 | `Install-BillingSecurityHook.ps1 -Apply` + 真实 `git commit` | 新 `9c0e1771...`；旧 `373de4fe...` 双备份；首次提交 `7070d16` 输出 `BSG_OK staged=1 java=0`；安装后失败关闭复核通过 | 2026-11-13 |
 | **G0-2 管理员 PASS** | `Invoke-G02SymlinkTests.ps1 -Run` + `Accept-G02Evidence.ps1 -RunLog ... -MavenLog ...` | XML `tests=2 skipped=0 failures=0 errors=0`；两方法名齐全；`elevated=True`、`mavenExit=0`、Maven `BUILD SUCCESS`；输出 `G02_PASS` | 2026-11-13 |
 | R12-03c 政策隔离实现 | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test -Dtest=ApprovedFinancePolicyTest` | 25/0/0/0；D-08/09/10/11 正负例与双口径预览/CSV | 2026-11-13 |
 | R12-03c 现代回归 | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 140 / 原型 48 = 201，0 fail / 0 error / 0 skip | 2026-11-13 |

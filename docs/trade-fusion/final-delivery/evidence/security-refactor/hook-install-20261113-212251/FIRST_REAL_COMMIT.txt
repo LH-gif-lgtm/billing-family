@@ -1,0 +1,4 @@
+BSG_OK staged=1 java=0
+[feature/trade-fusion-p4-r1-closure 7070d16] chore(security): install Billing security hook with verified rollback
+ 1 file changed, 67 insertions(+)
+ create mode 100644 docs/trade-fusion/final-delivery/HOOK_REPLACEMENT_INSTALL_RECORD.md

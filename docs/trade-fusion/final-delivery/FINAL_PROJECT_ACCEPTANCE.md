@@ -15,8 +15,8 @@
 | 8 | 备份恢复/损坏拒绝/中断保护/路径安全/回滚 | PARTIAL | R15-01 65 项；G0-2 两项符号链接已管理员 PASS；候选 CLI 损坏拒绝/有效恢复；便携损坏实时库 exit 2 文件保留、恢复 145；UI 恢复/磁盘满仍待验 |
 | 9 | 真实样本迁移、预演、持久化、幂等、回滚、对账 | PARTIAL | 合成迁移 + 预演 + 生成 Jet 样本只读解码；真实 MDB 范围变更待确认（代码保留）；期初建账仅隔离计划，受权写入未实现 |
 | 10 | 安装/重启/升级失败回滚/卸载保留/重装 | PARTIAL | app-image 生命周期通过；便携同版本替换（升级形状）通过；MSI 真实 2.1.0→2.1.1 升级/回滚 NOT_VERIFIED |
-| 11 | 全量回归、GUI、Windows、安全、性能验收 | PARTIAL | 正式 1297（GUI 启用，仅 2 个符号链接 skip）、现代 168、GUI 19/19；隔离控制 22+42/0 skip 通过；新安全方案 `SECURITY_ACCEPTANCE_VERIFIED`（22+119；OSV 28/0/0；方向已批；Hook 替换待批）；真实 Windows 安装/DPI/封印安全门禁未全验 |
-| 12 | 财务政策、补偿控制、真实数据与发行批准 | NOT_MET | D-08～D-11 已选并隔离实现（APPROVED_ISOLATED，正式会计待验）；G0-1、发行未批准；G0-2 已 PASS；新安全方案方向已批；正式 Hook 替换待批 |
+| 11 | 全量回归、GUI、Windows、安全、性能验收 | PARTIAL | 正式 1297（GUI 启用，仅 2 个符号链接 skip）、现代 168、GUI 19/19；隔离控制 22+42/0 skip 通过；新安全方案 `SECURITY_ACCEPTANCE_VERIFIED`（22+119；OSV 28/0/0；Hook 已替换；新体系正式准入待批）；真实 Windows 安装/DPI/封印安全门禁未全验 |
+| 12 | 财务政策、补偿控制、真实数据与发行批准 | NOT_MET | D-08～D-11 已选并隔离实现（APPROVED_ISOLATED，正式会计待验）；G0-1、发行未批准；G0-2 已 PASS；新安全方案方向已批；Hook 已替换；正式准入待批 |
 | 13 | 用户说明、恢复手册、迁移/发行说明、源码、依赖、构建、校验 | PARTIAL（候选文档齐全） | CANDIDATE_USER_GUIDE、CANDIDATE_RELEASE_NOTES、R12_MDB_READER_REPORT、依赖评审、构建/校验脚本、候选哈希；最终产品手册待正式发行 |
 | 14 | 候选与已验收源码对应、可按记录重建 | MET（候选范围） | `RC_PROVENANCE_VERIFIED`，sourceCommit `7ba77b8`，219 哈希 0 失败；重建脚本已实测 |
 

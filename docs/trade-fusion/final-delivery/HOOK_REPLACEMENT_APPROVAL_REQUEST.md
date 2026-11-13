@@ -1,8 +1,10 @@
 # Git Hook 替换验证与审批请求
 
 日期：2026-11-13  
-状态：**验证完成；正式替换未执行，等待用户批准。**  
-范围：仅临时 Git 仓库；真实仓库 `.git/hooks/pre-commit` 未修改。
+状态：**APPROVED_AND_INSTALLED（V7.2）**。  
+真实 `.git/hooks/pre-commit` 已替换；旧 Mimosa Hook 已备份，可回滚。  
+安装记录：`HOOK_REPLACEMENT_INSTALL_RECORD.md`；证据
+`evidence/security-refactor/hook-install-20261113-212251/`。
 
 ## 1. 变更范围（批准后才会实施）
 
@@ -96,18 +98,17 @@ HOOK_REPLACEMENT_CONTROLS_VERIFIED realRepoHookUnchanged=true
 - 因此 Hook 替换只解决“提交前门禁的独立性与可维护性”，不把 G0-1
   自动变成 PASS。
 
-## 5. 审批请求
-
-请批准：
+## 5. 审批结果
 
 ```text
 APPROVE_HOOK_REPLACEMENT = YES
 范围：仅 .git/hooks/pre-commit；保留备份；可回滚；不触碰真实数据/发行物。
 ```
 
-未获批准前：
+- 已安装新 Hook：SHA-256 `9c0e1771...`
+- 旧 Mimosa Hook：`373de4fe...`，双备份
+- 首次真实提交：`7070d16`，输出 `BSG_OK staged=1 java=0`
+- 安装后失败关闭复核：`HOOK_REPLACEMENT_CONTROLS_VERIFIED`
+- 回滚脚本与命令见 `HOOK_REPLACEMENT_INSTALL_RECORD.md`
 
-- 不修改真实 `.git/hooks/pre-commit`；
-- G0-1 仍 **BLOCKED**；
-- 不接正式账本/敏感 Service/正式迁移；
-- 可继续隔离开发。
+**Hook 替换不等于 G0-1 PASS，也不等于 Gate 0 PASS。**

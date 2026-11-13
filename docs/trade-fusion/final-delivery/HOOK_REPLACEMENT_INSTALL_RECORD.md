@@ -33,6 +33,36 @@ BSG_OK staged=0 java=0
 
 无提交、无源码修改。
 
+### 3.1 首次真实提交（新 Hook 实际调用）
+
+```text
+git commit -m "chore(security): install Billing security hook with verified rollback"
+BSG_OK staged=1 java=0
+[feature/trade-fusion-p4-r1-closure 7070d16] ...
+```
+
+该提交未使用 `--no-verify`、`core.hooksPath` 或任何绕过方式。
+
+### 3.2 安装后失败关闭复核
+
+```text
+node tools/security/Test-BillingSecurityHookReplacement.mjs
+HOOK_REPLACEMENT_CONTROLS_VERIFIED realRepoHookUnchanged=true
+realHookHash=9c0e1771...
+```
+
+SQL 注入、弱加密、符号链接、工具缺失、不完整输出、Hook 损坏均拒绝；
+备份/恢复与全新 checkout（空格+中文）通过。
+
+### 3.3 证据
+
+`evidence/security-refactor/hook-install-20261113-212251/`：
+
+- `INSTALL_LOG.txt`、`REAL_SMOKE.txt`、`FIRST_REAL_COMMIT.txt`
+- `POST_INSTALL_CONTROLS.txt`、`INSTALL_RECEIPT.txt`
+- `SHA256SUMS.txt`（旧/新 Hook、安装/回滚脚本、gate、SQL 检查、规则）
+- `ROLLBACK.txt`
+
 ## 4. 临时仓库验证（安装前已完成）
 
 `HOOK_REPLACEMENT_CONTROLS_VERIFIED`：

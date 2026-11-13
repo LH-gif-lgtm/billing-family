@@ -1,7 +1,7 @@
 # Gate 0 安全验收体系变更提案
 
 日期：2026-11-13  
-状态：**审批 1 APPROVED / 审批 2 APPROVED / 审批 3 CONDITIONALLY_DEFERRED / 审批 4 APPROVED_WITH_CONDITIONS / 审批 5 ISOLATED_DEVELOPMENT_ONLY**。  
+状态：**审批 1 APPROVED / 审批 2 APPROVED / 审批 3 APPROVED_AND_INSTALLED / 审批 4 APPROVED_WITH_CONDITIONS / 审批 5 ISOLATED_DEVELOPMENT_ONLY**。  
 G0-1 仍 **BLOCKED**；本提案不是 `G0_PASS`，不是发行批准。真实 Git Hook 未替换。  
 范围：Billing × 小管家商贸通 Java 21 工程；只使用隔离/合成数据。
 
@@ -187,7 +187,7 @@ result=SECURITY_ACCEPTANCE_VERIFIED
 
 证据：`evidence/security-refactor/hook-replacement-20261113T130258/TEST_LOG.txt` 与
 `SHA256SUMS.txt`；审批请求见 `HOOK_REPLACEMENT_APPROVAL_REQUEST.md`。
-**未执行真实替换。**
+**已按 V7.2 批准实施：新 hook `9c0e1771...`；旧 hook `373de4fe...` 双备份；回滚见安装记录。**
 
 ## 8. 审批状态与剩余请求
 
@@ -195,22 +195,21 @@ result=SECURITY_ACCEPTANCE_VERIFIED
 |---|---|---|
 | 1. 新安全验收体系 | **APPROVED** | 作为 G0-1 替代评估候选基础；仍不写 G0_PASS |
 | 2. 并行新门禁 | **APPROVED** | `tools/security` 可在隔离开发使用；失败关闭；保留 Mimosa hook |
-| 3. 正式替换 Hook | **CONDITIONALLY_DEFERRED** | 临时仓库验证已完成；真实 hook 未改；需再次批准替换动作 |
+| 3. 正式替换 Hook | **APPROVED_AND_INSTALLED** | 真实 hook 已替换；旧 Mimosa Hook 双备份；首次真实提交 `7070d16` BSG_OK；可回滚 |
 | 4. 依赖漏洞检查 | **APPROVED_WITH_CONDITIONS** | 仅公开元数据/漏洞库；不上传业务数据/源码；不自动升级；CI 未实施 |
 | 5. 残余风险 | **ISOLATED_DEVELOPMENT_ONLY** | 仅合成数据/隔离开发；不得带入正式家庭财务数据 |
 
 剩余请求：
 
-1. 批准 **实际替换** `.git/hooks/pre-commit`（范围仅 hook；备份/回滚；
-   不触碰源码、Schema、真实数据、发行物）。
-2. 批准联网 CI 的 OWASP Dependency-Check/OSV 实施与网络范围；未获批准前
+1. 联网 CI 的 OWASP Dependency-Check/OSV 实施与网络范围；未获批准前
    不创建外部仓库、不上传源码。
-3. 确认 30/32 依赖未知、静态规则有限、无 sealed ledger 的残余风险继续
-   作为正式发行前必须补齐项。
+2. 确认 OSV 未命中非证明、静态规则有限、无 sealed ledger、非 Java 提交
+   范围等残余风险继续作为正式发行前必须补齐项。
+3. 确认 MDB 范围变更最终决定（保留全部迁移代码）。
 
 未获批准前：
 - G0-1 保持 **BLOCKED**；
-- 不替换/禁用现有 Git Hook；
+- 现有新 Git Hook 已安装；若回滚则按安装记录恢复旧 Hook；
 - 不接真实账本、敏感 Service/Repository 或正式迁移；
 - 可继续合成数据下的隔离开发。
 

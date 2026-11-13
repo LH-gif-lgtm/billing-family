@@ -33,7 +33,7 @@
 | G0V2-07 | 敏感信息/成本/导出权限 | **VERIFIED** | `VoucherSecurityTest`、`ExportActorBindingTest`、`ReportAuthorizationTest`、`PrivilegedGuardNegativeTest` | 保持；补 UI 导出实测 |
 | G0V2-08 | 文件路径/符号链接 | **VERIFIED** | `PathBoundarySecurityTest` + gate symlink/path | 保持；补更多 Windows 路径 |
 | G0V2-09 | 备份恢复权限/所有权 | **VERIFIED** | `BackupRestoreTest`、`BackupSettingAuditTest`、`RestoreOwnershipIsolationTest` | 保持 |
-| G0V2-10 | Git 提交门禁 | **IMPLEMENTED_NOT_VERIFIED（正式仓库）** | 临时仓库安装/正反例/回滚/全新 checkout/中文空格路径全部通过；真实 hook 未替换 | 需再次批准替换 hook |
+| G0V2-10 | Git 提交门禁 | **VERIFIED** | 临时仓库全通过；真实 hook 已替换（`9c0e1771...`），首次提交 `7070d16` BSG_OK；旧 hook `373de4fe...` 双备份 | 保持；回滚可用 |
 | G0V2-11 | 工具失败关闭/不完整输出 | **VERIFIED** | 工具缺失、SQL 覆盖不完整、Hook 损坏均拒绝提交 | 保持 |
 | G0V2-12 | 依赖清单/策略 | **VERIFIED（清单）** | 32 包/30 未知/2 策略；`SECURITY_ACCEPTANCE_VERIFIED` | 不构成 CVE 覆盖 |
 | G0V2-13 | 依赖 CVE（OSV） | **IMPLEMENTED_VERIFIED_LOCAL** | OSV 28 个唯一包：0 known/0 unknown；未接入周期性 CI；OWASP 未运行 | 保持 OSV + 加 OWASP CI 交叉验证 |
@@ -51,7 +51,7 @@
 2. G0V2-13 依赖 CVE 流程在联网 CI 可复现（OSV 本地已实测；OWASP 交叉验证待接），结果有“已发现/无已知/无法确认”状态。
 3. G0V2-14/17/19 扩展到明确范围并有证据；残余风险书面接受。
 4. G0V2-15 在独立 Windows 用户/真实 DPI 环境完成。
-5. 用户**再次明确批准**替换 `.git/hooks/pre-commit`，并保留备份/回滚。
+5. 用户已批准并实施 `.git/hooks/pre-commit` 替换；旧 Hook 双备份/回滚已验证。
 6. 正式数据接入仍按 D-05/D-07 单独批准；Gate 0 V2 通过不等于数据接入自动批准。
 7. G0V2-16 正式 Service/Repository 接线另有只读/回滚/权限验收。
 
@@ -70,8 +70,8 @@
 
 1. 本 V2 标准获用户批准（方向已批准，细则待确认）。
 2. 完成 G0V2-13/14/17/19 扩展和残留接受。
-3. 再次批准实际 Hook 替换；执行
-   `Install-BillingSecurityHook.ps1`，备份旧 hook，记录 SHA-256。
+3. 实际 Hook 替换已完成（V7.2）：执行 `Install-BillingSecurityHook.ps1`，
+   旧 hook 双备份，记录 SHA-256。
 4. 首次真实提交运行新 gate；失败则用
    `Uninstall-BillingSecurityHook.ps1` 恢复旧 hook。
 5. 保留 Mimosa 历史证据、旧 hook 备份与 G0-1 BLOCKED 记录；

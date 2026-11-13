@@ -525,3 +525,26 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   Hook 替换；P6 MDB 范围等待最终决策。
 - 未做：未自动替换 hook，未 push/提权，未触碰真实账本/旧 MDB/发行物。
 
+## 2026-11-13 V7.2 Hook 正式替换 / OSV 交叉核对检查点
+
+- 实际 HEAD：以 `git log -1` 为准（本检查点前为 `7070d16`）；工作区仅
+  3 个 R6/R7 遗留修改和用户未跟踪目录。
+- Git Hook 已按 V7.2 正式替换：
+  - 旧 Mimosa Hook `373de4fe...`，双备份：
+    `build/security-hook-backup/pre-commit.mimosa-373de4fe` 和
+    `.git/billing-security-hook-backup/20261113-212251/pre-commit`；
+  - 新 Billing Hook `9c0e1771...`；
+  - 首次真实提交 `7070d16` 输出 `BSG_OK staged=1 java=0`；
+  - 安装后失败关闭复核 `HOOK_REPLACEMENT_CONTROLS_VERIFIED`；
+  - 回滚：`Uninstall-BillingSecurityHook.ps1 -BackupDir ...`，恢复旧哈希。
+- 依赖 CVE：OSV 公开 API 查询 28 个唯一运行时坐标，0 known / 0 unknown；
+  32 条目与 28 坐标差异为 4 个 JavaFX 平台 classifier 重复；
+  详见 `DEPENDENCY_CVE_CROSSCHECK_REPORT.md`。OSV 未命中非证明。
+- P1/P4：D-11 双口径 CSV（25 项）、便携中文/空格路径
+  `PORTABLE_UNICODE_PATH_VERIFIED`。
+- 状态：**G0-1 仍 BLOCKED**（旧 Mimosa 历史阻断记录保留）；**G0-2 PASS**；
+  **Gate 0 BLOCKED**；新体系方向已批、Hook 已替换，但正式数据/发行仍未批准。
+- 仍需审批：联网 CI OWASP/OSV；MDB 范围最终决定；残余风险（OSV 未命中非证明/
+  静态规则有限/无 sealed ledger/非 Java 提交范围）。
+- 未做：未接真实账本/敏感 Service/正式迁移；未 push/提权/破坏性清理。
+

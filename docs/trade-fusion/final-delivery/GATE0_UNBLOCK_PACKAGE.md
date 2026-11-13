@@ -5,7 +5,9 @@
 状态：**Gate 0 = BLOCKED；产品 = INCOMPLETE。** 本包只做核查、准备和安全独立工作，
 不把任何补偿或候选验收写成 Gate 0 PASS，也不接真实敏感数据。
 
-> 2026-11-13 更新：**新安全验收方案提案**见 `GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md`；`SECURITY_ACCEPTANCE_VERIFIED`（现代 22 + 正式 119，真实 hook 未替换），但 **G0-1 仍 BLOCKED**，需用户批准后才可谈迁移。
+> 2026-11-13 V7.2 更新：Git Hook 已由新 `BillingSecurityGate` 替换（旧 Mimosa Hook 双备份，可回滚）；G0-1 仍按历史记录 **BLOCKED**。
+>
+> 2026-11-13 更新：**新安全验收方案提案**见 `GATE0_SECURITY_ACCEPTANCE_REFACTOR_PROPOSAL.md`；`SECURITY_ACCEPTANCE_VERIFIED`（现代 22 + 正式 119；Hook 已按 V7.2 替换），但 **G0-1 仍 BLOCKED**，旧历史阻断记录保留。
 >
 > 2026-11-13 更新：**G0-2 已 PASS**。管理员真实执行两条符号链接测试
 > `2 tests / 0 skipped / 0 failures / 0 errors`，`Accept-G02Evidence.ps1`
