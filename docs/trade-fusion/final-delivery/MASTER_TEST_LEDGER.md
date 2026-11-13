@@ -23,7 +23,7 @@
 | R12-04c | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 102 / 0 fail / 0 error / 0 skip；空模块撤权用例 | 2026-11-13 |
 | R12-01f | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 107 / 0 fail / 0 error / 0 skip；25 导出 + CSV 转义/公式中和 | 2026-11-13 |
 | R12-06i | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration test` | 集成 108 / 0 fail / 0 error / 0 skip；编码去空白归一 | 2026-11-13 |
-| 现代全 reactor（最终复跑） | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 107 / 原型 48 = 168 全过 | 2026-11-13 |
+| 现代全 reactor（最终复跑） | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 108 / 原型 48 = 169 全过 | 2026-11-13 |
 | R12-10 桌面 E2E | `BILLING_P4_R2_GUI_DIR=build/gui-e2e mvn -o -Dtest=com.billing.ui.trade.TradeGuiE2ETest test` | 19 run / 18 pass / 0 fail / 1 skip（原生保存）/ 497s；272 截图 | 2026-11-13 |
 | R12-10 原生保存 | `BILLING_P5_NATIVE_EXPORT_DIR=build/native-export mvn -o -Dtest='...#nativeInventorySaveThroughWindowsPicker' test` | 1 run / 1 pass / 0 fail / 0 skip；保存/取消/撤权/CSV 验证 | 2026-11-13 |
 | 正式全量（GUI 启用） | `BILLING_P4_R2_GUI_DIR=build/gui-e2e-full BILLING_P5_NATIVE_EXPORT_DIR=build/native-export-full mvn -B clean verify` | 1297 / 0 fail / 0 error / **2 skip（仅符号链接）** / BUILD SUCCESS（14:13）；GUI 19/19 | 2026-11-13 |
