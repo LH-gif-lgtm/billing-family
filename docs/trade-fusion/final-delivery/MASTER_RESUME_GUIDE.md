@@ -267,9 +267,10 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - WiX：本地 ZIP 已解压到 `build/tools/wix314`（3.14.1.8722，ZIP SHA-256
   `6ac824e1…43d31`），不全局安装；`Build-RcInstaller.ps1` 自动发现。
 - MSI：`build/r12-installer/Billing-2.1.0.msi`，76,111,461 bytes，
-  SHA-256 `c7c10fe3c4ae2a45370b5f225ea132cb8c3a65a029e590c2035c7dc1ea673fde`；
+  SHA-256 `e8184a02715d2eb1180cbff9069503564ad5adfe43964a9d56894abeceea3854`；
   `ProductName=Billing`、`2.1.0`、`ALLUSERS=1`、
-  `INSTALLDIR=ProgramFiles64Folder\Billing`；未签名。
+  `INSTALLDIR=ProgramFiles64Folder\Billing`；UpgradeCode 固定
+  `75453E03-80E2-4682-96C3-66652429C9B9`；未签名。
 - 为什么 per-machine：per-user 默认 `%LOCALAPPDATA%\Billing` 与账本根目录冲突；
   自定义 per-user 子目录被 WiX ICE64 拒绝。安装需要管理员。
 - 载荷：`Test-RcInstallerPayload.ps1 -StartGui` → `INSTALLER_PAYLOAD_VERIFIED`；

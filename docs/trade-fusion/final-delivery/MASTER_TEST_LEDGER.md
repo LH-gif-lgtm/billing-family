@@ -31,6 +31,6 @@
 | R12-07g | `powershell -File tools/release/Test-RcBackupRestore.ps1` | exit 0；`CANDIDATE_BACKUP_RESTORE_TESTED`；损坏备份拒绝、账本 145 不变、有效恢复通过 | 2026-11-13 |
 | 现代全 reactor（复跑） | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 100 / 原型 48 = 161 全过，0 fail / 0 error / 0 skip | 2026-11-13 |
 | 正式全量（复跑） | `mvn -B clean verify` | 1297 / 0 fail / 0 error / 21 skip / BUILD SUCCESS（5:48） | 2026-11-13 |
-| R12-07h MSI | `Build-RcInstaller.ps1`（本地 WiX 3.14.1） | `INSTALLER_BUILT`；MSI 76,111,461 bytes；sha256 c7c10fe3… | 2026-11-13 |
+| R12-07h MSI | `Build-RcInstaller.ps1`（本地 WiX 3.14.1） | `INSTALLER_BUILT`；MSI 76,111,461 bytes；sha256 e8184a02…；UpgradeCode 固定 | 2026-11-13 |
 | R12-07h 载荷 | `Test-RcInstallerPayload.ps1 -StartGui` | `INSTALLER_PAYLOAD_VERIFIED`；jar 哈希一致；提取 GUI PASS | 2026-11-13 |
 | G0-1 工具尝试 | `Mimosa.ps1 semgrep install --accept-license` + `security-scan run --deep` | Semgrep installed/healthy；扫描仍 partial/inconclusive、callEdges=0、2 medium advisory | 2026-11-13 |

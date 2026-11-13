@@ -52,7 +52,14 @@ if (-not $exe) { $failures.Add("Billing.exe missing from payload") | Out-Null } 
         while ((Get-Date) -lt $deadline) {
             $window = Get-Process Billing -ErrorAction SilentlyContinue |
                 Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
-            if ($window) { break }
+            if ($window) {
+                $titleDeadline = (Get-Date).AddSeconds(5)
+                while ([string]::IsNullOrWhiteSpace($window.MainWindowTitle) -and (Get-Date) -lt $titleDeadline) {
+                    Start-Sleep -Milliseconds 250
+                    $window.Refresh()
+                }
+                break
+            }
             Start-Sleep -Milliseconds 300
         }
         Add "guiWindow=$(if ($window) { 'PASS' } else { 'FAIL' })"

@@ -47,6 +47,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\release\Build-RcInstal
 `Build-RcInstaller.ps1` 会：
 - 检测 `candle.exe`/`light.exe`；缺失时写 `INSTALLER_STATUS.txt` 并以 2 退出；
 - 存在时用 `jpackage --type msi` 调用候选输入，输出到 `build\r12-installer`；
+- 固定 `--win-upgrade-uuid 75453E03-80E2-4682-96C3-66652429C9B9`，保证升级识别；
 - 记录 MSI 路径与 SHA-256；不自动安装 MSI。
 
 不执行：不运行 `wix314.exe`、不写全局 PATH、不装服务、不改系统策略、不安装 MSI。

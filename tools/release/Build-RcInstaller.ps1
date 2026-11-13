@@ -62,6 +62,7 @@ if (-not (Test-Path (Join-Path $input "billing.jar"))) {
     --add-modules java.base,java.desktop,java.logging,java.sql,java.xml,java.management,java.naming,java.scripting,jdk.crypto.ec,jdk.unsupported `
     --java-options "-Dfile.encoding=UTF-8" `
     --vendor "Billing" --description "Billing offline finance and trade" `
+    --win-upgrade-uuid "75453E03-80E2-4682-96C3-66652429C9B9" `
     --win-dir-chooser --win-menu --win-shortcut
 if ($LASTEXITCODE -ne 0) {
     $status.Add("installerStatus=BUILD_FAILED")

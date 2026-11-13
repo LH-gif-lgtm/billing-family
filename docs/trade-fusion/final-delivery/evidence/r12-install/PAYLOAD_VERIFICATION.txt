@@ -7,4 +7,4 @@ libJars=32
 guiWindow=PASS
 guiTitle=家庭成员登录
 result=INSTALLER_PAYLOAD_VERIFIED
-checkedAt=2026-11-13T15:37:12.5518242+08:00
+checkedAt=2026-11-13T15:41:27.0481813+08:00
