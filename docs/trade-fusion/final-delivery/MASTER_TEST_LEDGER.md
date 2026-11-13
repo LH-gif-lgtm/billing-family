@@ -7,6 +7,7 @@
 | R11 模块 | `mvn -o -B -f p5-modern/pom.xml verify` | 26 / 26（UI Kit 2 + 集成 24） | 2026-11-11 |
 | 资产 | `node tools/trade/R8AssetAudit.mjs` | 6/6、112/112、31/31 | 2026-11-11 |
 
+| 正式全量（2026-11-13） | `mvn -B clean verify` | 1297 / 0 fail / 0 error / 21 skip / BUILD SUCCESS（5:35） | 2026-11-13 |
 | R12-04 | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test` | 集成 54/54（凭证负例 6 项） | 2026-11-12 |
 | R12-01d | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | 集成 39 / 原型 48 全过 | 2026-11-12 |
 | R12-01c | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` + `mvn -B clean verify` | 集成 38 / 原型 48 / 正式 1297 全过 | 2026-11-12 |
