@@ -1,0 +1,11 @@
+﻿os=Microsoft Windows 11 家庭版 中文版 10.0.26100 build=26100
+manufacturer=MECHREVO model=JIAOLONG Series
+user=DESKTOP-NCVDQNT\L.L elevated=False
+realLedgerPresent=True
+programFilesBillingPresent=False
+billingUninstallEntries=0
+virtualMachineHint=False
+result=MSI_ENV_NOT_READY
+problem=not elevated; per-machine MSI lifecycle needs an elevated test shell
+problem=real ledger present at C:\Users\L.L\AppData\Local\Billing\data\billing.db; use a clean VM/test user
+checkedAt=2026-11-13T17:19:32.0296045+08:00

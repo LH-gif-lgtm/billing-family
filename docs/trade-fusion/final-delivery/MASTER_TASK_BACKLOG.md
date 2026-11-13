@@ -52,6 +52,10 @@
 | GATE-05 | 决策 | D-05～D-11 原始定义与选项/审批格式 | 无 | DONE（准备） | D05_D11_DECISION_SHEET.md |
 | GATE-06 | 环境 | 双 Windows 用户与真实 DPI 验收计划 | 无 | DONE（准备） | MULTIUSER_DPI_TEST_PLAN.md |
 | GATE-07 | 集成 | Gate0 PASS 后正式集成顺序、权限/回滚/验收 | 无 | DONE（准备） | GATE0_POST_APPROVAL_INTEGRATION_PLAN.md |
+| GATE-08 | Gate0 | 最小 Java 跨文件 callEdges 复现与封印扫描对照 | 无 | DONE（准备） | G0-1_MINIMAL_JAVA_CALLGRAPH_REPRO.md；内部边 3 条，sealed pathAnalysis=0 |
+| GATE-09 | Gate0 | G0-2 原始结果接收脚本（拒绝 skip） | 无 | DONE（准备） | Accept-G02Evidence.ps1；非管理员实测 G02_REJECTED |
+| GATE-10 | 安装 | MSI 干净环境预检（管理员/真实账本/旧安装） | 无 | DONE（准备） | Test-RcMsiEnvironment.ps1；本机 NOT_READY |
+| GATE-05b | 决策 | D-08～D-11 集中确认表（公式/案例/默认行为） | 无 | DONE（准备） | D08_D11_CONFIRMATION.md；政策仍待批 |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
 
 ## 本轮进展

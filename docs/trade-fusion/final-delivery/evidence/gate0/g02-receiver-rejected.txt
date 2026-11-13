@@ -1,0 +1,10 @@
+﻿surefire=C:\Users\L.L\Desktop\billing\target\surefire-reports\TEST-com.billing.backup.BackupPathMigrationReconciliationTest.xml
+runLog=C:/Users/L.L/AppData/Local/Temp/g02-receiver.log
+suite=com.billing.backup.BackupPathMigrationReconciliationTest
+tests=2 skipped=2 failures=0 errors=0
+testNames=t12InternalSymbolicLinkWithMatchingShaIsRejected,t12ExternalSymbolicLinkWithMatchingShaIsRejected
+buildSuccessInLog=False
+result=G02_REJECTED
+problem=skipped=2 (must be 0)
+problem=run log has no BUILD SUCCESS
+checkedAt=2026-11-13T17:18:35.4456443+08:00

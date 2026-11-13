@@ -1,0 +1,11 @@
+{
+  "tool": "mimosa",
+  "mode": "security-scan",
+  "scanDir": "C:\\Users\\L.L\\.mimosa\\security-scans\\project-afa6e8213508098f3b7714f7\\scan-2026-11-13T09-15-42.615Z-b10c4f31704e",
+  "scanId": "scan-2026-11-13T09-15-42.615Z-b10c4f31704e",
+  "projectId": "project:afa6e8213508098f3b7714f7",
+  "sealDigest": "sha256:6356bef9ec93c28b8a62fdcdc16f723bc0d01fdd46bab4dbd0bcaee109544703",
+  "findingCount": 0,
+  "completeness": "partial",
+  "suppressedTestContext": 0
+}

@@ -80,6 +80,14 @@ MSI 产物验收只到 `INSTALLER_BUILT`；全部矩阵通过才是 `INSTALL_LIF
 可用辅助脚本（默认 dry-run，不自动提权）：
 
 ```powershell
+powershell -File tools/release/Test-RcMsiEnvironment.ps1
+```
+
+干净 VM/测试用户必须先输出 `MSI_ENV_READY`（管理员、无真实账本、无旧 Billing 安装）；
+否则 `Invoke-RcMsiLifecycle.ps1 -Run` 会拒绝或应停止。当前开发机输出 `MSI_ENV_NOT_READY`
+（非管理员 + 真实账本存在），已归档 `evidence/r12-install/MSI_ENVIRONMENT.txt`。
+
+```powershell
 powershell -File tools/release/Invoke-RcMsiLifecycle.ps1
 ```
 

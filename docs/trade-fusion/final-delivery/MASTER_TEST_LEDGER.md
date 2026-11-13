@@ -46,4 +46,7 @@
 | R12-07h 载荷 | `Test-RcInstallerPayload.ps1 -StartGui` | `INSTALLER_PAYLOAD_VERIFIED`；jar 哈希一致；提取 GUI PASS | 2026-11-13 |
 | R12-07i 便携 ZIP | `Build-RcPortable.ps1` + 解压启动 | `PORTABLE_ARCHIVE_BUILT`；187 entries；jar 一致；GUI PASS | 2026-11-13 |
 | R12-07j 便携双部署 | `Test-RcPortableAcceptance.ps1` | `PORTABLE_DEPLOYMENT_VERIFIED`；A 145 账单/重启/备份恢复；B 0 账单独立 | 2026-11-13 |
+| G0-1 最小复现 | `Mimosa.ps1 scan build/g01-probe --deep --json` + sealed scan | `scan`：4 symbols/3 edges（含 Caller→Callee.value）；sealed `pathAnalysis=0` | 2026-11-13 |
+| G0-2 接收器 | `Accept-G02Evidence.ps1`（非管理员报告） | `G02_REJECTED`：skipped=2；接收器按预期拒绝 | 2026-11-13 |
+| MSI 环境预检 | `Test-RcMsiEnvironment.ps1` | `MSI_ENV_NOT_READY`：非管理员 + 真实账本存在 | 2026-11-13 |
 | G0-1 工具尝试 | `Mimosa.ps1 semgrep install --accept-license` + `security-scan run --deep` | Semgrep installed/healthy；入口 shim 因命令注入风险已回退，`semgrepAvailable=false`；扫描仍 partial/inconclusive、callEdges=0、2 medium advisory | 2026-11-13 |

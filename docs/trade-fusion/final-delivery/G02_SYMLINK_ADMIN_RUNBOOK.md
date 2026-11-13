@@ -44,6 +44,17 @@ mvn -o -B -Dtest="com.billing.backup.BackupPathMigrationReconciliationTest#t12Ex
 ```
 
 4. 保存脚本输出到 `build/g02-symlink/G02_EVIDENCE.txt`，并归档 surefire 报告。
+5. 用接收脚本复核原始结果（不会执行测试，不会提权）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\trade\Accept-G02Evidence.ps1 `
+  -SurefireXml target\surefire-reports\TEST-com.billing.backup.BackupPathMigrationReconciliationTest.xml `
+  -RunLog <管理员运行的 Maven 日志>
+```
+
+只有输出 `G02_PASS`（tests=2、skipped=0、failures=0、errors=0、两个方法名齐全、
+日志含 BUILD SUCCESS 且无 Assumption failed）才可更新 G0-2 状态。
+当前非管理员实测输出 `G02_REJECTED`（skipped=2），已归档为反向验证。
 
 ## 3. 隔离目录检查
 

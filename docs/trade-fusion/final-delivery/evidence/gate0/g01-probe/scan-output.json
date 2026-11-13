@@ -1,0 +1,439 @@
+{
+  "tool": "mimosa",
+  "mode": "audit",
+  "schemaVersion": "mimosa-audit-report/v2",
+  "root": "build/g01-probe",
+  "runStatus": "inconclusive",
+  "coverage": {
+    "schemaVersion": "mimosa-project-coverage/v1",
+    "status": "partial",
+    "source": {
+      "limit": 5000,
+      "selectedFiles": 2,
+      "parsedFiles": 2,
+      "truncated": false,
+      "omittedAtLeast": 0,
+      "readFailures": 0,
+      "parseFailures": 0
+    },
+    "engines": {
+      "source_inventory": {
+        "status": "completed"
+      },
+      "source_parsing": {
+        "status": "completed"
+      },
+      "project_graph": {
+        "status": "completed"
+      },
+      "project_model": {
+        "status": "not_applicable",
+        "reasonCode": "typescript_javascript_not_present"
+      },
+      "business_logic": {
+        "status": "not_applicable",
+        "reasonCode": "project_model_not_applicable"
+      },
+      "business_logic_evidence": {
+        "status": "not_applicable",
+        "reasonCode": "typescript_javascript_not_present"
+      },
+      "business_logic_investigation": {
+        "status": "completed"
+      },
+      "business_logic_llm_investigation": {
+        "status": "not_applicable",
+        "reasonCode": "glm_not_requested"
+      },
+      "builtin_rules": {
+        "status": "completed"
+      },
+      "semgrep": {
+        "status": "excluded",
+        "reasonCode": "explicitly_skipped"
+      },
+      "sca": {
+        "status": "not_applicable",
+        "reasonCode": "no_manifests",
+        "detail": "未发现依赖清单（requirements.txt / lock 文件）"
+      },
+      "deep_semantic": {
+        "status": "excluded",
+        "reasonCode": "glm_not_requested"
+      },
+      "library_source": {
+        "status": "not_applicable",
+        "reasonCode": "no_imported_libraries",
+        "detail": "项目源码未导入可扫描的第三方库"
+      },
+      "callgraph": {
+        "status": "partial",
+        "reasonCode": "callgraph_fact_partial",
+        "detail": "ir-module-partial"
+      },
+      "external_deep": {
+        "status": "not_applicable",
+        "reasonCode": "no_external_analyzer",
+        "detail": "ran=[] skipped=[codeql:requires-build-opt-in]"
+      },
+      "reachability": {
+        "status": "completed"
+      }
+    },
+    "issues": [
+      {
+        "stage": "callgraph",
+        "code": "callgraph_fact_partial",
+        "path": ".",
+        "detail": "ir-module-partial"
+      }
+    ],
+    "issueCount": 1,
+    "issuesTruncated": false
+  },
+  "fileCount": 2,
+  "semgrepAvailable": false,
+  "engineUsed": "native",
+  "files": [],
+  "crossFile": [],
+  "totals": {
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "info": 0,
+    "crossFile": 0,
+    "lib": 0,
+    "reachable": 0,
+    "businessLogic": 0
+  },
+  "sca": {
+    "manifests": [],
+    "packagesScanned": 0,
+    "vulnerable": [],
+    "totals": {
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    },
+    "available": true,
+    "completion": "not_applicable",
+    "resolution": "manifest",
+    "reasonCode": "no_manifests",
+    "note": "未发现依赖清单（requirements.txt / lock 文件）"
+  },
+  "libScan": {
+    "available": false,
+    "completion": "not_applicable",
+    "reasonCode": "no_imported_libraries",
+    "librariesResolved": 0,
+    "librariesScanned": 0,
+    "filesScanned": 0,
+    "findings": [],
+    "note": "项目源码未导入可扫描的第三方库"
+  },
+  "reachable": [],
+  "callGraph": {
+    "available": true,
+    "completion": "completed",
+    "findings": [],
+    "mode": "static-advisory",
+    "note": "Mimosa Security IR 多语言主图",
+    "factsV1": {
+      "schemaVersion": "mimosa-callgraph-facts/v1",
+      "sliceVersion": "callgraph/v1",
+      "projectDigest": "a284fb1c553b5fd6b2d7ec32e5023dd7b32b678dd988cddab50ea194f274110b",
+      "provider": {
+        "schemaVersion": "mimosa-callgraph-provider/v1",
+        "id": "mimosa.security-ir",
+        "version": "1.0.0",
+        "languages": [
+          "java"
+        ],
+        "execution": "audit-only",
+        "network": "prohibited",
+        "outputSlice": "callgraph/v1",
+        "verdictEffect": "none"
+      },
+      "coverage": {
+        "status": "partial",
+        "reasons": [
+          "ir-module-partial",
+          "unresolved-call-target"
+        ],
+        "scannedFiles": 2,
+        "discoveredSymbols": 4,
+        "emittedEdges": 3,
+        "truncated": false,
+        "limits": {
+          "maxFiles": null,
+          "maxSymbols": null,
+          "maxEdges": 100000
+        }
+      },
+      "edges": [
+        {
+          "edgeId": "edge:4330500548a580f22cfdcc701c81b17e8983af6caf4c35b99a2614e31d4d0205",
+          "caller": {
+            "symbolId": "sym:23582f65ceb2929197bd38c4e0c9a90f482dac2554f91a675795114f02d33650",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/Caller.java#main",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/Caller.java",
+              "startLine": 4,
+              "endLine": 7,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:bb1c3512ab6af40b918ba977bc78812ce9f2f466ba6e1470faedc8644c3903d4",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:System.out.println",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:a41b782ef5c72ded2d6f816f5b70bf8a17520126aaef5b96cd969b03ee0ad875",
+            "location": {
+              "file": "src/main/java/probe/Caller.java",
+              "startLine": 6,
+              "endLine": 6,
+              "startColumn": 9,
+              "endColumn": 54
+            }
+          },
+          "dispatch": "dynamic",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:5845251192c4de6b6271f1c5210a55e2c4870d0604f754fcd7dead2af768b6f5",
+          "caller": {
+            "symbolId": "sym:23582f65ceb2929197bd38c4e0c9a90f482dac2554f91a675795114f02d33650",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/Caller.java#main",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/Caller.java",
+              "startLine": 4,
+              "endLine": 7,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:2b488b65640c286b191fa3ad001b1b1ffb893d9cadad81eddbb544f8c0d5ee91",
+            "language": "java",
+            "origin": "unknown",
+            "kind": "external",
+            "qualifiedName": "external:Callee",
+            "location": null
+          },
+          "callsite": {
+            "callsiteId": "call:5ae9700076d79b1a4ea142690235293bd973b5b02c56fe751aeb3d8080e1e2f0",
+            "location": {
+              "file": "src/main/java/probe/Caller.java",
+              "startLine": 5,
+              "endLine": 5,
+              "startColumn": 26,
+              "endColumn": 34
+            }
+          },
+          "dispatch": "unknown",
+          "resolution": "unresolved",
+          "possibleTargets": [],
+          "confidence": 0,
+          "ambiguityReasons": [
+            "target-not-resolved-by-ir"
+          ]
+        },
+        {
+          "edgeId": "edge:a8264f5a240c8293837403792e7f8e8aed433467e812856bc57ae75600dce643",
+          "caller": {
+            "symbolId": "sym:23582f65ceb2929197bd38c4e0c9a90f482dac2554f91a675795114f02d33650",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/Caller.java#main",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/Caller.java",
+              "startLine": 4,
+              "endLine": 7,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callee": {
+            "symbolId": "sym:7490d6cd934739075646b9ec684815329f601b971431ae1178724f3434e82577",
+            "language": "java",
+            "origin": "project",
+            "kind": "function",
+            "qualifiedName": "src/main/java/probe/Callee.java#value",
+            "signature": "arity:1",
+            "location": {
+              "file": "src/main/java/probe/Callee.java",
+              "startLine": 4,
+              "endLine": 6,
+              "startColumn": 1,
+              "endColumn": 1
+            }
+          },
+          "callsite": {
+            "callsiteId": "call:24d4d796e9b269313fb0f2b32bd17a931ea52889aa3e82e086daf17e521270f7",
+            "location": {
+              "file": "src/main/java/probe/Caller.java",
+              "startLine": 6,
+              "endLine": 6,
+              "startColumn": 28,
+              "endColumn": 53
+            }
+          },
+          "dispatch": "direct",
+          "resolution": "exact",
+          "possibleTargets": [
+            {
+              "symbolId": "sym:7490d6cd934739075646b9ec684815329f601b971431ae1178724f3434e82577",
+              "language": "java",
+              "origin": "project",
+              "kind": "function",
+              "qualifiedName": "src/main/java/probe/Callee.java#value",
+              "signature": "arity:1",
+              "location": {
+                "file": "src/main/java/probe/Callee.java",
+                "startLine": 4,
+                "endLine": 6,
+                "startColumn": 1,
+                "endColumn": 1
+              }
+            }
+          ],
+          "confidence": 1,
+          "ambiguityReasons": []
+        }
+      ],
+      "cache": {
+        "state": "not-cacheable",
+        "sealed": false,
+        "artifactDigest": null,
+        "invalidationFiles": []
+      },
+      "trust": "observed-static",
+      "executable": false,
+      "verdictEffect": "none"
+    },
+    "providerCompletion": "not_applicable",
+    "providerReasonCode": "callgraph_not_configured"
+  },
+  "externalDeep": {
+    "available": false,
+    "completion": "not_applicable",
+    "findings": [],
+    "ran": [],
+    "skipped": [
+      {
+        "analyzer": "codeql",
+        "reason": "requires-build-opt-in"
+      }
+    ]
+  },
+  "projectModel": {
+    "schemaVersion": "mimosa-project-model/v1",
+    "trust": "observed-static",
+    "executable": false,
+    "entries": [],
+    "principals": [],
+    "guards": [],
+    "resourceAccesses": [],
+    "authorizationSurfaces": [],
+    "actions": [],
+    "workflowTransitions": [],
+    "changeHistory": {
+      "scope": "git-recent-paths-v1",
+      "status": "available",
+      "commitsRequested": 20,
+      "commitsObserved": 0,
+      "changedSourcePaths": [],
+      "issues": []
+    },
+    "coverage": {
+      "scope": "typescript-javascript-web-frameworks-v1",
+      "status": "not_applicable",
+      "selectedFiles": 0,
+      "parsedFiles": 0,
+      "frameworkFiles": 0,
+      "parseFailures": 0,
+      "issues": []
+    }
+  },
+  "businessLogic": {
+    "schemaVersion": "mimosa-business-logic-hypotheses/v1",
+    "verdictEffect": "none",
+    "hypotheses": [],
+    "coverage": {
+      "scope": "typescript-javascript-web-frameworks-v1",
+      "status": "not_applicable",
+      "selectedFiles": 0,
+      "parsedFiles": 0,
+      "frameworkFiles": 0,
+      "parseFailures": 0,
+      "issues": []
+    }
+  },
+  "businessLogicEvidence": {
+    "schemaVersion": "mimosa-business-logic-evidence/v1",
+    "verdictEffect": "none",
+    "graph": {
+      "schemaVersion": "mimosa-project-evidence-graph/v1",
+      "trust": "observed-static",
+      "executable": false,
+      "functions": [],
+      "edges": [],
+      "frameworkContexts": [],
+      "coverage": {
+        "scope": "typescript-javascript-static-call-evidence-v1",
+        "status": "not_applicable",
+        "selectedFiles": 0,
+        "parsedFiles": 0,
+        "parseFailures": 0,
+        "functionCount": 0,
+        "edgeCount": 0,
+        "unresolvedEdges": 0,
+        "frameworkContextCount": 0,
+        "unresolvedContextBindings": 0,
+        "issues": []
+      }
+    },
+    "assessments": []
+  },
+  "businessLogicInvestigation": {
+    "schemaVersion": "mimosa-business-logic-investigation/v1",
+    "verdictEffect": "none",
+    "investigations": [],
+    "coverage": {
+      "hypothesesInvestigated": 0,
+      "byVerdict": {
+        "candidate": 0,
+        "supported_static": 0,
+        "needs_runtime": 0,
+        "inconclusive": 0,
+        "refuted": 0
+      },
+      "queries": 0,
+      "filesRead": 0,
+      "bytesRead": 0,
+      "budgetExhausted": []
+    }
+  },
+  "depth": "deep"
+}
