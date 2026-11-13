@@ -74,6 +74,7 @@ result=INSTALLER_PACKAGE_VERIFIED
 ```
 
 2.1.0 与 2.1.1 的 UpgradeCode 相同、ProductCode 不同，符合 MSI 升级识别要求；
+2.1.1 的 `Upgrade` 表含同 UpgradeCode 的上下界记录（Attributes 257/1）。
 真实升级安装/失败回滚仍未执行，`INSTALL_LIFECYCLE_VERIFIED` 仍 NOT_VERIFIED。
 
 ## 证据

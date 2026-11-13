@@ -27,7 +27,8 @@
 
 ## 已知限制
 
-- 无 MSI/EXE 安装器；`INSTALLER_BUILT` / `INSTALL_LIFECYCLE_VERIFIED` 未取得（本机无 WiX）。
+- MSI 已构建（per-machine，`Program Files\Billing`，未签名），但新装/升级/卸载/回滚生命周期尚未验收；
+  便携 app-image 可用。
 - 多 Windows 用户、真实 DPI、升级/升级失败回滚未验证。
 - 商贸/报表/智能库存统一入口未接正式账本；仅合成/预演可用。
 - 真实小管家 MDB 字段兼容未验证；ACCDB 不支持；仅 Jet MDB 只读预演。

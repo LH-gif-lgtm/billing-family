@@ -21,6 +21,15 @@
 - 无需安装 Java、Maven 或数据库；候选自带运行时。
 - 完全离线运行，不需要网络。
 
+## 2.1 两种安装形态
+
+| 形态 | 使用方式 | 权限/数据 |
+|---|---|---|
+| 便携 app-image | 复制 `BillingRC` 文件夹，双击 `BillingRC.exe` | 无需管理员；数据在 `%LOCALAPPDATA%\Billing` |
+| MSI 安装包 | `Billing-2.1.0.msi` | per-machine，安装到 `Program Files\Billing`，需要管理员；数据仍在各用户 `%LOCALAPPDATA%\Billing` |
+
+MSI 当前未签名；安装/升级/卸载生命周期尚未完成正式验收。没有管理员环境时继续使用 app-image。
+
 ## 3. 首次启动
 
 1. 将 `BillingRC` 文件夹整体复制到本机任意可写目录（例如 `D:\Apps\BillingRC`）。
@@ -64,8 +73,8 @@ java -cp "app\billing.jar;app\lib\*" com.billing.cli.BillingCli restore <备份�
 
 ## 5. 更新、重装与卸载
 
-- **更新/重装程序**：退出应用，替换 `BillingRC` 程序文件夹，保留 `%LOCALAPPDATA%\Billing`。
-- **卸载程序**：删除程序文件夹即可；账本与备份仍保留在 `%LOCALAPPDATA%\Billing`。
+- **更新/重装程序**：退出应用，替换 `BillingRC` 程序文件夹或安装新 MSI，保留 `%LOCALAPPDATA%\Billing`。
+- **卸载程序**：app-image 删除程序文件夹；MSI 使用“应用和功能”卸载。账本与备份仍保留在 `%LOCALAPPDATA%\Billing`。
 - **彻底清除**：确认已另行备份后，再手动删除 `%LOCALAPPDATA%\Billing`。这是不可恢复操作。
 - 已实测：复制安装 → 写入 145 笔合成账单 → 删除程序目录 → 重装 → 统计与数据保留。
   该测试是 app-image 复制安装，不是 MSI 安装器验收。
