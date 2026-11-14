@@ -343,6 +343,33 @@ public final class TradePayableRepository {
         }
     }
 
+    /** D-11=B 到期逾期口径（应付对称）：未结应付 + 源单据记账日 + 往来标签；VOID 与零余额不参与。 */
+    public List<AgingSourceRow> agingSourceRows() {
+        List<AgingSourceRow> rows = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT r.id,r.party_id,p.code||' '||p.name AS party_label,d.document_date,r.due_date,r.original_amount_minor,r.balance_minor FROM biz_payable r JOIN biz_document d ON d.id=r.document_id JOIN biz_party p ON p.id=r.party_id WHERE r.status<>'VOID' AND r.balance_minor>0 ORDER BY r.id")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String due = rs.getString("due_date");
+                    rows.add(new AgingSourceRow(rs.getLong("id"), rs.getLong("party_id"),
+                            rs.getString("party_label"),
+                            Formatters.parseDate(rs.getString("document_date")).orElseThrow(),
+                            due == null ? null : Formatters.parseDate(due).orElseThrow(),
+                            rs.getLong("original_amount_minor"),
+                            rs.getLong("balance_minor")));
+                }
+            }
+            return rows;
+        } catch (SQLException e) {
+            throw new DbException("读取应付账龄数据源失败：" + e.getMessage(), e);
+        }
+    }
+
+    public record AgingSourceRow(long id, long partyId, String partyLabel, LocalDate documentDate,
+                                 LocalDate dueDate, long originalAmountMinor,
+                                 long balanceMinor) {
+    }
+
     /** 采购退货撤销：恢复原应付金额并冲减累计退货额。 */
     public void restorePayableForReturn(long documentId, long amountMinor,
                                         long paidRestoreMinor) {

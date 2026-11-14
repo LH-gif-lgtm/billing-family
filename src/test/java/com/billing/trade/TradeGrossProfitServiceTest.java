@@ -4,9 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.billing.app.AppConfig;
+import com.billing.app.AppContext;
+import com.billing.app.AppServices;
+import com.billing.app.AppVersion;
 import com.billing.app.TradeServices;
 import com.billing.db.Database;
+import com.billing.domain.FamilyRole;
 import com.billing.infra.BusinessException;
+import com.billing.security.AccessContext;
 import com.billing.support.TempDb;
 import com.billing.trade.domain.BusinessPeriod;
 import com.billing.trade.domain.FundAccount;
@@ -27,14 +33,20 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.billing.trade.security.InventoryAction;
+import com.billing.trade.security.TradeAccessDeniedException;
+import com.billing.trade.security.TradeIdentityService;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * D-08=A / D-09=A / D-10=A 正式侧金向量。
+ * D-08=A / D-09=A / D-10=A 正式侧金向量（family 会话夹具：COST 门禁 fail-closed）。
  *
  * <p>场景：期初库存 10 件 × 100.00 = 1000.00 元；1 月销售 5 件 × 200.00 =
  * 1000.00 元（成本 500.00 元）；2 月销售 3 件 × 200.00 = 600.00 元（成本 300.00 元）。
  * 与 p5-modern `TradeProfitGoldenVectorTest` 同一场景逐项对账。
+ *
+ * <p>成本敏感：销售成本/毛利/周转要求 RECEIVABLE_PAYABLE BROWSE + COST 权限
+ * （含可见成本仓库）；无 COST 一律拒绝，与现代 grossProfit(hasCostPermission) 语义一致。
  */
 class TradeGrossProfitServiceTest {
 
@@ -42,6 +54,7 @@ class TradeGrossProfitServiceTest {
     Path temp;
 
     private Database database;
+    private com.billing.app.AppServices services;
     private TradeServices trade;
     private long operator;
     private long sku;
@@ -53,22 +66,35 @@ class TradeGrossProfitServiceTest {
     private long equity;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         database = TempDb.freshDatabase(temp);
-        trade = TradeServices.create(database);
-        operator = trade.operators().insert("OP1", "毛利操作员", null);
-        for (var module : com.billing.trade.security.TradeModule.values()) {
-            for (var operation : com.billing.trade.security.TradeOperation.values()) {
-                trade.operators().grant(operator, module, operation, true);
-            }
+        services = AppServices.create(database, TempDb.paths(temp), AppVersion.VERSION);
+        AppContext.install(AppContext.normal(TempDb.paths(temp), AppConfig.empty(), null,
+                database, services));
+        var authentication = services.authenticationService();
+        long identityId = authentication.identities().get(0).id();
+        authentication.initializeCredential(identityId, "PIN", "135790".toCharArray());
+        AccessContext session = authentication.authenticate(identityId, "135790".toCharArray());
+        services.securitySession().switchTo(session);
+        trade = TradeServices.create(database, services);
+        var identity = new TradeIdentityService(trade.operators(), trade.authorization(),
+                database.transactions(), trade.audit(),
+                services.securitySession()::requireCurrent, trade.inventoryAccessService());
+        operator = identity.bindCurrent("OP1", "毛利操作员", true).id();
+        // COST/EXPORT 不随 bindCurrent 默认授予；显式授予 COST（全仓）。
+        var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
+                database.connections());
+        permissions.setAction(operator, InventoryAction.COST, true);
+        for (String[] period : new String[][]{{"2026-01", "2026-01-01", "2026-01-31"},
+                {"2026-02", "2026-02-01", "2026-02-28"}}) {
+            trade.periods().upsert(new BusinessPeriod(0, period[0],
+                    LocalDate.parse(period[1]), LocalDate.parse(period[2]), "OPEN"));
         }
-        trade.periods().upsert(new BusinessPeriod(0, "2026-01", LocalDate.of(2026, 1, 1),
-                LocalDate.of(2026, 1, 31), "OPEN"));
-        trade.periods().upsert(new BusinessPeriod(0, "2026-02", LocalDate.of(2026, 2, 1),
-                LocalDate.of(2026, 2, 28), "OPEN"));
         unit = trade.masterData().insertUnit(new Unit(0, "PCS", "个", 0, "ACTIVE"));
         warehouse = trade.masterData().insertWarehouse(new Warehouse(0, "WH01", "主仓",
                 null, null, null, true, "ACTIVE"));
+        // 仓库创建后授予 COST 仓权限（bindCurrent 默认不含 COST/EXPORT）。
+        permissions.setWarehouse(operator, warehouse, InventoryAction.COST, true);
         long goods = trade.masterData().insertGoods(new Goods(0, "G-GP", "毛利商品", "GOODS",
                 unit, 0, "ACTIVE", null));
         sku = trade.masterData().insertSku(new Sku(0, goods, "SKU-GP", "标准", unit, "ACTIVE"));
@@ -111,7 +137,9 @@ class TradeGrossProfitServiceTest {
         trade.documentService().approve(sale, operator, key("approve"));
         trade.documentService().post(sale, operator, key("post"));
         // 销售凭证由 P3-C 自动制证生成；毛利报表读 GL，需先制证。
-        trade.voucherService().processAndPostPending(operator, 100);
+        var pending = trade.voucherService().processAndPostPending(operator, 100);
+        assertTrue(pending.errors().isEmpty(),
+                "自动制证失败：" + String.join("; ", pending.errors()));
         return sale;
     }
 
@@ -123,9 +151,6 @@ class TradeGrossProfitServiceTest {
     @DisplayName("1 月金向量：净销售 1000/成本 500/毛利 500；平均库存 750，周转 0.6667")
     void januaryPeriodMatchesGoldenVector() {
         sale(LocalDate.of(2026, 1, 10), 5, "200.00");
-        var pending = trade.voucherService().processAndPostPending(operator, 100);
-        assertTrue(pending.errors().isEmpty(),
-                "自动制证失败：" + String.join("; ", pending.errors()));
         var report = trade.grossProfitService().report(operator,
                 LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31));
         assertEquals(31, report.days());
@@ -135,7 +160,7 @@ class TradeGrossProfitServiceTest {
         // D-08=A：销售成本 = 5001 期间净额（加权平均 100.00/件 × 5）。
         assertEquals(50_000L, report.salesCostMinor());
         assertEquals(50_000L, report.grossProfitMinor());
-        // D-10=A：期初 1000.00（12-31 截至净额），期末 500.00，平均 750.00。
+        // D-10=A：期初含期初建账凭证（首日），期末 500.00，平均 750.00。
         assertEquals(100_000L, report.inventoryOpeningMinor());
         assertEquals(50_000L, report.inventoryClosingMinor());
         assertEquals(0, new BigDecimal("750.00").compareTo(report.averageInventory()));
@@ -167,14 +192,18 @@ class TradeGrossProfitServiceTest {
     }
 
     @Test
-    @DisplayName("负例：期间无效拒绝；无授权拒绝；空期间全零且周转未定义")
+    @DisplayName("负例：期间无效拒绝；无 COST 拒绝；空期间全零且周转率 0")
     void grossProfitNegativeCases() {
         assertThrows(BusinessException.class, () -> trade.grossProfitService().report(operator,
                 LocalDate.of(2026, 2, 1), LocalDate.of(2026, 1, 31)));
-        var guest = trade.operators().insert("GUEST3", "访客", null);
-        assertThrows(com.billing.trade.security.TradeAccessDeniedException.class,
-                () -> trade.grossProfitService().report(guest,
+        // 撤销 COST 仓库授权后：拒绝（fail-closed），不得泄漏成本。
+        var permissions = new com.billing.trade.repository.TradeInventoryPermissionRepository(
+                database.connections());
+        permissions.setWarehouse(operator, warehouse, InventoryAction.COST, false);
+        assertThrows(TradeAccessDeniedException.class,
+                () -> trade.grossProfitService().report(operator,
                         LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31)));
+        permissions.setWarehouse(operator, warehouse, InventoryAction.COST, true);
         // 无销售活动的 2 月：净销售/成本为零，但期初库存存在 → 平均库存>0、周转率 0。
         var empty = trade.grossProfitService().report(operator,
                 LocalDate.of(2026, 2, 1), LocalDate.of(2026, 2, 28));
@@ -189,13 +218,20 @@ class TradeGrossProfitServiceTest {
     void salesReturnReversesCostInReturnPeriod() {
         long januarySale = sale(LocalDate.of(2026, 1, 10), 5, "200.00");
         long sourceLineId = trade.documents().lines(januarySale).getFirst().id();
-        long approver = trade.operators().insert("APP1", "退货审核员", null);
-        for (var module : com.billing.trade.security.TradeModule.values()) {
-            for (var operation : com.billing.trade.security.TradeOperation.values()) {
-                trade.operators().grant(approver, module, operation, true);
-            }
-        }
-        // 1 月退回 1 件（成本 100.00）：退货单据 2026-01-20 过账。
+        // 异人审核：第二个家庭身份（ADMIN）绑定后审核退货。
+        var authentication = services.authenticationService();
+        long approverIdentity = services.familyCollaborationService().createMember(
+                AppContext.current().services().securitySession().currentOrNull(),
+                "审核人B", FamilyRole.ADMIN);
+        authentication.initializeCredential(approverIdentity, "PIN", "246813".toCharArray());
+        AccessContext approverSession = authentication.authenticate(approverIdentity,
+                "246813".toCharArray());
+        services.securitySession().switchTo(approverSession);
+        var approverIdentityService = new TradeIdentityService(trade.operators(),
+                trade.authorization(), database.transactions(), trade.audit(),
+                services.securitySession()::requireCurrent, trade.inventoryAccessService());
+        long approver = approverIdentityService.bindCurrent("APP1", "退货审核员", true).id();
+        services.securitySession().switchTo(authentication.authenticate(identityId(), "135790".toCharArray()));
         long ret = trade.returnService().createSaleReturn(operator, januarySale,
                 LocalDate.of(2026, 1, 20), "毛利退货",
                 List.of(new com.billing.trade.service.TradeReturnService.ReturnLine(
@@ -203,7 +239,6 @@ class TradeGrossProfitServiceTest {
         trade.returnService().submit(ret, operator, key("r-submit"));
         trade.returnService().approve(ret, approver, key("r-approve"));
         trade.returnService().post(ret, operator, key("r-post"));
-        // 退货凭证同样由 P3-C 自动制证生成。
         var returnPending = trade.voucherService().processAndPostPending(operator, 100);
         assertTrue(returnPending.errors().isEmpty(),
                 "退货制证失败：" + String.join("; ", returnPending.errors()));
@@ -215,5 +250,9 @@ class TradeGrossProfitServiceTest {
         assertEquals(40_000L, january.salesCostMinor());
         assertEquals(40_000L, january.grossProfitMinor());
         assertEquals(60_000L, january.inventoryClosingMinor());
+    }
+
+    private long identityId() {
+        return services.authenticationService().identities().get(0).id();
     }
 }

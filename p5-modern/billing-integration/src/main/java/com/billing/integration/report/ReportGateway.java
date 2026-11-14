@@ -21,7 +21,9 @@ public final class ReportGateway {
         INVENTORY_READ_PORT("InventoryReadPort + 仓库 ACL"),
         SETTLEMENT_READ_PORT("SettlementReadPort + 往来核销"),
         COST_LEDGER("biz_cost_config/pool/layer/entry（V9，已验证）"),
-        POLICY_PENDING("依赖 D-08..D-11 财务政策");
+        POLICY_PENDING("依赖 D-08..D-11 财务政策"),
+        /** D-08..D-11 政策已获用户批准且正式模块已有实现；正式适配仍须 Gate 0。 */
+        POLICY_APPROVED("政策已批 + 正式实现（TradeGrossProfitService/账龄服务），正式适配待 Gate 0");
 
         public final String description;
         FormalSource(String description) { this.description = description; }
@@ -36,7 +38,7 @@ public final class ReportGateway {
             plan("inventory-flow", FormalSource.INVENTORY_READ_PORT),
             plan("inventory-ledger", FormalSource.INVENTORY_READ_PORT),
             plan("inventory-valuation", FormalSource.COST_LEDGER),
-            plan("inventory-turnover", FormalSource.POLICY_PENDING),
+            plan("inventory-turnover", FormalSource.POLICY_APPROVED),
             plan("inventory-anomaly", FormalSource.INVENTORY_READ_PORT),
             plan("funds-accounts", FormalSource.SETTLEMENT_READ_PORT),
             plan("funds-flows", FormalSource.SETTLEMENT_READ_PORT),
@@ -45,7 +47,7 @@ public final class ReportGateway {
             plan("funds-unallocated", FormalSource.SETTLEMENT_READ_PORT),
             plan("party-ar", FormalSource.SETTLEMENT_READ_PORT),
             plan("party-ap", FormalSource.SETTLEMENT_READ_PORT),
-            plan("party-aging", FormalSource.POLICY_PENDING),
+            plan("party-aging", FormalSource.POLICY_APPROVED),
             plan("party-summary", FormalSource.SETTLEMENT_READ_PORT),
             plan("safety-stock", FormalSource.INVENTORY_READ_PORT),
             plan("replenishment", FormalSource.INVENTORY_READ_PORT),
@@ -116,7 +118,9 @@ public final class ReportGateway {
     }
 
     private static DatasetPlan plan(String id, FormalSource source) {
-        String status = source == FormalSource.POLICY_PENDING ? "POLICY_PENDING" : "FORMAL_ADAPTER_REQUIRED";
+        String status = source == FormalSource.POLICY_PENDING ? "POLICY_PENDING"
+                : source == FormalSource.POLICY_APPROVED ? "POLICY_APPROVED_FORMAL_ADAPTER_REQUIRED"
+                : "FORMAL_ADAPTER_REQUIRED";
         if (source == FormalSource.COST_LEDGER) status = "COST_SOURCE_VERIFIED_POLICY_PENDING";
         return new DatasetPlan(id, source, status);
     }

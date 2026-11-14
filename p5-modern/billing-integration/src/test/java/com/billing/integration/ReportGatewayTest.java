@@ -34,10 +34,12 @@ class ReportGatewayTest {
         var gateway = ReportGateway.synthetic(sessions, adapters);
         assertEquals(25, gateway.plans().size());
         assertEquals(25, gateway.plans().stream().map(ReportGateway.DatasetPlan::reportId).distinct().count());
-        assertEquals(ReportGateway.FormalSource.POLICY_PENDING,
+        // D-08..D-11 政策已获批并有正式实现；正式适配仍待 Gate 0，状态如实反映。
+        assertEquals(ReportGateway.FormalSource.POLICY_APPROVED,
                 gateway.plan("inventory-turnover").source());
         assertEquals(ReportGateway.FormalSource.COST_LEDGER, gateway.plan("abc").source());
-        assertEquals("POLICY_PENDING", gateway.plan("party-aging").status());
+        assertEquals("POLICY_APPROVED_FORMAL_ADAPTER_REQUIRED",
+                gateway.plan("party-aging").status());
         assertTrue(gateway.plan("sales-orders").status().contains("FORMAL_ADAPTER_REQUIRED"));
     }
 
