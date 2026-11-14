@@ -1,0 +1,30 @@
+2026-11-14 19:27:19.253 INFO  [main] com.billing.db.Migrator - 已应用迁移 v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-14 19:27:19.256 INFO  [main] com.billing.db.Migrator - 已应用迁移 v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-14 19:27:19.264 INFO  [main] com.billing.db.Migrator - 已应用迁移 v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-14 19:27:19.269 INFO  [main] com.billing.db.Migrator - 已应用迁移 v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-14 19:27:19.281 INFO  [main] com.billing.db.Migrator - 已应用迁移 v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-14 19:27:19.283 INFO  [main] com.billing.db.Migrator - 已应用迁移 v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-14 19:27:19.285 INFO  [main] com.billing.db.Migrator - 已应用迁移 v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-14 19:27:19.288 INFO  [main] com.billing.db.Migrator - 已应用迁移 v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-14 19:27:19.295 INFO  [main] com.billing.db.Migrator - 已应用迁移 v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-14 19:27:19.299 INFO  [main] com.billing.db.Migrator - 已应用迁移 v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-14 19:27:19.307 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-14 19:27:19.313 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-14 19:27:19.319 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-14 19:27:19.324 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-14 19:27:19.327 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-14 19:27:19.327 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-14 19:27:19.328 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-14 19:27:19.406 INFO  [main] com.billing.db.Database - 数据库已关闭
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.735 s -- in com.billing.ui.ViewModelTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[WARNING] Tests run: 1306, Failures: 0, Errors: 0, Skipped: 21
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  05:34 min
+[INFO] Finished at: 2026-11-14T19:27:20+08:00
+[INFO] ------------------------------------------------------------------------

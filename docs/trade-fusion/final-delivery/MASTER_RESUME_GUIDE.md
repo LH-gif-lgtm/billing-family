@@ -600,3 +600,20 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   Gate 0 仍 BLOCKED；未接真实账本/敏感 Service/正式迁移。
 - 未做：未 push/提权/破坏性清理；未修改 Schema V17；未动 6 个正式资产与
   112 个旧系统原件。
+
+## 2026-11-14 D-11=B 双口径应收账龄正式侧落地检查点
+
+- 正式模块新增 `TradeReceivableAgingService`（D-11=B：开票账龄
+  0-30/31-60/61-90/90 天以上 + 到期逾期 未到期/1-30/31-60/61-90/90 天以上/
+  无到期日单列；缺到期日绝不推断；不自动坏账；VOID 与零余额不参与）。
+- 数据源 `TradeSettlementRepository.agingSourceRows`（biz_receivable JOIN
+  biz_document 开票日 JOIN biz_party；全参数绑定）；`TradeServices`
+  新增 `receivableAgingService()`（RECEIVABLE_PAYABLE BROWSE 授权）。
+- 跨模块口径一致性：正式与 p5-modern 无构建依赖，采用共享金向量对账——
+  `TradeReceivableAgingServiceTest`（正式，2/0/0/0，5 笔应收含部分收款/
+  无到期日，全桶断言）与 `TradeAgingGoldenVectorTest`（billing-integration，
+  2/0/0/0，同一场景经 `ApprovedFinancePolicy.receivableAgingDual` 逐桶相等）。
+- 双回归：正式 1309 / 0 / 0 / 22 skip BUILD SUCCESS（skip +1 = 新 GUI E2E
+  无环境变量按设计跳过）；集成 145 / 0 / 0。
+- 边界：读-only，无 UI 出口（后续报表页接线另做）；未接真实账本。
+- 提交：本检查点对应提交见 `git log`（feat(finance) aging）。

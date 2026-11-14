@@ -1,0 +1,10 @@
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  05:39 min
+[INFO] Finished at: 2026-11-14T19:52:05+08:00
+[INFO] ------------------------------------------------------------------------
+PERF integration-10k runs=[290, 206, 204] p50=206.0ms p95=290.0ms
+PERF integration-adapter-2000x2 35 ms
+11ÔÂ 14, 2026 7:52:10 ÏÂÎç com.sun.javafx.application.PlatformImpl startup
+¾¯¸æ: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @43738a82'

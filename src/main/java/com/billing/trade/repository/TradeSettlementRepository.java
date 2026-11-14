@@ -286,6 +286,33 @@ public final class TradeSettlementRepository {
         }
     }
 
+    /** D-11=B 账龄数据源：未结应收 + 源单据开票日 + 往来标签；VOID 与零余额不参与。 */
+    public List<AgingSourceRow> agingSourceRows() {
+        List<AgingSourceRow> rows = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT r.id,r.party_id,p.code||' '||p.name AS party_label,d.document_date,r.due_date,r.original_amount_minor,r.balance_minor FROM biz_receivable r JOIN biz_document d ON d.id=r.document_id JOIN biz_party p ON p.id=r.party_id WHERE r.status<>'VOID' AND r.balance_minor>0 ORDER BY r.id")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String due = rs.getString("due_date");
+                    rows.add(new AgingSourceRow(rs.getLong("id"), rs.getLong("party_id"),
+                            rs.getString("party_label"),
+                            Formatters.parseDate(rs.getString("document_date")).orElseThrow(),
+                            due == null ? null : Formatters.parseDate(due).orElseThrow(),
+                            rs.getLong("original_amount_minor"),
+                            rs.getLong("balance_minor")));
+                }
+            }
+            return rows;
+        } catch (SQLException e) {
+            throw new DbException("读取账龄数据源失败：" + e.getMessage(), e);
+        }
+    }
+
+    public record AgingSourceRow(long id, long partyId, String partyLabel, LocalDate documentDate,
+                                 LocalDate dueDate, long originalAmountMinor,
+                                 long balanceMinor) {
+    }
+
     public List<Receivable> openReceivables(long partyId) {        List<Receivable> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT id,document_id,party_id,gross_amount_minor,original_amount_minor,received_minor,returned_minor,offset_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_receivable WHERE party_id=? AND status IN ('OPEN','PARTIAL') ORDER BY id")) {

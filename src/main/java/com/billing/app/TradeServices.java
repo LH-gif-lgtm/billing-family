@@ -41,6 +41,7 @@ import com.billing.trade.service.TradeVoucherService;
 import com.billing.trade.service.TradeLedgerService;
 import com.billing.trade.service.TradeAccountingPolicyService;
 import com.billing.trade.service.TradeFinancialReportService;
+import com.billing.trade.service.TradeReceivableAgingService;
 import com.billing.trade.service.TradeWorkbenchReadService;
 import com.billing.trade.service.TradeReadAccess;
 import com.billing.trade.service.TradeManualVoucherService;
@@ -119,6 +120,7 @@ public final class TradeServices {
     private final TradeVoucherService voucherService;
     private final TradeLedgerService ledgerService;
     private final TradeFinancialReportService financialReportService;
+    private final TradeReceivableAgingService receivableAgingService;
     private final TradeWorkbenchReadService workbenchReadService;
     private final TradeAccountingSettingRepository accountingSettingRepository;
     private final TradeVoucherWorkflowService voucherWorkflowService;
@@ -165,6 +167,7 @@ public final class TradeServices {
                           TradeVoucherService voucherService,
                           TradeLedgerService ledgerService,
                           TradeFinancialReportService financialReportService,
+                          TradeReceivableAgingService receivableAgingService,
                           TradeWorkbenchReadService workbenchReadService,
                           TradeAccountingSettingRepository accountingSettingRepository,
                           TradeVoucherWorkflowService voucherWorkflowService,
@@ -219,6 +222,7 @@ public final class TradeServices {
         this.voucherService = voucherService;
         this.ledgerService = ledgerService;
         this.financialReportService = financialReportService;
+        this.receivableAgingService = receivableAgingService;
         this.workbenchReadService = workbenchReadService;
         this.accountingSettingRepository = accountingSettingRepository;
         this.voucherWorkflowService = voucherWorkflowService;
@@ -319,6 +323,8 @@ public final class TradeServices {
                 voucherRepository, costRepository, authorization,
                 family == null ? null : family.securitySession(), inventoryAccess,
                 database.transactions());
+        TradeReceivableAgingService receivableAgingService =
+                new TradeReceivableAgingService(settlements, authorization);
         TradeDocumentService documentService = new TradeDocumentService(documents, stock, stocktakes,
                 settlements, payables, refunds, qualities, inventoryOperations, orders, periods,
                 authorization, audit, numbers, idempotency, accountingEventService, costService,
@@ -396,7 +402,8 @@ public final class TradeServices {
                 operationEventService, costAdjustmentService, costService,
                 costReconciliationService, accountRepository, voucherRepository,
                 periodCloseRepository, voucherService, ledgerService,
-                financialReportService, family == null ? null : new TradeWorkbenchReadService(
+                financialReportService, receivableAgingService,
+                family == null ? null : new TradeWorkbenchReadService(
                         authorization, family.securitySession(), inventoryAccess, inventoryLedgerService,
                         orderService, settlements, payables, readAccess, masterData, fundLedgerRepository,
                         voucherRepository),
@@ -577,6 +584,10 @@ public final class TradeServices {
 
     public TradeFinancialReportService financialReportService() {
         return financialReportService;
+    }
+
+    public TradeReceivableAgingService receivableAgingService() {
+        return receivableAgingService;
     }
 
     public TradeAccountingSettingRepository accountingSettingRepository() {

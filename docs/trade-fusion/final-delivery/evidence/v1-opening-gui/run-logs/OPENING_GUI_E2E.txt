@@ -1,0 +1,25 @@
+2026-11-14 19:33:04.167 INFO  [main] com.billing.db.Migrator - 已应用迁移 v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-14 19:33:04.178 INFO  [main] com.billing.db.Migrator - 已应用迁移 v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-14 19:33:04.187 INFO  [main] com.billing.db.Migrator - 已应用迁移 v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-14 19:33:04.196 INFO  [main] com.billing.db.Migrator - 已应用迁移 v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-14 19:33:04.201 INFO  [main] com.billing.db.Migrator - 已应用迁移 v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-14 19:33:04.201 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 → v17（应用了 17 个版本）
+2026-11-14 19:33:04.219 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-14 19:33:06.080 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 总览（/fxml/dashboard.fxml）
+2026-11-14 19:33:06.168 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地智能风险分析完成：版本=anomaly-v1/duplicate-v1/recurring-v1，读取行数=0，结果数=0/0/0，耗时=44ms
+2026-11-14 19:33:06.217 INFO  [billing-background-worker] c.b.intelligence.IntelligenceService - 本地预测建议完成：版本=forecast-v1，状态=INSUFFICIENT_DATA，样本数=0，耗时=42ms
+2026-11-14 19:33:06.720 INFO  [JavaFX Application Thread] com.billing.ui.shell.PageLoader - 已加载页面 商贸经营（/fxml/trade_workbench.fxml）
+2026-11-14 19:33:21.339 INFO  [main] com.billing.db.Database - 数据库已关闭
+期初 GUI E2E 截图输出：C:\Users\L.L\Desktop\billing\docs\trade-fusion\final-delivery\evidence\v1-opening-gui\screenshots\opening
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 18.37 s -- in com.billing.ui.trade.TradeGuiE2ETest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  27.332 s
+[INFO] Finished at: 2026-11-14T19:33:21+08:00
+[INFO] ------------------------------------------------------------------------
