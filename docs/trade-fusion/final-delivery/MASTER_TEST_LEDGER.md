@@ -8,6 +8,9 @@
 | D-11 正式账龄 | `mvn -o -Dtest=TradeReceivableAgingServiceTest test` | 3 / 0 fail / 0 error；双口径金向量（全桶覆盖、缺到期日单列、权限/截止日负例）+ CSV 与已批政策格式逐字节可比 | 2026-11-14 |
 | D-11 金向量对账 | `mvn -o -q -f p5-modern/pom.xml -pl billing-integration -Dtest=TradeAgingGoldenVectorTest test` | 2 / 0 fail / 0 error；正式实现与已批政策实现逐桶一致 | 2026-11-14 |
 | D-11 双回归 | 正式 `mvn -o test` + 集成 `mvn -o -f p5-modern/pom.xml -pl billing-integration test` | 正式 1309 / 0 / 0 / 22 skip BUILD SUCCESS；集成 145 / 0 / 0（`evidence/v1-opening-gui/logs/AGING_DUAL_REGRESSION.txt`） | 2026-11-14 |
+| D-08/09/10 正式毛利 | `mvn -o -Dtest=TradeGrossProfitServiceTest test` | 4 / 0 fail / 0 error；1 月/2 月金向量、D-08=A 退货负向恢复（5001 贷方）、空期间、负例 | 2026-11-14 |
+| D-08/09/10 金向量对账 | `mvn -o -q -f p5-modern/pom.xml -pl billing-integration -Dtest=TradeProfitGoldenVectorTest test` | 4 / 0 fail / 0 error；`grossProfit`/`inventoryTurnover` 与正式 GL 取数逐项一致 | 2026-11-14 |
+| 毛利双回归 | 正式 `mvn -o test` + 集成 `-pl billing-integration test` | 正式 1314 / 0 / 0 / 22 skip BUILD SUCCESS；集成 149 / 0 / 0（`evidence/v1-opening-gui/run-logs/PROFIT_DUAL_REGRESSION.txt`） | 2026-11-14 |
 | 原型 | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-prototype/pom.xml verify` | 46 / 46 | 2026-11-11 |
 | R11 模块 | `mvn -o -B -f p5-modern/pom.xml verify` | 26 / 26（UI Kit 2 + 集成 24） | 2026-11-11 |
 | 资产 | `node tools/trade/R8AssetAudit.mjs` | 6/6、112/112、31/31 | 2026-11-11 |

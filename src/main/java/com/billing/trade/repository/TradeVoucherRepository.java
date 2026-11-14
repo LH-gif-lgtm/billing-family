@@ -428,6 +428,54 @@ public final class TradeVoucherRepository {
         }
     }
 
+    /** 期间净额（借−贷），状态限 POSTED/REVERSED；D-08=A 成本与 D-09=A 净销售按过账期取数。 */
+    public long accountNetWithinPeriod(String accountCode, LocalDate from, LocalDate to) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT IFNULL(SUM(CASE WHEN l.side='DEBIT' THEN l.amount_minor ELSE -l.amount_minor END),0) FROM biz_voucher v JOIN biz_voucher_line l ON l.voucher_id=v.id WHERE v.status IN ('POSTED','REVERSED') AND l.account_code=? AND v.voucher_date>=? AND v.voucher_date<=?")) {
+            ps.setString(1, accountCode);
+            ps.setString(2, Formatters.toDb(from));
+            ps.setString(3, Formatters.toDb(to));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取科目期间净额失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 截至 asOf（含当日）的科目净额（借−贷）；D-10=A 期末库存取数。 */
+    public long accountSignedBalanceAsOf(String accountCode, LocalDate asOf) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT IFNULL(SUM(CASE WHEN l.side='DEBIT' THEN l.amount_minor ELSE -l.amount_minor END),0) FROM biz_voucher v JOIN biz_voucher_line l ON l.voucher_id=v.id WHERE v.status IN ('POSTED','REVERSED') AND l.account_code=? AND v.voucher_date<=?")) {
+            ps.setString(1, accountCode);
+            ps.setString(2, Formatters.toDb(asOf));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取科目截至净额失败：" + e.getMessage(), e);
+        }
+    }
+
+    /**
+     * 期间首日的期初净额（借−贷）：首日之前的全部凭证 + 首日当日仅期初建账凭证
+     * （DOC_OPENING_* / OP_OPENING_*）。期初建账通常落在期间首日，必须计入期初
+     * 而非本期发生额（D-10=A）。
+     */
+    public long accountOpeningBalance(String accountCode, LocalDate from) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT IFNULL(SUM(CASE WHEN l.side='DEBIT' THEN l.amount_minor ELSE -l.amount_minor END),0) FROM biz_voucher v JOIN biz_voucher_line l ON l.voucher_id=v.id WHERE v.status IN ('POSTED','REVERSED') AND l.account_code=? AND (v.voucher_date<? OR (v.voucher_date=? AND (v.rule_code LIKE 'DOC\\_OPENING\\_%' ESCAPE '\\' OR v.rule_code LIKE 'OP\\_OPENING\\_%' ESCAPE '\\')))")) {
+            ps.setString(1, accountCode);
+            ps.setString(2, Formatters.toDb(from));
+            ps.setString(3, Formatters.toDb(from));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : 0L;
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取科目期初净额失败：" + e.getMessage(), e);
+        }
+    }
+
     public long fundAccountSignedBalance(long fundAccountId) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT IFNULL(SUM(CASE WHEN l.side='DEBIT' THEN l.amount_minor ELSE -l.amount_minor END),0) FROM biz_voucher v JOIN biz_voucher_line l ON l.voucher_id=v.id WHERE v.status IN ('POSTED','REVERSED') AND l.fund_account_id=?")) {

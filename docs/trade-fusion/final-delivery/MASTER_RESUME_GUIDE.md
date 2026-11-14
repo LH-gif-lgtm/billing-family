@@ -635,3 +635,19 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   UTF-8 写出 `trade.receivableAgingService().exportCsv`（与 p5-modern
   已批政策格式逐字节可比），失败 Toast 提示；无写库行为。
 - 真实窗口 GUI E2E 重跑 1 / 0 fail / 0 error（截图 19:57 后再刷新）。
+
+## 2026-11-14 D-08/09/10 正式侧毛利与库存周转检查点
+
+- 正式模块新增 `TradeGrossProfitService`：
+  - D-08=A：销售成本 = 5001 期间净额（借−贷），退货在退货过账期自动贷方负向恢复；
+  - D-09=A：净销售 = 4001 期间净贷方（不含税，退货 4101 单列，折扣单据层净额化）；
+    毛利 = 净销售 − 退货 − 销售成本；
+  - D-10=A：平均库存 =（期初+期末）/2 以元呈现；期初取数含期间首日的期初建账凭证
+    （`accountOpeningBalance`：首日之前全部 + 首日 DOC_OPENING_*/OP_OPENING_*）；
+    周转率 scale 4、周转天数 scale 2，平均库存为 0 时未定义；期间显式必填。
+- `TradeVoucherRepository` 新增 `accountNetWithinPeriod` / `accountSignedBalanceAsOf` /
+  `accountOpeningBalance`（全参数绑定）。
+- 金向量对账：正式 `TradeGrossProfitServiceTest` 4/0/0/0（含退货负向恢复与
+  异人审核退货流程）≡ modern `TradeProfitGoldenVectorTest` 4/0/0/0。
+- 双回归：正式 1314 / 0 / 0 / 22 skip BUILD SUCCESS；集成 149 / 0 / 0。
+- 边界：只读；未接 UI 出口（毛利/周转报表页接线后续做）；未接真实账本。
