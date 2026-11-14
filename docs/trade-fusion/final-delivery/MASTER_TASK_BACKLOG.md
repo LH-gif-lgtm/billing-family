@@ -72,7 +72,10 @@
 | R12-07o | 期初 | 期初冲销与重新初始化：单据 VOIDED、冲销凭证借贷互换并置原凭证 REVERSED、库存/成本池/成本层还原、应收/应付 VOID、资金补偿转账+原转账 VOID；下游保护（期初后业务单据/收付款/非期初转账拒绝）；冲销后同日可重新建账；幂等重放稳定 | R12-07n | `ISOLATED_VERIFIED` | TradeOpeningBalanceService.reverse；TradeVoucherService.createOrPostOpeningReversalVoucher；9 项期初测试（含防重复冲销、下游保护、重放稳定、重新建账） |
 | R12-07p | 期初 | JavaFX 正式期初界面：工作台「期初建账」Tab + 期初建账对话框（库存/应收/应付/资金行编辑、权益账户、备注）+ 期初冲销对话框（原因必填）；全部写入经 Service 权限校验 | R12-07o | `ISOLATED_VERIFIED` | TradeActionDialogs.openingBalance/reverseOpening；TradeWorkbenchController.openingView；trade_workbench.fxml 新 Tab；TradeGuiE2ETest#openingBalanceLoopThroughRealWindows 真实窗口闭环 |
 | GATE-05b | 决策 | D-08～D-11 集中确认表（公式/案例/默认行为） | 无 | DONE（准备） | D08_D11_CONFIRMATION.md；政策仍待批 |
-| R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
+| V2-01 | 统一报表 | 阶段一审计（映射表+GAP-1..5）+ GAP-1 COST 门禁 fail-closed + GAP-3 Gateway 状态 + GAP-4 应付账龄 + GAP-2/5 报表中心商贸 4 Tab | R12-07p | DONE（ISOLATED_VERIFIED） | `UNIFIED_REPORT_AUDIT_V2.md`；正式 1316/0/0/22 + 集成 150/0/0；GUI E2E 含统一入口断言 |
+| V2-02 | 发行 | ZIP 候选重建自最新 HEAD（1b11876）：APP_IMAGE_BUILT+PORTABLE_ARCHIVE_BUILT+RC_PROVENANCE_VERIFIED+探针 10/10 | V2-01 | DONE（隔离验收） | `V2_ZIP_CANDIDATE_REPORT.md`；`evidence/v2-zip-candidate/` |
+| V2-03 | 发行 | 双部署隔离验收（A/B/损坏/坏配置/恢复/中文空格路径） | V2-02 | DONE | `PORTABLE_DEPLOYMENT_VERIFIED`；`PORTABLE_ACCEPTANCE.txt` |
+| R13–R20 | 后续 | UI 正式化→报表（25 数据集正式适配，Gate 0 后）→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图；V2-01 已完成统一入口与正式服务层 |
 
 ## 本轮进展（2026-11-13）
 

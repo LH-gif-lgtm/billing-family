@@ -659,3 +659,33 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   期初/期末/平均库存、周转率、周转天数；无权限或失败时明确降级提示，只读。
 - `TradeGuiE2ETest#openingBalanceLoopThroughRealWindows` 追加毛利卡断言
   （毛利 ¥0.00、期末库存 ¥1,000.00）；真实窗口 1 / 0 fail / 0 error。
+
+## 2026-11-14 V2.0 统一报表与最新 ZIP 候选检查点
+
+- 实际 HEAD：以 `git log -1` 为准（本轮序列 c06bdc1 → 1b11876 → ZIP 构建）。
+- 阶段一审计：`UNIFIED_REPORT_AUDIT_V2.md`（GAP-1..5 + 映射表）。
+- 阶段二/三：GAP-1 COST 门禁 fail-closed（family 夹具测试，含撤权拒绝）；
+  GAP-4 应付账龄正式服务+金向量对账（正式 2/0/0/0 + modern 1/0/0/0）；
+  GAP-3 ReportGateway `POLICY_APPROVED_FORMAL_ADAPTER_REQUIRED`（6/0/0/0）；
+  GAP-2/5 报表中心新增 4 个商贸 Tab（商贸经营/毛利与周转/往来账龄/凭证查询），
+  复用中心期间导航，导出 CSV（BOM+公式中和）+ 打印预览，撤权立即清空重载；
+  架构测试抓到 Money 换算违规已修（Money.ofMinor 单入口）。
+- 阶段四：`Build-RcCandidate.ps1 -SkipTests`（回归已先行重跑）→ `APP_IMAGE_BUILT`；
+  `Build-RcPortable.ps1` → `PORTABLE_ARCHIVE_BUILT`（187 项，74.7MB）；
+  `Verify-RcProvenance.ps1` → `RC_PROVENANCE_VERIFIED`（219 哈希 0 失败）；
+  MANIFEST：sourceCommit=`1b118763eb4ac5e08410bb55663e5dc935d1263c`，
+  formalWorktreeClean=True；jar 内新能力类与 FXML Tab 均在（jar tf/解包核对）；
+  **打包 jar 功能探针**（`ZIP_CAPABILITY_PROBE_PASS checks=10`）：期初→试算平衡→
+  双口径账龄→应付账龄→毛利 COST 拒绝→冲销归零→重新建账，全部对打包 jar 运行。
+- 阶段五：`Test-RcPortableAcceptance.ps1` → `PORTABLE_DEPLOYMENT_VERIFIED`
+  （A/B 双部署、B 初始 0 账单、A/B 库哈希不同、GUI 窗口、同版本替换、备份恢复
+  145 账单、导出 144 行 BOM/表头、损坏库 exit 2 文件字节不变、坏 data.dir exit 5、
+  恢复后一致、真实账本未动）；中文+空格路径部署 + CLI stats PASS（数据目录 ACL
+  收紧后应用自身隔离检查接受）。
+- 全量回归（本轮重验）：正式 **1316 / 0 / 0 / 22 skip BUILD SUCCESS**；集成 **150 / 0 / 0**；
+  期初 GUI E2E 1 / 0 / 0（含统一报表入口断言）。
+- 状态：统一报表入口=ISOLATED_VERIFIED；ZIP 候选=最新 HEAD、能力实证；
+  Gate 0 仍 BLOCKED；25 数据集正式适配维持失败关闭；MSI 未验证；不宣称 FINAL_PASS。
+- 证据：`evidence/v2-zip-candidate/`（MANIFEST/STATUS/RC_PROVENANCE/PORTABLE_STATUS/
+  PORTABLE_ACCEPTANCE/ZIP_CAPABILITY_PROBE.txt + 探针源）。
+- 未做：未 push；未动真实账本/正式迁移/发行物；受保护 3 文件维持未提交。

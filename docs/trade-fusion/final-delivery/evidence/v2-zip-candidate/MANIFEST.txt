@@ -1,0 +1,10 @@
+﻿product=Billing
+version=2.1.0
+jdkPath=C:\Program Files\Java\jdk-21.0.11
+jpackage=21.0.11
+builtAt=2026-11-14T22:34:15.4661510+08:00
+sourceCommit=1b118763eb4ac5e08410bb55663e5dc935d1263c
+sourceBranch=feature/trade-fusion-p4-r1-closure
+formalWorktreeClean=True
+inputJarSha256=b881cdb475f64b16952d4a1c2279feeddb529ec586c85fc3d7bc96427c02f141
+scope=isolated-candidate; formal data dirs untouched

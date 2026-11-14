@@ -1,0 +1,22 @@
+2026-11-14 22:39:00.093 INFO  [main] com.billing.db.ConnectionManager - 数据库已打开：C:\Users\L.L\AppData\Local\Temp\zip-probe-17985178280255931392\prog\data\billing.db
+2026-11-14 22:39:00.136 INFO  [main] com.billing.db.Migrator - 已应用迁�?v1（V1__init.sql，共 118 条语句）
+2026-11-14 22:39:00.141 INFO  [main] com.billing.db.Migrator - 已应用迁�?v2（V2__family_security.sql，共 18 条语句）
+2026-11-14 22:39:00.151 INFO  [main] com.billing.db.Migrator - 已应用迁�?v3（V3__trade_foundation.sql，共 30 条语句）
+2026-11-14 22:39:00.160 INFO  [main] com.billing.db.Migrator - 已应用迁�?v4（V4__trade_documents.sql，共 28 条语句）
+2026-11-14 22:39:00.172 INFO  [main] com.billing.db.Migrator - 已应用迁�?v5（V5__p2r_payables_refunds.sql，共 19 条语句）
+2026-11-14 22:39:00.181 INFO  [main] com.billing.db.Migrator - 已应用迁�?v6（V6__orders_stocktake_events.sql，共 12 条语句）
+2026-11-14 22:39:00.197 INFO  [main] com.billing.db.Migrator - 已应用迁�?v7（V7__f2_offsets_transfers_reversals.sql，共 20 条语句）
+2026-11-14 22:39:00.200 INFO  [main] com.billing.db.Migrator - 已应用迁�?v8（V8__p3_operation_events.sql，共 3 条语句）
+2026-11-14 22:39:00.204 INFO  [main] com.billing.db.Migrator - 已应用迁�?v9（V9__p3_cost_engine.sql，共 11 条语句）
+2026-11-14 22:39:00.208 INFO  [main] com.billing.db.Migrator - 已应用迁�?v10（V10__p3_vouchers_ledger.sql，共 11 条语句）
+2026-11-14 22:39:00.217 INFO  [main] com.billing.db.Migrator - 已应用迁�?v11（V11__p3_voucher_lifecycle.sql，共 12 条语句）
+2026-11-14 22:39:00.226 INFO  [main] com.billing.db.Migrator - 已应用迁�?v12（V12__p3_cost_correction_basis.sql，共 3 条语句）
+2026-11-14 22:39:00.237 INFO  [main] com.billing.db.Migrator - 已应用迁�?v13（V13__p4_identity_approval.sql，共 6 条语句）
+2026-11-14 22:39:00.246 INFO  [main] com.billing.db.Migrator - 已应用迁�?v14（V14__p4r4_closure_refunds_quality.sql，共 17 条语句）
+2026-11-14 22:39:00.255 INFO  [main] com.billing.db.Migrator - 已应用迁�?v15（V15__p4r5_inventory_operations.sql，共 12 条语句）
+2026-11-14 22:39:00.264 INFO  [main] com.billing.db.Migrator - 已应用迁�?v16（V16__p4r5_inventory_closure.sql，共 11 条语句）
+2026-11-14 22:39:00.267 INFO  [main] com.billing.db.Migrator - 已应用迁�?v17（V17__p4r5_inventory_read_models.sql，共 3 条语句）
+2026-11-14 22:39:00.268 INFO  [main] com.billing.db.Migrator - 数据库迁移完成：v0 �?v17（应用了 17 个版本）
+2026-11-14 22:39:00.276 INFO  [main] com.billing.db.FirstRunInitializer - 首次运行初始化完成：已创建默认账户「现金」、默认成员「我」、默认设置项与账本所有权标记
+2026-11-14 22:39:00.594 INFO  [main] com.billing.db.Database - 数据库已关闭
+ZIP_CAPABILITY_PROBE_PASS checks=10

@@ -1,0 +1,49 @@
+﻿zip=C:\Users\L.L\Desktop\billing\build\r12-portable\BillingRC-2.1.0-portable.zip
+zipSha256=0bbdc6e9cee231f109f568cf39528834332b2fe437d56bd5d3de0edfd5264fc8
+realLedgerPresent=True
+deploymentA=C:\Users\L.L\Desktop\billing\build\portable-accept\A\BillingRC
+deploymentB=C:\Users\L.L\Desktop\billing\build\portable-accept\B\BillingRC
+zipRecordedVersion=2.1.0 zipRecordedBytes=74763152
+zipRecordedSha256=0bbdc6e9cee231f109f568cf39528834332b2fe437d56bd5d3de0edfd5264fc8
+candidateJarSha256=b881cdb475f64b16952d4a1c2279feeddb529ec586c85fc3d7bc96427c02f141 packagedJarSha256=b881cdb475f64b16952d4a1c2279feeddb529ec586c85fc3d7bc96427c02f141
+portableUserGuide=True
+B.statsExit=0
+B.statsBeforeSeed=账户数量=1;启用账户=1;分类数量=66;成员数量=1;账单总数=0;其中作废=0
+A.firstLoginWindow=PASS
+A.firstLoginTitle=家庭成员登录
+A.seedExit=0
+A.statsAfterSeed=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
+A.checkExit=0
+A.restartWindow=PASS
+A.statsAfterRestart=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
+A.backupExit=0
+A.backupFile=backup_2026-11-14_223951_MANUAL.db
+A.restoreExit=0
+A.statsAfterRestore=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
+A.database=C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing\data\billing.db
+B.database=C:\Users\L.L\Desktop\billing\build\portable-accept\B\data\LocalAppData\Billing\data\billing.db
+A.dbExists=True
+B.dbExists=True
+A.dbHash=749be47c6fe3f125067f72d9087ec32bb3e3688da93f3b8994cf4089c43d5ca3
+B.dbHash=70e19a647288152a568af8fcc88e9493c112d5877571d15a7a1a765f89ec4db8
+B.statsAfterA=账户数量=1;启用账户=1;分类数量=66;成员数量=1;账单总数=0;其中作废=0
+A2.replacementWindow=PASS
+A2.replacementTitle=家庭成员登录
+A2.checkExit=0
+A2.statsAfterReplacement=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
+A2.backupExit=0
+A2.programDirDatabase=False
+A.exportExit=0
+A.exportResult=EXPORT_OK rows=144 file=C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing\export\账单_20261114_224010.csv bytes=13754 bom=true header=true
+A.corruptLiveDbExit=2
+A.corruptLiveDbMessage=执行失败：无法打开数据库文件：C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing\data\billing.db。请确认文件未被其他程序占用、所在目录可写。
+A.corruptLiveDbSizeBefore=1409024 sizeAfter=1409024
+A.recoveredFromCorruptDbCheckExit=0
+A.recoveredFromCorruptDbStats=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
+A.badConfigExit=5
+A.badConfigMessage=数据隔离检查失败：data.dir 必须位于当前用户数据根内：C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing，实际为：C:\Users\L.L\Desktop\billing\build\portable-accept\outside-data
+A.recoveredExit=0
+A.recoveredStats=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
+realLedgerMetadataUnchanged=True
+result=PORTABLE_DEPLOYMENT_VERIFIED
+checkedAt=2026-11-14T22:40:15.2734944+08:00
