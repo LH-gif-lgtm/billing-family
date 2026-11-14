@@ -141,4 +141,41 @@ public final class TradeReceivableAgingService {
     public record DualAgingReport(LocalDate cutoff, AgingReport invoiceAging,
                                   AgingReport overdueAging, long totalRemainingMinor) {
     }
+
+    /**
+     * 双口径账龄 CSV（UTF-8 BOM，`口径,桶,金额,笔数`）。
+     * 格式与 p5-modern {@code ApprovedFinancePolicy.renderDualAgingCsv} 一致，
+     * 同一场景下两模块输出逐字节可比（金额以元两位小数呈现）。
+     */
+    public String exportCsv(long operatorId, LocalDate cutoff) {
+        DualAgingReport report = dualAging(operatorId, cutoff);
+        StringBuilder csv = new StringBuilder("\uFEFF口径,桶,金额,笔数\n");
+        appendCsvRows(csv, "开票账龄", report.invoiceAging());
+        appendCsvRows(csv, "到期逾期", report.overdueAging());
+        return csv.toString();
+    }
+
+    private static void appendCsvRows(StringBuilder csv, String basis, AgingReport aging) {
+        for (AgingRow row : aging.rows()) {
+            csv.append(csvCell(basis)).append(',')
+                    .append(csvCell(row.label())).append(',')
+                    .append(yuan(row.amountMinor())).append(',')
+                    .append(row.count()).append('\n');
+        }
+    }
+
+    private static String yuan(long amountMinor) {
+        boolean negative = amountMinor < 0;
+        long abs = Math.abs(amountMinor);
+        String text = abs / 100 + "." + (abs % 100 < 10 ? "0" : "") + abs % 100;
+        return negative ? "-" + text : text;
+    }
+
+    private static String csvCell(String value) {
+        String text = value == null ? "" : value;
+        if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
+            text = "'" + text;
+        }
+        return '"' + text.replace("\"", "\"\"") + '"';
+    }
 }

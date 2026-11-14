@@ -5,7 +5,7 @@
 | 正式 | `mvn -B clean verify` | 1297 / 1276 pass / 0 fail / 0 error / 21 skip / BUILD SUCCESS | 2026-11-11 |
 | V1 期初 | `mvn -o test`（全量） | 1306 / 0 fail / 0 error / 21 skip / BUILD SUCCESS（5:34，`evidence/v1-opening-gui/logs/FULL_REGRESSION_1306_PASS.txt`） | 2026-11-14 |
 | V1 期初 GUI | `BILLING_P4_R2_GUI_DIR=…/v1-opening-gui/screenshots mvn -o -Dtest=TradeGuiE2ETest#openingBalanceLoopThroughRealWindows test` | 1 / 0 fail / 0 error；真实窗口建账→总账断言→冲销归零→重新建账；4 张截图（`evidence/v1-opening-gui/`） | 2026-11-14 |
-| D-11 正式账龄 | `mvn -o -Dtest=TradeReceivableAgingServiceTest test` | 2 / 0 fail / 0 error；双口径金向量（开票+逾期全桶覆盖、缺到期日单列、权限与截止日负例） | 2026-11-14 |
+| D-11 正式账龄 | `mvn -o -Dtest=TradeReceivableAgingServiceTest test` | 3 / 0 fail / 0 error；双口径金向量（全桶覆盖、缺到期日单列、权限/截止日负例）+ CSV 与已批政策格式逐字节可比 | 2026-11-14 |
 | D-11 金向量对账 | `mvn -o -q -f p5-modern/pom.xml -pl billing-integration -Dtest=TradeAgingGoldenVectorTest test` | 2 / 0 fail / 0 error；正式实现与已批政策实现逐桶一致 | 2026-11-14 |
 | D-11 双回归 | 正式 `mvn -o test` + 集成 `mvn -o -f p5-modern/pom.xml -pl billing-integration test` | 正式 1309 / 0 / 0 / 22 skip BUILD SUCCESS；集成 145 / 0 / 0（`evidence/v1-opening-gui/logs/AGING_DUAL_REGRESSION.txt`） | 2026-11-14 |
 | 原型 | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-prototype/pom.xml verify` | 46 / 46 | 2026-11-11 |

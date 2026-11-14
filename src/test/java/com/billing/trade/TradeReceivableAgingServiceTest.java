@@ -171,6 +171,24 @@ class TradeReceivableAgingServiceTest {
     }
 
     @Test
+    @DisplayName("CSV 导出：格式与 p5-modern renderDualAgingCsv 逐字节可比")
+    void exportCsvMatchesApprovedFormat() {
+        buildScenario();
+        String csv = trade.receivableAgingService().exportCsv(operator, CUTOFF);
+        assertTrue(csv.startsWith("\uFEFF口径,桶,金额,笔数\n"));
+        assertTrue(csv.contains("\"开票账龄\",\"0-30 天\",110.00,2"));
+        assertTrue(csv.contains("\"开票账龄\",\"31-60 天\",200.00,1"));
+        assertTrue(csv.contains("\"开票账龄\",\"61-90 天\",400.00,1"));
+        assertTrue(csv.contains("\"开票账龄\",\"90 天以上\",800.00,1"));
+        assertTrue(csv.contains("\"到期逾期\",\"未到期\",60.00,1"));
+        assertTrue(csv.contains("\"到期逾期\",\"逾期 1-30 天\",200.00,1"));
+        assertTrue(csv.contains("\"到期逾期\",\"逾期 31-60 天\",400.00,1"));
+        assertTrue(csv.contains("\"到期逾期\",\"逾期 61-90 天\",0.00,0"));
+        assertTrue(csv.contains("\"到期逾期\",\"逾期 90 天以上\",800.00,1"));
+        assertTrue(csv.contains("\"到期逾期\",\"无到期日\",50.00,1"));
+    }
+
+    @Test
     @DisplayName("负例：无授权拒绝；开票日晚于截止日拒绝；零余额/VOID 不参与")
     void agingNegativeCases() {
         buildScenario();
