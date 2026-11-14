@@ -617,3 +617,14 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   无环境变量按设计跳过）；集成 145 / 0 / 0。
 - 边界：读-only，无 UI 出口（后续报表页接线另做）；未接真实账本。
 - 提交：本检查点对应提交见 `git log`（feat(finance) aging）。
+
+## 2026-11-14 D-11=B 账龄 UI 出口检查点
+
+- 工作台「会计」页新增 D-11=B 双口径账龄卡（`TradeWorkbenchController.agingCard`）：
+  截止日选择 + 刷新、开票账龄/到期逾期两张表、汇总行（未结金额/笔数/缺到期日笔数）；
+  无往来浏览权限或读取失败时明确降级提示，不做任何写操作。
+- `TradeGuiE2ETest#openingBalanceLoopThroughRealWindows` 追加会计页账龄断言：
+  期初建账后汇总显示「缺到期日 1 笔」——真实窗口 1 / 0 fail / 0 error，
+  截图已刷新（`evidence/v1-opening-gui/screenshots/opening/`）。
+- 该 GUI 测试方法位于受保护工作区文件 `TradeGuiE2ETest.java`（纯新增，
+  未提交该文件以维持 R6/R7 修改保护边界不变）。

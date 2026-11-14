@@ -31,6 +31,7 @@ import com.billing.trade.security.TradeModule;
 import com.billing.trade.security.InventoryAction;
 import com.billing.trade.service.TradeFinancialReportService.InventoryValuation;
 import com.billing.trade.service.TradeQualityService;
+import com.billing.trade.service.TradeReceivableAgingService;
 import com.billing.ui.PageController;
 import com.billing.ui.ToastCenter;
 import java.math.BigDecimal;
@@ -3094,9 +3095,67 @@ public final class TradeWorkbenchController implements PageController {
         }
         Label t = new Label("已过账凭证（最近 50 张）");
         t.getStyleClass().add("section-title");
-        VBox box = new VBox(10, t, table(rows, "凭证号", "日期", "期间", "借方", "贷方", "状态"));
-        box.getStyleClass().add("card");
-        return box;
+        VBox voucherCard = new VBox(10, t, table(rows, "凭证号", "日期", "期间", "借方", "贷方", "状态"));
+        voucherCard.getStyleClass().add("card");
+        VBox aging = agingCard();
+        aging.getStyleClass().add("card");
+        return new VBox(14, voucherCard, aging);
+    }
+
+    /** D-11=B 双口径应收账龄卡：开票账龄 + 到期逾期；只读，经正式服务与 BROWSE 授权。 */
+    private VBox agingCard() {
+        DatePicker cutoff = new DatePicker(LocalDate.now());
+        cutoff.setId("agingCutoff");
+        Button refresh = new Button("刷新账龄");
+        refresh.setId("agingRefresh");
+        TableView<Row> invoiceTable = table(new ArrayList<>(), "账龄桶", "金额", "笔数");
+        invoiceTable.setId("agingInvoiceTable");
+        invoiceTable.setPrefHeight(230);
+        TableView<Row> overdueTable = table(new ArrayList<>(), "逾期桶", "金额", "笔数");
+        overdueTable.setId("agingOverdueTable");
+        overdueTable.setPrefHeight(320);
+        Label summary = new Label();
+        summary.setId("agingSummary");
+        summary.setWrapText(true);
+        Runnable load = () -> {
+            Long operator = operatorId();
+            if (operator == null) {
+                return;
+            }
+            try {
+                var report = trade.receivableAgingService().dualAging(operator, cutoff.getValue());
+                List<Row> invoice = new ArrayList<>();
+                for (TradeReceivableAgingService.AgingRow row : report.invoiceAging().rows()) {
+                    invoice.add(new Row(row.label(), money(row.amountMinor()),
+                            Integer.toString(row.count())));
+                }
+                List<Row> overdue = new ArrayList<>();
+                for (TradeReceivableAgingService.AgingRow row : report.overdueAging().rows()) {
+                    overdue.add(new Row(row.label(), money(row.amountMinor()),
+                            Integer.toString(row.count())));
+                }
+                invoiceTable.getItems().setAll(invoice);
+                overdueTable.getItems().setAll(overdue);
+                summary.setText("截至 " + cutoff.getValue() + "：未结 "
+                        + money(report.totalRemainingMinor()) + "，"
+                        + report.invoiceAging().openItems() + " 笔；缺到期日 "
+                        + report.overdueAging().missingDueDate()
+                        + " 笔（单列「无到期日」，不推断，不自动坏账）。");
+            } catch (com.billing.trade.security.TradeAccessDeniedException denied) {
+                invoiceTable.getItems().clear();
+                overdueTable.getItems().clear();
+                summary.setText("当前身份没有往来浏览权限，账龄不可见。");
+            } catch (RuntimeException failure) {
+                summary.setText("账龄读取失败：" + rootMessage(failure));
+            }
+        };
+        refresh.setOnAction(event -> load.run());
+        load.run();
+        Label title = new Label("D-11=B 双口径应收账龄（开票口径 + 到期逾期）");
+        title.getStyleClass().add("section-title");
+        return new VBox(10, title, new HBox(10, new Label("截止日"), cutoff, refresh),
+                summary, new Label("开票账龄"), invoiceTable,
+                new Label("到期逾期"), overdueTable);
     }
 
     // =====================================================================
