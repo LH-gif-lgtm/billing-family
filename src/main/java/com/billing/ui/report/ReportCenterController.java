@@ -1601,8 +1601,7 @@ public class ReportCenterController implements PageController {
     }
 
     private String tradeMoney(long minor) {
-        return java.text.NumberFormat.getCurrencyInstance(java.util.Locale.CHINA)
-                .format(java.math.BigDecimal.valueOf(minor, 2));
+        return com.billing.domain.Money.ofMinor(minor).format();
     }
 
     private void setTradeState(Tab tab, String message) {
