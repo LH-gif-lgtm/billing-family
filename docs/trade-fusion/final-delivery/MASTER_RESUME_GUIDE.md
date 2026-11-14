@@ -651,3 +651,11 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   异人审核退货流程）≡ modern `TradeProfitGoldenVectorTest` 4/0/0/0。
 - 双回归：正式 1314 / 0 / 0 / 22 skip BUILD SUCCESS；集成 149 / 0 / 0。
 - 边界：只读；未接 UI 出口（毛利/周转报表页接线后续做）；未接真实账本。
+
+## 2026-11-14 毛利/周转 UI 出口检查点
+
+- 「会计」页新增 D-08=A/D-09=A/D-10=A 毛利与库存周转卡（`grossProfitCard`）：
+  显式期间（起止 DatePicker）+ 刷新；汇总行输出净销售/退货/销售成本/毛利与
+  期初/期末/平均库存、周转率、周转天数；无权限或失败时明确降级提示，只读。
+- `TradeGuiE2ETest#openingBalanceLoopThroughRealWindows` 追加毛利卡断言
+  （毛利 ¥0.00、期末库存 ¥1,000.00）；真实窗口 1 / 0 fail / 0 error。

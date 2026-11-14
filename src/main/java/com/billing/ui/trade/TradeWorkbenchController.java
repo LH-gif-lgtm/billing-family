@@ -3099,7 +3099,53 @@ public final class TradeWorkbenchController implements PageController {
         voucherCard.getStyleClass().add("card");
         VBox aging = agingCard();
         aging.getStyleClass().add("card");
-        return new VBox(14, voucherCard, aging);
+        VBox profit = grossProfitCard();
+        profit.getStyleClass().add("card");
+        return new VBox(14, voucherCard, aging, profit);
+    }
+
+    /** D-08=A/D-09=A/D-10=A 毛利与库存周转卡：显式期间、只读、经正式服务。 */
+    private VBox grossProfitCard() {
+        DatePicker gpFrom = new DatePicker(LocalDate.now().withDayOfMonth(1));
+        gpFrom.setId("gpFrom");
+        DatePicker gpTo = new DatePicker(LocalDate.now());
+        gpTo.setId("gpTo");
+        Button refresh = new Button("刷新毛利");
+        refresh.setId("gpRefresh");
+        Label summary = new Label();
+        summary.setId("gpSummary");
+        summary.setWrapText(true);
+        Runnable load = () -> {
+            Long operator = operatorId();
+            if (operator == null) {
+                return;
+            }
+            try {
+                var report = trade.grossProfitService().report(operator,
+                        gpFrom.getValue(), gpTo.getValue());
+                summary.setText("D-09=A 净销售 " + money(report.netSalesMinor())
+                        + "，退货 " + money(report.returnsMinor())
+                        + "，销售成本 " + money(report.salesCostMinor())
+                        + "，毛利 " + money(report.grossProfitMinor())
+                        + "；D-10=A 期初库存 " + money(report.inventoryOpeningMinor())
+                        + "，期末库存 " + money(report.inventoryClosingMinor())
+                        + "，平均库存 " + report.averageInventory().toPlainString()
+                        + (report.turnoverDefined()
+                                ? "，周转率 " + report.turnover().toPlainString()
+                                + "，周转天数 " + report.daysPerTurn().toPlainString() + " 天。"
+                                : "，周转率未定义（平均库存为 0）。"));
+            } catch (com.billing.trade.security.TradeAccessDeniedException denied) {
+                summary.setText("当前身份没有往来浏览权限，毛利与周转不可见。");
+            } catch (RuntimeException failure) {
+                summary.setText("毛利读取失败：" + rootMessage(failure));
+            }
+        };
+        refresh.setOnAction(event -> load.run());
+        load.run();
+        Label title = new Label("D-08=A/D-09=A/D-10=A 毛利与库存周转（显式期间）");
+        title.getStyleClass().add("section-title");
+        return new VBox(10, title, new HBox(10, new Label("期间"), gpFrom, gpTo, refresh),
+                summary);
     }
 
     /** D-11=B 双口径应收账龄卡：开票账龄 + 到期逾期；只读，经正式服务与 BROWSE 授权。 */
