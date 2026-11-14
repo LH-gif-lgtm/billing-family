@@ -3108,6 +3108,33 @@ public final class TradeWorkbenchController implements PageController {
         cutoff.setId("agingCutoff");
         Button refresh = new Button("刷新账龄");
         refresh.setId("agingRefresh");
+        Button export = new Button("导出 CSV");
+        export.setId("agingExport");
+        export.setOnAction(event -> {
+            Long currentOperator = operatorId();
+            if (currentOperator == null) {
+                return;
+            }
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle("导出双口径应收账龄");
+            chooser.setInitialFileName("receivable-aging-" + cutoff.getValue() + ".csv");
+            chooser.getExtensionFilters().add(
+                    new javafx.stage.FileChooser.ExtensionFilter("CSV", "*.csv"));
+            java.io.File target = chooser.showSaveDialog(
+                    refresh.getScene() == null ? null : refresh.getScene().getWindow());
+            if (target == null) {
+                return;
+            }
+            try {
+                String csv = trade.receivableAgingService().exportCsv(currentOperator,
+                        cutoff.getValue());
+                java.nio.file.Files.writeString(target.toPath(), csv,
+                        java.nio.charset.StandardCharsets.UTF_8);
+                ToastCenter.show("已导出双口径应收账龄 CSV。");
+            } catch (RuntimeException | java.io.IOException ex) {
+                ToastCenter.show("导出失败：" + ex.getMessage());
+            }
+        });
         TableView<Row> invoiceTable = table(new ArrayList<>(), "账龄桶", "金额", "笔数");
         invoiceTable.setId("agingInvoiceTable");
         invoiceTable.setPrefHeight(230);
@@ -3153,7 +3180,7 @@ public final class TradeWorkbenchController implements PageController {
         load.run();
         Label title = new Label("D-11=B 双口径应收账龄（开票口径 + 到期逾期）");
         title.getStyleClass().add("section-title");
-        return new VBox(10, title, new HBox(10, new Label("截止日"), cutoff, refresh),
+        return new VBox(10, title, new HBox(10, new Label("截止日"), cutoff, refresh, export),
                 summary, new Label("开票账龄"), invoiceTable,
                 new Label("到期逾期"), overdueTable);
     }

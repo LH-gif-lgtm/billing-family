@@ -628,3 +628,10 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   截图已刷新（`evidence/v1-opening-gui/screenshots/opening/`）。
 - 该 GUI 测试方法位于受保护工作区文件 `TradeGuiE2ETest.java`（纯新增，
   未提交该文件以维持 R6/R7 修改保护边界不变）。
+
+## 2026-11-14 账龄 CSV 导出按钮检查点
+
+- 「会计」页账龄卡新增「导出 CSV」按钮（`agingExport`）：FileChooser 保存、
+  UTF-8 写出 `trade.receivableAgingService().exportCsv`（与 p5-modern
+  已批政策格式逐字节可比），失败 Toast 提示；无写库行为。
+- 真实窗口 GUI E2E 重跑 1 / 0 fail / 0 error（截图 19:57 后再刷新）。
