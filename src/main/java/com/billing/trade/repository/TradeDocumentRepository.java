@@ -137,10 +137,10 @@ public final class TradeDocumentRepository {
         }
     }
 
-    /** 期初建账防重复：同一日期只允许期初单据存在。 */
+    /** 期初建账防重复：同一日期只允许一张有效期初单据（已冲销的 VOIDED 不占用日期）。 */
     public boolean existsOpeningBalance(LocalDate date) {
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
-                "SELECT 1 FROM biz_document WHERE document_type=? AND document_date=? LIMIT 1")) {
+                "SELECT 1 FROM biz_document WHERE document_type=? AND document_date=? AND status<>'VOIDED' LIMIT 1")) {
             ps.setString(1, TradeDocumentType.OPENING_BALANCE.name());
             ps.setString(2, Formatters.toDb(date));
             try (ResultSet rs = ps.executeQuery()) {
@@ -148,6 +148,38 @@ public final class TradeDocumentRepository {
             }
         } catch (SQLException e) {
             throw new DbException("检查期初单据失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 某日期当前有效（POSTED）的期初单据；冲销按此集合反向。 */
+    public List<Long> findPostedOpeningBalanceDocumentIds(LocalDate date) {
+        List<Long> ids = new ArrayList<>();
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id FROM biz_document WHERE document_type=? AND document_date=? AND status='POSTED' ORDER BY id")) {
+            ps.setString(1, TradeDocumentType.OPENING_BALANCE.name());
+            ps.setString(2, Formatters.toDb(date));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    ids.add(rs.getLong(1));
+                }
+            }
+            return ids;
+        } catch (SQLException e) {
+            throw new DbException("读取期初单据失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 期初冲销下游保护：期初日期及之后不允许存在任何非草稿业务单据。 */
+    public boolean existsBusinessDocumentOnOrAfter(LocalDate date) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT 1 FROM biz_document WHERE document_date>=? AND document_type<>? AND status<>'DRAFT' LIMIT 1")) {
+            ps.setString(1, Formatters.toDb(date));
+            ps.setString(2, TradeDocumentType.OPENING_BALANCE.name());
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new DbException("检查下游业务单据失败：" + e.getMessage(), e);
         }
     }
 

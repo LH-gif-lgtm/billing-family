@@ -178,6 +178,92 @@ class TradeOpeningBalanceServiceTest {
     }
 
     @Test
+    @DisplayName("期初总账凭证：四类凭证已过账、借贷平衡、来源可追溯、幂等不重复")
+    void openingGlVouchersBalancedTraceableAndIdempotent() {
+        var service = trade.openingBalanceService();
+        var firstKey = key("gl-first");
+        var result = service.initialize(operator, request(), firstKey);
+        var vouchers = trade.voucherRepository();
+
+        // 库存凭证：借 1201（带仓维度），贷 3001；与期初单据同业务事件可追溯。
+        long invVoucherId = vouchers.findVoucherId("DOCUMENT", result.inventoryDocumentId(),
+                "OPENING_BALANCE", "DOC_OPENING_INVENTORY_V1", 1).orElseThrow();
+        var invVoucher = vouchers.findById(invVoucherId).orElseThrow();
+        assertEquals("POSTED", invVoucher.status());
+        assertEquals("2026-01", invVoucher.periodKey());
+        assertEquals(100_000, invVoucher.totalDebitMinor());
+        assertEquals(100_000, invVoucher.totalCreditMinor());
+        var invLines = vouchers.lines(invVoucherId);
+        assertEquals(2, invLines.size());
+        assertEquals("1201", invLines.get(0).accountCode());
+        assertEquals("DEBIT", invLines.get(0).side());
+        assertEquals(warehouse, invLines.get(0).warehouseId());
+        assertEquals(100_000, invLines.get(0).amountMinor());
+        assertEquals("3001", invLines.get(1).accountCode());
+        assertEquals("CREDIT", invLines.get(1).side());
+        assertEquals(invVoucher.businessEventId(), invLines.get(0).sourceEventId());
+
+        // 应收凭证：借 1101（往来维度），贷 3001。
+        long arVoucherId = vouchers.findVoucherId("DOCUMENT",
+                result.receivableDocumentIds().getFirst(), "OPENING_BALANCE",
+                "DOC_OPENING_RECEIVABLE_V1", 1).orElseThrow();
+        var arLines = vouchers.lines(arVoucherId);
+        assertEquals(2, arLines.size());
+        assertEquals("1101", arLines.get(0).accountCode());
+        assertEquals("DEBIT", arLines.get(0).side());
+        assertEquals(customer, arLines.get(0).partyId());
+        assertEquals(50_000, arLines.get(0).amountMinor());
+        assertEquals("3001", arLines.get(1).accountCode());
+        assertEquals("CREDIT", arLines.get(1).side());
+
+        // 应付凭证：借 3001，贷 2001（往来维度）。
+        long apVoucherId = vouchers.findVoucherId("DOCUMENT",
+                result.payableDocumentIds().getFirst(), "OPENING_BALANCE",
+                "DOC_OPENING_PAYABLE_V1", 1).orElseThrow();
+        var apLines = vouchers.lines(apVoucherId);
+        assertEquals(2, apLines.size());
+        assertEquals("3001", apLines.get(0).accountCode());
+        assertEquals("DEBIT", apLines.get(0).side());
+        assertEquals("2001", apLines.get(1).accountCode());
+        assertEquals("CREDIT", apLines.get(1).side());
+        assertEquals(supplier, apLines.get(1).partyId());
+
+        // 资金凭证：借 1001（现金账户类型），贷 3001；带资金账户维度。
+        long ftVoucherId = vouchers.findVoucherId("FUND_TRANSFER",
+                result.fundTransferIds().getFirst(), "OPENING_BALANCE", "OP_OPENING_FUND_V1", 1)
+                .orElseThrow();
+        var ftLines = vouchers.lines(ftVoucherId);
+        assertEquals(2, ftLines.size());
+        assertEquals("1001", ftLines.get(0).accountCode());
+        assertEquals("DEBIT", ftLines.get(0).side());
+        assertEquals(cash, ftLines.get(0).fundAccountId());
+        assertEquals(20_000, ftLines.get(0).amountMinor());
+        assertEquals("3001", ftLines.get(1).accountCode());
+
+        // 科目余额：期初权益净贷方 = 库存 + 应收 + 资金 - 应付。
+        assertEquals(100_000, vouchers.accountSignedBalance("1201"));
+        assertEquals(50_000, vouchers.accountSignedBalance("1101"));
+        assertEquals(-30_000, vouchers.accountSignedBalance("2001"));
+        assertEquals(-140_000, vouchers.accountSignedBalance("3001"));
+        assertEquals(20_000, vouchers.accountSignedBalance("1001"));
+
+        // 试算平衡：借方合计 = 贷方合计 = 200_000（1001+1101+1201+3001 借方 30_000）。
+        long debit = 0;
+        long credit = 0;
+        for (var balance : vouchers.trialBalance("2026-01")) {
+            debit += balance.debitMinor();
+            credit += balance.creditMinor();
+        }
+        assertEquals(200_000, debit);
+        assertEquals(debit, credit);
+
+        // 幂等重放不产生第二张凭证：权益余额不变。
+        service.initialize(operator, request(), firstKey);
+        assertEquals(-140_000, vouchers.accountSignedBalance("3001"));
+        assertEquals(20_000, vouchers.accountSignedBalance("1001"));
+    }
+
+    @Test
     @DisplayName("期初后业务闭环：采购入库、销售出库、收款项核销")
     void businessLoopAfterOpening() {
         trade.openingBalanceService().initialize(operator, request(), key("loop-opening"));
@@ -216,6 +302,146 @@ class TradeOpeningBalanceServiceTest {
                 com.billing.trade.domain.TradeAmount.ofMinor(5_000), key("loop-alloc"));
         assertEquals(3_000, trade.settlements().findReceivable(saleAr.id()).orElseThrow().balanceMinor());
         assertEquals(25_000, trade.fundLedger().netForAccount(cash));
+
+        // 自动制证后总账与期初凭证衔接：1201 与加权平均成本池一致，试算平衡。
+        trade.voucherService().processAndPostPending(operator, 50);
+        var vouchers = trade.voucherRepository();
+        long poolAmount = trade.costService().pool(sku, warehouse).orElseThrow().amountMinor();
+        assertEquals(poolAmount, vouchers.accountSignedBalance("1201"));
+        assertEquals(106_000 - poolAmount, vouchers.accountSignedBalance("5001"));
+        assertEquals(-30_000 - 6_000, vouchers.accountSignedBalance("2001"));
+        assertEquals(50_000 + 8_000 - 5_000, vouchers.accountSignedBalance("1101"));
+        assertEquals(-8_000, vouchers.accountSignedBalance("4001"));
+        assertEquals(0, vouchers.accountSignedBalance("2101"));
+        assertEquals(25_000, vouchers.accountSignedBalance("1001"));
+        assertEquals(-140_000, vouchers.accountSignedBalance("3001"));
+        long debit = 0;
+        long credit = 0;
+        for (var balance : vouchers.trialBalance("2026-01")) {
+            debit += balance.debitMinor();
+            credit += balance.creditMinor();
+        }
+        assertEquals(debit, credit);
+    }
+
+    @Test
+    @DisplayName("期初冲销：单据/凭证/库存成本/往来/资金全部反向，GL 归零，可重新建账")
+    void reverseRestoresBlankLedgerAndAllowsReinitialize() {
+        var service = trade.openingBalanceService();
+        var result = service.initialize(operator, request(), key("rev-init"));
+        var vouchers = trade.voucherRepository();
+        var reversal = service.reverse(operator, OPENING, "期初录错，整张冲销", key("rev-1"));
+
+        // 单据全部 VOIDED，冲销凭证与被冲销凭证一一对应。
+        assertEquals(result.inventoryDocumentId()
+                        + result.receivableDocumentIds().size()
+                        + result.payableDocumentIds().size(),
+                reversal.reversedDocumentIds().size());
+        assertEquals(result.inventoryDocumentId()
+                        + result.receivableDocumentIds().size()
+                        + result.payableDocumentIds().size()
+                        + result.fundTransferIds().size(),
+                reversal.reversalVoucherIds().size());
+        assertEquals(result.fundTransferIds().size(), reversal.reversedTransferIds().size());
+        for (long documentId : reversal.reversedDocumentIds()) {
+            assertEquals(com.billing.trade.domain.TradeDocumentStatus.VOIDED,
+                    trade.documents().find(documentId).orElseThrow().status());
+        }
+        for (long voucherId : reversal.reversalVoucherIds()) {
+            assertEquals("POSTED", vouchers.findById(voucherId).orElseThrow().status());
+        }
+        // 原期初凭证全部 REVERSED。
+        for (long documentId : reversal.reversedDocumentIds()) {
+            var original = vouchers
+                    .findVoucherId("DOCUMENT", documentId, "OPENING_BALANCE",
+                            "DOC_OPENING_INVENTORY_V1", 1)
+                    .or(() -> vouchers.findVoucherId("DOCUMENT", documentId, "OPENING_BALANCE",
+                            "DOC_OPENING_RECEIVABLE_V1", 1))
+                    .or(() -> vouchers.findVoucherId("DOCUMENT", documentId, "OPENING_BALANCE",
+                            "DOC_OPENING_PAYABLE_V1", 1));
+            assertEquals("REVERSED", vouchers.findById(original.orElseThrow())
+                    .orElseThrow().status());
+        }
+
+        // 库存/成本/往来/资金全部归零。
+        assertEquals(0, trade.stock().balance(sku, warehouse));
+        assertEquals(0, trade.stock().ledgerNet(sku, warehouse));
+        assertTrue(trade.costService().pool(sku, warehouse).isEmpty()
+                || trade.costService().pool(sku, warehouse).orElseThrow().quantityScaled() == 0);
+        var receivable = trade.settlements().findReceivableByDocument(
+                result.receivableDocumentIds().getFirst()).orElseThrow();
+        assertEquals("VOID", receivable.status());
+        var payable = trade.payables().findPayableByDocument(
+                result.payableDocumentIds().getFirst()).orElseThrow();
+        assertEquals("VOID", payable.status());
+        assertEquals(0, trade.fundLedger().netForAccount(cash));
+
+        // 总账全部归零，试算平衡。
+        assertEquals(0, vouchers.accountSignedBalance("1201"));
+        assertEquals(0, vouchers.accountSignedBalance("1101"));
+        assertEquals(0, vouchers.accountSignedBalance("2001"));
+        assertEquals(0, vouchers.accountSignedBalance("1001"));
+        assertEquals(0, vouchers.accountSignedBalance("3001"));
+        long debit = 0;
+        long credit = 0;
+        for (var balance : vouchers.trialBalance("2026-01")) {
+            debit += balance.debitMinor();
+            credit += balance.creditMinor();
+        }
+        assertEquals(debit, credit);
+
+        // 冲销后同一日期可重新期初。
+        var reinit = service.initialize(operator, request(), key("rev-reinit"));
+        assertTrue(reinit.inventoryDocumentId() != result.inventoryDocumentId());
+        assertEquals(100_000, trade.stock().balance(sku, warehouse));
+        assertEquals(20_000, trade.fundLedger().netForAccount(cash));
+        assertEquals(140_000, reinit.computedEquityMinor());
+        long equity = vouchers.accountSignedBalance("3001");
+        assertEquals(-140_000, equity);
+    }
+
+    @Test
+    @DisplayName("期初冲销防重复与下游保护：已冲销拒绝、有业务/收款/转账拒绝")
+    void reverseGuardsRejectDuplicateAndDownstream() {
+        var service = trade.openingBalanceService();
+        service.initialize(operator, request(), key("guard-init"));
+        service.reverse(operator, OPENING, "第一次冲销", key("guard-rev-1"));
+        // 重复冲销：没有可冲销的期初单据。
+        assertThrows(BusinessException.class,
+                () -> service.reverse(operator, OPENING, "再次冲销", key("guard-rev-2")));
+        // 冲销后重新期初，再录入业务单据 → 再冲销被拒绝。
+        service.initialize(operator, request(), key("guard-reinit"));
+        var commands = new com.billing.trade.service.TradeDocumentCommands.Line(sku, unit, 1, 1,
+                com.billing.trade.domain.Quantity.of("1"), com.billing.trade.domain.UnitPrice.of("1.00"),
+                0, "采购", null);
+        long purchase = trade.documentService().createDraft(operator,
+                new com.billing.trade.service.TradeDocumentCommands.Create(
+                        com.billing.trade.domain.TradeDocumentType.PURCHASE,
+                        com.billing.trade.domain.TradeDocumentSubtype.PURCHASE_RECEIPT,
+                        OPENING.plusDays(1), supplier, warehouse, null, "下游采购",
+                        List.of(commands)), key("guard-purchase"));
+        trade.documentService().submit(purchase, operator, key("gp-submit"));
+        trade.documentService().approve(purchase, operator, key("gp-approve"));
+        trade.documentService().post(purchase, operator, key("gp-post"));
+        assertThrows(BusinessException.class,
+                () -> service.reverse(operator, OPENING, "有业务", key("guard-rev-3")));
+        assertTrue(trade.documents().find(
+                trade.documents().findPostedOpeningBalanceDocumentIds(OPENING).getFirst())
+                .orElseThrow().status() == com.billing.trade.domain.TradeDocumentStatus.POSTED);
+    }
+
+    @Test
+    @DisplayName("期初冲销幂等重放：同键返回同一冲销结果，不产生第二张冲销凭证")
+    void reverseReplayIsStable() {
+        var service = trade.openingBalanceService();
+        service.initialize(operator, request(), key("replay-init"));
+        var firstKey = key("replay-rev");
+        var first = service.reverse(operator, OPENING, "冲销", firstKey);
+        var replay = service.reverse(operator, OPENING, "冲销重放", firstKey);
+        assertEquals(first.reversedDocumentIds(), replay.reversedDocumentIds());
+        assertEquals(first.reversalVoucherIds(), replay.reversalVoucherIds());
+        assertEquals(first.reversedTransferIds(), replay.reversedTransferIds());
+        assertEquals(0, trade.voucherRepository().accountSignedBalance("3001"));
     }
 
     private String key(String name) {

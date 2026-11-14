@@ -11,6 +11,7 @@ import com.billing.trade.domain.TradeDocumentLine;
 import com.billing.trade.domain.TradeDocumentStatus;
 import com.billing.trade.domain.TradeDocumentSubtype;
 import com.billing.trade.domain.TradeDocumentType;
+import com.billing.trade.repository.TradeCostRepository;
 import com.billing.trade.repository.TradeDocumentRepository;
 import com.billing.trade.repository.TradeFundTransferRepository;
 import com.billing.trade.repository.TradePayableRepository;
@@ -35,7 +36,11 @@ import java.util.Set;
  * <ul>
  *   <li>库存：单据行 + 库存流水 + 成本池/成本层/成本分录（金额为期初价值）；</li>
  *   <li>应收/应付：每家往来一张期初单据 + 应收/应付子账；</li>
- *   <li>资金：从“期初权益”资金账户转入各资金账户，形成期初资金净额。</li>
+ *   <li>资金：从“期初权益”资金账户转入各资金账户，形成期初资金净额；</li>
+ *   <li>总账：每张期初单据/资金转入同步生成一张已过账平衡凭证——
+ *       库存 Dr 1201 / Cr 3001；应收 Dr 1101 / Cr 3001；
+ *       应付 Dr 3001 / Cr 2001；资金 Dr 1001或1002 / Cr 3001。
+ *       凭证分录携带往来/资金/仓维度，可追溯到源单据。</li>
  * </ul>
  *
  * <p>边界：同一日期只允许初始化一次；幂等键重放返回同一结果；全程审计；
@@ -101,6 +106,7 @@ public final class TradeOpeningBalanceService {
     private final TradeSettlementRepository settlements;
     private final TradePayableRepository payables;
     private final TradeFundTransferRepository fundTransfers;
+    private final TradeVoucherService voucherService;
     private final TradePeriodRepository periods;
     private final TradeAuthorizationService authorization;
     private final TradeAuditService audit;
@@ -113,6 +119,7 @@ public final class TradeOpeningBalanceService {
                                       TradeSettlementRepository settlements,
                                       TradePayableRepository payables,
                                       TradeFundTransferRepository fundTransfers,
+                                      TradeVoucherService voucherService,
                                       TradePeriodRepository periods,
                                       TradeAuthorizationService authorization,
                                       TradeAuditService audit,
@@ -124,6 +131,7 @@ public final class TradeOpeningBalanceService {
         this.settlements = Objects.requireNonNull(settlements);
         this.payables = Objects.requireNonNull(payables);
         this.fundTransfers = Objects.requireNonNull(fundTransfers);
+        this.voucherService = Objects.requireNonNull(voucherService);
         this.periods = Objects.requireNonNull(periods);
         this.authorization = Objects.requireNonNull(authorization);
         this.audit = Objects.requireNonNull(audit);
@@ -192,13 +200,22 @@ public final class TradeOpeningBalanceService {
             }
             TradeDocument document = documents.find(inventoryDocumentId).orElseThrow();
             int index = 0;
+            List<TradeVoucherService.Line> glLines = new ArrayList<>();
             for (TradeDocumentLine line : document.lines()) {
                 InventoryOpening opening = request.inventory().get(index++);
                 if (line.skuId() != opening.skuId()) {
                     throw new BusinessException("期初库存行与请求顺序不一致，拒绝写入。");
                 }
                 costs.recordInbound(document, line, opening.warehouseId(), eventId);
+                glLines.add(new TradeVoucherService.Line("1201", "DEBIT", line.amountMinor(),
+                        null, null, opening.warehouseId(), "期初库存"));
             }
+            // 期初库存总账凭证：借 1201 库存商品，贷 3001 期初权益。
+            glLines.add(new TradeVoucherService.Line("3001", "CREDIT", inventoryAmount,
+                    null, null, null, "期初权益"));
+            voucherService.createOrPostOpeningVoucher(operatorId, request.openingDate(),
+                    "DOCUMENT", inventoryDocumentId, "OPENING_BALANCE",
+                    "DOC_OPENING_INVENTORY_V1", "期初建账-库存", eventId.value(), glLines);
         }
         List<Long> receivableDocs = new ArrayList<>();
         long receivableTotal = 0;
@@ -214,6 +231,14 @@ public final class TradeOpeningBalanceService {
                     eventId.value());
             settlements.insertReceivable(documentId, opening.partyId(), opening.amountMinor(),
                     opening.dueDate());
+            // 期初应收总账凭证：借 1101 应收账款，贷 3001 期初权益。
+            voucherService.createOrPostOpeningVoucher(operatorId, request.openingDate(),
+                    "DOCUMENT", documentId, "OPENING_BALANCE", "DOC_OPENING_RECEIVABLE_V1",
+                    "期初建账-应收", eventId.value(), List.of(
+                            new TradeVoucherService.Line("1101", "DEBIT", opening.amountMinor(),
+                                    opening.partyId(), null, null, "期初应收"),
+                            new TradeVoucherService.Line("3001", "CREDIT", opening.amountMinor(),
+                                    null, null, null, "期初权益")));
             receivableDocs.add(documentId);
             receivableTotal += opening.amountMinor();
         }
@@ -231,6 +256,14 @@ public final class TradeOpeningBalanceService {
                     eventId.value());
             payables.insertPayable(documentId, opening.partyId(), opening.amountMinor(),
                     opening.dueDate());
+            // 期初应付总账凭证：借 3001 期初权益，贷 2001 应付账款。
+            voucherService.createOrPostOpeningVoucher(operatorId, request.openingDate(),
+                    "DOCUMENT", documentId, "OPENING_BALANCE", "DOC_OPENING_PAYABLE_V1",
+                    "期初建账-应付", eventId.value(), List.of(
+                            new TradeVoucherService.Line("3001", "DEBIT", opening.amountMinor(),
+                                    null, null, null, "期初权益"),
+                            new TradeVoucherService.Line("2001", "CREDIT", opening.amountMinor(),
+                                    opening.partyId(), null, null, "期初应付")));
             payableDocs.add(documentId);
             payableTotal += opening.amountMinor();
         }
@@ -249,6 +282,16 @@ public final class TradeOpeningBalanceService {
                         opening.amountMinor(), eventId.value());
                 fundTransfers.insertLedger(transferId, opening.fundAccountId(), "IN",
                         opening.amountMinor(), eventId.value());
+                // 期初资金总账凭证：借 1001/1002（按资金账户类型），贷 3001 期初权益。
+                voucherService.createOrPostOpeningVoucher(operatorId, request.openingDate(),
+                        "FUND_TRANSFER", transferId, "OPENING_BALANCE", "OP_OPENING_FUND_V1",
+                        "期初建账-资金", eventId.value(), List.of(
+                                new TradeVoucherService.Line(
+                                        voucherService.fundAccountGlCode(opening.fundAccountId()),
+                                        "DEBIT", opening.amountMinor(), null,
+                                        opening.fundAccountId(), null, "期初资金"),
+                                new TradeVoucherService.Line("3001", "CREDIT",
+                                        opening.amountMinor(), null, null, null, "期初权益")));
                 transferIds.add(transferId);
                 fundTotal += opening.amountMinor();
             }
@@ -325,6 +368,186 @@ public final class TradeOpeningBalanceService {
                 referenceDocumentId.fundTransferIds(),
                 receivableTotal, payableTotal, fundTotal,
                 inventoryAmount + receivableTotal + fundTotal - payableTotal);
+    }
+
+    // ============================ 期初冲销与重新初始化 ============================
+
+    /** 期初冲销结果：被冲销单据、冲销凭证与被冲销转账。 */
+    public record ReversalResult(LocalDate openingDate, List<Long> reversedDocumentIds,
+                                 List<Long> reversalVoucherIds, List<Long> reversedTransferIds) {
+        public ReversalResult {
+            reversedDocumentIds = List.copyOf(reversedDocumentIds);
+            reversalVoucherIds = List.copyOf(reversalVoucherIds);
+            reversedTransferIds = List.copyOf(reversedTransferIds);
+        }
+    }
+
+    /**
+     * 冲销某日期的整张期初：单据 VOIDED、冲销凭证反向过账、库存/成本池还原、
+     * 往来子账置 VOID、资金转账补偿并置 REVERSED。冲销后同一日期可重新期初。
+     *
+     * <p>下游保护：期初日期及之后存在任何非草稿业务单据、有效收/付款或非期初资金转账时拒绝；
+     * 期初应收/应付已被核销或付款时拒绝。全程审计，失败随事务回滚。
+     */
+    public ReversalResult reverse(long operatorId, LocalDate openingDate, String reason,
+                                  String idempotencyKey) {
+        Objects.requireNonNull(openingDate, "期初日期不能为空");
+        requireText(reason, "冲销原因");
+        requireText(idempotencyKey, "幂等键");
+        for (TradeModule module : List.of(TradeModule.INVENTORY, TradeModule.RECEIVABLE_PAYABLE,
+                TradeModule.FUND, TradeModule.MASTER_DATA)) {
+            authorization.require(operatorId, module, TradeOperation.EXECUTE);
+        }
+        IdempotencyRequest idempotencyRequest = IdempotencyRequest.of(
+                IdempotencyKey.of("trade.opening.balance.reverse", idempotencyKey),
+                "opening.balance.reverse", fingerprintReversal(openingDate));
+        var result = idempotency.execute(idempotencyRequest,
+                () -> encodeReversalResult(reverseInside(operatorId, openingDate, reason)));
+        ReversalInternal internal = parseReversalResult(result.resultReference());
+        return new ReversalResult(openingDate, internal.documentIds(), internal.voucherIds(),
+                internal.transferIds());
+    }
+
+    private ReversalInternal reverseInside(long operatorId, LocalDate openingDate, String reason) {
+        if (!periods.isOpen(openingDate)) {
+            throw new BusinessException("期初日期所在业务期间未开放，禁止冲销。");
+        }
+        List<Long> documentIds = documents.findPostedOpeningBalanceDocumentIds(openingDate);
+        if (documentIds.isEmpty()) {
+            throw new BusinessException("该日期没有可冲销的期初建账单据。");
+        }
+        List<String> eventIds = documentIds.stream()
+                .map(id -> documents.find(id).orElseThrow().businessEventId())
+                .distinct().toList();
+        if (documents.existsBusinessDocumentOnOrAfter(openingDate)) {
+            throw new BusinessException("期初之后已存在业务单据，禁止冲销期初。");
+        }
+        if (settlements.existsNonVoidPaymentOnOrAfter(openingDate)) {
+            throw new BusinessException("期初之后已存在收款，禁止冲销期初。");
+        }
+        if (payables.existsNonVoidDisbursementOnOrAfter(openingDate)) {
+            throw new BusinessException("期初之后已存在付款，禁止冲销期初。");
+        }
+        if (fundTransfers.existsPostedTransferOnOrAfterExcludingEvents(openingDate, eventIds)) {
+            throw new BusinessException("期初之后已存在资金转账，禁止冲销期初。");
+        }
+        String actor = "operator:" + operatorId;
+        var eventId = audit.beginEvent(actor, "opening.balance.reverse", "trade.opening",
+                "OPENING_BALANCE", openingDate.toString(), null, null,
+                Map.of("documents", documentIds.size(), "reason", reason));
+        List<Long> voucherIds = new ArrayList<>();
+        for (long documentId : documentIds) {
+            TradeDocument document = documents.find(documentId).orElseThrow();
+            var receivable = settlements.findReceivableByDocument(documentId);
+            var payable = payables.findPayableByDocument(documentId);
+            var entries = costs.entriesForDocument(documentId);
+            if (receivable.isPresent()) {
+                settlements.voidReceivable(documentId);
+                if (!"VOID".equals(settlements.findReceivableByDocument(documentId)
+                        .orElseThrow().status())) {
+                    throw new BusinessException("期初应收已被收款/核销，禁止冲销期初。");
+                }
+                voucherIds.add(voucherService.createOrPostOpeningReversalVoucher(operatorId,
+                        openingDate, "DOCUMENT", documentId, "DOC_OPENING_RECEIVABLE_V1",
+                        "DOC_OPENING_RECEIVABLE_REVERSAL_V1", "期初冲销-应收", eventId.value()));
+            } else if (payable.isPresent()) {
+                payables.voidPayable(documentId);
+                if (!"VOID".equals(payables.findPayableByDocument(documentId)
+                        .orElseThrow().status())) {
+                    throw new BusinessException("期初应付已被付款/核销，禁止冲销期初。");
+                }
+                voucherIds.add(voucherService.createOrPostOpeningReversalVoucher(operatorId,
+                        openingDate, "DOCUMENT", documentId, "DOC_OPENING_PAYABLE_V1",
+                        "DOC_OPENING_PAYABLE_REVERSAL_V1", "期初冲销-应付", eventId.value()));
+            } else if (!entries.isEmpty()) {
+                for (TradeCostRepository.Entry entry : entries) {
+                    if (!"IN".equals(entry.direction()) || "REVERSED".equals(entry.status())) {
+                        continue;
+                    }
+                    stock.applyDelta(entry.skuId(), entry.warehouseId(), -entry.quantityScaled());
+                    stock.insertLedger(documentId, entry.documentLineId(), entry.skuId(),
+                            entry.warehouseId(), "OUT", entry.quantityScaled(), eventId.value());
+                }
+                costs.reverseDocument(document, eventId);
+                voucherIds.add(voucherService.createOrPostOpeningReversalVoucher(operatorId,
+                        openingDate, "DOCUMENT", documentId, "DOC_OPENING_INVENTORY_V1",
+                        "DOC_OPENING_INVENTORY_REVERSAL_V1", "期初冲销-库存", eventId.value()));
+            } else {
+                throw new BusinessException("无法识别的期初单据：" + document.documentNo());
+            }
+            documents.markVoided(documentId, document.version(), operatorId, reason,
+                    eventId.value());
+            documents.insertHistory(documentId, TradeDocumentStatus.POSTED,
+                    TradeDocumentStatus.VOIDED, "OPENING_REVERSE", operatorId, reason,
+                    eventId.value());
+        }
+        List<Long> transferIds = new ArrayList<>();
+        for (TradeFundTransferRepository.TransferRow row : fundTransfers
+                .findPostedTransfersByEventIds(eventIds)) {
+            // 资金补偿以新转账（目标账户 → 期初权益账户）落地；原转账置 REVERSED。
+            String no = numbers.next("FUND_TRANSFER", "FT", openingDate);
+            long reversalTransferId = fundTransfers.insertTransfer(no, row.toAccountId(),
+                    row.fromAccountId(), row.amountMinor(), openingDate, operatorId,
+                    eventId.value());
+            fundTransfers.insertLedger(reversalTransferId, row.toAccountId(), "OUT",
+                    row.amountMinor(), eventId.value());
+            fundTransfers.insertLedger(reversalTransferId, row.fromAccountId(), "IN",
+                    row.amountMinor(), eventId.value());
+            fundTransfers.markReversed(row.id());
+            voucherIds.add(voucherService.createOrPostOpeningReversalVoucher(operatorId,
+                    openingDate, "FUND_TRANSFER", row.id(), "OP_OPENING_FUND_V1",
+                    "OP_OPENING_FUND_REVERSAL_V1", "期初冲销-资金", eventId.value()));
+            transferIds.add(row.id());
+        }
+        audit.recordAuditForEvent(eventId, actor, "opening.balance.reverse", "trade.opening",
+                "OPENING_BALANCE", openingDate.toString(), null, null, "SUCCESS", null,
+                Map.of("reversedDocuments", documentIds.size(),
+                        "reversalVouchers", voucherIds.size(),
+                        "reversedTransfers", transferIds.size()));
+        return new ReversalInternal(documentIds, voucherIds, transferIds);
+    }
+
+    private record ReversalInternal(List<Long> documentIds, List<Long> voucherIds,
+                                    List<Long> transferIds) {
+    }
+
+    private static String encodeReversalResult(ReversalInternal result) {
+        return "opening-reverse:" + result.documentIds().stream().map(String::valueOf)
+                .reduce((a, b) -> a + "," + b).orElse("")
+                + ";v=" + result.voucherIds().stream().map(String::valueOf)
+                        .reduce((a, b) -> a + "," + b).orElse("")
+                + ";ft=" + result.transferIds().stream().map(String::valueOf)
+                        .reduce((a, b) -> a + "," + b).orElse("");
+    }
+
+    private static ReversalInternal parseReversalResult(String reference) {
+        if (!reference.startsWith("opening-reverse:")) {
+            throw new IllegalStateException("期初冲销幂等结果引用无效。");
+        }
+        String[] parts = reference.substring("opening-reverse:".length()).split(";");
+        List<Long> documentIds = parseIdList(parts.length > 0 ? parts[0] : "");
+        List<Long> voucherIds = parseIdList(parts.length > 1 ? parts[1] : "");
+        List<Long> transferIds = parseIdList(parts.length > 2 ? parts[2] : "");
+        return new ReversalInternal(documentIds, voucherIds, transferIds);
+    }
+
+    private static List<Long> parseIdList(String assignment) {
+        if (assignment == null || assignment.isBlank()) {
+            return List.of();
+        }
+        String value = assignment.contains("=") ? assignment.substring(assignment.indexOf('=') + 1)
+                : assignment;
+        List<Long> ids = new ArrayList<>();
+        for (String id : value.split(",")) {
+            if (!id.isBlank()) {
+                ids.add(Long.parseLong(id.trim()));
+            }
+        }
+        return ids;
+    }
+
+    private static String fingerprintReversal(LocalDate openingDate) {
+        return IdempotencyRequest.sha256("opening.reverse.date=" + openingDate);
     }
 
     private void validateRequest(Request request) {

@@ -138,6 +138,112 @@ public final class TradeVoucherService {
         });
     }
 
+    /**
+     * 期初建账凭证：按给定分录直接生成并过账（不走审批工作流，保证期初单据与凭证状态一致）。
+     *
+     * <p>同源同规则唯一：重复调用返回既有凭证，不产生第二张。期初服务已做权限校验，
+     * 此处不再重复鉴权；事务由调用方（期初服务）包裹，失败随期初事务一起回滚。
+     */
+    public long createOrPostOpeningVoucher(long operatorId, LocalDate date, String sourceType,
+                                           long sourceId, String eventType, String ruleCode,
+                                           String description, String businessEventId,
+                                           List<Line> lines) {
+        var existing = vouchers.findVoucherId(sourceType, sourceId, eventType, ruleCode,
+                RULE_VERSION);
+        if (existing.isPresent()) {
+            TradeVoucherRepository.Voucher voucher = vouchers.findById(existing.get()).orElseThrow();
+            if (!"POSTED".equals(voucher.status())) {
+                throw new BusinessException("期初凭证已存在但未过账：" + voucher.voucherNo());
+            }
+            return existing.get();
+        }
+        long debit = lines.stream().filter(l -> "DEBIT".equals(l.side()))
+                .mapToLong(Line::amountMinor).sum();
+        long credit = lines.stream().filter(l -> "CREDIT".equals(l.side()))
+                .mapToLong(Line::amountMinor).sum();
+        if (debit != credit || debit == 0) {
+            throw new BusinessException("期初凭证借贷不平衡或金额为 0。");
+        }
+        String no = numbers.next("VOUCHER", "PV", date);
+        long voucherId = vouchers.insertVoucher(no, date, Formatters.monthKey(date), "DRAFT",
+                sourceType, sourceId, eventType, ruleCode, RULE_VERSION, description,
+                debit, credit, operatorId, businessEventId, null);
+        vouchers.insertHistory(voucherId, "NONE", "DRAFT", "OPENING_CREATE", operatorId, null);
+        int lineNo = 1;
+        for (Line line : lines) {
+            vouchers.insertLine(voucherId, lineNo++, account(line.accountCode()), line.side(),
+                    line.amountMinor(), line.partyId(), line.fundAccountId(),
+                    line.warehouseId(), line.description(), businessEventId);
+        }
+        vouchers.markPosted(voucherId, operatorId);
+        vouchers.insertHistory(voucherId, "DRAFT", "POSTED", "OPENING_POST", operatorId, null);
+        return voucherId;
+    }
+
+    /** 资金账户对应的总账现金/银行科目：CASH→1001，其余→1002。 */
+    public String fundAccountGlCode(long fundAccountId) {
+        return cashCode(fundAccountId);
+    }
+
+    /** 期初冲销事件类型；与期初建账事件区分，保证唯一键不冲突。 */
+    public static final String OPENING_REVERSAL_EVENT_TYPE = "OPENING_BALANCE.reversal";
+
+    /**
+     * 期初冲销凭证：镜像原期初凭证借贷并过账，原凭证置 REVERSED。
+     * 原凭证必须存在且已过账；同源同规则唯一，重复调用返回既有冲销凭证。
+     */
+    public long createOrPostOpeningReversalVoucher(long operatorId, LocalDate date,
+                                                   String sourceType, long sourceId,
+                                                   String originalRuleCode,
+                                                   String reversalRuleCode,
+                                                   String description, String businessEventId) {
+        var existing = vouchers.findVoucherId(sourceType, sourceId, OPENING_REVERSAL_EVENT_TYPE,
+                reversalRuleCode, RULE_VERSION);
+        if (existing.isPresent()) {
+            return existing.get();
+        }
+        long originalId = vouchers
+                .findVoucherId(sourceType, sourceId, "OPENING_BALANCE", originalRuleCode,
+                        RULE_VERSION)
+                .orElseThrow(() -> new BusinessException("期初凭证缺失，禁止冲销。"));
+        TradeVoucherRepository.Voucher original = vouchers.findById(originalId).orElseThrow();
+        if (!"POSTED".equals(original.status())) {
+            throw new BusinessException("期初凭证未过账，禁止冲销：" + original.voucherNo());
+        }
+        List<Line> reversed = new ArrayList<>();
+        for (TradeVoucherRepository.VoucherLine line : vouchers.lines(originalId)) {
+            reversed.add(new Line(line.accountCode(),
+                    "DEBIT".equals(line.side()) ? "CREDIT" : "DEBIT", line.amountMinor(),
+                    line.partyId(), line.fundAccountId(), line.warehouseId(),
+                    "冲销：" + line.description()));
+        }
+        long debit = reversed.stream().filter(l -> "DEBIT".equals(l.side()))
+                .mapToLong(Line::amountMinor).sum();
+        long credit = reversed.stream().filter(l -> "CREDIT".equals(l.side()))
+                .mapToLong(Line::amountMinor).sum();
+        if (debit != credit || debit == 0) {
+            throw new BusinessException("期初冲销凭证借贷不平衡或金额为 0。");
+        }
+        String no = numbers.next("VOUCHER", "PV", date);
+        long voucherId = vouchers.insertVoucher(no, date, Formatters.monthKey(date), "DRAFT",
+                sourceType, sourceId, OPENING_REVERSAL_EVENT_TYPE, reversalRuleCode,
+                RULE_VERSION, description, debit, credit, operatorId, businessEventId,
+                originalId);
+        vouchers.insertHistory(voucherId, "NONE", "DRAFT", "OPENING_REVERSAL_CREATE",
+                operatorId, null);
+        int lineNo = 1;
+        for (Line line : reversed) {
+            vouchers.insertLine(voucherId, lineNo++, account(line.accountCode()), line.side(),
+                    line.amountMinor(), line.partyId(), line.fundAccountId(),
+                    line.warehouseId(), line.description(), businessEventId);
+        }
+        vouchers.markPosted(voucherId, operatorId);
+        vouchers.insertHistory(voucherId, "DRAFT", "POSTED", "OPENING_REVERSAL_POST",
+                operatorId, null);
+        vouchers.markReversed(originalId, voucherId);
+        return voucherId;
+    }
+
     private int createOrPostDocument(TradeDocument document, long operatorId) {
         List<TradeCostRepository.Entry> entries = costs.entriesForDocument(document.id());
         Draft draft = documentDraft(document, entries);
@@ -578,8 +684,9 @@ public final class TradeVoucherService {
         return null;
     }
 
-    private record Line(String accountCode, String side, long amountMinor, Long partyId,
-                        Long fundAccountId, Long warehouseId, String description) {
+    /** 凭证草稿行：科目代码 + 借贷方向 + 金额 + 往来/资金/仓追溯维度。 */
+    public record Line(String accountCode, String side, long amountMinor, Long partyId,
+                       Long fundAccountId, Long warehouseId, String description) {
     }
 
     private record Draft(LocalDate date, String ruleCode, String description,

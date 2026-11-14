@@ -363,7 +363,8 @@ public final class TradeServices {
                 audit, numbers, idempotency, operationEventService);
         TradeOpeningBalanceService openingBalanceService = new TradeOpeningBalanceService(
                 documents, stock, costService, settlements, payables,
-                fundTransferRepository, periods, authorization, audit, numbers, idempotency);
+                fundTransferRepository, voucherService, periods, authorization, audit,
+                numbers, idempotency);
         TradeReversalService reversalService = new TradeReversalService(
                 new TradeReversalRepository(database.connections()), settlements, payables,
                 refunds, refundPayments, periods, authorization, audit, numbers, idempotency,

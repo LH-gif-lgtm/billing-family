@@ -330,6 +330,19 @@ public final class TradePayableRepository {
         }
     }
 
+    /** 期初冲销下游保护：期初日期及之后不允许存在有效付款（付款单）。 */
+    public boolean existsNonVoidDisbursementOnOrAfter(LocalDate date) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT 1 FROM biz_disbursement WHERE payment_date>=? AND status<>'VOID' LIMIT 1")) {
+            ps.setString(1, Formatters.toDb(date));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new DbException("检查下游付款失败：" + e.getMessage(), e);
+        }
+    }
+
     /** 采购退货撤销：恢复原应付金额并冲减累计退货额。 */
     public void restorePayableForReturn(long documentId, long amountMinor,
                                         long paidRestoreMinor) {

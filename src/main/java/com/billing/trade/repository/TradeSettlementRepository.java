@@ -273,6 +273,19 @@ public final class TradeSettlementRepository {
         }
     }
 
+    /** 期初冲销下游保护：期初日期及之后不允许存在有效收款。 */
+    public boolean existsNonVoidPaymentOnOrAfter(LocalDate date) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT 1 FROM biz_payment WHERE payment_date>=? AND status<>'VOID' LIMIT 1")) {
+            ps.setString(1, Formatters.toDb(date));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new DbException("检查下游收款失败：" + e.getMessage(), e);
+        }
+    }
+
     public List<Receivable> openReceivables(long partyId) {        List<Receivable> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
                 "SELECT id,document_id,party_id,gross_amount_minor,original_amount_minor,received_minor,returned_minor,offset_minor,balance_minor,status,due_date,created_at,updated_at FROM biz_receivable WHERE party_id=? AND status IN ('OPEN','PARTIAL') ORDER BY id")) {
