@@ -35,12 +35,19 @@ rules:
   - id: billing-java-sql-concat-direct
     languages: [java]
     severity: ERROR
-    message: "SQL text is built by concatenation at a JDBC sink. Use parameter binding."
-    pattern-either:
-      - pattern: $DB.prepareStatement($A + $B)
-      - pattern: $DB.prepareCall($A + $B)
-      - pattern: $STMT.executeQuery($A + $B)
-      - pattern: $STMT.executeUpdate($A + $B)
-      - pattern: $STMT.executeLargeUpdate($A + $B)
-      - pattern: $STMT.execute($A + $B)
-      - pattern: $STMT.addBatch($A + $B)
+    message: "SQL text is built by concatenation with a non-literal operand at a JDBC sink. Use parameter binding."
+    patterns:
+      - pattern-either:
+          - pattern: $DB.prepareStatement($A + $B)
+          - pattern: $DB.prepareCall($A + $B)
+          - pattern: $STMT.executeQuery($A + $B)
+          - pattern: $STMT.executeUpdate($A + $B)
+          - pattern: $STMT.executeLargeUpdate($A + $B)
+          - pattern: $STMT.execute($A + $B)
+          - pattern: $STMT.addBatch($A + $B)
+      - metavariable-regex:
+          metavariable: $A
+          regex: ^"
+      - metavariable-regex:
+          metavariable: $B
+          regex: ^[a-z_][a-z0-9_]*$

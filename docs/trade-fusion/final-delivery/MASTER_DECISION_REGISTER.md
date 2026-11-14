@@ -29,3 +29,6 @@ D-08～D-11 的推荐政策、公式、两个数字案例、跨期/退货、报�
 
 D-12 审批 1 APPROVED（新体系候选基础）、2 APPROVED（并行门禁）、3 APPROVED_AND_INSTALLED（正式 Hook 已替换）、4 APPROVED_WITH_CONDITIONS（依赖 CVE）、5 ISOLATED_DEVELOPMENT_ONLY（残余风险）。
 新标准见 `GATE0_SECURITY_ACCEPTANCE_STANDARD_V2.md`；临时 Hook 验证见 `HOOK_REPLACEMENT_APPROVAL_REQUEST.md`；真实 Hook 已替换：新 `3d0098ac...`；旧 `373de4fe...` 双备份，可回滚。
+
+D-13（2026-11-14）：真实小管家 MDB 历史迁移 `OUT_OF_CURRENT_RELEASE_SCOPE / USER_APPROVED`；
+迁移能力/测试/证据保留；空白账套与期初建账转入当前发行必选功能，期初受权写入已 `ISOLATED_VERIFIED`。
