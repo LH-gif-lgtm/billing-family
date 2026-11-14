@@ -49,6 +49,7 @@ import com.billing.trade.service.TradeDocumentNumberService;
 import com.billing.trade.service.TradeDocumentService;
 import com.billing.trade.service.TradeFundTransferService;
 import com.billing.trade.service.TradeMasterDataService;
+import com.billing.trade.service.TradeOpeningBalanceService;
 import com.billing.trade.service.TradeInventoryOperationService;
 import com.billing.trade.service.TradeOffsetService;
 import com.billing.trade.service.TradeOrderFulfillmentService;
@@ -109,6 +110,8 @@ public final class TradeServices {
     private final TradeAccountingEventService accountingEventService;
     private final TradeAccountingOperationEventService operationEventService;
     private final TradeCostAdjustmentService costAdjustmentService;
+    private final TradeCostService costService;
+    private final TradeOpeningBalanceService openingBalanceService;
     private final TradeCostReconciliationService costReconciliationService;
     private final TradeAccountRepository accountRepository;
     private final TradeVoucherRepository voucherRepository;
@@ -154,6 +157,7 @@ public final class TradeServices {
                           TradeAccountingEventService accountingEventService,
                           TradeAccountingOperationEventService operationEventService,
                           TradeCostAdjustmentService costAdjustmentService,
+                          TradeCostService costService,
                           TradeCostReconciliationService costReconciliationService,
                           TradeAccountRepository accountRepository,
                           TradeVoucherRepository voucherRepository,
@@ -168,6 +172,7 @@ public final class TradeServices {
                           TradeAccountingPolicyService accountingPolicyService,
                           TradeGoodsCategoryService goodsCategoryService,
                           TradeInventoryAccessService inventoryAccessService,
+                          TradeOpeningBalanceService openingBalanceService,
                           com.billing.trade.service.TradeInventoryLedgerService inventoryLedgerService,
                           com.billing.trade.repository.TradeInventoryReconcileRepository inventoryReconcileRepository,
                           com.billing.trade.service.TradeInventoryReconcileService inventoryReconcileService) {
@@ -205,6 +210,8 @@ public final class TradeServices {
         this.accountingEventService = accountingEventService;
         this.operationEventService = operationEventService;
         this.costAdjustmentService = costAdjustmentService;
+        this.costService = costService;
+        this.openingBalanceService = openingBalanceService;
         this.costReconciliationService = costReconciliationService;
         this.accountRepository = accountRepository;
         this.voucherRepository = voucherRepository;
@@ -349,9 +356,14 @@ public final class TradeServices {
         TradeOffsetService offsetService = new TradeOffsetService(
                 new TradeOffsetRepository(database.connections()), settlements, payables, periods,
                 authorization, audit, numbers, idempotency, operationEventService);
+        TradeFundTransferRepository fundTransferRepository =
+                new TradeFundTransferRepository(database.connections());
         TradeFundTransferService fundTransferService = new TradeFundTransferService(
-                new TradeFundTransferRepository(database.connections()), periods, authorization,
+                fundTransferRepository, periods, authorization,
                 audit, numbers, idempotency, operationEventService);
+        TradeOpeningBalanceService openingBalanceService = new TradeOpeningBalanceService(
+                documents, stock, costService, settlements, payables,
+                fundTransferRepository, periods, authorization, audit, numbers, idempotency);
         TradeReversalService reversalService = new TradeReversalService(
                 new TradeReversalRepository(database.connections()), settlements, payables,
                 refunds, refundPayments, periods, authorization, audit, numbers, idempotency,
@@ -380,7 +392,7 @@ public final class TradeServices {
                 stocktakeService, masterDataService,
                 offsetService,
                 fundTransferService, reversalService, accountingEventService,
-                operationEventService, costAdjustmentService,
+                operationEventService, costAdjustmentService, costService,
                 costReconciliationService, accountRepository, voucherRepository,
                 periodCloseRepository, voucherService, ledgerService,
                 financialReportService, family == null ? null : new TradeWorkbenchReadService(
@@ -389,6 +401,7 @@ public final class TradeServices {
                         voucherRepository),
                 accountingSettingRepository, voucherWorkflowService,
                 manualVoucherService, accountingPolicyService, categories, inventoryAccess,
+                openingBalanceService,
                 inventoryLedgerService,
                 inventoryReconcileRepository, inventoryReconcileService);
     }
@@ -527,6 +540,14 @@ public final class TradeServices {
 
     public TradeCostAdjustmentService costAdjustmentService() {
         return costAdjustmentService;
+    }
+
+    public TradeCostService costService() {
+        return costService;
+    }
+
+    public TradeOpeningBalanceService openingBalanceService() {
+        return openingBalanceService;
     }
 
     public TradeCostReconciliationService costReconciliationService() {

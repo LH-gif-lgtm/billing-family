@@ -1,17 +1,18 @@
 # 目标范围与发行形式决策记录
 
 日期：2026-11-13  
-状态：**范围变更待确认；ZIP 优先已确认；Gate 0 仍 BLOCKED。**
+状态：**MDB 范围变更 `USER_APPROVED`；ZIP 优先已确认；Gate 0 仍 BLOCKED。**
 
 ## 1. 旧 MDB 迁移范围变更（待用户确认）
 
-### 1.1 拟定变更
+### 1.1 已批准变更（2026-11-14）
 
-- 从**个人目标范围**取消“真实历史小管家 MDB 迁移”的交付承诺。
+- 用户已正式批准：真实历史小管家 MDB 迁移**不再作为当前发行必选验收项**
+  （`OUT_OF_CURRENT_RELEASE_SCOPE / USER_APPROVED`）。
 - **不删除**任何迁移代码：只读 SPI、Jackcess 读取器、合成夹具、映射、预演 GUI、
   隔离/幂等/回滚/对账测试全部保留。
 - 不读取、不复制、不迁移任何未授权真实旧库。
-- 真实 MDB 兼容性继续标记 **NOT_VERIFIED / OUT_OF_SCOPE_PENDING_CONFIRMATION**；
+- 真实 MDB 兼容性标记 **NOT_VERIFIED / OUT_OF_CURRENT_RELEASE_SCOPE / USER_APPROVED**；
   不得写成已支持或已验证。
 
 ### 1.2 范围对照
@@ -84,12 +85,12 @@
 - 不读取真实账本、旧 MDB 或用户目录。
 - 不在未确认前修改最终验收状态。
 
-### 1.6 需要用户确认
+### 1.6 用户确认结果
 
 ```text
-确认：从个人目标范围取消真实历史 MDB 迁移；
+USER_APPROVED：真实 MDB 迁移移出当前发行范围；
 保留迁移代码与合成/生成 Jet 能力；
-真实 MDB 兼容标记为 OUT_OF_SCOPE_PENDING_CONFIRMATION。
+真实 MDB 兼容 = NOT_VERIFIED / OUT_OF_CURRENT_RELEASE_SCOPE。
 ```
 
 ## 2. 发行形式：ZIP 便携优先（已确认）

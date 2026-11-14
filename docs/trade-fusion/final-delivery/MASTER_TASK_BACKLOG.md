@@ -25,11 +25,11 @@
 | R13-02 | 集成 | IntegrationShell：导航/面包屑/身份/权限态；生产默认拒绝，合成模式可导航 | R13-01 | DONE | 集成 67/67（Shell 2 项 Stage） |
 | R13-03 | 集成 | Shell 内五链路 E2E：采购/销售/调拨/核销/撤权，库存与应收通过 UI 断言 | R13-02 | DONE | Stage E2E 1 项（68/68），提交见 HEAD |
 | R12-06a | 迁移 | 隔离迁移引擎（映射/隔离/幂等/回滚/对账） | 无 | DONE | 集成 60/60；MDB 解码未验证 |
-| R12-06b | 迁移 | 只读 MDB SPI + 合成夹具 + 表/列映射 + Jackcess 真实 Jet 读取器 | R12-06a | DONE（真实样本 BLOCKED） | 集成 100/100；生成 Jet 库只读解码；真实小管家兼容 NOT_VERIFIED |
+| R12-06b | 迁移 | 只读 MDB SPI + 合成夹具 + 表/列映射 + Jackcess 真实 Jet 读取器 | R12-06a | DONE（能力保留）；真实迁移 `OUT_OF_CURRENT_RELEASE_SCOPE / USER_APPROVED` | 集成 100/100；生成 Jet 库只读解码；真实兼容 NOT_VERIFIED，不作为发行验收 |
 | R12-06c | 迁移 | 迁移预演 GUI：合成校验/隔离/试迁/回滚/对账 | R12-06a | DONE | 集成 80/80，Stage 1，截图 r12/migration-* |
 | R12-06d | 迁移 | 预演选择合成夹具文件；真实 MDB 仅探测并拒绝 | R12-06b | DONE | 集成 89/89；Stage 2 项；真实解码仍 NOT_VERIFIED |
 | R12-06e | 迁移 | 幂等指纹按内容；回滚保留已提交标记；SPI 空单元格归一 | R12-06b | DONE | 集成 97/97；同数量不同内容与回滚重放用例 |
-| R12-06f | 迁移 | Jackcess 4.0.8 只读真实 Jet 解码 + 依赖评审 + GUI 真实库只读预演 | R12-06b | DONE（真实样本 BLOCKED） | R12_MDB_READER_REPORT.md；生成 Jet 库 100/100；非发行包依赖 |
+| R12-06f | 迁移 | Jackcess 4.0.8 只读真实 Jet 解码 + 依赖评审 + GUI 真实库只读预演 | R12-06b | DONE（能力保留）；真实迁移 `OUT_OF_CURRENT_RELEASE_SCOPE / USER_APPROVED` | R12_MDB_READER_REPORT.md；生成 Jet 库 100/100；非发行包依赖 |
 | R12-06g | 迁移 | 预演映射状态表（对象/源表/源行/结构问题） | R12-06f | DONE | Stage 3 项；真实库加载后先看结构问题 |
 | R12-06h | 迁移 | 重复库存键/凭证号隔离，禁止猜测合并 | R12-06e | DONE | 集成 101/101；重复行不导入 |
 | R12-06i | 迁移 | 商品/往来/仓库/凭证编码去空白后再查重与导入 | R12-06h | DONE | 集成 108/108；带空格编码归一 |
@@ -66,7 +66,8 @@
 | GATE-17 | Gate0 | Hook 替换验证与正式安装（临时仓库 + 真实仓库） | GATE-16 | DONE（已安装） | `HOOK_REPLACEMENT_INSTALL_RECORD.md`；`HOOK_REPLACEMENT_CONTROLS_VERIFIED`；新 `3d0098ac...`，旧 `373de4fe...` 双备份；首次提交 `7070d16` BSG_OK |
 | GATE-18 | Gate0 | Gate 0 V2 标准：状态矩阵/正式准入条件/残余风险/取代 Mimosa 路径 | GATE-17 | DONE（标准；G0V2-10 VERIFIED） | `GATE0_SECURITY_ACCEPTANCE_STANDARD_V2.md` |
 | R12-07k | 安装 | 便携版同版本替换（升级形状）、导出冒烟、中文/空格路径、损坏实时库失败关闭、配置损坏失败关闭/恢复 | R12-07j | DONE（扩展验收） | `PORTABLE_DEPLOYMENT_VERIFIED` 扩展：A2 GUI/check/backup，145 账单；导出 144 行/BOM/表头；中文/空格路径 GUI/PASS；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5；真实版本升级 NOT_VERIFIED |
-| R12-07l | 期初 | 期初建账隔离计划/校验：现金、应收、应付、库存、权益平衡、重复/负数/日期、预览 | R12-06 范围分析 | DONE（隔离计划；写入未实现） | OpeningBalancePlan.java；7 项测试；正式受权写入/审计/库存成本衔接待做 |
+| R12-07l | 期初 | 期初建账计划/校验：现金、应收、应付、库存、权益平衡、重复/负数/日期、预览 | R12-06 范围分析 | DONE（隔离计划） | OpeningBalancePlan.java；7 项测试 |
+| R12-07m | 期初 | 期初建账受权写入：OPENING_BALANCE 单据、库存流水、成本池/层/分录、应收/应付子账、资金转入、审计/幂等/防重复 | R12-07l | `ISOLATED_VERIFIED` | TradeOpeningBalanceService.java；5 项合成 SQLite 测试（含期初后采购/销售/收款闭环）；总账凭证映射/冲销流程待做 |
 | GATE-05b | 决策 | D-08～D-11 集中确认表（公式/案例/默认行为） | 无 | DONE（准备） | D08_D11_CONFIRMATION.md；政策仍待批 |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
 

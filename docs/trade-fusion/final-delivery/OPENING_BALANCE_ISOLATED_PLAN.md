@@ -1,8 +1,11 @@
-# 期初建账隔离计划与校验
+# 期初建账：计划/校验与受权服务实现
 
 日期：2026-11-13  
-实现：`p5-modern/billing-integration/.../finance/OpeningBalancePlan.java`  
-测试：`OpeningBalancePlanTest`（7 项）
+实现：
+- 计划/校验：`p5-modern/billing-integration/.../finance/OpeningBalancePlan.java`
+  （`OpeningBalancePlanTest` 7 项）
+- 受权写入：`src/main/java/com/billing/trade/service/TradeOpeningBalanceService.java`
+  （`TradeOpeningBalanceServiceTest` 5 项，合成 SQLite；含期初后采购/销售/收款项核销闭环）
 
 ## 1. 为什么需要
 
@@ -64,12 +67,12 @@ Tests run: 32, Failures: 0, Errors: 0, Skipped: 0
 - 库存金额 3×12.345 = 37.04（HALF_UP）；
 - 预览显示合计、状态与库存行，不写数据库。
 
-## 4. 尚未实现（不得宣称已支持）
+## 4. 仍未实现（不得宣称已支持）
 
-- 受权写入库存、往来、总账与现金账户的正式入口；
-- 期初计划审批、审计留痕、反向冲销/重开；
-- 期初库存与现有成本池/层的衔接（FIFO/MOVING_AVERAGE）；
-- 期初 AR/AP 与账龄、核销、信用台账的衔接；
+- ~~受权写入~~ **库存/往来子账/资金净额已实现**（合成 SQLite）；总账凭证映射仍待接；
+- 期初计划审批、反向冲销/重开（审计事件已写入，冲销流程待做）；
+- ~~期初库存与成本池/层衔接~~ 已实现（OTHER_IN 成本层 + 成本池）；
+- 期初 AR/AP 与账龄已可衔接（dueDate/balance 字段匹配 D-11）；核销/信用台账仍待验；
 - 空白商贸账套的完整 GUI E2E 与真实会计验证。
 
 这些必须通过正式 Service/Repository、权限与审计设计后另行实施；当前计划

@@ -8,9 +8,9 @@
 已定位（2026-11-13）：G0-1 封印扫描的 `pathAnalysis` 不消费 Java `callGraph.factsV1`；同一引擎的 IR enforce 能检测合成 sink（2 high，安全对照 0）。证据见 `G0-1_PIPELINE_LOSS_ANALYSIS.md`；G0-1 仍 BLOCKED，等供应商修复或补偿批准。
 已具备（2026-11-13，隔离验证）：`ISOLATED_ENGINEERING_CONTROLS_VERIFIED`（IR enforce/参数绑定/敏感读/成本导出/仓库隔离/撤权/路径/备份/变更审查）；便携同版本替换与坏配置失败关闭/恢复通过（145 账单保留）。均非 G0_PASS/RELEASE_APPROVED。
 已通过（2026-11-13）：**G0-2** 管理员真实执行 2 tests / 0 skipped / 0 failures / 0 errors；`Accept-G02Evidence.ps1` 复核原始 Surefire + 助手摘要 + Maven 日志 → `G02_PASS`。证据 `evidence/gate0/g02-pass-20261113-1907/`。**G0-2 PASS 不等于 Gate 0 PASS。**
-已具备（2026-11-13，隔离）：D-08～D-11 已选政策实现 25 项 + D-11 服务 3 项、期初建账计划/校验 7 项、便携导出冒烟；均非正式会计/正式发行批准。
+已具备（2026-11-13，隔离）：D-08～D-11 已选政策实现 25 项 + D-11 服务 3 项、期初建账计划/校验 7 项 + 受权写入 5 项（合成 SQLite，含期初后业务闭环）、便携导出冒烟；均非正式会计/正式发行批准。
 已具备（2026-11-13，隔离）：独立于 Mimosa 的安全验收方案 `SECURITY_ACCEPTANCE_VERIFIED`（本地 Semgrep 3/0、gate controls、依赖清单 32/30 未知 + OSV 28/0 known/0 unknown、现代 22、正式 119）；Hook 已按 V7.2 正式替换：新 `3d0098ac...`，旧 Mimosa `373de4fe...` 双备份；首次提交 BSG_OK；`HOOK_REPLACEMENT_CONTROLS_VERIFIED`。OSV 28/0/0。依赖 CVE CI 与 MDB 范围待批。G0-1 仍 BLOCKED。
-未具备：正式授权 UI、真实小管家 MDB 兼容与持久化迁移（范围变更待确认，代码保留）、MSI/EXE 安装与升级验收、备份恢复演练、真实性能/安全验收、Gate 0（仍受 G0-1 阻断）、正式会计适用性（D-08～D-11 已选并隔离实现，APPROVED_ISOLATED）、发行批准。
+未具备：正式授权 UI、真实小管家 MDB 迁移 `OUT_OF_CURRENT_RELEASE_SCOPE / USER_APPROVED`（代码/测试/证据保留）、MSI/EXE 安装与升级验收、备份恢复演练、真实性能/安全验收、Gate 0（仍受 G0-1 阻断）、正式会计适用性（D-08～D-11 已选并隔离实现，APPROVED_ISOLATED）、发行批准。
 
 最小人工动作：
 1. 批准 V2 正式准入细则与依赖 CVE CI；Hook 替换已完成。

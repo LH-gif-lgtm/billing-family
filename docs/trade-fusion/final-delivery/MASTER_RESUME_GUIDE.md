@@ -548,3 +548,20 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   静态规则有限/无 sealed ledger/非 Java 提交范围）。
 - 未做：未接真实账本/敏感 Service/正式迁移；未 push/提权/破坏性清理。
 
+## 2026-11-14 MDB 范围变更与期初受权写入检查点
+
+- 实际 HEAD：以 `git log -1` 为准（本检查点前为 `89a731c`）；工作区仅
+  3 个 R6/R7 遗留修改和用户未跟踪目录。
+- 用户决议：真实小管家 MDB 迁移 `OUT_OF_CURRENT_RELEASE_SCOPE / USER_APPROVED`；
+  解码/映射/预演/测试/证据全部保留；未来恢复需重新授权、备份、只读预检、隔离验证。
+- 空白账套/期初建账成为当前发行必选功能：
+  - 新增正式 `TradeOpeningBalanceService`：
+    `OPENING_BALANCE` 单据（APPROVED→POSTED）、库存流水、成本池/层/分录、
+    应收/应付子账、期初资金转入、幂等键/同日防重复、审计、失败回滚；
+  - `TradeOpeningBalanceServiceTest` 5/0/0/0，含期初后采购入库、销售出库、
+    收款项核销闭环；
+  - 正式全量回归 `mvn -o -B test`：1302 / 0 fail / 0 error / 21 skip。
+- 状态：`TradeOpeningBalanceService` = `ISOLATED_VERIFIED`；总账凭证映射、
+  冲销/重开流程、正式 UI 接线待做；Gate 0 V2/正式数据接入独立审批。
+- 未做：未接真实账本/敏感 Service/正式迁移；未 push/提权/破坏性清理。
+

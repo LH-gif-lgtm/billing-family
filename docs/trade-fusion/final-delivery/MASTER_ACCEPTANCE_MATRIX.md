@@ -9,7 +9,8 @@
 | 智能库存 | PASS（R10 委托共享算法） | PASS（共享模块、12 规则、调拨/资金） | BLOCKED（正式销售/库存输入） | 算法 PASS；正式输入 BLOCKED |
 | 财务口径 | — | PASS（6 金标准 + 4 政策示例 + 25 项政策 + 3 项 D-11 服务） | PARTIAL（USER_SELECTED / ISOLATED_IMPLEMENTATION_VERIFIED；正式会计/正式数据待验） | 公式与隔离实现 PASS；正式会计 BLOCKED |
 | 授权读模型 | — | PASS（五端口、撤权、COST/EXPORT、关联遮蔽） | BLOCKED（正式 Service） | 契约 PASS；正式未接 |
-| 迁移 | — | PASS（合成引擎/预演/SPI/夹具/真实 Jet 只读解码） | BLOCKED（真实小管家样本、持久化目标） | 格式层 PASS；真实兼容 BLOCKED |
+| 迁移 | — | PASS（合成引擎/预演/SPI/夹具/真实 Jet 只读解码） | `OUT_OF_CURRENT_RELEASE_SCOPE / USER_APPROVED` | 能力保留；真实迁移不作当前发行验收 |
+| 空白账套/期初建账 | — | `ISOLATED_VERIFIED`（计划/校验 7 + 受权写入 5（含业务闭环）；库存成本池/往来子账/资金净额） | INTEGRATION_BLOCKED（正式 UI/数据准入待 Gate 0 V2） | 合成通过；正式数据未接 |
 | 安装/发行 | — | PASS（app-image 生命周期；per-machine MSI 构建 + 载荷/GUI 验证） | BLOCKED（MSI 安装/升级/卸载、签名、多用户、批准） | app-image & 构建 PASS；安装生命周期 BLOCKED |
 | 备份恢复 | — | PARTIAL（R15-01 65 项；G0-2 两项符号链接已管理员 PASS） | BLOCKED（其余 G0-1/政策） | 隔离 PASS；G0-2 PASS |
 | Gate 0 | — | G0-1 丢失点已定位（封印投影不消费 Java callGraph facts；IR enforce 可检测） | BLOCKED（G0-1 V2 正式准入未完成、Hook 替换待批、政策；G0-2 已 PASS） | 不得放行正式数据 |

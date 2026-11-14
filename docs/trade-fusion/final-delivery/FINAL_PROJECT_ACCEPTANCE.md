@@ -13,7 +13,7 @@
 | 6 | 正式授权与 Windows 多用户隔离 | PARTIAL | 合成安全矩阵、五端口失败关闭；G0-2 符号链接管理员 2/0/0/0 已 PASS；多 Windows 用户 NOT_VERIFIED |
 | 7 | 报表/智能库存接正式业务数据并符合政策 | NOT_MET | `ReportGateway` 正式源未配置；D-08～D-11 已选并完成隔离实现（APPROVED_ISOLATED），正式会计适用性待验 |
 | 8 | 备份恢复/损坏拒绝/中断保护/路径安全/回滚 | PARTIAL | R15-01 65 项；G0-2 两项符号链接已管理员 PASS；候选 CLI 损坏拒绝/有效恢复；便携损坏实时库 exit 2 文件保留、恢复 145；UI 恢复/磁盘满仍待验 |
-| 9 | 真实样本迁移、预演、持久化、幂等、回滚、对账 | PARTIAL | 合成迁移 + 预演 + 生成 Jet 样本只读解码；真实 MDB 范围变更待确认（代码保留）；期初建账仅隔离计划，受权写入未实现 |
+| 9 | 真实样本迁移、预演、持久化、幂等、回滚、对账 | `OUT_OF_CURRENT_RELEASE_SCOPE / USER_APPROVED` | 合成迁移 + 预演 + 生成 Jet 只读解码能力保留；真实迁移移出当前发行范围；空白账套/期初建账转入必选功能；期初写入 `ISOLATED_VERIFIED`（合成 SQLite；含期初后采购/销售/收款闭环），正式 UI/数据准入待批 |
 | 10 | 安装/重启/升级失败回滚/卸载保留/重装 | PARTIAL | app-image 生命周期通过；便携同版本替换（升级形状）通过；MSI 真实 2.1.0→2.1.1 升级/回滚 NOT_VERIFIED |
 | 11 | 全量回归、GUI、Windows、安全、性能验收 | PARTIAL | 正式 1297（GUI 启用，仅 2 个符号链接 skip）、现代 168、GUI 19/19；隔离控制 22+42/0 skip 通过；新安全方案 `SECURITY_ACCEPTANCE_VERIFIED`（22+119；OSV 28/0/0；Hook 已替换；新体系正式准入待批）；真实 Windows 安装/DPI/封印安全门禁未全验 |
 | 12 | 财务政策、补偿控制、真实数据与发行批准 | NOT_MET | D-08～D-11 已选并隔离实现（APPROVED_ISOLATED，正式会计待验）；G0-1、发行未批准；G0-2 已 PASS；新安全方案方向已批；Hook 已替换；正式准入待批 |

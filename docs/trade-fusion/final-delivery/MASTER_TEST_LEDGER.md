@@ -60,6 +60,8 @@
 | GATE-17 Hook 临时验证 | `node tools/security/Test-BillingSecurityHookReplacement.mjs` | `HOOK_REPLACEMENT_CONTROLS_VERIFIED`：安装/正常/注入/弱加密/符号链接/工具缺失/不完整输出/Hook 损坏拒绝；备份恢复；全新 checkout 中文空格 | 2026-11-13 |
 | GATE-17 Hook 正式安装 | `Install-BillingSecurityHook.ps1 -Apply` + 真实 `git commit` | 新 `3d0098ac...`；旧 `373de4fe...` 双备份；首次提交 `7070d16` 输出 `BSG_OK staged=1 java=0`；安装后失败关闭复核通过 | 2026-11-13 |
 | GATE-17 Hook 类路径升级 | `Prepare-SecurityGate.ps1` + 重装 Hook + `git commit b99da8b` | 当前 `3d0098ac...`；`BSG_OK staged=9 java=2 sqlSinks=0`；升级后临时/真实失败关闭复核通过 | 2026-11-13 |
+| R12-07m 期初受权写入 | `mvn -B test -Dtest=TradeOpeningBalanceServiceTest` | 5/0/0/0；期初库存成本池/往来/资金/防重复/失败回滚/期初后采购销售收款项核销 | 2026-11-14 |
+| 正式全量回归（期初写入后） | `mvn -o -B test` | 1302 / 0 fail / 0 error / 21 skip / BUILD SUCCESS | 2026-11-14 |
 | **G0-2 管理员 PASS** | `Invoke-G02SymlinkTests.ps1 -Run` + `Accept-G02Evidence.ps1 -RunLog ... -MavenLog ...` | XML `tests=2 skipped=0 failures=0 errors=0`；两方法名齐全；`elevated=True`、`mavenExit=0`、Maven `BUILD SUCCESS`；输出 `G02_PASS` | 2026-11-13 |
 | R12-03c 政策隔离实现 | `mvn -o -B -f p5-modern/pom.xml -pl billing-integration -am test -Dtest=ApprovedFinancePolicyTest` | 25/0/0/0；D-08/09/10/11 正负例与双口径预览/CSV | 2026-11-13 |
 | R12-03c 现代回归 | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI Kit 2 / 共享 11 / 集成 143 / 原型 48 = 204，0 fail / 0 error / 0 skip | 2026-11-13 |

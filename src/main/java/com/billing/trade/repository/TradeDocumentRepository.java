@@ -137,6 +137,20 @@ public final class TradeDocumentRepository {
         }
     }
 
+    /** 期初建账防重复：同一日期只允许期初单据存在。 */
+    public boolean existsOpeningBalance(LocalDate date) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT 1 FROM biz_document WHERE document_type=? AND document_date=? LIMIT 1")) {
+            ps.setString(1, TradeDocumentType.OPENING_BALANCE.name());
+            ps.setString(2, Formatters.toDb(date));
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw new DbException("检查期初单据失败：" + e.getMessage(), e);
+        }
+    }
+
     public Optional<TradeDocument> find(long id) {
         Optional<TradeDocument> header;
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(
