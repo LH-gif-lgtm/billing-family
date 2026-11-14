@@ -27,6 +27,7 @@ import com.billing.trade.service.TradeDocumentCommands;
 import com.billing.trade.service.TradeOrderFulfillmentService;
 import com.billing.trade.service.TradeOrderService;
 import com.billing.trade.service.TradeInventoryOperationService;
+import com.billing.trade.service.TradeOpeningBalanceService;
 import com.billing.trade.service.TradeQualityService;
 import com.billing.trade.service.TradeRefundService;
 import com.billing.trade.service.TradeStocktakeService;
@@ -1840,6 +1841,342 @@ public final class TradeActionDialogs {
     }
 
     private record ReturnInput(long sourceLineId, TextField quantity) {
+    }
+
+    // =====================================================================
+    // 期初建账与冲销
+    // =====================================================================
+
+    private record OpeningInventoryRow(Sku sku, Warehouse warehouse, String quantity, String amount) {
+    }
+
+    private record OpeningPartyRow(Party party, String amount, LocalDate dueDate) {
+    }
+
+    private record OpeningFundRow(com.billing.trade.domain.FundAccount account, String amount) {
+    }
+
+    /** 期初建账：库存/应收/应付/资金一次录入；服务端生成单据、子账、资金净额与总账凭证。 */
+    public static void openingBalance(TradeServices trade, TradeIdentityService identity,
+                                      Runnable done) {
+        List<Sku> skus = trade.masterData().listSkus().stream()
+                .filter(s -> "ACTIVE".equals(s.status())).toList();
+        List<Warehouse> warehouses = trade.masterData().listWarehouses().stream()
+                .filter(w -> "ACTIVE".equals(w.status())).toList();
+        List<Party> customers = trade.masterData().listPartiesByRole("CUSTOMER");
+        List<Party> suppliers = trade.masterData().listPartiesByRole("SUPPLIER");
+        List<com.billing.trade.domain.FundAccount> accounts =
+                trade.workbenchReadService().fundAccounts().stream()
+                        .filter(a -> "ACTIVE".equals(a.status())).toList();
+        if (skus.isEmpty() && customers.isEmpty() && suppliers.isEmpty() && accounts.isEmpty()) {
+            ToastCenter.show("请先创建商品/往来方/资金账户等基础资料。");
+            return;
+        }
+        Dialog<ButtonType> dialog = dialog("期初建账");
+        DatePicker date = new DatePicker(LocalDate.now());
+        date.setId("openingDate");
+
+        var inventoryRows = FXCollections.<OpeningInventoryRow>observableArrayList();
+        TableView<OpeningInventoryRow> inventoryTable = inventoryTable(inventoryRows);
+        inventoryTable.setId("openingInventoryTable");
+        inventoryTable.setPrefHeight(140);
+        inventoryTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        ComboBox<Sku> inventorySku = combo(skus, s -> s.skuCode() + " " + s.spec());
+        inventorySku.setId("openingInventorySku");
+        ComboBox<Warehouse> inventoryWarehouse = combo(warehouses, w -> w.code() + " " + w.name());
+        inventoryWarehouse.setId("openingInventoryWarehouse");
+        TextField inventoryQuantity = new TextField();
+        inventoryQuantity.setPromptText("数量");
+        inventoryQuantity.setId("openingInventoryQuantity");
+        inventoryQuantity.setPrefWidth(90);
+        TextField inventoryAmount = new TextField();
+        inventoryAmount.setPromptText("金额(元)");
+        inventoryAmount.setId("openingInventoryAmount");
+        inventoryAmount.setPrefWidth(110);
+        Button addInventory = new Button("添加库存行");
+        addInventory.setId("openingAddInventory");
+        addInventory.setOnAction(event -> {
+            if (inventorySku.getValue() == null || inventoryWarehouse.getValue() == null) {
+                ToastCenter.show("请选择 SKU 与仓库。");
+                return;
+            }
+            try {
+                Quantity.of(inventoryQuantity.getText());
+                TradeAmount.ofYuan(inventoryAmount.getText());
+            } catch (RuntimeException e) {
+                ToastCenter.show("数量/金额格式无效。");
+                return;
+            }
+            inventoryRows.add(new OpeningInventoryRow(inventorySku.getValue(),
+                    inventoryWarehouse.getValue(), inventoryQuantity.getText().trim(),
+                    inventoryAmount.getText().trim()));
+            inventoryQuantity.clear();
+            inventoryAmount.clear();
+        });
+
+        var arRows = FXCollections.<OpeningPartyRow>observableArrayList();
+        TableView<OpeningPartyRow> arTable = partyTable(arRows);
+        arTable.setId("openingArTable");
+        arTable.setPrefHeight(120);
+        arTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        ComboBox<Party> arCustomer = combo(customers, p -> p.code() + " " + p.name());
+        arCustomer.setId("openingArCustomer");
+        TextField arAmount = new TextField();
+        arAmount.setPromptText("金额(元)");
+        arAmount.setId("openingArAmount");
+        arAmount.setPrefWidth(110);
+        DatePicker arDue = new DatePicker();
+        arDue.setPromptText("到期日(可选)");
+        arDue.setId("openingArDue");
+        Button addAr = new Button("添加应收行");
+        addAr.setId("openingAddAr");
+        addAr.setOnAction(event -> {
+            if (arCustomer.getValue() == null) {
+                ToastCenter.show("请选择客户。");
+                return;
+            }
+            try {
+                TradeAmount.ofYuan(arAmount.getText());
+            } catch (RuntimeException e) {
+                ToastCenter.show("金额格式无效。");
+                return;
+            }
+            arRows.add(new OpeningPartyRow(arCustomer.getValue(), arAmount.getText().trim(),
+                    arDue.getValue()));
+            arAmount.clear();
+            arDue.setValue(null);
+        });
+
+        var apRows = FXCollections.<OpeningPartyRow>observableArrayList();
+        TableView<OpeningPartyRow> apTable = partyTable(apRows);
+        apTable.setId("openingApTable");
+        apTable.setPrefHeight(120);
+        apTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        ComboBox<Party> apSupplier = combo(suppliers, p -> p.code() + " " + p.name());
+        apSupplier.setId("openingApSupplier");
+        TextField apAmount = new TextField();
+        apAmount.setPromptText("金额(元)");
+        apAmount.setId("openingApAmount");
+        apAmount.setPrefWidth(110);
+        DatePicker apDue = new DatePicker();
+        apDue.setPromptText("到期日(可选)");
+        apDue.setId("openingApDue");
+        Button addAp = new Button("添加应付行");
+        addAp.setId("openingAddAp");
+        addAp.setOnAction(event -> {
+            if (apSupplier.getValue() == null) {
+                ToastCenter.show("请选择供应商。");
+                return;
+            }
+            try {
+                TradeAmount.ofYuan(apAmount.getText());
+            } catch (RuntimeException e) {
+                ToastCenter.show("金额格式无效。");
+                return;
+            }
+            apRows.add(new OpeningPartyRow(apSupplier.getValue(), apAmount.getText().trim(),
+                    apDue.getValue()));
+            apAmount.clear();
+            apDue.setValue(null);
+        });
+
+        var fundRows = FXCollections.<OpeningFundRow>observableArrayList();
+        TableView<OpeningFundRow> fundTable = fundTable(fundRows);
+        fundTable.setId("openingFundTable");
+        fundTable.setPrefHeight(120);
+        fundTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        ComboBox<com.billing.trade.domain.FundAccount> fundAccount =
+                combo(accounts, a -> a.code() + " " + a.name());
+        fundAccount.setId("openingFundAccount");
+        TextField fundAmount = new TextField();
+        fundAmount.setPromptText("金额(元)");
+        fundAmount.setId("openingFundAmount");
+        fundAmount.setPrefWidth(110);
+        Button addFund = new Button("添加资金行");
+        addFund.setId("openingAddFund");
+        addFund.setOnAction(event -> {
+            if (fundAccount.getValue() == null) {
+                ToastCenter.show("请选择资金账户。");
+                return;
+            }
+            try {
+                TradeAmount.ofYuan(fundAmount.getText());
+            } catch (RuntimeException e) {
+                ToastCenter.show("金额格式无效。");
+                return;
+            }
+            fundRows.add(new OpeningFundRow(fundAccount.getValue(), fundAmount.getText().trim()));
+            fundAmount.clear();
+        });
+        ComboBox<com.billing.trade.domain.FundAccount> equity =
+                combo(accounts, a -> a.code() + " " + a.name());
+        equity.setId("openingEquity");
+        equity.setPromptText("期初权益账户（贷方承担净额）");
+        TextField remark = new TextField();
+        remark.setId("openingRemark");
+        remark.setPromptText("备注（可选）");
+
+        VBox content = new VBox(10,
+                labeled("期初日期", date),
+                sectionTitle("期初库存（借 1201 / 贷 3001）"),
+                new HBox(8, inventorySku, inventoryWarehouse, inventoryQuantity, inventoryAmount,
+                        addInventory, rowRemoveButton("删除库存行", inventoryTable)),
+                inventoryTable,
+                sectionTitle("期初应收（借 1101 / 贷 3001）"),
+                new HBox(8, arCustomer, arAmount, arDue, addAr, rowRemoveButton("删除应收行", arTable)),
+                arTable,
+                sectionTitle("期初应付（借 3001 / 贷 2001）"),
+                new HBox(8, apSupplier, apAmount, apDue, addAp, rowRemoveButton("删除应付行", apTable)),
+                apTable,
+                sectionTitle("期初资金（借 1001/1002 / 贷 3001）"),
+                new HBox(8, fundAccount, fundAmount, addFund, rowRemoveButton("删除资金行", fundTable)),
+                fundTable,
+                labeled("期初权益账户", equity),
+                labeled("备注", remark));
+        ScrollPane scroll = new ScrollPane(content);
+        scroll.setFitToWidth(true);
+        scroll.setPrefHeight(620);
+        dialog.getDialogPane().setContent(scroll);
+        dialog.getDialogPane().setPrefWidth(820);
+        if (!ok(dialog)) {
+            return;
+        }
+        if (!fundRows.isEmpty() && equity.getValue() == null) {
+            ToastCenter.show("期初资金必须选择期初权益账户。");
+            return;
+        }
+        try {
+            List<TradeOpeningBalanceService.InventoryOpening> inventory =
+                    inventoryRows.stream().map(row -> new TradeOpeningBalanceService.InventoryOpening(
+                            row.sku().id(), row.sku().baseUnitId(), row.warehouse().id(),
+                            Quantity.of(row.quantity()).toScaled(),
+                            TradeAmount.ofYuan(row.amount()).toMinor())).toList();
+            List<TradeOpeningBalanceService.PartyOpening> receivables = partyOpenings(arRows);
+            List<TradeOpeningBalanceService.PartyOpening> payables = partyOpenings(apRows);
+            List<TradeOpeningBalanceService.FundOpening> funds =
+                    fundRows.stream().map(row -> new TradeOpeningBalanceService.FundOpening(
+                            row.account().id(), TradeAmount.ofYuan(row.amount()).toMinor())).toList();
+            var request = new TradeOpeningBalanceService.Request(date.getValue(), inventory,
+                    receivables, payables, funds,
+                    equity.getValue() == null ? null : equity.getValue().id(),
+                    remark.getText() == null || remark.getText().isBlank()
+                            ? null : remark.getText().trim());
+            var result = trade.openingBalanceService().initialize(operator(identity), request,
+                    "P4-UI-OPENING-" + UUID.randomUUID());
+            success("期初建账完成：库存单 " + (result.inventoryDocumentId() > 0 ? 1 : 0)
+                    + "、应收 " + result.receivableDocumentIds().size()
+                    + "、应付 " + result.payableDocumentIds().size()
+                    + "、资金 " + result.fundTransferIds().size()
+                    + " 笔；期初权益 " + money(result.computedEquityMinor()) + "。", done);
+        } catch (RuntimeException e) {
+            fail("期初建账失败", e);
+        }
+    }
+
+    /** 期初冲销：整张反向（单据/凭证/库存成本/往来/资金），冲销后同一日期可重新建账。 */
+    public static void reverseOpening(TradeServices trade, TradeIdentityService identity,
+                                      Runnable done) {
+        Dialog<ButtonType> dialog = dialog("期初冲销");
+        DatePicker date = new DatePicker(LocalDate.now());
+        date.setId("openingReverseDate");
+        TextArea reason = new TextArea();
+        reason.setId("openingReverseReason");
+        reason.setPromptText("冲销原因（必填，写入单据历史与审计）");
+        reason.setPrefRowCount(3);
+        Label note = new Label("仅可冲销尚无任何下游业务（业务单据/收付款/资金转账）的期初；"
+                + "冲销会反向过账全部期初凭证并还原库存/成本/往来/资金。");
+        note.setWrapText(true);
+        form(dialog, "期初日期", date, "冲销原因", reason, "说明", note);
+        if (!ok(dialog)) {
+            return;
+        }
+        if (reason.getText() == null || reason.getText().isBlank()) {
+            ToastCenter.show("请填写冲销原因。");
+            return;
+        }
+        try {
+            var result = trade.openingBalanceService().reverse(operator(identity),
+                    date.getValue(), reason.getText().trim(),
+                    "P4-UI-OPENING-REV-" + UUID.randomUUID());
+            success("期初冲销完成：单据 " + result.reversedDocumentIds().size()
+                    + " 张、冲销凭证 " + result.reversalVoucherIds().size()
+                    + " 张、转账 " + result.reversedTransferIds().size() + " 笔。", done);
+        } catch (RuntimeException e) {
+            fail("期初冲销失败", e);
+        }
+    }
+
+    private static List<TradeOpeningBalanceService.PartyOpening> partyOpenings(
+            List<OpeningPartyRow> rows) {
+        return rows.stream().map(row -> new TradeOpeningBalanceService.PartyOpening(
+                row.party().id(), TradeAmount.ofYuan(row.amount()).toMinor(), row.dueDate()))
+                .toList();
+    }
+
+    private static TableView<OpeningInventoryRow> inventoryTable(
+            javafx.collections.ObservableList<OpeningInventoryRow> rows) {
+        TableView<OpeningInventoryRow> table = new TableView<>(rows);
+        TableColumn<OpeningInventoryRow, String> sku = new TableColumn<>("SKU");
+        sku.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().sku().skuCode()));
+        TableColumn<OpeningInventoryRow, String> warehouse = new TableColumn<>("仓库");
+        warehouse.setCellValueFactory(data -> new ReadOnlyStringWrapper(
+                data.getValue().warehouse().name()));
+        TableColumn<OpeningInventoryRow, String> quantity = new TableColumn<>("数量");
+        quantity.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().quantity()));
+        TableColumn<OpeningInventoryRow, String> amount = new TableColumn<>("金额");
+        amount.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().amount()));
+        table.getColumns().setAll(sku, warehouse, quantity, amount);
+        return table;
+    }
+
+    private static TableView<OpeningPartyRow> partyTable(
+            javafx.collections.ObservableList<OpeningPartyRow> rows) {
+        TableView<OpeningPartyRow> table = new TableView<>(rows);
+        TableColumn<OpeningPartyRow, String> party = new TableColumn<>("往来方");
+        party.setCellValueFactory(data -> new ReadOnlyStringWrapper(
+                data.getValue().party().code() + " " + data.getValue().party().name()));
+        TableColumn<OpeningPartyRow, String> amount = new TableColumn<>("金额");
+        amount.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().amount()));
+        TableColumn<OpeningPartyRow, String> due = new TableColumn<>("到期日");
+        due.setCellValueFactory(data -> new ReadOnlyStringWrapper(
+                data.getValue().dueDate() == null ? "-" : data.getValue().dueDate().toString()));
+        table.getColumns().setAll(party, amount, due);
+        return table;
+    }
+
+    private static TableView<OpeningFundRow> fundTable(
+            javafx.collections.ObservableList<OpeningFundRow> rows) {
+        TableView<OpeningFundRow> table = new TableView<>(rows);
+        TableColumn<OpeningFundRow, String> account = new TableColumn<>("资金账户");
+        account.setCellValueFactory(data -> new ReadOnlyStringWrapper(
+                data.getValue().account().code() + " " + data.getValue().account().name()));
+        TableColumn<OpeningFundRow, String> amount = new TableColumn<>("金额");
+        amount.setCellValueFactory(data -> new ReadOnlyStringWrapper(data.getValue().amount()));
+        table.getColumns().setAll(account, amount);
+        return table;
+    }
+
+    private static Button rowRemoveButton(String text, TableView<?> table) {
+        Button button = new Button(text);
+        button.setOnAction(event -> {
+            Object selected = table.getSelectionModel().getSelectedItem();
+            if (selected != null) {
+                table.getItems().remove(selected);
+            }
+        });
+        return button;
+    }
+
+    private static Label sectionTitle(String text) {
+        Label label = new Label(text);
+        label.setStyle("-fx-font-weight: bold;");
+        return label;
+    }
+
+    private static HBox labeled(String text, Node control) {
+        Label label = new Label(text);
+        label.setMinWidth(90);
+        return new HBox(8, label, control);
     }
 
     // =====================================================================

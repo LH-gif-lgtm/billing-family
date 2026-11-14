@@ -43,6 +43,7 @@
                 <Tab fx:id="inventoryTab" text="库存"/>
                 <Tab fx:id="fundTab" text="往来资金"/>
                 <Tab fx:id="accountingTab" text="会计"/>
+                <Tab fx:id="openingTab" text="期初建账"/>
             </TabPane>
 
             <Label text="说明：基础资料、采购草稿、提交、异人审核、退回与分批入库均经商贸 Service 写入；库存、成本与应付由过账事务生成，页面只做读取与核对。"

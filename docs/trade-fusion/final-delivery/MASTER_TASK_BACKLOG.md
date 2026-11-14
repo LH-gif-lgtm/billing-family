@@ -67,7 +67,10 @@
 | GATE-18 | Gate0 | Gate 0 V2 标准：状态矩阵/正式准入条件/残余风险/取代 Mimosa 路径 | GATE-17 | DONE（标准；G0V2-10 VERIFIED） | `GATE0_SECURITY_ACCEPTANCE_STANDARD_V2.md` |
 | R12-07k | 安装 | 便携版同版本替换（升级形状）、导出冒烟、中文/空格路径、损坏实时库失败关闭、配置损坏失败关闭/恢复 | R12-07j | DONE（扩展验收） | `PORTABLE_DEPLOYMENT_VERIFIED` 扩展：A2 GUI/check/backup，145 账单；导出 144 行/BOM/表头；中文/空格路径 GUI/PASS；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5；真实版本升级 NOT_VERIFIED |
 | R12-07l | 期初 | 期初建账计划/校验：现金、应收、应付、库存、权益平衡、重复/负数/日期、预览 | R12-06 范围分析 | DONE（隔离计划） | OpeningBalancePlan.java；7 项测试 |
-| R12-07m | 期初 | 期初建账受权写入：OPENING_BALANCE 单据、库存流水、成本池/层/分录、应收/应付子账、资金转入、审计/幂等/防重复 | R12-07l | `ISOLATED_VERIFIED` | TradeOpeningBalanceService.java；5 项合成 SQLite 测试（含期初后采购/销售/收款闭环）；总账凭证映射/冲销流程待做 |
+| R12-07m | 期初 | 期初建账受权写入：OPENING_BALANCE 单据、库存流水、成本池/层/分录、应收/应付子账、资金转入、审计/幂等/防重复 | R12-07l | `ISOLATED_VERIFIED` | TradeOpeningBalanceService.java；合成 SQLite 测试（含期初后采购/销售/收款闭环）；总账凭证映射/冲销流程见 R12-07n/o |
+| R12-07n | 期初 | 期初总账凭证映射：库存 Dr1201/Cr3001、应收 Dr1101/Cr3001、应付 Dr3001/Cr2001、资金 Dr1001或1002/Cr3001；每张期初单据/转账一张已过账平衡凭证，分录带往来/资金/仓维度，与源单据同业务事件可追溯 | R12-07m | `ISOLATED_VERIFIED` | TradeVoucherService.createOrPostOpeningVoucher；期初服务四类开证；测试含凭证存在/平衡/追溯/科目余额/试算平衡/幂等不重复 |
+| R12-07o | 期初 | 期初冲销与重新初始化：单据 VOIDED、冲销凭证借贷互换并置原凭证 REVERSED、库存/成本池/成本层还原、应收/应付 VOID、资金补偿转账+原转账 VOID；下游保护（期初后业务单据/收付款/非期初转账拒绝）；冲销后同日可重新建账；幂等重放稳定 | R12-07n | `ISOLATED_VERIFIED` | TradeOpeningBalanceService.reverse；TradeVoucherService.createOrPostOpeningReversalVoucher；9 项期初测试（含防重复冲销、下游保护、重放稳定、重新建账） |
+| R12-07p | 期初 | JavaFX 正式期初界面：工作台「期初建账」Tab + 期初建账对话框（库存/应收/应付/资金行编辑、权益账户、备注）+ 期初冲销对话框（原因必填）；全部写入经 Service 权限校验 | R12-07o | `ISOLATED_VERIFIED` | TradeActionDialogs.openingBalance/reverseOpening；TradeWorkbenchController.openingView；trade_workbench.fxml 新 Tab；TradeGuiE2ETest#openingBalanceLoopThroughRealWindows 真实窗口闭环 |
 | GATE-05b | 决策 | D-08～D-11 集中确认表（公式/案例/默认行为） | 无 | DONE（准备） | D08_D11_CONFIRMATION.md；政策仍待批 |
 | R13–R20 | 后续 | UI 正式化→报表→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图 |
 

@@ -93,6 +93,7 @@ public final class TradeWorkbenchController implements PageController {
     @FXML private Tab inventoryTab;
     @FXML private Tab fundTab;
     @FXML private Tab accountingTab;
+    @FXML private Tab openingTab;
 
     private TradeServices trade;
     private TradeIdentityService identity;
@@ -400,11 +401,34 @@ public final class TradeWorkbenchController implements PageController {
         fundTab.setContent(finance || fund
                 ? fundView(accounts, summary.receivable(), summary.payable(), parties) : deniedView());
         accountingTab.setContent(canBrowse(TradeModule.REPORT_FINANCE) ? accounting() : deniedView());
+        openingTab.setContent(master || finance || fund || inventory
+                ? openingView() : deniedView());
     }
 
     private boolean canBrowse(TradeModule module) {
         Long operator = operatorId();
         return operator != null && trade.workbenchReadService().canBrowse(operator, module);
+    }
+
+    /** 期初建账页：空白账套一次录入库存/往来/资金；录错可整张冲销后重新建账。 */
+    private VBox openingView() {
+        VBox box = new VBox(12);
+        Label intro = new Label("空白账套期初建账：库存/应收/应付/资金一次录入，生成期初单据、"
+                + "往来子账、资金净额与总账凭证（借资产 / 贷 3001 期初权益）。"
+                + "录错时可整张冲销并重新建账；期初之后已有业务则禁止冲销。");
+        intro.setWrapText(true);
+        intro.setStyle("-fx-font-size: 12px;");
+        Button initialize = new Button("期初建账…");
+        initialize.setId("openingBalanceButton");
+        initialize.setOnAction(event -> TradeActionDialogs.openingBalance(trade, identity,
+                this::reload));
+        Button reverse = new Button("冲销期初…");
+        reverse.setId("openingReverseButton");
+        reverse.setOnAction(event -> TradeActionDialogs.reverseOpening(trade, identity,
+                this::reload));
+        HBox actions = new HBox(10, initialize, reverse);
+        box.getChildren().addAll(intro, actions);
+        return box;
     }
 
     private static Label deniedView() {

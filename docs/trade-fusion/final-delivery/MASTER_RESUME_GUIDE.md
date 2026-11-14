@@ -565,3 +565,38 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   冲销/重开流程、正式 UI 接线待做；Gate 0 V2/正式数据接入独立审批。
 - 未做：未接真实账本/敏感 Service/正式迁移；未 push/提权/破坏性清理。
 
+
+## 2026-11-14 V1.0 期初全链路（总账凭证→冲销→UI）检查点
+
+- 实际 HEAD：以 `git log -1` 为准（本检查点前为 `6116c3e`）；本轮改动未提交前
+  工作区含本批新文件与 3 个 R6/R7 遗留修改。
+- 阶段二（期初总账凭证映射）`ISOLATED_VERIFIED`：
+  - `TradeVoucherService.createOrPostOpeningVoucher`（期初专用、直连过账、同源同规则唯一）；
+  - `TradeOpeningBalanceService` 四类开证：库存 Dr1201/Cr3001、应收 Dr1101/Cr3001、
+    应付 Dr3001/Cr2001、资金 Dr1001或1002/Cr3001；分录带往来/资金/仓维度，
+    business_event_id 与源单据一致可追溯；
+  - `Line` record 转公开；`TradeServices` 接线 `voucherService`。
+- 阶段三（期初冲销/重新初始化）`ISOLATED_VERIFIED`：
+  - `TradeVoucherService.createOrPostOpeningReversalVoucher`（镜像借贷、原凭证 REVERSED）；
+  - `TradeOpeningBalanceService.reverse`：单据 VOIDED、成本池/层/分录反做、
+    库存负向流水、应收/应付 VOID、资金以新补偿转账+原转账 VOID；
+  - 下游保护：期初后业务单据/有效收付款/非期初 POSTED 转账一律拒绝；
+  - `existsOpeningBalance` 排除 VOIDED，冲销后同日可重新建账；
+  - 新仓库方法（全部参数绑定）：findPostedOpeningBalanceDocumentIds、
+    existsBusinessDocumentOnOrAfter、existsNonVoidPaymentOnOrAfter、
+    existsNonVoidDisbursementOnOrAfter、markReversed(VOID)、
+    findPostedTransfersByEventIds、existsPostedTransferOnOrAfterExcludingEvents。
+- 阶段四（JavaFX 正式界面）`ISOLATED_VERIFIED`：
+  - `trade_workbench.fxml` 新增「期初建账」Tab；`TradeWorkbenchController.openingView`；
+  - `TradeActionDialogs.openingBalance/reverseOpening`（行级表格编辑、权益账户、
+    原因必填，写路径全部经 Service）；
+  - `TradeGuiE2ETest#openingBalanceLoopThroughRealWindows`（真实窗口：建账→断言
+    单据/库存/往来/资金/总账/试算平衡→冲销归零→重新建账）。
+- 测试：`TradeOpeningBalanceServiceTest` 9/0/0/0；正式全量回归
+  `mvn -o test`：1306 / 0 fail / 0 error / 21 skip（BUILD SUCCESS，
+  `build/full-regression-opening.log`）；首轮 11 个失败为并发编译污染
+  target/classes 的假象，重跑后消失。
+- 状态：期初建账→总账凭证→冲销→重新建账→GUI 闭环 = `ISOLATED_VERIFIED`；
+  Gate 0 仍 BLOCKED；未接真实账本/敏感 Service/正式迁移。
+- 未做：未 push/提权/破坏性清理；未修改 Schema V17；未动 6 个正式资产与
+  112 个旧系统原件。
