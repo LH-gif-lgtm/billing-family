@@ -4,6 +4,7 @@
     P5-2 专业报表工作台。
     页面只负责展示；所有金额来自 ReportQueryService 的授权结果，不在 UI 统计。
 -->
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.chart.CategoryAxis?>
 <?import javafx.scene.chart.LineChart?>
 <?import javafx.scene.chart.NumberAxis?>
@@ -318,6 +319,136 @@
                             </TableView>
                         </VBox>
                     </HBox>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+            </Tab>
+            <Tab fx:id="tabTradeOverview" text="商贸经营">
+                <ScrollPane fitToWidth="true" styleClass="edge-to-edge">
+                    <content>
+                        <VBox spacing="12" styleClass="report-body">
+                            <padding><Insets top="12" right="16" bottom="16" left="16"/></padding>
+                            <HBox spacing="10" alignment="CENTER_LEFT">
+                                <Label text="商贸经营汇总（正式数据）" styleClass="card-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="btnTradeOverviewRefresh" text="刷新" styleClass="secondary-button"/>
+                                <Button fx:id="btnTradeOverviewExport" text="导出 CSV" styleClass="secondary-button"/>
+                                <Button fx:id="btnTradeOverviewPrint" text="打印预览" styleClass="secondary-button"/>
+                            </HBox>
+                            <Label fx:id="tradeOverviewState" styleClass="hint-label" wrapText="true"/>
+                            <Label text="销售 / 采购 / 库存" styleClass="card-title"/>
+                            <TableView fx:id="tradeSummaryTable" prefHeight="200">
+                                <columns>
+                                    <TableColumn fx:id="colTradeSummaryMetric" text="指标" prefWidth="240"/>
+                                    <TableColumn fx:id="colTradeSummaryValue" text="值" prefWidth="220"/>
+                                </columns>
+                            </TableView>
+                            <Label text="应收 / 应付 / 资金" styleClass="card-title"/>
+                            <TableView fx:id="tradeArApTable" prefHeight="170">
+                                <columns>
+                                    <TableColumn fx:id="colTradeArApMetric" text="指标" prefWidth="240"/>
+                                    <TableColumn fx:id="colTradeArApValue" text="值" prefWidth="220"/>
+                                </columns>
+                            </TableView>
+                            <Label text="资金账户净额" styleClass="card-title"/>
+                            <TableView fx:id="tradeFundTable" prefHeight="200">
+                                <columns>
+                                    <TableColumn fx:id="colTradeFundAccount" text="账户" prefWidth="240"/>
+                                    <TableColumn fx:id="colTradeFundType" text="类型" prefWidth="100"/>
+                                    <TableColumn fx:id="colTradeFundNet" text="净额" prefWidth="180"/>
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+            </Tab>
+            <Tab fx:id="tabTradeProfit" text="毛利与周转">
+                <ScrollPane fitToWidth="true" styleClass="edge-to-edge">
+                    <content>
+                        <VBox spacing="12" styleClass="report-body">
+                            <padding><Insets top="12" right="16" bottom="16" left="16"/></padding>
+                            <HBox spacing="10" alignment="CENTER_LEFT">
+                                <Label text="D-08=A / D-09=A / D-10=A 毛利与库存周转（期间沿用上方选择）" styleClass="card-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="btnTradeProfitRefresh" text="刷新" styleClass="secondary-button"/>
+                                <Button fx:id="btnTradeProfitExport" text="导出 CSV" styleClass="secondary-button"/>
+                                <Button fx:id="btnTradeProfitPrint" text="打印预览" styleClass="secondary-button"/>
+                            </HBox>
+                            <Label fx:id="tradeProfitState" styleClass="hint-label" wrapText="true"/>
+                            <TableView fx:id="tradeProfitTable" prefHeight="300">
+                                <columns>
+                                    <TableColumn fx:id="colTradeProfitMetric" text="指标" prefWidth="240"/>
+                                    <TableColumn fx:id="colTradeProfitValue" text="值" prefWidth="220"/>
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+            </Tab>
+            <Tab fx:id="tabTradeAging" text="往来账龄">
+                <ScrollPane fitToWidth="true" styleClass="edge-to-edge">
+                    <content>
+                        <VBox spacing="12" styleClass="report-body">
+                            <padding><Insets top="12" right="16" bottom="16" left="16"/></padding>
+                            <HBox spacing="10" alignment="CENTER_LEFT">
+                                <Label text="D-11=B 双口径账龄（应收开票+到期逾期；应付到期逾期；截止=期间终点）" styleClass="card-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="btnTradeAgingRefresh" text="刷新" styleClass="secondary-button"/>
+                                <Button fx:id="btnTradeAgingExport" text="导出 CSV" styleClass="secondary-button"/>
+                                <Button fx:id="btnTradeAgingPrint" text="打印预览" styleClass="secondary-button"/>
+                            </HBox>
+                            <Label fx:id="tradeAgingState" styleClass="hint-label" wrapText="true"/>
+                            <Label text="应收·开票账龄" styleClass="card-title"/>
+                            <TableView fx:id="tradeArInvoiceTable" prefHeight="180">
+                                <columns>
+                                    <TableColumn fx:id="colTradeArInvoiceLabel" text="账龄桶" prefWidth="180"/>
+                                    <TableColumn fx:id="colTradeArInvoiceAmount" text="金额" prefWidth="160"/>
+                                    <TableColumn fx:id="colTradeArInvoiceCount" text="笔数" prefWidth="90"/>
+                                </columns>
+                            </TableView>
+                            <Label text="应收·到期逾期" styleClass="card-title"/>
+                            <TableView fx:id="tradeArOverdueTable" prefHeight="180">
+                                <columns>
+                                    <TableColumn fx:id="colTradeArOverdueLabel" text="逾期桶" prefWidth="180"/>
+                                    <TableColumn fx:id="colTradeArOverdueAmount" text="金额" prefWidth="160"/>
+                                    <TableColumn fx:id="colTradeArOverdueCount" text="笔数" prefWidth="90"/>
+                                </columns>
+                            </TableView>
+                            <Label text="应付·到期逾期" styleClass="card-title"/>
+                            <TableView fx:id="tradeApOverdueTable" prefHeight="180">
+                                <columns>
+                                    <TableColumn fx:id="colTradeApOverdueLabel" text="逾期桶" prefWidth="180"/>
+                                    <TableColumn fx:id="colTradeApOverdueAmount" text="金额" prefWidth="160"/>
+                                    <TableColumn fx:id="colTradeApOverdueCount" text="笔数" prefWidth="90"/>
+                                </columns>
+                            </TableView>
+                        </VBox>
+                    </content>
+                </ScrollPane>
+            </Tab>
+            <Tab fx:id="tabTradeVouchers" text="凭证查询">
+                <ScrollPane fitToWidth="true" styleClass="edge-to-edge">
+                    <content>
+                        <VBox spacing="12" styleClass="report-body">
+                            <padding><Insets top="12" right="16" bottom="16" left="16"/></padding>
+                            <HBox spacing="10" alignment="CENTER_LEFT">
+                                <Label text="已过账凭证（最近 200 张）" styleClass="card-title"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="btnTradeVouchersRefresh" text="刷新" styleClass="secondary-button"/>
+                                <Button fx:id="btnTradeVouchersExport" text="导出 CSV" styleClass="secondary-button"/>
+                                <Button fx:id="btnTradeVouchersPrint" text="打印预览" styleClass="secondary-button"/>
+                            </HBox>
+                            <Label fx:id="tradeVouchersState" styleClass="hint-label" wrapText="true"/>
+                            <TableView fx:id="tradeVoucherTable" prefHeight="420">
+                                <columns>
+                                    <TableColumn fx:id="colTradeVoucherNo" text="凭证号" prefWidth="150"/>
+                                    <TableColumn fx:id="colTradeVoucherDate" text="日期" prefWidth="110"/>
+                                    <TableColumn fx:id="colTradeVoucherPeriod" text="期间" prefWidth="90"/>
+                                    <TableColumn fx:id="colTradeVoucherDebit" text="借方" prefWidth="130"/>
+                                    <TableColumn fx:id="colTradeVoucherCredit" text="贷方" prefWidth="130"/>
+                                    <TableColumn fx:id="colTradeVoucherStatus" text="状态" prefWidth="100"/>
+                                </columns>
+                            </TableView>
                         </VBox>
                     </content>
                 </ScrollPane>

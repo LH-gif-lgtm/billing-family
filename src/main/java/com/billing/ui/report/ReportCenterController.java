@@ -1,6 +1,7 @@
 package com.billing.ui.report;
 
 import com.billing.app.AppContext;
+import com.billing.app.TradeServices;
 import com.billing.ui.FxBackgroundTasks;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -44,6 +45,7 @@ import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.chart.CategoryAxis;
@@ -92,6 +94,58 @@ public class ReportCenterController implements PageController {
     @FXML private Tab tabAccount;
     @FXML private Tab tabBudget;
     @FXML private Tab tabAnnual;
+    @FXML private Tab tabTradeOverview;
+    @FXML private Tab tabTradeProfit;
+    @FXML private Tab tabTradeAging;
+    @FXML private Tab tabTradeVouchers;
+    @FXML private Button btnTradeOverviewRefresh;
+    @FXML private Button btnTradeOverviewExport;
+    @FXML private Button btnTradeOverviewPrint;
+    @FXML private Button btnTradeProfitRefresh;
+    @FXML private Button btnTradeProfitExport;
+    @FXML private Button btnTradeProfitPrint;
+    @FXML private Button btnTradeAgingRefresh;
+    @FXML private Button btnTradeAgingExport;
+    @FXML private Button btnTradeAgingPrint;
+    @FXML private Button btnTradeVouchersRefresh;
+    @FXML private Button btnTradeVouchersExport;
+    @FXML private Button btnTradeVouchersPrint;
+    @FXML private Label tradeOverviewState;
+    @FXML private Label tradeProfitState;
+    @FXML private Label tradeAgingState;
+    @FXML private Label tradeVouchersState;
+    @FXML private TableView<TradeRow> tradeSummaryTable;
+    @FXML private TableColumn<TradeRow, String> colTradeSummaryMetric;
+    @FXML private TableColumn<TradeRow, String> colTradeSummaryValue;
+    @FXML private TableView<TradeRow> tradeArApTable;
+    @FXML private TableColumn<TradeRow, String> colTradeArApMetric;
+    @FXML private TableColumn<TradeRow, String> colTradeArApValue;
+    @FXML private TableView<TradeRow> tradeFundTable;
+    @FXML private TableColumn<TradeRow, String> colTradeFundAccount;
+    @FXML private TableColumn<TradeRow, String> colTradeFundType;
+    @FXML private TableColumn<TradeRow, String> colTradeFundNet;
+    @FXML private TableView<TradeRow> tradeProfitTable;
+    @FXML private TableColumn<TradeRow, String> colTradeProfitMetric;
+    @FXML private TableColumn<TradeRow, String> colTradeProfitValue;
+    @FXML private TableView<TradeRow> tradeArInvoiceTable;
+    @FXML private TableColumn<TradeRow, String> colTradeArInvoiceLabel;
+    @FXML private TableColumn<TradeRow, String> colTradeArInvoiceAmount;
+    @FXML private TableColumn<TradeRow, String> colTradeArInvoiceCount;
+    @FXML private TableView<TradeRow> tradeArOverdueTable;
+    @FXML private TableColumn<TradeRow, String> colTradeArOverdueLabel;
+    @FXML private TableColumn<TradeRow, String> colTradeArOverdueAmount;
+    @FXML private TableColumn<TradeRow, String> colTradeArOverdueCount;
+    @FXML private TableView<TradeRow> tradeApOverdueTable;
+    @FXML private TableColumn<TradeRow, String> colTradeApOverdueLabel;
+    @FXML private TableColumn<TradeRow, String> colTradeApOverdueAmount;
+    @FXML private TableColumn<TradeRow, String> colTradeApOverdueCount;
+    @FXML private TableView<TradeVoucherRow> tradeVoucherTable;
+    @FXML private TableColumn<TradeVoucherRow, String> colTradeVoucherNo;
+    @FXML private TableColumn<TradeVoucherRow, String> colTradeVoucherDate;
+    @FXML private TableColumn<TradeVoucherRow, String> colTradeVoucherPeriod;
+    @FXML private TableColumn<TradeVoucherRow, String> colTradeVoucherDebit;
+    @FXML private TableColumn<TradeVoucherRow, String> colTradeVoucherCredit;
+    @FXML private TableColumn<TradeVoucherRow, String> colTradeVoucherStatus;
     @FXML private HBox summaryBox;
     @FXML private VBox overviewCard;
     @FXML private TableView<MetricRow> overviewTable;
@@ -263,6 +317,7 @@ public class ReportCenterController implements PageController {
         showPeriodFields(false);
         tabPane.getSelectionModel().selectedItemProperty().addListener(
                 (observable, old, tab) -> loadSelectedTab());
+        configureTradeTabs();
     }
 
     @Override
@@ -271,7 +326,15 @@ public class ReportCenterController implements PageController {
         startLoad();
         if (permissionGuard == null) {
             permissionGuard = AppContext.current().services().securitySession()
-                    .onPermissionChanged(() -> javafx.application.Platform.runLater(this::startLoad));
+                    .onPermissionChanged(() -> javafx.application.Platform.runLater(() -> {
+                        startLoad();
+                        // 撤权/授权变化：商贸 Tab 缓存立即清除并按新权限重载。
+                        Tab current = tabPane.getSelectionModel().getSelectedItem();
+                        if (isTradeTab(current)) {
+                            clearTradeTables(current);
+                            loadTradeTab(current);
+                        }
+                    }));
         }
         if (externalChangePoller == null) {
             externalChangePoller = new Timeline(new KeyFrame(
@@ -595,7 +658,16 @@ public class ReportCenterController implements PageController {
 
     /** 当前页签首次打开时才装载；已装载的页签直接从这次查询结果复用。 */
     private void loadSelectedTab() {
-        if (summaryResult == null || tabPane == null) {
+        if (tabPane == null) {
+            return;
+        }
+        Tab selected = tabPane.getSelectionModel().getSelectedItem();
+        if (isTradeTab(selected)) {
+            // 商贸 Tab 独立加载，不依赖家庭报表包加载状态。
+            loadTradeTab(selected);
+            return;
+        }
+        if (summaryResult == null) {
             return;
         }
         Tab tab = tabPane.getSelectionModel().getSelectedItem();
@@ -1266,6 +1338,11 @@ public class ReportCenterController implements PageController {
         if (period != ReportPeriod.CUSTOM) {
             startLoad();
         }
+        // 停留在商贸 Tab 时，期间变化立即重载（毛利/账龄沿用本页期间）。
+        Tab current = tabPane.getSelectionModel().getSelectedItem();
+        if (isTradeTab(current)) {
+            loadTradeTab(current);
+        }
     }
 
     private void navigate(int direction) {
@@ -1426,4 +1503,361 @@ public class ReportCenterController implements PageController {
     public record BudgetRow(String name, String budget, String used, String remaining,
                             String ratio, String level, String variance) { }
     public record MonthRow(String label, String income, String expense, String net) { }
+
+    // ============================ 商贸经营报表（正式数据，复用本页期间/导出/打印框架） ============================
+
+    /** 商贸报表通用行（最多三列）。 */
+    public record TradeRow(String c1, String c2, String c3) { }
+
+    /** 凭证查询行（六列）。 */
+    public record TradeVoucherRow(String no, String date, String period, String debit,
+                                  String credit, String status) { }
+
+    private TradeServices tradeServicesForReports;
+
+    private boolean isTradeTab(Tab tab) {
+        return tab == tabTradeOverview || tab == tabTradeProfit
+                || tab == tabTradeAging || tab == tabTradeVouchers;
+    }
+
+    private void configureTradeTabs() {
+        btnTradeOverviewRefresh.setOnAction(event -> loadTradeTab(tabTradeOverview));
+        btnTradeProfitRefresh.setOnAction(event -> loadTradeTab(tabTradeProfit));
+        btnTradeAgingRefresh.setOnAction(event -> loadTradeTab(tabTradeAging));
+        btnTradeVouchersRefresh.setOnAction(event -> loadTradeTab(tabTradeVouchers));
+        btnTradeOverviewExport.setOnAction(event -> exportTradeTab(tabTradeOverview));
+        btnTradeProfitExport.setOnAction(event -> exportTradeTab(tabTradeProfit));
+        btnTradeAgingExport.setOnAction(event -> exportTradeTab(tabTradeAging));
+        btnTradeVouchersExport.setOnAction(event -> exportTradeTab(tabTradeVouchers));
+        btnTradeOverviewPrint.setOnAction(event -> printTradeTab(tabTradeOverview));
+        btnTradeProfitPrint.setOnAction(event -> printTradeTab(tabTradeProfit));
+        btnTradeAgingPrint.setOnAction(event -> printTradeTab(tabTradeAging));
+        btnTradeVouchersPrint.setOnAction(event -> printTradeTab(tabTradeVouchers));
+        bindTradeColumn(colTradeSummaryMetric, 0);
+        bindTradeColumn(colTradeSummaryValue, 1);
+        bindTradeColumn(colTradeArApMetric, 0);
+        bindTradeColumn(colTradeArApValue, 1);
+        bindTradeColumn(colTradeFundAccount, 0);
+        bindTradeColumn(colTradeFundType, 1);
+        bindTradeColumn(colTradeFundNet, 2);
+        bindTradeColumn(colTradeProfitMetric, 0);
+        bindTradeColumn(colTradeProfitValue, 1);
+        bindTradeColumn(colTradeArInvoiceLabel, 0);
+        bindTradeColumn(colTradeArInvoiceAmount, 1);
+        bindTradeColumn(colTradeArInvoiceCount, 2);
+        bindTradeColumn(colTradeArOverdueLabel, 0);
+        bindTradeColumn(colTradeArOverdueAmount, 1);
+        bindTradeColumn(colTradeArOverdueCount, 2);
+        bindTradeColumn(colTradeApOverdueLabel, 0);
+        bindTradeColumn(colTradeApOverdueAmount, 1);
+        bindTradeColumn(colTradeApOverdueCount, 2);
+        colTradeVoucherNo.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().no()));
+        colTradeVoucherDate.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().date()));
+        colTradeVoucherPeriod.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().period()));
+        colTradeVoucherDebit.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().debit()));
+        colTradeVoucherCredit.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().credit()));
+        colTradeVoucherStatus.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().status()));
+        tradeSummaryTable.setItems(FXCollections.observableArrayList());
+        tradeArApTable.setItems(FXCollections.observableArrayList());
+        tradeFundTable.setItems(FXCollections.observableArrayList());
+        tradeProfitTable.setItems(FXCollections.observableArrayList());
+        tradeArInvoiceTable.setItems(FXCollections.observableArrayList());
+        tradeArOverdueTable.setItems(FXCollections.observableArrayList());
+        tradeApOverdueTable.setItems(FXCollections.observableArrayList());
+        tradeVoucherTable.setItems(FXCollections.observableArrayList());
+    }
+
+    private void bindTradeColumn(TableColumn<TradeRow, String> column, int index) {
+        column.setCellValueFactory(data -> new ReadOnlyStringWrapper(
+                switch (index) { case 0 -> data.getValue().c1(); case 1 -> data.getValue().c2();
+                    default -> data.getValue().c3(); }));
+    }
+
+    /** 商贸报表取数身份：当前家庭会话绑定的商贸操作员；未绑定返回 null。 */
+    private Long tradeOperatorId() {
+        var actor = AppContext.current().services().securitySession().currentOrNull();
+        if (actor == null) {
+            return null;
+        }
+        if (tradeServicesForReports == null) {
+            tradeServicesForReports = TradeServices.create(AppContext.current().database(),
+                    AppContext.current().services());
+        }
+        return tradeServicesForReports.operators().findByIdentityId(actor.identityId())
+                .filter(operator -> "ACTIVE".equals(operator.status()))
+                .map(operator -> operator.id()).orElse(null);
+    }
+
+    /** 商贸报表期间：沿用本页顶部期间选择（自定义含起止）。 */
+    private DateRange tradeRange() {
+        LocalDate today = LocalDate.now();
+        return switch (currentPeriod) {
+            case LAST_MONTH -> DateRange.ofMonth(today.minusMonths(1));
+            case THIS_YEAR -> DateRange.ofYear(today.getYear());
+            case CUSTOM -> currentCustomRange != null ? currentCustomRange
+                    : DateRange.ofMonth(today);
+            default -> DateRange.ofMonth(today);
+        };
+    }
+
+    private String tradeMoney(long minor) {
+        return java.text.NumberFormat.getCurrencyInstance(java.util.Locale.CHINA)
+                .format(java.math.BigDecimal.valueOf(minor, 2));
+    }
+
+    private void setTradeState(Tab tab, String message) {
+        Label state = tab == tabTradeOverview ? tradeOverviewState
+                : tab == tabTradeProfit ? tradeProfitState
+                : tab == tabTradeAging ? tradeAgingState : tradeVouchersState;
+        if (state != null) {
+            state.setText(message);
+        }
+    }
+
+    private void clearTradeTables(Tab tab) {
+        if (tab == tabTradeOverview) {
+            tradeSummaryTable.getItems().clear();
+            tradeArApTable.getItems().clear();
+            tradeFundTable.getItems().clear();
+        } else if (tab == tabTradeProfit) {
+            tradeProfitTable.getItems().clear();
+        } else if (tab == tabTradeAging) {
+            tradeArInvoiceTable.getItems().clear();
+            tradeArOverdueTable.getItems().clear();
+            tradeApOverdueTable.getItems().clear();
+        } else if (tab == tabTradeVouchers) {
+            tradeVoucherTable.getItems().clear();
+        }
+    }
+
+    private void loadTradeTab(Tab tab) {
+        if (tab == null || !isTradeTab(tab)) {
+            return;
+        }
+        Long operator = tradeOperatorId();
+        if (operator == null) {
+            setTradeState(tab, "请先在「商贸经营」页登录并绑定商贸身份后查看正式商贸报表。");
+            clearTradeTables(tab);
+            return;
+        }
+        try {
+            switch (tab.getText()) {
+                case "商贸经营" -> applyTradeOverview(operator);
+                case "毛利与周转" -> applyTradeProfit(operator);
+                case "往来账龄" -> applyTradeAging(operator);
+                default -> applyTradeVouchers(operator);
+            }
+        } catch (com.billing.trade.security.TradeAccessDeniedException denied) {
+            clearTradeTables(tab);
+            setTradeState(tab, "当前身份无权查看该报表：" + denied.getMessage());
+        } catch (RuntimeException failure) {
+            clearTradeTables(tab);
+            setTradeState(tab, "商贸报表读取失败："
+                    + (failure.getMessage() == null ? failure.getClass().getSimpleName()
+                    : failure.getMessage()));
+        }
+    }
+
+    private void applyTradeOverview(long operator) {
+        var services = tradeServicesForReports;
+        var read = services.workbenchReadService();
+        List<TradeRow> summary = new ArrayList<>();
+        var totals = read.summary(operator);
+        summary.add(new TradeRow("采购订单（全量在途+完成，展示口径）",
+                totals.purchases() == null ? "无权限" : tradeMoney(totals.purchases()), null));
+        summary.add(new TradeRow("销售出库金额", totals.sales() == null ? "无权限"
+                : tradeMoney(totals.sales()), null));
+        summary.add(new TradeRow("当前库存数量（合计）", totals.quantity() == null ? "无权限"
+                : totals.quantity().toString(), null));
+        tradeSummaryTable.getItems().setAll(summary);
+        List<TradeRow> arAp = new ArrayList<>();
+        var receivableTotals = read.receivableTotals();
+        arAp.add(new TradeRow("应收原始金额", tradeMoney(receivableTotals.originalMinor()), null));
+        arAp.add(new TradeRow("应收未收余额", tradeMoney(receivableTotals.balanceMinor()), null));
+        var payableTotals = read.payableTotals();
+        arAp.add(new TradeRow("应付原始金额", tradeMoney(payableTotals.originalMinor()), null));
+        arAp.add(new TradeRow("应付未付余额", tradeMoney(payableTotals.balanceMinor()), null));
+        arAp.add(new TradeRow("未核销收款", tradeMoney(read.unallocatedReceipts()), null));
+        arAp.add(new TradeRow("未核销付款", tradeMoney(read.unallocatedPayments()), null));
+        tradeArApTable.getItems().setAll(arAp);
+        List<TradeRow> funds = new ArrayList<>();
+        for (var account : read.fundAccounts()) {
+            funds.add(new TradeRow(account.code() + " " + account.name(), account.accountType(),
+                    tradeMoney(read.fundNet(account.id()))));
+        }
+        tradeFundTable.getItems().setAll(funds);
+        setTradeState(tabTradeOverview, "数据来源：正式商贸服务（RECEIVABLE_PAYABLE/仓库权限）。生成时间 "
+                + java.time.LocalDateTime.now().withNano(0) + "。");
+    }
+
+    private void applyTradeProfit(long operator) {
+        DateRange range = tradeRange();
+        var report = tradeServicesForReports.grossProfitService().report(operator,
+                range.from(), range.to());
+        List<TradeRow> rows = new ArrayList<>();
+        rows.add(new TradeRow("期间", range.from() + " ~ " + range.to() + "（"
+                + report.days() + " 天）", null));
+        rows.add(new TradeRow("净销售额（D-09=A，不含税）", tradeMoney(report.netSalesMinor()), null));
+        rows.add(new TradeRow("销售退货（4101）", tradeMoney(report.returnsMinor()), null));
+        rows.add(new TradeRow("销售成本（D-08=A，5001 期间净额）", tradeMoney(report.salesCostMinor()), null));
+        rows.add(new TradeRow("毛利", tradeMoney(report.grossProfitMinor()), null));
+        rows.add(new TradeRow("期初库存（D-10=A，含期初建账）", tradeMoney(report.inventoryOpeningMinor()), null));
+        rows.add(new TradeRow("期末库存", tradeMoney(report.inventoryClosingMinor()), null));
+        rows.add(new TradeRow("平均库存", report.averageInventory().toPlainString(), null));
+        rows.add(new TradeRow("库存周转率", report.turnoverDefined()
+                ? report.turnover().toPlainString() : "未定义（平均库存为 0）", null));
+        rows.add(new TradeRow("库存周转天数", report.turnoverDefined()
+                ? report.daysPerTurn().toPlainString() : "—", null));
+        tradeProfitTable.getItems().setAll(rows);
+        setTradeState(tabTradeProfit, "需要 COST 权限；成本不可见时本表整体拒绝，不做部分披露。"
+                + report.policyNote());
+    }
+
+    private void applyTradeAging(long operator) {
+        DateRange range = tradeRange();
+        LocalDate cutoff = range.to();
+        var ar = tradeServicesForReports.receivableAgingService().dualAging(operator, cutoff);
+        List<TradeRow> invoice = new ArrayList<>();
+        for (var row : ar.invoiceAging().rows()) {
+            invoice.add(new TradeRow(row.label(), tradeMoney(row.amountMinor()),
+                    Integer.toString(row.count())));
+        }
+        tradeArInvoiceTable.getItems().setAll(invoice);
+        List<TradeRow> arOverdue = new ArrayList<>();
+        for (var row : ar.overdueAging().rows()) {
+            arOverdue.add(new TradeRow(row.label(), tradeMoney(row.amountMinor()),
+                    Integer.toString(row.count())));
+        }
+        tradeArOverdueTable.getItems().setAll(arOverdue);
+        var ap = tradeServicesForReports.payableAgingService().overdueAging(operator, cutoff);
+        List<TradeRow> apOverdue = new ArrayList<>();
+        for (var row : ap.rows()) {
+            apOverdue.add(new TradeRow(row.label(), tradeMoney(row.amountMinor()),
+                    Integer.toString(row.count())));
+        }
+        tradeApOverdueTable.getItems().setAll(apOverdue);
+        setTradeState(tabTradeAging, "截至 " + cutoff + "：应收未结 " + tradeMoney(ar.totalRemainingMinor())
+                + "（缺到期日 " + ar.overdueAging().missingDueDate() + " 笔单列），应付未结 "
+                + tradeMoney(ap.totalRemainingMinor()) + "（缺到期日 " + ap.missingDueDate()
+                + " 笔单列）。缺到期日绝不推断，不自动坏账。");
+    }
+
+    private void applyTradeVouchers(long operator) {
+        List<TradeVoucherRow> rows = new ArrayList<>();
+        for (var voucher : tradeServicesForReports.workbenchReadService().postedVouchers(200)) {
+            rows.add(new TradeVoucherRow(voucher.voucherNo(), voucher.voucherDate().toString(),
+                    voucher.periodKey(), tradeMoney(voucher.totalDebitMinor()),
+                    tradeMoney(voucher.totalCreditMinor()), voucher.status()));
+        }
+        tradeVoucherTable.getItems().setAll(rows);
+        setTradeState(tabTradeVouchers, "共 " + rows.size() + " 张已过账凭证（含期初凭证）。");
+    }
+
+    /** 商贸 Tab 通用 CSV 导出：当前表内容 + 公式中和 + UTF-8 BOM。 */
+    private void exportTradeTab(Tab tab) {
+        List<String> headers = new ArrayList<>();
+        List<List<String>> rows = tradeTabRows(tab, headers);
+        if (rows.isEmpty()) {
+            com.billing.ui.ToastCenter.show("当前商贸报表没有可导出的数据，请先刷新。");
+            return;
+        }
+        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        chooser.setTitle("导出商贸报表 CSV");
+        chooser.setInitialFileName("trade-report-" + tab.getText() + "-"
+                + LocalDate.now() + ".csv");
+        chooser.getExtensionFilters().add(
+                new javafx.stage.FileChooser.ExtensionFilter("CSV", "*.csv"));
+        java.io.File target = chooser.showSaveDialog(window());
+        if (target == null) {
+            return;
+        }
+        try {
+            StringBuilder csv = new StringBuilder("\uFEFF");
+            csv.append(String.join(",", headers.stream().map(TradeReportCsv::cell).toList()))
+                    .append('\n');
+            for (List<String> row : rows) {
+                csv.append(row.stream().map(TradeReportCsv::cell)
+                        .reduce((a, b) -> a + "," + b).orElse("")).append('\n');
+            }
+            java.nio.file.Files.writeString(target.toPath(), csv.toString(),
+                    java.nio.charset.StandardCharsets.UTF_8);
+            com.billing.ui.ToastCenter.show("已导出 " + rows.size() + " 行商贸报表 CSV。");
+        } catch (Exception failure) {
+            com.billing.ui.ToastCenter.show("导出失败：" + failure.getMessage());
+        }
+    }
+
+    /** 收集指定商贸 Tab 的表头与行；用于导出与打印。 */
+    private List<List<String>> tradeTabRows(Tab tab, List<String> headers) {
+        List<List<String>> rows = new ArrayList<>();
+        if (tab == tabTradeOverview) {
+            headers.addAll(List.of("指标", "补充", "值"));
+            for (var row : tradeSummaryTable.getItems()) rows.add(List.of(row.c1(), "", row.c2()));
+            for (var row : tradeArApTable.getItems()) rows.add(List.of(row.c1(), "", row.c2()));
+            for (var row : tradeFundTable.getItems()) rows.add(List.of(row.c1(), row.c2(), row.c3()));
+        } else if (tab == tabTradeProfit) {
+            headers.addAll(List.of("指标", "值", ""));
+            for (var row : tradeProfitTable.getItems()) rows.add(List.of(row.c1(), row.c2(), ""));
+        } else if (tab == tabTradeAging) {
+            headers.addAll(List.of("口径", "桶", "金额", "笔数"));
+            for (var row : tradeArInvoiceTable.getItems()) rows.add(List.of("开票账龄", row.c1(), row.c2(), row.c3()));
+            for (var row : tradeArOverdueTable.getItems()) rows.add(List.of("应收到期逾期", row.c1(), row.c2(), row.c3()));
+            for (var row : tradeApOverdueTable.getItems()) rows.add(List.of("应付到期逾期", row.c1(), row.c2(), row.c3()));
+        } else if (tab == tabTradeVouchers) {
+            headers.addAll(List.of("凭证号", "日期", "期间", "借方", "贷方", "状态"));
+            for (var row : tradeVoucherTable.getItems()) {
+                rows.add(List.of(row.no(), row.date(), row.period(), row.debit(), row.credit(),
+                        row.status()));
+            }
+        }
+        return rows;
+    }
+
+    /** 商贸 Tab 打印预览：PrinterJob 对话框 + 标题 + 动态列表格。 */
+    private void printTradeTab(Tab tab) {
+        List<String> headers = new ArrayList<>();
+        List<List<String>> rows = tradeTabRows(tab, headers);
+        if (rows.isEmpty()) {
+            com.billing.ui.ToastCenter.show("当前商贸报表没有可打印的数据，请先刷新。");
+            return;
+        }
+        javafx.print.PrinterJob job = javafx.print.PrinterJob.createPrinterJob();
+        if (job == null) {
+            com.billing.ui.ToastCenter.show("没有可用的打印机。");
+            return;
+        }
+        TableView<ObservableList<String>> preview = new TableView<>();
+        for (int i = 0; i < headers.size(); i++) {
+            final int index = i;
+            TableColumn<ObservableList<String>, String> tableColumn =
+                    new TableColumn<>(headers.get(i));
+            tableColumn.setCellValueFactory(data -> new ReadOnlyStringWrapper(
+                    index < data.getValue().size() ? data.getValue().get(index) : ""));
+            preview.getColumns().add(tableColumn);
+        }
+        for (List<String> row : rows) {
+            preview.getItems().add(FXCollections.observableArrayList(row));
+        }
+        preview.setPrefHeight(Math.max(240, 24 * (rows.size() + 2)));
+        VBox page = new VBox(8, new Label(tab.getText() + " · 打印于 "
+                + java.time.LocalDateTime.now().withNano(0)), preview);
+        boolean ok = job.showPrintDialog(window()) && job.printPage(page);
+        if (ok) {
+            job.endJob();
+            com.billing.ui.ToastCenter.show("已发送打印任务。");
+        } else {
+            job.cancelJob();
+        }
+    }
+
+    /** CSV 单元格：引号包裹 + 公式中和（=+-@\t 前缀加撇号），与商贸 CSV 服务一致。 */
+    private static final class TradeReportCsv {
+        static String cell(String value) {
+            String text = value == null ? "" : value;
+            if (!text.isEmpty() && "=+-@\t\r".indexOf(text.charAt(0)) >= 0) {
+                text = "'" + text;
+            }
+            return '"' + text.replace("\"", "\"\"") + '"';
+        }
+    }
 }
