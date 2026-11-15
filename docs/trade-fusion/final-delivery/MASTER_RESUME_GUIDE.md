@@ -715,3 +715,29 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   C 外部环境 4 项；D 自主队列 4 项）。
 - 提交序列：21d52ee(skip 台账) → Semgrep 拓宽 → 2af4069 后续 → 44fe22b(分页) →
   462eb83(证据链) → 本检查点。
+
+## 2026-11-15 V3.1 最终差距清零检查点
+
+- 实际 HEAD：`1291d45`（ZIP 候选同源）；工作区仅 3 个受保护 R6/R7 修改。
+- **D1（6096dd8）**：存储故障注入 3/0/0/0（真实 ACL 拒绝×2 + 备份审计留痕/无半成品/
+  重试成功 + 导出故障无零字节文件）+ **真实产品缺陷修复**：DataSafetyViewModel
+  reload() 后台线程改 FX 属性崩溃（后台任务死亡→loading 卡死→恢复按钮静默失效）
+  → FX 变更全部 Platform.runLater 调度；UI 备份/恢复真实窗口 E2E 1/0/0
+  （备份→PIN 再验证→数据变化→确认字「恢复」→再验证→重启提示取消→持久化回滚）。
+- **D2（32f4889）**：空账本不变量 3/0/0/0（空态全零、期初→重启持久化→冲销归零→
+  重建完整；冲销后成本池保留 0 行=审计语义）。
+- **D3（6c609a6）**：凭证穿透服务（DOCUMENT/FUND_TRANSFER/OPERATION_EVENT 来源解析、
+  冲销双向链、孤儿凭证诚实「来源不存在」、BROWSE 门禁）+ 3/0/0/0（全凭证类型/
+  双向冲销链/权限拒绝）+ 报表中心凭证 Tab 溯源钻取对话框。
+- **D4（1291d45）**：字节级可重现构建 PASS——JAR（outputTimestamp，双 clean 构建
+  一致）、app-image（双 jpackage 实例 186 项 diff=0）、ZIP（mtime 归一+解除只读+
+  .NET ZipFile 替代 Compress-Archive 空目录时间戳，双构建 SHA-256 一致）。
+- 最终链（串行）：正式 **1328 / 0 fail / 0 err / 23 skip** BUILD SUCCESS（含
+  StorageFaultInjection 3 + EmptyLedgerInvariants 3 + TraceService 3 + 分页 2 新增）；
+  集成 **150 / 0 / 0**；候选 sourceCommit=`1291d45…`，jar=`92e3a831…`（可重现），
+  zip=`0e1e994a…`（186 项），`RC_PROVENANCE_VERIFIED`，探针 **17/17**，
+  `PORTABLE_DEPLOYMENT_VERIFIED`（A/B 哈希不同）。
+- 23 skip 分解不变：20 GUI 环境变量门控（均已真实窗口执行过）+ 2 符号链接
+  （G0-2）+ 1 native picker 环境变量门控（已执行过）。
+- 差距表：A6 升级为 PASS（含可重现构建）；B/C 类不变待批/待环境；D 队列完成。
+- 证据：`evidence/v2-zip-candidate/`（MANIFEST/PROVENANCE/PORTABLE_*/探针 V3.1）。

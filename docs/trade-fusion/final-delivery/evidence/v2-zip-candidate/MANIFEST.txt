@@ -2,9 +2,9 @@
 version=2.1.0
 jdkPath=C:\Program Files\Java\jdk-21.0.11
 jpackage=21.0.11
-builtAt=2026-11-15T12:39:11.9611429+08:00
-sourceCommit=44fe22b91c7e9772b654947051aa7d06ca893a21
+builtAt=2026-11-15T14:37:53.0880584+08:00
+sourceCommit=1291d454ff1009e4cdb158e1504a3909a7ed578a
 sourceBranch=feature/trade-fusion-p4-r1-closure
 formalWorktreeClean=True
-inputJarSha256=097546cb51ee12c2e35ebbcf1f4895c6efa614b479bc3a681e1adba9bf28afa0
+inputJarSha256=92e3a83154c2f08e1b3053309eb30742ce4ba6d58df74c03b4b42336f0a1cd6e
 scope=isolated-candidate; formal data dirs untouched

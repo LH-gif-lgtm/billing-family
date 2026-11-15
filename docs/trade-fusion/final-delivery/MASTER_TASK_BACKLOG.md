@@ -75,6 +75,10 @@
 | V2-01 | 统一报表 | 阶段一审计（映射表+GAP-1..5）+ GAP-1 COST 门禁 fail-closed + GAP-3 Gateway 状态 + GAP-4 应付账龄 + GAP-2/5 报表中心商贸 4 Tab | R12-07p | DONE（ISOLATED_VERIFIED） | `UNIFIED_REPORT_AUDIT_V2.md`；正式 1316/0/0/22 + 集成 150/0/0；GUI E2E 含统一入口断言 |
 | V2-02 | 发行 | ZIP 候选重建自最新 HEAD（1b11876）：APP_IMAGE_BUILT+PORTABLE_ARCHIVE_BUILT+RC_PROVENANCE_VERIFIED+探针 10/10 | V2-01 | DONE（隔离验收） | `V2_ZIP_CANDIDATE_REPORT.md`；`evidence/v2-zip-candidate/` |
 | V2-03 | 发行 | 双部署隔离验收（A/B/损坏/坏配置/恢复/中文空格路径） | V2-02 | DONE | `PORTABLE_DEPLOYMENT_VERIFIED`；`PORTABLE_ACCEPTANCE.txt` |
+| V3.1-D1 | 恢复 | 存储故障注入（真实 ACL 拒绝/新连接写失败/导出拒绝：无半成品、账本一致、重试成功）+ 真实产品缺陷修复（DataSafetyViewModel 后台线程改 FX）+ UI 备份/恢复真实窗口 E2E | V2-03 | DONE | StorageFaultInjectionTest 3/0/0/0；dataSafetyBackupRestoreThroughRealWindows 1/0/0；缺陷修复见 6096dd8 |
+| V3.1-D2 | 不变量 | 空账本不变量：空态查询全零、期初→重启持久化→冲销归零→重建完整 | V2-03 | DONE | EmptyLedgerInvariantsTest 3/0/0/0（32f4889） |
+| V3.1-D3 | 溯源 | 凭证穿透服务（DOCUMENT/FUND_TRANSFER/OPERATION_EVENT + 冲销双向链 + 孤儿诚实呈现 + BROWSE 门禁）+ UI 溯源钻取 | V2-03 | DONE | TradeVoucherTraceServiceTest 3/0/0/0（6c609a6）；报表中心凭证 Tab 溯源按钮 |
+| V3.1-D4 | 发行 | 字节级可重现构建：JAR（outputTimestamp 双 clean 构建一致）+ app-image（双实例 diff=0）+ ZIP（mtime 归一 + .NET ZipFile，双构建一致） | V2-02 | DONE（JAR/ZIP/镜像全可重现） | pom.xml + Build-RcPortable.ps1（1291d45） |
 | R13–R20 | 后续 | UI 正式化→报表（25 数据集正式适配，Gate 0 后）→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图；V2-01 已完成统一入口与正式服务层 |
 
 ## 本轮进展（2026-11-13）
