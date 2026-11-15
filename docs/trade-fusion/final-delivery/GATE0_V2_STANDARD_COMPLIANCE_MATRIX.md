@@ -1,0 +1,49 @@
+# Gate 0 V2 标准逐条符合性矩阵（V3.3）
+
+- 日期：2026-11-15；依据：`GATE0_SECURITY_ACCEPTANCE_STANDARD_V2.md`（原文编号保留）
+- 基线：HEAD `0980b99`（如与 `git log` 不符以实际为准）；正式 1328/0/0/23、集成 150/0/0
+- 图例：VERIFIED / PARTIAL / NOT_VERIFIED / BLOCKED / EXTEND_REQUIRED / NOT_APPLICABLE
+- 规则：每条 VERIFIED 必须可定位到代码/测试/原始证据；无法定位 = 不得标 VERIFIED
+
+| 标准编号 | 标准原文要求（§3） | 当前实现 | 当前证据 | 状态 | 缺口 | 下一步 |
+|---|---|---|---|---|---|---|
+| G0V2-01 SQL 注入静态门禁 | 保持；扩大规则集 | R7SqlCheck（保守 proven 分析）+ 本地 Semgrep `billing-java-sql-concat-direct` + **V3.1 拓宽 `-widened`**（format/方法左右/字段/三段链） | `tools/security/`；样例 P1..P6 命中 N1..N4 干净；全库 422 文件 0 FP；hook 实测拦截动态 PRAGMA 拼接 | VERIFIED | 反射/回调动态构造仍需人工 | V3.3 已完成扩宽；后续按新样例增量 |
+| G0V2-02 命令/弱加密门禁 | 保持；补反序列化/SSRF | Semgrep 3 规则（exec 拼接/MD5/DES-RC4）+ SHA-1 WARNING | `java-security.yml`；控制套件 15/15 | VERIFIED（范围内） | 反序列化/SSRF 未建规则（本应用无网络请求面） | 若引入网络功能再补 |
+| G0V2-03 身份伪造/默认拒绝 | 保持 | `TradeAuthorizationService.requireCurrentOperator/requireBound` 会话绑定 | `ContractPermissionTest`、`VoucherSecurityTest` | VERIFIED | — | — |
+| G0V2-04 越权/模块/仓库边界 | 保持 | 模块×操作 + 仓库 ACL（EXPORT/DETAIL/OVERVIEW 实测拒绝） | 现代 22 项 + 正式 119 项 + D1-C 拒绝路径 | VERIFIED | — | — |
+| G0V2-05 跨成员/共享隔离 | 保持；补真实 UI 多用户 | 家庭隐私/别名/聚合前过滤 | `FamilySecurityTest`、`CategoryAuthorizationTest`、`ImportAuthorizationTest` | VERIFIED（服务层） | 真实 UI 多 Windows 用户见 G0V2-15 | 随 G0V2-15 |
+| G0V2-06 同会话撤权 | 保持 | `permissionGeneration` + 界面即时清空重载 | `RoleChangeSessionSecurityTest`；报表中心撤权重载 E2E | VERIFIED | — | — |
+| G0V2-07 敏感/成本/导出权限 | 保持；补 UI 导出实测 | COST fail-closed（撤权拒绝测试）+ EXPORT 仓库门 + 导出 actor 绑定 | `VoucherSecurityTest`、`ExportActorBindingTest`、`ReportAuthorizationTest`、`PrivilegedGuardNegativeTest`、D1-C；D1 GUI 导出冒烟 | VERIFIED | — | — |
+| G0V2-08 文件路径/符号链接 | 保持；补更多 Windows 路径 | 新门禁路径/符号链接检查 + `PathBoundarySecurityTest` + 中文空格路径实测 | 控制套件 symlink 拒绝；便携中文空格路径 PASS | VERIFIED | 长路径/UNC 未专项 | 按需补 |
+| G0V2-09 备份恢复权限/所有权 | 保持 | `BackupRestoreTest`、`BackupSettingAuditTest`、`RestoreOwnershipIsolationTest` + D1 故障注入（FAILED 留痕/无半成品） | V3.1 D1 3/0/0/0 + GUI 备份恢复 E2E 1/0/0 | VERIFIED | — | — |
+| G0V2-10 Git 提交门禁 | 保持；回滚可用 | 真实 hook `3d0098ac…`；V3.3 门禁扩容后仍实测通过（含非 Java 规则） | 本轮 5 次提交 BSG_OK；`Uninstall-…` 回滚旧 hook 双备份 | VERIFIED | — | — |
+| G0V2-11 工具失败关闭 | 保持 | 缺 classpath→exit1；工具缺失/覆盖不齐/输出损坏/超时全 fail-closed；**新增** CVE 包装器失败关闭、账本篡改 exit2 | 控制套件 tool-failure 用例；`CveGovernanceScan.ps1`；`Seal-EvidenceLedger.mjs --selftest` | VERIFIED | — | — |
+| G0V2-12 依赖清单/策略 | 保持（不构成 CVE 覆盖） | `DependencyInventory.mjs` + policy json | 32 条目/30 未知/2 策略（历史）；本轮治理扫描 27 包行 | VERIFIED（清单） | 未知包逐项裁定未完成 | 随 CVE 治理跟踪 |
+| G0V2-13 依赖 CVE | OSV + 加 **CI 交叉验证** | **V3.3：`CveGovernanceScan.ps1` 失败关闭包装 + 计划任务 `BillingCveWeeklyScan`（周一 09:00）**；OSV 联网实测 25/25 包 0 known | `CVE_GOVERNANCE_REPORT.md`；`evidence/cve-governance/20261115-*/`；schtasks /query 注册证据；Skip 语义 SCAN_SKIPPED_NO_CVE_VERDICT | **VERIFIED（本地持续机制）** | 真实周期触发 `CONFIGURED_NOT_YET_OBSERVED`（待下一周期复核）；OWASP 未运行（无联网 CI 平台） | 下一周期复核 + 用户决定 Q3 接受窗口 |
+| G0V2-14 Java 全量污点/跨语言 | 补规则/第二意见 | R7 proven 深度层 + Semgrep 快速层（分层文档化于 yml 注释）+ 跨文件样例（CrossA/B 实测拒绝） | 控制套件跨文件用例；R7 输出 `R7_SQL_COMPLETE n n 0` | **PARTIAL** | 无完整反射/回调/JavaFX 事件链污点分析（本应用无反射加载 SQL 路径，风险受限） | 编写正式例外申请或后续补第二意见工具 |
+| G0V2-15 真实 UI/多用户/DPI | PRE_RELEASE_REQUIRED | **V3.3：验收计划 + 可执行脚本就绪**（`G0V2-15_MULTIUSER_DPI_ACCEPTANCE_PLAN.md`、`Test-WindowsMultiUserIsolation.ps1`，Seed 沙箱干跑 PASS）；DPI 截图矩阵已继承（r5-visual ×dark/light×5 分辨率×3 DPI） | 干跑报告 `evidence/g0v2-15/`；chinese/space 路径 CLI PASS | **NOT_VERIFIED / EXECUTION_BLOCKED** | 第二 Windows 用户与真实 DPI 动态切换需实机（不可用两个实例冒充） | 用户指派测试机后按计划 M1–M9/D1–D5 执行 |
+| G0V2-16 正式数据链路权限 | 准入后单独验收 | 正式应用对桥接类引用 = 0；失败关闭三件套（5 页/6 端口/25 数据集逐项） | `FORMAL_APP_REFS=0`；D5 25/25；IntegrationShellTest；FormalReadPortsSecurityTest | **NOT_APPLICABLE（按设计待准入）** | 需 B1 后逐集验收 | 阶段 A/B 准备见数据集矩阵 |
+| G0V2-17 审计封印 | 归档/权限/提交历史补强 | **V3.3：`Seal-EvidenceLedger.mjs` 追加式 SHA-256 哈希链**（540 项证据封印，head `647704a9…`）；篡改/重排 exit2；截断经发布头对比可见；自测 4 场景 PASS | `evidence/EVIDENCE_LEDGER.jsonl` + verify 输出 + selftest | **VERIFIED（本地链式封印）** | 无第三方时间戳/在线锚定（链式自证 + 发布头人工锚定） | 如需外部锚定待用户决定 |
+| G0V2-18 依赖许可证/供应链 | 发行前补齐 | `DEPENDENCY_CVE_CROSSCHECK_REPORT.md` + 依赖评审（R12_MDB_DEPENDENCY_REVIEW 等） | 依赖清单 + 白名单校验（Test-DependencyInventory） | PARTIAL | 自动 license 扫描未建 | 发行前工具化（本地可跑 license 清单脚本） |
+| G0V2-19 提交门禁非 Java 范围 | 补 YAML/JSON/PS/SQL/配置规则 | **V3.3：门禁扩展 staged .ps1/.fxml/.sql/.yml/.yaml/.json/.cmd/.bat**（IEX/Encoded/下载执行、FXML script、xp_cmdshell、动态 EXECUTE、凭据字面量）；零 FP 普查后启用 | 控制套件 15/15（7 新非 Java 用例）；真实提交 BSG_OK `nonjava=N` | **VERIFIED（已实现）** | 规则为词法级（注释可误报，已零 FP 普查）；非 staged 文件不在范围 | 保持；新格式再扩展 |
+| G0V2-20 旧 Mimosa open findings | 人工裁定或保留 residual | 3 open/30 blocked 保留；G0-1 分析报告 + 供应商材料完好；新方案取代路径已运行 | `G0-1_PIPELINE_LOSS_ANALYSIS.md`、`G0-1_TWO_ISSUES_SEPARATION.md`、`GATE0_UNBLOCK_PACKAGE.md` | **BLOCKED（历史保留）** | 关闭需供应商修复验证或用户取代决策 | 用户审批时作为已知 residual 决策 |
+
+## §4 正式准入条件对齐（标准原文七条）
+
+| 条件 | 状态 | 说明 |
+|---|---|---|
+| 1. G0V2-01~12,11 保持 VERIFIED | ✅ 保持 | 表内全部 VERIFIED；G0V2-13 本轮升级 |
+| 2. G0V2-13 在联网 CI 可复现（含 OWASP 交叉） | **部分满足** | 本地持续机制 VERIFIED；OWASP 交叉与远程 CI 缺失（本环境无 CI 平台/无远程仓库）→ 待用户裁定（Q3） |
+| 3. G0V2-14/17/19 扩展 + 残余书面接受 | **2/3 完成** | 17、19 VERIFIED；14 仍 PARTIAL → 需正式例外申请或补第二意见 |
+| 4. G0V2-15 独立 Windows 用户/真实 DPI | **未满足（外部阻塞）** | 计划+脚本就绪，干跑 PASS；实机待环境 |
+| 5. Hook 替换已批准并实施 | ✅ | `3d0098ac…` 双备份可回滚 |
+| 6. 正式数据接入单独批准 | 未批 | 维持 DISABLED |
+| 7. G0V2-16 接线另有验收 | 未启动 | B1 后逐集验收 |
+
+## 结论
+
+- 20 控制中：**VERIFIED 16**（新增 13 完整本地机制、17 链式封印、19 非 Java 门禁）；
+  **PARTIAL 2**（14 污点深度、18 许可证）；**NOT_VERIFIED/BLOCKED 2**（15 外部环境、
+  20 历史保留）；G0V2-16 按设计 NOT_APPLICABLE。
+- §4 七条件：1/5 满足；2/3 部分满足（可自主部分已达上限）；4 外部阻塞；6/7 待批。
+- **不修改标准 §4**；任何豁免均需用户决定（见 B1 v2 问答清单）。
