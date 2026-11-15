@@ -13,3 +13,7 @@ Gate0：G0-2（已 PASS）→ G0-1（补偿控制审批）→ 生产数据接入
 ```
 
 2026-11-14：真实 MDB 历史迁移已由用户批准移出当前发行范围；解码/映射/预演能力与证据保留，未删除。
+
+V3.4.1（2026-11-15）：运行时依赖图未变化（`mvn -o dependency:list` 32 项，JavaFX 8 + 24）；
+新增仅为开发期工具（`LicenseAudit.mjs`、`CveExceptionGate.mjs`、`Test-G0V2-14Taint.mjs`、
+`Test-CveExceptionGate.mjs`）与夹具，不进入发行 JAR/ZIP；候选 ZIP `app/lib` 与依赖图 32/32 一致。

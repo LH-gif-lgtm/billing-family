@@ -17,3 +17,9 @@
 | Gate 0 | — | G0-1 丢失点已定位（封印投影不消费 Java callGraph facts；IR enforce 可检测） | BLOCKED（G0-1 V2 正式准入未完成、Hook 替换待批、政策；G0-2 已 PASS） | 不得放行正式数据 |
 
 总体：**INCOMPLETE**。合成/契约层证据充分；正式数据与发行批准受外部门禁。
+
+V3.4.1 更新（2026-11-15，HEAD `af6d3cd`）：Gate 0 V2 工程面显著推进但未批准——
+G0V2-13/14/17/19 技术面 VERIFIED（本地持续机制、双层污点、1712 项链式封印、非 Java 门禁），
+G0V2-18 PARTIAL（依赖 32/32 许可 OK；运行时/素材待用户 Q6/Q7），G0V2-15 EXECUTION_BLOCKED，
+G0V2-20 3 条历史 open 已逐项定性但 ledger 不可安全升级；B1=PENDING_USER_DECISION，
+FORMAL_ACCESS=DISABLED，GATE0=NOT_APPROVED。总体仍 **INCOMPLETE**。

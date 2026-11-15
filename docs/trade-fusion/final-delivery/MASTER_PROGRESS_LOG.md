@@ -76,3 +76,5 @@
 | 2026-11-14 | 本轮 | 阶段四/五：ZIP 候选重建（sourceCommit=1b11876 家族）+ 双部署隔离 + 中文空格路径 + 打包 jar 探针 10/10 | PORTABLE_ARCHIVE_BUILT；RC_PROVENANCE_VERIFIED；PORTABLE_DEPLOYMENT_VERIFIED；ZIP_CAPABILITY_PROBE_PASS | 候选=最新 HEAD |
 | 2026-11-15 | 6096dd8..486f6d5 | V3.1：D1 存储故障注入+FX 后台缺陷修复+UI 备份恢复 E2E；D2 空账本不变量；D3 凭证穿透服务+溯源钻取；D4 字节级可重现构建（JAR/app-image/ZIP）；候选重建 1291d45 | 正式 1328/0/0/23；集成 150/0/0；探针 17/17；PORTABLE_DEPLOYMENT_VERIFIED | FINAL 仍 INCOMPLETE（Gate 0/MSI/多用户待批待验） |
 | 2026-11-15 | f00965c..2efbd3f | V3.3：G0V2-13 本地 CVE 持续机制（计划任务）；G0V2-19 非 Java 门禁扩展；G0V2-17 链式证据封印；G0V2-15 计划+脚本+干跑；符合性矩阵 20 控制；25 数据集就绪矩阵；B1 v2 + 审计 V2 | 门禁 15/15；CVE 25/25 0 known；封印 1083 行链验证；应用源码零变更 | 状态维持 B1=PENDING_USER_DECISION / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED |
+
+| 2026-11-15 | 9c4f6f5..af6d3cd | V3.4.1：G0V2-14 双层污点+例外治理；G0V2-18 许可证审计/声明/候选重建；G0V2-20 历史 finding 逐项+注入回归；G0V2-13 CVE 例外门禁；G0V2-15 环境复核；全域缺口登记；业务定向复核；B1 V3/审计 V3 | 门禁 22/22；覆盖 40 sink；全库 625 文件；许可证 32/32；CVE 例外 10/10+三路径；业务 24+151；候选双部署 PASS；封印 1712 项 | B1=PENDING_USER_DECISION / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED |

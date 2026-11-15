@@ -1,3 +1,56 @@
+# V3.4.1 检查点（2026-11-15，优先阅读）
+
+## 现场
+
+- 分支 `feature/trade-fusion-p4-r1-closure`；本轮提交：
+  `9c4f6f5`（G0V2-14）、`9d149d2`+`f8bdec3`（G0V2-18）、`a929d60`（G0V2-20）、
+  `c71e205`（G0V2-13）、`0839a17`（G0V2-15）、`af6d3cd`（缺口登记/业务复核/封印）。
+- 工作区仅 3 个受保护文件修改（`TradeGuiE2ETest.java`、`native-save-picker.ps1`、
+  `R6CallGraph.java`），未覆盖、未还原。
+- Hook `3d0098ac…` 未变；证据链 `EVIDENCE_LEDGER.jsonl` **1712 项**
+  head `06a2efdd…`（verify PASS；终封后以矩阵/报告最新数字为准）。
+- 安全状态：`B1=PENDING_USER_DECISION` / `FORMAL_ACCESS=DISABLED` / `GATE0=NOT_APPROVED`。
+
+## 本轮成果（可复核）
+
+- G0V2-14：R7 语义层扩展（sanitizer/format-join/builder 变更史/split-List.of 派生/别名逃逸防护）
+  + Semgrep OSS taint 第二意见层 + 门禁同线互证 + 哈希绑定例外登记；40 sink 用例、全库 625 文件、
+  911 sink；门禁控制 22/22。见 `G0V2-14_TAINT_COVERAGE_REPORT.md`。
+- G0V2-18：`LicenseAudit.mjs`（32/32 许可 OK、0 禁止）；`THIRD_PARTY_NOTICES.md` 随 ZIP；
+  候选重建 187 项、两次构建同哈希 `93f6d784…`、双部署 `PORTABLE_DEPLOYMENT_VERIFIED`；
+  运行时 Oracle JDK 与素材来源转 Q6/Q7。见 `LICENSE_COMPLIANCE_AUDIT.md`。
+- G0V2-20：3 条历史 open 逐项定性（1 修复+注入回归 29/0/0/0；2 测试非安全用途 2/0/0/0）；
+  `mimosa validate` 仍拒绝升级，ledger 保留 open，G0-1 BLOCKED。
+- G0V2-13：`CveExceptionGate.mjs` 例外门禁（10/10 控制 + 包装器 clean/vuln/approved）；
+  真实复扫 25 包 0 known；周期触发待 2026-11-16 09:00。
+- G0V2-15：环境只读核查（无可用个人第二账户；不得建号/提权）；沙箱 Seed 在重建候选上 PASS；
+  实机多用户/DPI 仍 EXECUTION_BLOCKED。
+- 业务：trade 7 套件 24/0/0/0；p5 全模块 151/0/0/0（金向量 + D5 25 数据集）；主源码自 `1291d45` 零变化。
+- 全域缺口：`GATE0_FINAL_GAP_REGISTER.md`（A–F 分类，工程与审批分离）。
+
+## 下一步（可直接执行）
+
+1. **等待/收集用户 Q1–Q8 决策**（`GATE0_B1_APPROVAL_REQUEST_V3.md` §9）；不得自行批准。
+2. 2026-11-16 09:00 后检查 `evidence/cve-governance/` 新增目录，将 CONFIGURED_NOT_YET_OBSERVED
+   升级为 observed（并复核链式封印）。
+3. 若用户批准 Q6=a：下载 Temurin 21（GPLv2+CE）→ 重建 app-image/ZIP → 重跑便携双部署与许可证审计；
+   若 Q6=b：归档 Oracle 条款与个人使用声明。
+4. 若用户批准 Q4=a：将 `R7-EXC-001` 改为 APPROVED（含到期日）并按流程登记；
+   若拒绝：按生成式常量/替代方案重构 Migrator（需新迁移架构评审）。
+5. 不得：接真实账本/MDB、启用正式 Service、修改 Schema V17、执行正式财务写入、降低门禁规则。
+
+## 常用命令
+
+```bash
+node tools/security/Test-G0V2-14Taint.mjs
+node tools/security/Test-BillingSecurityGate.mjs
+node tools/security/Test-CveExceptionGate.mjs
+node tools/security/LicenseAudit.mjs
+node tools/security/Seal-EvidenceLedger.mjs --verify --ledger docs/trade-fusion/final-delivery/evidence/EVIDENCE_LEDGER.jsonl
+```
+
+---
+
 # 恢复指南（最新）
 
 > 先读：`BILLING_ZCODE_FINAL_EXECUTION_V6.md` 与根目录 `AGENTS.md`。

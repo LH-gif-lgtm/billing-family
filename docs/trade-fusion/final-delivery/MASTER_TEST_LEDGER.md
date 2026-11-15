@@ -87,3 +87,12 @@
 | V3.3 账本封印 | `node tools/security/Seal-EvidenceLedger.mjs --selftest` + `--verify` | 自测 4 场景 PASS；证据树 540→543 项，`EVIDENCE_LEDGER_VERIFIED entries=1083 head=5a5d8287…` | 2026-11-15 |
 | V3.3 多用户干跑 | `Test-WindowsMultiUserIsolation.ps1 -Phase Seed`（沙箱 LOCALAPPDATA） | seed.result=PASS（statsExit=0、宽 ACL 条目=0、db sha 记录）；实机双用户 EXECUTION_BLOCKED | 2026-11-15 |
 | V3.3 回归豁免说明 | 应用源码零变更（diff=0），按指令不重复昂贵全量回归；门禁控制套件终验通过 | 沿用 cfd8ed8 全量基线 1328/0/0/23 + 150/0/0 | 2026-11-15 |
+
+| V3.4.1 G0V2-14 双层覆盖 | `node tools/security/Test-G0V2-14Taint.mjs` | PASS：40 sink / 21 拦 / 19 放；全库 main 423 文件/714 sink/1 pending；test 202/197/0；Semgrep 625 文件 1 advisory | 2026-11-15 |
+| V3.4.1 门禁控制组 | `node tools/security/Test-BillingSecurityGate.mjs` | BSG_CONTROLS_VERIFIED 22/22（新增 R7 例外哈希/待批/stale、Semgrep 不可例外、同线互证、wrapper 拒绝） | 2026-11-15 |
+| V3.4.1 许可证审计 | `node tools/security/LicenseAudit.mjs --write-notices ...` | 32/32 依赖许可解析 OK、0 禁止项；ZIP app/lib 32/32；runtime（Oracle）/assets REVIEW；notices 128KB | 2026-11-15 |
+| V3.4.1 CVE 例外门禁 | `node Test-CveExceptionGate.mjs` + wrapper clean/vuln/approved | 10/10 控制；clean=0、vuln=2、approved=0；真实复扫 25 包 0 known | 2026-11-15 |
+| V3.4.1 历史 finding 回归 | `TxnRepositoryTest` / `ConsistencyFuzzTest` | 29/0/0/0（含注入载荷回归）；2/0/0/0；Mimosa ledger 3 open 保留（validate 拒绝升级） | 2026-11-15 |
+| V3.4.1 业务定向 | 7 个 trade 套件 + p5-modern 全模块 | 24/0/0/0；p5 151/0/0/0（D5 25 数据集 7/7） | 2026-11-15 |
+| V3.4.1 候选重建 | `Build-RcPortable.ps1` ×2 + `Test-RcPortableAcceptance.ps1` | 187 项含 THIRD_PARTY_NOTICES；sha `93f6d784…` 两次一致；PORTABLE_DEPLOYMENT_VERIFIED | 2026-11-15 |
+| V3.4.1 证据封印 | `Seal-EvidenceLedger.mjs --append/--verify` | 追加 629 文件；1712 项 verify PASS（终封 head 见矩阵/复活指南） | 2026-11-15 |

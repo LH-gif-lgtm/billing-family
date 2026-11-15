@@ -1,6 +1,6 @@
 # 风险登记
 
-更新：2026-11-13。
+更新：2026-11-15（V3.4.1）。
 
 | 编号 | 风险 | 等级 | 状态 | 缓解/证据 |
 |---|---|---|---|---|
@@ -17,6 +17,12 @@
 | RK-09 | MDB 依赖供应链未扫描 | 中 | OPEN | Jackcess/commons 仅集成模块；未运行 CVE 扫描，发布前必须补 |
 | RK-10 | 统一入口未接正式 Service | 高 | BLOCKED | 需 Gate 0/用户批准；合成 Shell 不得冒充正式产品 |
 | RK-11 | 多 Windows 用户/真实 DPI 未验 | 中 | BLOCKED | 需第二用户与真实显示环境 |
-| RK-14 | 新安全方案残余：依赖 CVE/静态规则/无 sealed ledger | 高 | OPEN | OSV 28 unique/0 known/0 unknown 已实测；OSV 未命中非证明；OWASP CI/规则扩展/归档待补 |
+| RK-14 | 新安全方案残余：依赖 CVE/静态规则/封印 | 中 | PARTIAL | V3.4.1：14 双层检测+全库证据；17 链式 1712 项；13 例外门禁；剩余：OWASP/远程 CI（Q3）与 14 残余书面接受（Q4） |
 | RK-15 | Git Hook 替换未批准 | 高 | CLOSED | V7.2 已批准并安装：新 `3d0098ac...`；旧 `373de4fe...` 双备份；首次提交 BSG_OK；临时/安装后正反例与回滚通过 |
-| RK-16 | Gate 0 V2 正式准入未完成 | 高 | OPEN | G0V2-13/14/15/17/19 未完成；正式数据/发行前必须补齐；当前仅隔离开发 |
+| RK-16 | Gate 0 V2 正式准入未完成 | 高 | OPEN | 13/14/17/19 技术面完成；18 PARTIAL（Q6/Q7）；15 EXECUTION_BLOCKED；正式数据接入未批；当前仅隔离开发 |
+
+| RK-17 | 内嵌 Oracle JDK 21 运行时的再分发条款 | 高 | WAITING_USER_APPROVAL | 便携 ZIP 内 runtime 供应方为 Oracle（java.exe VersionInfo）；无本机 GPLv2+CE JDK；选项：换 Temurin 重建 / 书面确认个人使用接受 Oracle 条款 / 不内嵌（Q6） |
+| RK-18 | 13 个 PNG 素材来源未确认 | 中 | WAITING_USER_APPROVAL | `ASSET_PROVENANCE.md`（STATUS: UNCONFIRMED_PENDING_OWNER）逐文件 SHA-256；无字体捆绑、无第三方署名线索；Q7 |
+| RK-19 | R7-EXC-001（迁移脚本执行器）例外待批 | 中 | WAITING_USER_APPROVAL | 哈希绑定+审批门控；未批准前 Migrator 变更被阻断；补偿控制：脚本 SHA-256 常量校验/关键字白名单/事务+FK/清单测试（Q4） |
+| RK-20 | CVE 周期触发尚未观察 | 中 | PARTIAL | 计划任务 2026-11-16 09:00 首触发；此前 CONFIGURED_NOT_YET_OBSERVED；例外门禁已 10/10 验证 |
+| RK-21 | Mimosa ledger 3 open 无法安全升级 | 中 | BLOCKED | 逐项工程定性完成；厂商 validate 拒绝（非最新完整批次）；G0-1 仍 BLOCKED |

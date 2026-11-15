@@ -98,3 +98,14 @@
 - 真实 MDB 解码仍 BLOCKED（需获准隔离副本）；MSI 生命周期仍 NOT_VERIFIED。
 - 新安全验收方案 `SECURITY_ACCEPTANCE_VERIFIED`（现代 22 + 正式 119，真实 hook 未替换）；
   G0-1 仍 BLOCKED，D-12 提案待批。
+
+| V341-01 | 安全 | G0V2-14 双层污点覆盖+例外治理+全库证据 | — | DONE | 40 sink 用例矩阵；全库 625 文件；门禁 22/22；`G0V2-14_TAINT_COVERAGE_REPORT.md`；9c4f6f5 |
+| V341-02 | 发行 | G0V2-18 许可证审计+声明文件+候选重建 | — | PARTIAL（依赖面 DONE；Q6/Q7 待用户） | 32/32 许可；notices 随 ZIP；双部署验收；`LICENSE_COMPLIANCE_AUDIT.md`；9d149d2/f8bdec3 |
+| V341-03 | 安全 | G0V2-20 三条历史 open findings 逐项复核+回归 | — | DONE（ledger 仍 open，G0-1 BLOCKED 保留） | `G0V2-20_HISTORICAL_FINDINGS_REVIEW.md`；29/0/0/0；a929d60 |
+| V341-04 | 安全 | G0V2-13 CVE 例外门禁+三路径+真实复扫 | — | DONE（周期触发待明晨） | 10/10；clean/vuln/approved；25/0/0；c71e205 |
+| V341-05 | 验收 | G0V2-15 环境复核+沙箱 Seed | — | BLOCKED（无第二用户凭据/实机 DPI） | 计划 §5；evidence/g0v2-15；0839a17 |
+| V341-06 | 安全 | G0V2-17 本轮证据入链 | — | DONE | 1712 项 head `06a2efdd…` |
+| V341-07 | 工程 | 全域缺口登记（A–F） | — | DONE | `GATE0_FINAL_GAP_REGISTER.md` |
+| V341-08 | 业务 | 商贸财务完整性定向复核 | — | DONE | `V341_BUSINESS_INTEGRITY_REVIEW.md`；24+151 全绿 |
+| V341-09 | 报表 | 25 数据集状态复核（A_READY 定义/D5） | — | DONE | 矩阵 §5；ReportGatewayTest 7/7 |
+| V341-10 | 准入 | B1 V3 + 独立审计 V3 + 用户决策收敛 | — | IN_PROGRESS | Q1–Q8 |
