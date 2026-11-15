@@ -30,6 +30,23 @@ class ReportGatewayTest {
                 () -> gateway.export("sales-orders", Contracts.BusinessQuery.all()));
     }
 
+    /** D5：FORMAL_UNCONFIGURED 下 25 个数据集逐一 run/export 全部失败关闭，无任何旁路。 */
+    @Test void unconfiguredGatewayDeniesAllTwentyFiveDatasetsIndividually() {
+        var gateway = ReportGateway.formalUnconfigured();
+        for (var plan : gateway.plans()) {
+            assertEquals(Contracts.ErrorCode.NOT_SUPPORTED,
+                    assertThrows(Contracts.AccessDeniedException.class,
+                            () -> gateway.run(plan.reportId(), Contracts.BusinessQuery.all())).code(),
+                    "run 应失败关闭：" + plan.reportId());
+            assertEquals(Contracts.ErrorCode.NOT_SUPPORTED,
+                    assertThrows(Contracts.AccessDeniedException.class,
+                            () -> gateway.export(plan.reportId(), Contracts.BusinessQuery.all())).code(),
+                    "export 应失败关闭：" + plan.reportId());
+        }
+        // 查询计划元数据不得改变网关状态或开启任何可用性。
+        assertThrows(Contracts.AccessDeniedException.class, gateway::requireAvailable);
+    }
+
     @Test void allTwentyFiveDatasetsHaveFormalSourceMapping() {
         var gateway = ReportGateway.synthetic(sessions, adapters);
         assertEquals(25, gateway.plans().size());
