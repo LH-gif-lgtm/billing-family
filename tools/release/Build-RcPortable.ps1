@@ -23,6 +23,11 @@ Copy-Item $sourceDir $stage -Recurse
 $fixedTime = [DateTime]::Parse("2026-01-01T00:00:00Z", [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind)
 $guide = Join-Path $repo "docs\trade-fusion\final-delivery\CANDIDATE_USER_GUIDE.md"
 if (Test-Path $guide) { Copy-Item $guide (Join-Path $stage "USER_GUIDE.md") }
+$notices = Join-Path $repo "docs\trade-fusion\final-delivery\THIRD_PARTY_NOTICES.md"
+if (-not (Test-Path $notices)) {
+    throw "THIRD_PARTY_NOTICES.md missing; run: node tools/security/LicenseAudit.mjs --write-notices docs/trade-fusion/final-delivery/THIRD_PARTY_NOTICES.md"
+}
+Copy-Item $notices (Join-Path $stage "THIRD_PARTY_NOTICES.md")
 $zip = Join-Path $root "BillingRC-$Version-portable.zip"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip,
@@ -33,7 +38,8 @@ $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
 try {
     $names = $archive.Entries | ForEach-Object { $_.FullName }
     $required = @("BillingRC\BillingRC.exe", "BillingRC\runtime\bin\server\jvm.dll",
-            "BillingRC\app\billing.jar", "BillingRC\USER_GUIDE.md")
+            "BillingRC\app\billing.jar", "BillingRC\USER_GUIDE.md",
+            "BillingRC\THIRD_PARTY_NOTICES.md")
     $missing = $required | Where-Object { $names -notcontains $_ }
 } finally { $archive.Dispose() }
 $status = @(

@@ -1,0 +1,2 @@
+11c1aa9f051df6faacf08ee267a7b224248766be4ea1dba2971c9fe1024ee42a *docs/trade-fusion/final-delivery/THIRD_PARTY_NOTICES.md
+b78c6790102cdfb12dc3930ed0e6ad1804c14ca69fe5a825353a47b9fd4e1454 *docs/trade-fusion/final-delivery/evidence/g0v2-18/license-audit.json
