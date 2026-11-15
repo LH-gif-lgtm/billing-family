@@ -82,3 +82,8 @@
 | R12-07k 便携替换/配置恢复 | `Test-RcPortableAcceptance.ps1`（扩展） | `PORTABLE_DEPLOYMENT_VERIFIED`：A2 替换 GUI/check/backup 145；导出 144 行/BOM；ZIP SHA/字节/版本与包内 jar/指南匹配；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5 无回退；恢复 145 | 2026-11-13 |
 | V3 skip 清零 | `BILLING_P4_R2_GUI_DIR=… mvn -o -Dtest=TradeGuiE2ETest test`（全 20 测试） | 20 / 0 fail / 0 err / **1 skip**（native picker 需另一环境变量）→ 补跑 `BILLING_P5_NATIVE_EXPORT_DIR=… #nativeInventorySaveThroughWindowsPicker` → 1 / 0 / 0 | 2026-11-15 |
 | V3 skip 台账结论 | — | 正式 22 skip = 20 GUI 环境变量门控（本全部在当前 HEAD 真实窗口执行通过）+ 2 符号链接（G0-2 管理员已 PASS，evidence/gate0/）；无未验证残留 | 2026-11-15 |
+| V3.3 门禁扩容 | `node tools/security/Test-BillingSecurityGate.mjs` | BSG_CONTROLS_VERIFIED；15/15（7 新非 Java 用例：ps1 IEX/Encoded、fxml script、xp_cmdshell、凭据字面量 拒绝 + 安全 ps1/fxml/占位符 接受） | 2026-11-15 |
+| V3.3 CVE 首跑 | `java`… `CveGovernanceScan.ps1`（联网） | SCAN_COMPLETED_NO_KNOWN_VULNERABILITIES；27 包行/25 查询/0 known/0 unknown；Skip 分支=SCAN_SKIPPED_NO_CVE_VERDICT | 2026-11-15 |
+| V3.3 账本封印 | `node tools/security/Seal-EvidenceLedger.mjs --selftest` + `--verify` | 自测 4 场景 PASS；证据树 540→543 项，`EVIDENCE_LEDGER_VERIFIED entries=1083 head=5a5d8287…` | 2026-11-15 |
+| V3.3 多用户干跑 | `Test-WindowsMultiUserIsolation.ps1 -Phase Seed`（沙箱 LOCALAPPDATA） | seed.result=PASS（statsExit=0、宽 ACL 条目=0、db sha 记录）；实机双用户 EXECUTION_BLOCKED | 2026-11-15 |
+| V3.3 回归豁免说明 | 应用源码零变更（diff=0），按指令不重复昂贵全量回归；门禁控制套件终验通过 | 沿用 cfd8ed8 全量基线 1328/0/0/23 + 150/0/0 | 2026-11-15 |

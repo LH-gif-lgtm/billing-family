@@ -75,3 +75,4 @@
 | 2026-11-14 | 1726ad7..1b11876 | V2.0：统一报表审计+COST 门禁 fail-closed+应付账龄+Gateway 状态+报表中心商贸 4 Tab；架构测试抓到 Money 违规已修 | 正式 1316/0/0/22；集成 150/0/0；GUI E2E 1/0/0（含统一入口断言） | GAP-1..5 全闭环 |
 | 2026-11-14 | 本轮 | 阶段四/五：ZIP 候选重建（sourceCommit=1b11876 家族）+ 双部署隔离 + 中文空格路径 + 打包 jar 探针 10/10 | PORTABLE_ARCHIVE_BUILT；RC_PROVENANCE_VERIFIED；PORTABLE_DEPLOYMENT_VERIFIED；ZIP_CAPABILITY_PROBE_PASS | 候选=最新 HEAD |
 | 2026-11-15 | 6096dd8..486f6d5 | V3.1：D1 存储故障注入+FX 后台缺陷修复+UI 备份恢复 E2E；D2 空账本不变量；D3 凭证穿透服务+溯源钻取；D4 字节级可重现构建（JAR/app-image/ZIP）；候选重建 1291d45 | 正式 1328/0/0/23；集成 150/0/0；探针 17/17；PORTABLE_DEPLOYMENT_VERIFIED | FINAL 仍 INCOMPLETE（Gate 0/MSI/多用户待批待验） |
+| 2026-11-15 | f00965c..2efbd3f | V3.3：G0V2-13 本地 CVE 持续机制（计划任务）；G0V2-19 非 Java 门禁扩展；G0V2-17 链式证据封印；G0V2-15 计划+脚本+干跑；符合性矩阵 20 控制；25 数据集就绪矩阵；B1 v2 + 审计 V2 | 门禁 15/15；CVE 25/25 0 known；封印 1083 行链验证；应用源码零变更 | 状态维持 B1=PENDING_USER_DECISION / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED |

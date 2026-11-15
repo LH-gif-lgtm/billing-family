@@ -751,3 +751,32 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   状态 WAITING_USER_APPROVAL；用户回复「批准/驳回+日期」即登记 D-13。
 - 当前等待：B1 用户批准（唯一阻断正式数据接入的事项）；其余自主任务队列清空，
   后续工作依赖批准结果或新指令。
+
+## 2026-11-15 V3.3 Gate 0 条件就绪检查点
+
+- 实际 HEAD：`2efbd3f`；工作区仅 3 个受保护 R6/R7 修改；**应用源码零变更**
+  （`git diff cfd8ed8..HEAD -- src/main src/test pom.xml` = 0 行 → 未重复全量回归）。
+- G0V2-13：`tools/security/CveGovernanceScan.ps1`（失败关闭：工具缺失/覆盖失败/
+  OSV 不可用/PARTIAL_UNKNOWN/输出损坏全部非零退出；Skip 语义修复为
+  `SCAN_SKIPPED_NO_CVE_VERDICT`，杜绝"跳过=通过"）+ 计划任务
+  `BillingCveWeeklyScan`（周一 09:00，schtasks 查询证据）；首跑 25/25 包
+  0 known；`CVE_GOVERNANCE_REPORT.md`；真实周触发=CONFIGURED_NOT_YET_OBSERVED。
+- G0V2-19：门禁扩展 staged ps1/fxml/sql/yml/yaml/json/cmd/bat（IEX/Encoded/
+  下载执行/FXML script/xp_cmdshell/动态 EXECUTE/凭据字面量）；零 FP 全库普查后
+  启用；控制套件 15/15（含 7 新用例）；真实提交 BSG_OK。
+- G0V2-17：`Seal-EvidenceLedger.mjs` 追加式 SHA-256 链（自测 4 场景 PASS：
+  改内容→头变化、改存证→exit2、重排→exit2、尾截断→经发布头对比可见）；
+  证据树两轮封印：540 项 → 543 项，current head `5a5d8287…`（1083 行账本已提交）。
+- G0V2-15：验收计划（M1–M9 + D1–D5）+ `Test-WindowsMultiUserIsolation.ps1`
+  （Seed/CrossCheck/Report，仅读、不改安全策略）；Seed 沙箱干跑 PASS
+  （statsExit=0、宽 ACL 条目=0）；实机 EXECUTION_BLOCKED。
+- 矩阵：`GATE0_V2_STANDARD_COMPLIANCE_MATRIX.md`（20 控制：VERIFIED 16、
+  PARTIAL 2、EXECUTION_BLOCKED 1、历史 BLOCKED 1；§4 七条件对齐表）；
+  `DATASET_FORMAL_ADAPTER_READINESS_MATRIX.md`（25 条逐条，A_READY×25、
+  0 接入、无自动回退）。
+- B1 版本化：`GATE0_B1_APPROVAL_REQUEST_V2.md`（v1 保留）+
+  `GATE0_B1_INDEPENDENT_AUDIT_V2.md`（逐项处理：EV-12 RESOLVED（表述）、
+  N-01/N-03 PARTIALLY_RESOLVED、N-02 UNRESOLVED-EXTERNAL、N-04 RESOLVED、
+  N-05 维持残余；结论 READY_WITH_CONDITIONS，剩余条件收敛为 Q1–Q5）。
+- 最终状态保持：`B1=PENDING_USER_DECISION` / `FORMAL_ACCESS=DISABLED` /
+  `GATE0=NOT_APPROVED`。用户决定 Q1–Q5 前无进一步可自主闭合的准入条件。

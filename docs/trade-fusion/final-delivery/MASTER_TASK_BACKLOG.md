@@ -79,6 +79,12 @@
 | V3.1-D2 | 不变量 | 空账本不变量：空态查询全零、期初→重启持久化→冲销归零→重建完整 | V2-03 | DONE | EmptyLedgerInvariantsTest 3/0/0/0（32f4889） |
 | V3.1-D3 | 溯源 | 凭证穿透服务（DOCUMENT/FUND_TRANSFER/OPERATION_EVENT + 冲销双向链 + 孤儿诚实呈现 + BROWSE 门禁）+ UI 溯源钻取 | V2-03 | DONE | TradeVoucherTraceServiceTest 3/0/0/0（6c609a6）；报表中心凭证 Tab 溯源按钮 |
 | V3.1-D4 | 发行 | 字节级可重现构建：JAR（outputTimestamp 双 clean 构建一致）+ app-image（双实例 diff=0）+ ZIP（mtime 归一 + .NET ZipFile，双构建一致） | V2-02 | DONE（JAR/ZIP/镜像全可重现） | pom.xml + Build-RcPortable.ps1（1291d45） |
+| V3.3-13 | Gate0 | CVE 持续治理：失败关闭包装器 + 周计划任务 + 首跑 + 报告（Skip 语义修复） | V3.2 审计 N-01 | DONE（本地机制） | f00965c/77c2c91；`CVE_GOVERNANCE_REPORT.md`；真实周触发 CONFIGURED_NOT_YET_OBSERVED |
+| V3.3-19 | Gate0 | 门禁非 Java 扩展：staged ps1/fxml/sql/yml/json/cmd/bat 规则 + 控制用例 | V3.2 审计 N-03/N-04 | DONE | d737e29；控制套件 15/15 |
+| V3.3-17 | Gate0 | 证据链式封印：追加式 SHA-256 账本 + 自测 + 证据树两轮封印 | V3.2 审计 N-03 | DONE | ca25821；head `647704a9…`→`5a5d8287…` |
+| V3.3-15 | Gate0 | 多用户/DPI 验收计划+脚本+Seed 干跑 | V3.2 审计 N-02 | PLAN_READY / EXECUTION_BLOCKED | 0980b99；待第二 Windows 用户环境 |
+| V3.3-M | Gate0 | 标准符合性矩阵（20 控制+§4 对齐）与 25 数据集就绪矩阵 | 各前置 | DONE | 2e7085a / 1f22f0b |
+| V3.3-B1 | Gate0 | B1 申请 v2 + 独立审计 V2（EV-12/N-01..05 逐项处置） | 上列全部 | DONE（READY_WITH_CONDITIONS） | 2efbd3f；剩余条件=Q1–Q5 待用户 |
 | R13–R20 | 后续 | UI 正式化→报表（25 数据集正式适配，Gate 0 后）→智能库存→财务→迁移→安装→验收→发布 | 各阶段 | TODO | 见依赖图；V2-01 已完成统一入口与正式服务层 |
 
 ## 本轮进展（2026-11-13）
