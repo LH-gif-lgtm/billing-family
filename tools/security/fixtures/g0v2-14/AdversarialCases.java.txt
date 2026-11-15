@@ -1,0 +1,48 @@
+// G0V2-14 对抗例：看似常量实则可通过别名/逃逸注入，必须全部 REVIEW（防 R7 增强引入漏报）。
+// 期望：本文件 5 个 sink，R7 输出 5 条 REVIEW。
+import java.sql.Connection;
+
+class AdversarialCases {
+    private StringBuilder sbField = new StringBuilder("SELECT 1");
+
+    // A1 别名：b 的 append 不得被忽略。
+    void a1(Connection db, String user) throws Exception {
+        StringBuilder a = new StringBuilder("SELECT * FROM demo WHERE name='");
+        StringBuilder b = a;
+        b.append(user);
+        db.prepareStatement(a.toString());
+    }
+
+    // A2 逃逸到方法：被调方可能 append。
+    private static void appendUser(StringBuilder target, String user) {
+        target.append(user);
+    }
+
+    void a2(Connection db, String user) throws Exception {
+        StringBuilder a = new StringBuilder("SELECT * FROM demo WHERE name='");
+        appendUser(a, user);
+        db.prepareStatement(a.toString());
+    }
+
+    // A3 逃逸到字段：字段别名继续 append。
+    void a3(Connection db, String user) throws Exception {
+        StringBuilder a = new StringBuilder("SELECT * FROM demo WHERE name='");
+        sbField = a;
+        sbField.append(user);
+        db.prepareStatement(a.toString());
+    }
+
+    // A4 通过工厂返回引用后直接被 sink 使用。
+    private StringBuilder factory() {
+        return new StringBuilder("SELECT * FROM demo WHERE name='").append("x");
+    }
+
+    void a4(Connection db, String user) throws Exception {
+        db.prepareStatement(factory().append(user).toString());
+    }
+
+    // A5 变长拼接链中混入动态段（append 链解析必须逐个证明）。
+    void a5(Connection db, String user) throws Exception {
+        db.prepareStatement(new StringBuilder("SELECT 1 WHERE id='").append("x").append(user).toString());
+    }
+}

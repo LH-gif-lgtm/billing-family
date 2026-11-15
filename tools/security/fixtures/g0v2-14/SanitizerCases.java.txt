@@ -1,0 +1,16 @@
+// G0V2-14 边界例：数值 sanitizer 与不可证明的包装器。
+// 期望：S1 安全（parseInt，R7 数值证明放行）；S2 动态（参数原样拼接，必须 REVIEW）。
+// 说明：.java.txt 不参与 Maven 编译；由 Test-G0V2-14Taint.mjs 复制为 .java 后运行 R7。
+import java.sql.Connection;
+
+class SanitizerCases {
+    // S1 数值化后拼接：不可注入。
+    public void s1(Connection db, String limit) throws Exception {
+        db.prepareStatement("SELECT * FROM demo LIMIT " + Integer.parseInt(limit));
+    }
+
+    // S2 未规范化直接拼接：必须标记。
+    public void s2(Connection db, String limit) throws Exception {
+        db.prepareStatement("SELECT * FROM demo LIMIT " + limit);
+    }
+}

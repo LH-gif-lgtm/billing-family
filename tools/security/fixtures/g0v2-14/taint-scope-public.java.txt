@@ -1,0 +1,8 @@
+import java.sql.Connection;
+
+class PublicProbe {
+    // 外部入口：public 方法的 String 形参，应作为 taint 源。
+    public void run(Connection db, String user) throws Exception {
+        db.prepareStatement("SELECT * FROM demo WHERE name='" + user + "'");
+    }
+}

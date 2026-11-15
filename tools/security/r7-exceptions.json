@@ -1,0 +1,26 @@
+{
+  "schema": "billing-r7-exceptions/v1",
+  "description": "R7 深度层例外登记（哈希绑定 + 审批门控 + 有效期）。Semgrep 发现永不可例外；条目与 staged 代码行不符即失效并阻断；审批状态非 APPROVED 一律阻断。本文件由 BillingSecurityGate.mjs 读取。",
+  "entries": [
+    {
+      "id": "R7-EXC-001",
+      "file": "src/main/java/com/billing/db/Migrator.java",
+      "line": 248,
+      "statementSha256": "e9fcab6d0d4fc60f5872379da307a327fa30053301090be89f2c1982b50b428e",
+      "rule": "r7-sql-not-proven-constant",
+      "rationale": "迁移脚本执行器：SQL 文本来自 classpath 内版本化迁移资源（/db/migration/V*.sql），不是运行期用户输入。执行前以 SCRIPTS 清单中的编译期 SHA-256 常量校验脚本全文，SHA-256 不符立即中止；随后按首关键字白名单（CREATE/ALTER/DROP/INSERT/UPDATE/DELETE/REPLACE/WITH/PRAGMA）过滤；全部语句在单事务内执行并做 foreign_key_check；MigratorTest 校验清单哈希与资源实际内容一致。DDL 无法参数绑定，这是迁移框架的标准做法。",
+      "compensatingControls": [
+        "SCRIPTS 清单内每版脚本的 SHA-256 编译期常量 + 运行期全文校验",
+        "迁移语句首关键字白名单",
+        "单事务执行 + foreign_key_check 违例即回滚",
+        "MigratorTest 清单/资源哈希一致性测试",
+        "迁移脚本作为发行物一部分受可重现构建与发布哈希约束"
+      ],
+      "approval": "PENDING_USER_DECISION",
+      "approvedBy": null,
+      "approvedAt": null,
+      "expiresAt": "2027-02-28",
+      "scope": "仅限该行 addBatch(single) 的迁移语句批次；不覆盖任何运行期用户输入路径"
+    }
+  ]
+}

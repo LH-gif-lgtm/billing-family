@@ -1,0 +1,7 @@
+// G0V2-14 跨文件正例（被调方）：返回拼接参数，属动态 SQL。
+// Semgrep OSS 仅过程内分析，预期不命中；该差异由 R7 跨文件 proven 分析补偿（见覆盖报告）。
+class CrossFileB {
+    static String build(String id) {
+        return "SELECT * FROM demo WHERE id=" + id;
+    }
+}

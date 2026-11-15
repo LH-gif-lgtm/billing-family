@@ -1,0 +1,124 @@
+// G0V2-14 反例集：查询文本可静态证明为常量 / 纯数值，必须不被 R7 标记。
+// 期望：本文件 16 个 sink，R7 输出 0 条 REVIEW。
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.util.List;
+import java.util.UUID;
+
+class NegativeCases {
+    static final String BASE = "SELECT * FROM demo";
+    private final String finalQuery = "SELECT COUNT(*) FROM demo";
+
+    // N1 纯字面量。
+    void n1(Connection db) throws Exception {
+        db.prepareStatement("SELECT * FROM demo WHERE id=?");
+    }
+
+    // N2 字面量 + 字面量。
+    void n2(Connection db) throws Exception {
+        db.prepareStatement("SELECT * FROM " + "demo WHERE id=?");
+    }
+
+    // N3 static final 常量。
+    void n3(Connection db) throws Exception {
+        db.prepareStatement(BASE + " WHERE id=?");
+    }
+
+    // N4 私有方法：字面量实参 → 字面量返回。
+    private static String withClause(String where) {
+        return BASE + where;
+    }
+
+    void n4(Connection db) throws Exception {
+        db.prepareStatement(withClause(" WHERE id=?"));
+    }
+
+    // N5 参数占位符绑定（SQL 文本本身为常量）。
+    void n5(Connection db, String id) throws Exception {
+        try (PreparedStatement ps = db.prepareStatement("SELECT * FROM demo WHERE id=?")) {
+            ps.setString(1, id);
+            try (ResultSet rs = ps.executeQuery()) { }
+        }
+    }
+
+    // N6 文本块字面量。
+    void n6(Connection db) throws Exception {
+        db.prepareStatement("""
+                SELECT * FROM demo WHERE id=?
+                """);
+    }
+
+    // N7 final 字段字面量。
+    void n7(Connection db) throws Exception {
+        db.prepareStatement(finalQuery);
+    }
+
+    // N8 switch 表达式全字面量分支。
+    void n8(Connection db, int kind) throws Exception {
+        String q = switch (kind) {
+            case 1 -> "SELECT * FROM demo WHERE id=?";
+            case 2 -> "SELECT * FROM demo WHERE name=?";
+            default -> BASE;
+        };
+        db.prepareStatement(q);
+    }
+
+    // N9 String.format 格式串与实参均为常量。
+    void n9(Connection db) throws Exception {
+        db.prepareStatement(String.format("SELECT * FROM %s WHERE id=?", "demo"));
+    }
+
+    // N10 StringBuilder 仅追加常量。
+    void n10(Connection db) throws Exception {
+        StringBuilder sb = new StringBuilder("SELECT * FROM demo");
+        sb.append(" WHERE id=?");
+        db.prepareStatement(sb.toString());
+    }
+
+    // N11 数值 sanitizer：Integer.parseInt 结果拼入 LIMIT（纯数值不可能注入）。
+    void n11(Connection db, String limit) throws Exception {
+        db.prepareStatement("SELECT * FROM demo LIMIT " + Integer.parseInt(limit));
+    }
+
+    // N12 String.join 全常量元素。
+    void n12(Connection db) throws Exception {
+        db.prepareStatement(String.join(" ", "SELECT", "*", "FROM", "demo"));
+    }
+
+    // N13 条件表达式全字面量。
+    void n13(Connection db, boolean flag) throws Exception {
+        db.prepareStatement(flag ? "SELECT 1" : "SELECT 2");
+    }
+
+    // N14 Long.valueOf 数值 sanitizer（LIMIT 为长整型）。
+    void n14(Connection db, String limit) throws Exception {
+        db.prepareStatement(BASE + " LIMIT " + Long.valueOf(limit));
+    }
+
+    // N15 UUID.fromString 规范化（十六进制 + 连字符，不可注入）。
+    void n15(Connection db, String token) throws Exception {
+        db.prepareStatement(BASE + " WHERE token='" + UUID.fromString(token) + "'");
+    }
+
+    // N16 BigDecimal 数值 sanitizer。
+    void n16(Connection db, String amount) throws Exception {
+        db.prepareStatement(BASE + " WHERE amount=" + new BigDecimal(amount));
+    }
+
+    // N17 常量字面量的 split：foreach 元素必为常量子串（R7 派生证明）。
+    void n17(Connection db) throws Exception {
+        String script = "SELECT * FROM demo WHERE id=?" + "; SELECT COUNT(*) FROM demo";
+        for (String single : script.split(";")) {
+            db.prepareStatement(single);
+        }
+    }
+
+    // N18 List.of 全常量元素：foreach 元素可证明。
+    void n18(Connection db) throws Exception {
+        for (String table : List.of("biz_document", "biz_stock_ledger")) {
+            db.prepareStatement("SELECT * FROM " + table);
+        }
+    }
+}

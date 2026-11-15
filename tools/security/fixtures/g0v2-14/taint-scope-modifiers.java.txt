@@ -1,0 +1,17 @@
+import java.sql.Connection;
+
+class PublicStaticProbe {
+    public static void run(Connection db, String user) throws Exception {
+        db.prepareStatement("SELECT * FROM demo WHERE name='" + user + "'");
+    }
+
+    public final void runFinal(Connection db, String user) throws Exception {
+        db.prepareStatement("SELECT * FROM demo WHERE name2='" + user + "'");
+    }
+}
+
+class PackageProbe {
+    void run(Connection db, String user) throws Exception {
+        db.prepareStatement("SELECT * FROM demo WHERE name3='" + user + "'");
+    }
+}

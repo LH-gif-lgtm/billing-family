@@ -1,0 +1,2 @@
+FILES 625 FAILURES 0 FINDINGS 1
+FINDING billing-java-sql-concat-widened src\test\java\com\billing\trade\InventoryTransitCostTest.java:254

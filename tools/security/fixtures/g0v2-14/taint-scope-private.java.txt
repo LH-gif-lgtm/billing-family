@@ -1,0 +1,12 @@
+import java.sql.Connection;
+
+class PrivateProbe {
+    // 内部助手：private 方法形参，其调用点由 R7 全源证明；不作为 taint 源。
+    private static void run(Connection db, String tracked) throws Exception {
+        db.prepareStatement("SELECT * FROM demo WHERE name='" + tracked + "'");
+    }
+
+    private static String helper(String value) {
+        return "SELECT " + value;
+    }
+}

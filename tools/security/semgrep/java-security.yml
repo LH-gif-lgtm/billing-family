@@ -98,3 +98,55 @@ rules:
           - metavariable-regex:
               metavariable: $B
               regex: ^[a-z_][a-zA-Z0-9_]*$
+
+  # G0V2-14 第二意见层（独立引擎）：OSS taint 模式，过程内数据流。
+  # 与 R7SqlCheck 的方法论相互独立：R7 要求"汇点实参可证明为常量"（全源语义层，
+  # 含跨文件/私有方法返回/局部 builder/调用点实参），本规则从"外部入口"（public/
+  # protected 方法 String 形参）追踪到 JDBC 查询文本汇点（语法近似层）。
+  # 私有/包内助手形参不作源：其调用点由 R7 全源证明，避免过程内引擎误报。
+  # 数值/布尔/UUID 规范化可切断污点。
+  # 已知限制：OSS 引擎不做跨过程传播；包内（无修饰符）方法形参不在此层源内，
+  # 该形态由 R7 层覆盖（见 G0V2-14_TAINT_COVERAGE_REPORT.md 的覆盖矩阵与残余）。
+  - id: billing-java-sql-taint-param
+    languages: [java]
+    severity: ERROR
+    mode: taint
+    message: "外部入口（public/protected）的 String 形参沿过程内数据流到达 JDBC 查询文本汇点。改用参数绑定（?）；数值场景请显式规范化并优先使用绑定。"
+    pattern-sources:
+      - patterns:
+          - pattern-inside: |
+              public $RET $M(..., String $P, ...) { ... }
+          - pattern: $P
+      - patterns:
+          - pattern-inside: |
+              protected $RET $M(..., String $P, ...) { ... }
+          - pattern: $P
+    pattern-sanitizers:
+      - pattern-either:
+          - pattern: Integer.parseInt(...)
+          - pattern: Integer.valueOf(...)
+          - pattern: Long.parseLong(...)
+          - pattern: Long.valueOf(...)
+          - pattern: Short.parseShort(...)
+          - pattern: Short.valueOf(...)
+          - pattern: Byte.parseByte(...)
+          - pattern: Byte.valueOf(...)
+          - pattern: Boolean.parseBoolean(...)
+          - pattern: Double.parseDouble(...)
+          - pattern: Double.valueOf(...)
+          - pattern: Float.parseFloat(...)
+          - pattern: Float.valueOf(...)
+          - pattern: java.util.UUID.fromString(...)
+          - pattern: BigDecimal.valueOf(...)
+          - pattern: BigInteger.valueOf(...)
+          - pattern: new BigDecimal(...)
+          - pattern: new BigInteger(...)
+    pattern-sinks:
+      - pattern-either:
+          - pattern: $DB.prepareStatement($Q)
+          - pattern: $DB.prepareCall($Q)
+          - pattern: $S.executeQuery($Q)
+          - pattern: $S.executeUpdate($Q)
+          - pattern: $S.executeLargeUpdate($Q)
+          - pattern: $S.execute($Q)
+          - pattern: $S.addBatch($Q)

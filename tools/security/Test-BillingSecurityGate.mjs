@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, rm, writeFile, readFile, stat, chmod } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, readFile, stat, chmod, mkdir } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
@@ -120,6 +120,71 @@ try {
     assert.equal(ok(git("rev-parse", "HEAD"), "head after symlink"), beforeSymlink);
     ok(git("reset", "-q", "--", "Link.java"), "unstage symlink");
     console.log("staged symlink: denied; HEAD unchanged");
+
+    // G0V2-14 exception registry: hash-bound, approval-gated, never covers Semgrep.
+    const exceptionFile = join(root, "tools", "security", "r7-exceptions.json");
+    async function writeRegistry(entries) {
+        await mkdir(join(root, "tools", "security"), { recursive: true });
+        await writeFile(exceptionFile, JSON.stringify({
+            schema: "billing-r7-exceptions/v1", entries
+        }, null, 2));
+    }
+    function entryFor(id, file, line, content, approval = "APPROVED") {
+        return {
+            id, file, line,
+            statementSha256: createHash("sha256").update(content.trim(), "utf8").digest("hex"),
+            rule: "r7-sql-not-proven-constant",
+            rationale: "fixture",
+            compensatingControls: ["fixture"],
+            approval,
+            approvedBy: approval === "APPROVED" ? "BSG controls" : null,
+            approvedAt: approval === "APPROVED" ? "2026-11-15" : null,
+            expiresAt: "2026-12-31"
+        };
+    }
+    const fieldProbe = 'import java.sql.*; final class FieldSqlProbe { private String q = "SELECT * FROM demo"; void run(Connection db) throws Exception { db.prepareStatement(q); } }';
+    const tamperedProbe = 'import java.sql.*; final class FieldSqlProbe { private String q = "SELECT * FROM demo2"; void run(Connection db) throws Exception { db.prepareStatement(q); } }';
+    const pendingProbe = 'import java.sql.*; final class PendingProbe { private String q = "SELECT 1"; void run(Connection db) throws Exception { db.prepareStatement(q); } }';
+    const exceptProbe = 'import java.sql.*; final class ExceptProbe { void run(Connection db, String id) throws Exception { db.prepareStatement("SELECT * FROM demo WHERE id="+id); } }';
+    const fixedProbe = 'import java.sql.*; final class FixedProbe2 { void run(Connection db) throws Exception { db.prepareStatement("SELECT 2"); } }';
+
+    await writeRegistry([entryFor("R7-EXC-901", "FieldSqlProbe.java", 1, fieldProbe)]);
+    const approved = await commit({ "FieldSqlProbe.java": fieldProbe }, "approved hash-bound exception");
+    assert.equal(approved.status, 0, "approved exception commit: " + approved.stdout + approved.stderr);
+    assert.match(approved.stdout + approved.stderr, /BSG_OK.*r7Exceptions=1/, "exception receipt");
+    console.log("approved hash-bound R7 exception: accepted");
+
+    await writeRegistry([entryFor("R7-EXC-902", "FieldSqlProbe.java", 1, fieldProbe)]);
+    await expectDenied({ "FieldSqlProbe.java": tamperedProbe }, "exception hash drift", /HASH_MISMATCH/);
+
+    await writeRegistry([entryFor("R7-EXC-903", "PendingProbe.java", 1, pendingProbe,
+        "PENDING_USER_DECISION")]);
+    await expectDenied({ "PendingProbe.java": pendingProbe }, "pending exception",
+        /EXCEPTION_PENDING_APPROVAL/);
+
+    await writeRegistry([entryFor("R7-EXC-904", "ExceptProbe.java", 1, exceptProbe)]);
+    await expectDenied({ "ExceptProbe.java": exceptProbe }, "semgrep cannot be excepted",
+        /blocking findings|sql-concat/);
+
+    await writeRegistry([entryFor("R7-EXC-905", "FixedProbe2.java", 1, fixedProbe)]);
+    await expectDenied({ "FixedProbe2.java": fixedProbe }, "stale exception",
+        /stale R7 exception/);
+    await writeRegistry([]);
+
+    // Cross-layer reconciliation: the syntactic layer's constant-shape hit is
+    // downgraded only when R7 proves every JDBC sink on the same line.
+    const provenLocal = 'import java.sql.*; final class ProvenLocal { void run(Connection db) throws Exception { String table = "demo"; db.prepareStatement("SELECT * FROM " + table); } }';
+    const localCommit = await commit({ "ProvenLocal.java": provenLocal }, "proven local concat");
+    assert.equal(localCommit.status, 0, "proven local concat: " + localCommit.stdout + localCommit.stderr);
+    assert.match(localCommit.stdout + localCommit.stderr, /BSG_OK.*semgrepAdvisory=1/,
+        "proven sink reconciliation receipt");
+    console.log("proven local concat: accepted as reconciled advisory");
+
+    // Receiver-agnostic syntactic coverage must remain blocking when R7 has no
+    // java.sql sink to prove (wrapper executors).
+    const wrapperProbe = 'final class WrapperProbe { void run(Dao dao, String user) throws Exception { dao.execute("SELECT * FROM demo WHERE name=" + user); } } final class Dao { void execute(String sql) { } }';
+    await expectDenied({ "WrapperProbe.java": wrapperProbe }, "wrapper executor concat",
+        /blocking findings|sql-concat/);
 
     // Tool failure must fail closed, not allow a commit.
     const hookPath = join(root, ".git", "hooks", "pre-commit");

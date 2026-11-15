@@ -23,11 +23,15 @@ foreach ($name in @("unsafe", "safe")) {
     $err = Join-Path $root "$name.err.txt"
     $oldEap = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
-    & $Core -rules $config -json_nodots -lang java $target > $out 2> $err
+    # Raw-byte redirection via cmd preserves semgrep-core's UTF-8 JSON. PowerShell
+    # text redirection decodes child stdout with the OEM code page and corrupts
+    # non-ASCII rule messages into unpaired surrogates, breaking ConvertFrom-Json.
+    $cmdLine = '"' + $Core + '" -rules "' + $config + '" -json_nodots -lang java "' + $target + '" > "' + $out + '" 2> "' + $err + '"'
+    & cmd /d /c $cmdLine
     $code = $LASTEXITCODE
     $ErrorActionPreference = $oldEap
     if ($code -ne 0) { throw "semgrep-core failed for $name ($code): $(Get-Content $err -Raw)" }
-    $results[$name] = Get-Content $out -Raw | ConvertFrom-Json
+    $results[$name] = Get-Content $out -Raw -Encoding UTF8 | ConvertFrom-Json
 }
 $unsafeIds = @($results["unsafe"].results | ForEach-Object { $_.check_id } | Sort-Object -Unique)
 $safeCount = @($results["safe"].results).Count

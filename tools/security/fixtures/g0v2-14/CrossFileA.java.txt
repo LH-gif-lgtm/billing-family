@@ -1,0 +1,8 @@
+// G0V2-14 跨文件正例（调用方）。与 CrossFileB 一起编译；R7 必须标记其 1 个 sink。
+import java.sql.Connection;
+
+class CrossFileA {
+    public void run(Connection db, String id) throws Exception {
+        db.prepareStatement(CrossFileB.build(id));
+    }
+}

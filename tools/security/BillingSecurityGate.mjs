@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -18,6 +19,8 @@ const core = resolve(option("--core",
         "semgrep-1.136.0", "Lib", "site-packages", "semgrep", "bin", "semgrep-core.exe")));
 const rules = resolve(option("--rules", join(repo, "tools", "security", "semgrep", "java-security.yml")));
 const sqlCheck = resolve(option("--sqlcheck", join(repo, "tools", "security", "R7SqlCheck.java")));
+const exceptionsPath = resolve(option("--exceptions",
+    join(repo, "tools", "security", "r7-exceptions.json")));
 const jsonOut = option("--json-out", "");
 const maxBuffer = 64 * 1024 * 1024;
 
@@ -37,7 +40,8 @@ function run(command, commandArgs, options = {}) {
         timeout: options.timeout || 120000
     });
     if (result.error) throw new Error(options.label + ": " + result.error.message);
-    if (result.status !== 0) {
+    const allowed = options.allowStatus || [];
+    if (result.status !== 0 && !allowed.includes(result.status)) {
         throw new Error(options.label + ": exit=" + result.status + " " +
             String(result.stderr || result.stdout || "").replace(/[\r\n]/g, " ").slice(0, 300));
     }
@@ -51,6 +55,61 @@ function safePath(path) {
     if (parts.some(part => !part || part === "." || part === ".." || part.endsWith(".")
         || /^(con|nul|prn|aux|com[1-9]|lpt[1-9])(?:\.|$)/i.test(part))) return false;
     return true;
+}
+function sha256(text) {
+    return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+/*
+ * R7 exception registry (scope-declared, hash-bound, approval-gated).
+ * An entry may only downgrade an R7 REVIEW at the exact staged line whose trimmed
+ * text hash matches. Semgrep findings are never excepted. Entries require an
+ * explicit APPROVED status plus approver/date, have an expiry, and any entry that
+ * matches no current REVIEW fails the gate as stale — suppressions cannot linger
+ * or drift with the code.
+ */
+async function loadExceptions() {
+    let raw;
+    try {
+        raw = await readFile(exceptionsPath, "utf8");
+    } catch (error) {
+        if (error.code === "ENOENT") return { entries: [] };
+        throw error;
+    }
+    let parsed;
+    try {
+        parsed = JSON.parse(raw);
+    } catch {
+        fail("R7 exception registry is malformed JSON");
+    }
+    if (parsed?.schema !== "billing-r7-exceptions/v1" || !Array.isArray(parsed.entries)) {
+        fail("R7 exception registry schema invalid");
+    }
+    const seen = new Set();
+    for (const entry of parsed.entries) {
+        if (!entry || typeof entry.id !== "string" || !/^R7-EXC-[0-9]{3}$/.test(entry.id)) {
+            fail("invalid R7 exception id");
+        }
+        if (seen.has(entry.id)) fail("duplicate R7 exception id: " + entry.id);
+        seen.add(entry.id);
+        if (!safePath(entry.file) || !entry.file.endsWith(".java")) {
+            fail("invalid R7 exception file: " + entry.id);
+        }
+        if (!Number.isInteger(entry.line) || entry.line < 1) fail("invalid R7 exception line: " + entry.id);
+        if (!/^[0-9a-f]{64}$/.test(entry.statementSha256 || "")) {
+            fail("invalid R7 exception statement hash: " + entry.id);
+        }
+        if (!["APPROVED", "PENDING_USER_DECISION"].includes(entry.approval)) {
+            fail("invalid R7 exception approval: " + entry.id);
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.expiresAt || "")) {
+            fail("invalid R7 exception expiry: " + entry.id);
+        }
+        if (entry.approval === "APPROVED" && (!entry.approvedBy || !entry.approvedAt)) {
+            fail("approved R7 exception lacks approver: " + entry.id);
+        }
+    }
+    return parsed;
 }
 
 async function main() {
@@ -91,8 +150,10 @@ async function main() {
         if (new Set(java.map(file => file.path.toLowerCase())).size !== java.length) {
             fail("ambiguous staged Java path");
         }
+        const javaText = new Map();
         for (const file of java) {
             const blob = run("git", ["cat-file", "blob", file.oid], { label: "git cat-file" }).stdout;
+            javaText.set(file.path, blob);
             const destination = join(scratch, file.path);
             await mkdir(dirname(destination), { recursive: true });
             await writeFile(destination, blob, { flag: "wx" });
@@ -157,13 +218,65 @@ async function main() {
             return;
         }
 
-        const sql = run("java", [sqlCheck, scratch, process.env.BILLING_SECURITY_CLASSPATH || scratch],
-            { label: "SQL checker", timeout: 180000 }).stdout.trim();
-        const sqlMatch = /^R7_SQL_COMPLETE (\d+) (\d+) 0$/.exec(sql);
+        const registry = await loadExceptions();
+        const sqlResult = run("java", [sqlCheck, scratch, process.env.BILLING_SECURITY_CLASSPATH || scratch],
+            { label: "SQL checker", timeout: 180000, allowStatus: [2] });
+        const sql = String(sqlResult.stdout || "").trim();
+        const sqlMatch = /^R7_SQL_COMPLETE (\d+) (\d+) (\d+)$/m.exec(sql);
         if (!sqlMatch || Number(sqlMatch[1]) !== java.length) fail("SQL checker coverage incomplete");
+        const r7Reviews = [];
+        const sinkSites = new Map();
+        for (const line of sql.split(/\r?\n/)) {
+            const match = /^REVIEW ([\s\S]+):(\d+) JDBC query text not proven constant$/.exec(line);
+            if (match) r7Reviews.push({ file: match[1].replaceAll("\\", "/"), line: Number(match[2]) });
+            const sink = /^SINK ([\s\S]+):(\d+) (PROVEN|REVIEW)$/.exec(line);
+            if (sink) {
+                const key = sink[1].replaceAll("\\", "/") + ":" + sink[2];
+                const site = sinkSites.get(key) || { count: 0, allProven: true };
+                site.count += 1;
+                site.allProven = site.allProven && sink[3] === "PROVEN";
+                sinkSites.set(key, site);
+            }
+        }
+        const normalizeFromScratch = path => {
+            const normalized = String(path).replaceAll("\\", "/");
+            const root = scratch.replaceAll("\\", "/").replace(/\/$/, "");
+            return normalized.startsWith(root + "/") ? normalized.slice(root.length + 1) : normalized;
+        };
+        const today = new Date().toISOString().slice(0, 10);
+        const exceptionsApplied = [];
+        const exceptionsBlocked = [];
+        const matchedExceptions = new Set();
+        for (const review of r7Reviews) {
+            const entry = registry.entries.find(candidate =>
+                candidate.file === review.file && candidate.line === review.line);
+            let reason = "";
+            if (!entry) {
+                reason = "R7_UNPROVEN_SQL";
+            } else {
+                matchedExceptions.add(entry.id);
+                const content = javaText.get(review.file);
+                const lines = content === undefined ? [] : content.split(/\r?\n/);
+                const actual = review.line <= lines.length ? sha256(lines[review.line - 1].trim()) : "";
+                if (actual !== entry.statementSha256) reason = "R7_EXCEPTION_HASH_MISMATCH";
+                else if (entry.approval !== "APPROVED") reason = "R7_EXCEPTION_PENDING_APPROVAL";
+                else if (entry.expiresAt < today) reason = "R7_EXCEPTION_EXPIRED";
+            }
+            if (reason) exceptionsBlocked.push({ id: entry ? entry.id : null,
+                file: review.file, line: review.line, reason });
+            else exceptionsApplied.push({ id: entry.id, file: review.file, line: review.line });
+        }
+        const stagedJavaFiles = new Set(java.map(file => file.path.replaceAll("\\", "/")));
+        const staleExceptions = registry.entries
+            .filter(entry => stagedJavaFiles.has(entry.file) && !matchedExceptions.has(entry.id))
+            .map(entry => entry.id);
+        if (staleExceptions.length > 0) {
+            fail("stale R7 exception entries for staged files: " + staleExceptions.join(","));
+        }
 
         let semgrepWarnings = 0;
         const blocking = [];
+        const semgrepAdvisory = [];
         for (const file of java) {
             const output = run(core, ["-rules", rules, "-json_nodots", "-lang", "java",
                 join(scratch, file.path)], { label: "semgrep-core " + file.path }).stdout;
@@ -181,24 +294,48 @@ async function main() {
                     String(parsed.errors[0].message || "unknown").slice(0, 160));
             }
             // semgrep-core's JSON omits the rule severity; all local rules are treated
-            // as blocking to stay fail-closed. Advisory rules must not be added here.
-            for (const finding of parsed.results) blocking.push(finding);
+            // as blocking unless the authoritative R7 layer proved every JDBC sink on
+            // the same line constant (syntactic fast-layer false positive reconciliation).
+            for (const finding of parsed.results) {
+                const relative = normalizeFromScratch(finding.path);
+                const line = finding.start?.line ?? 0;
+                const site = sinkSites.get(relative + ":" + line);
+                const sqlRule = String(finding.check_id).startsWith("billing-java-sql-");
+                let advisory = false;
+                if (sqlRule && site && site.allProven && site.count > 0) {
+                    const text = javaText.get(relative) || "";
+                    const sourceLine = text.split(/\r?\n/)[line - 1] || "";
+                    const calls = (sourceLine.match(
+                        /\.(prepareStatement|prepareCall|executeQuery|executeUpdate|executeLargeUpdate|execute|addBatch)\s*\(/g) || []).length;
+                    advisory = calls > 0 && calls === site.count;
+                }
+                if (advisory) {
+                    semgrepAdvisory.push({ rule: finding.check_id, file: relative, line });
+                } else {
+                    blocking.push(finding);
+                }
+            }
         }
         if ((run("git", ["write-tree"], { label: "git write-tree" }).stdout.trim()) !== tree) {
             fail("index changed during security scan");
         }
         const result = {
             schema: "billing-security-gate/v1",
-            result: (blocking.length === 0 && nonJavaBlocking.length === 0) ? "PASS" : "BLOCK",
+            result: (blocking.length === 0 && nonJavaBlocking.length === 0
+                && exceptionsBlocked.length === 0) ? "PASS" : "BLOCK",
             stagedFiles: staged.length,
             javaFiles: java.length,
             nonJavaFiles: nonJava.length,
             sqlSinks: Number(sqlMatch[2]),
+            r7Reviews,
+            r7ExceptionsApplied: exceptionsApplied,
+            r7ExceptionsBlocked: exceptionsBlocked,
             semgrepBlocking: blocking.map(finding => ({
                 rule: finding.check_id,
-                file: finding.path,
+                file: normalizeFromScratch(finding.path),
                 line: finding.start?.line ?? 0
             })),
+            semgrepAdvisory,
             nonJavaBlocking,
             semgrepWarnings,
             semgrepErrors: 0,
@@ -207,6 +344,8 @@ async function main() {
             limitations: [
                 "Semgrep rules are local and intentionally limited.",
                 "R7SqlCheck is conservative but not a complete interprocedural taint engine.",
+                "R7 exceptions are hash-bound to the exact staged line, approval-gated, " +
+                "expire, and can never except Semgrep findings.",
                 "Non-Java rules are token-level patterns; comments in scanned files may " +
                 "in principle match (accepted after zero-false-positive repository survey).",
                 "Dependency CVE and runtime authorization are separate controls."
@@ -219,17 +358,26 @@ async function main() {
                     finding.line + " " + finding.snippet);
             }
         }
-        if (blocking.length > 0 || nonJavaBlocking.length > 0) {
+        for (const finding of exceptionsBlocked) {
+            console.error("BSG_FINDING r7@" + finding.file + ":" + finding.line +
+                " " + finding.reason + (finding.id ? " (" + finding.id + ")" : ""));
+        }
+        if (blocking.length > 0 || nonJavaBlocking.length > 0 || exceptionsBlocked.length > 0) {
             const first = blocking.length > 0
                 ? blocking[0].check_id + "@" + blocking[0].path + ":" +
                     (blocking[0].start?.line || 0)
-                : nonJavaBlocking[0].rule + "@" + nonJavaBlocking[0].file + ":" +
-                    nonJavaBlocking[0].line;
-            fail("blocking findings=" + (blocking.length + nonJavaBlocking.length) +
-                " first=" + first, 2);
+                : nonJavaBlocking.length > 0
+                    ? nonJavaBlocking[0].rule + "@" + nonJavaBlocking[0].file + ":" +
+                        nonJavaBlocking[0].line
+                    : "r7@" + exceptionsBlocked[0].file + ":" + exceptionsBlocked[0].line +
+                        " " + exceptionsBlocked[0].reason;
+            fail("blocking findings=" + (blocking.length + nonJavaBlocking.length +
+                exceptionsBlocked.length) + " first=" + first, 2);
         }
         console.log("BSG_OK staged=" + staged.length + " java=" + java.length +
             " nonjava=" + nonJava.length + " sqlSinks=" + sqlMatch[2] +
+            " r7Exceptions=" + exceptionsApplied.length +
+            " semgrepAdvisory=" + semgrepAdvisory.length +
             " semgrepWarnings=" + semgrepWarnings);
     } finally {
         await rm(scratch, { recursive: true, force: true });

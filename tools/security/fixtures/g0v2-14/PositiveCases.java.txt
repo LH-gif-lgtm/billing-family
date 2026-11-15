@@ -1,0 +1,103 @@
+// G0V2-14 正例集：动态 SQL 必须被 R7 标记 REVIEW（.java.txt 不经 Maven 编译）。
+// 期望：本文件 12 个 sink，R7 输出 12 条 REVIEW。
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
+import java.util.List;
+
+class PositiveCases {
+    private String queryField = "SELECT * FROM demo";
+
+    // P1 直接拼接参数。
+    public void p1(Connection db, String id) throws Exception {
+        db.prepareStatement("SELECT * FROM demo WHERE id=" + id);
+    }
+
+    // P2 局部变量中转。
+    public void p2(Connection db, String id) throws Exception {
+        String q = "SELECT * FROM demo WHERE id=" + id;
+        db.prepareStatement(q);
+    }
+
+    // P3 私有方法返回值传播。
+    private static String build(String id) {
+        return "SELECT * FROM demo WHERE id=" + id;
+    }
+
+    public void p3(Connection db, String id) throws Exception {
+        db.prepareStatement(build(id));
+    }
+
+    // P4 非 final 字段引用。
+    public void p4(Connection db, String id) throws Exception {
+        db.prepareStatement("SELECT * FROM demo WHERE name='" + queryField + "' AND id=" + id);
+    }
+
+    // P5 String.format 动态参数。
+    public void p5(Connection db, String id) throws Exception {
+        db.prepareStatement(String.format("SELECT * FROM demo WHERE id='%s'", id));
+    }
+
+    // P6 StringBuilder append 动态内容。
+    public void p6(Connection db, String id) throws Exception {
+        StringBuilder sb = new StringBuilder("SELECT * FROM demo WHERE id='");
+        sb.append(id);
+        db.prepareStatement(sb.toString());
+    }
+
+    // P7 String.join 动态元素。
+    public void p7(Connection db, String id) throws Exception {
+        db.prepareStatement(String.join("", "SELECT * FROM demo WHERE id='", id));
+    }
+
+    // P8 条件表达式分支动态。
+    public void p8(Connection db, String id, boolean flag) throws Exception {
+        db.prepareStatement(flag ? "SELECT 1" : "SELECT * FROM demo WHERE id=" + id);
+    }
+
+    // P9 复合赋值累积。
+    public void p9(Connection db, String id) throws Exception {
+        String q = "SELECT * FROM demo";
+        q += " WHERE id=" + id;
+        db.prepareStatement(q);
+    }
+
+    // P10 多跳局部变量。
+    public void p10(Connection db, String id) throws Exception {
+        String a = "SELECT * FROM demo WHERE id=" + id;
+        String b = a;
+        String c = b;
+        db.prepareStatement(c);
+    }
+
+    // P11 Statement.execute 直接拼接。
+    public void p11(Connection db, String id) throws Exception {
+        try (Statement st = db.createStatement()) {
+            st.execute("DELETE FROM demo WHERE id=" + id);
+        }
+    }
+
+    // P12 createStatement 链式 executeQuery 动态拼接。
+    public void p12(Connection db, String id) throws Exception {
+        db.createStatement().executeQuery("SELECT * FROM demo WHERE id=" + id);
+    }
+
+    // P13 常量 split 的对应动态版：foreach 元素来自不可证明的接收者，必须标记。
+    public void p13(Connection db, String script) throws Exception {
+        for (String single : script.split(";")) {
+            db.prepareStatement(single);
+        }
+    }
+
+    // P14 List.of 含动态元素：foreach 元素不可全部证明，必须标记。
+    public void p14(Connection db, String table) throws Exception {
+        for (String name : List.of("biz_a", table)) {
+            db.prepareStatement("SELECT * FROM " + name);
+        }
+    }
+
+    // 保留一个未使用变量避免编译告警干扰（不影响 sink 计数）。
+    void unused() throws Exception {
+        try (PreparedStatement ps = null) { }
+    }
+}
