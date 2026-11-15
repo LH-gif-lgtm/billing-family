@@ -121,23 +121,31 @@ public final class DataSafetyViewModel {
 
     /** 刷新：列表、孤儿、残留、状态文案一次取齐。 */
     public void reload() {
+        // 可在后台任务线程调用（备份/体检完成后的联动刷新）：数据库查询留在当前线程，
+        // JavaFX 可观察集合与属性的全部变更调度回 FX 线程（D1：修复后台线程改 UI 崩溃）。
         List<BackupRecord> records = backupService.list();
-        backups.setAll(records.stream().map(DataSafetyViewModel::toRow).toList());
-        orphans.setAll(backupService.orphanFiles().stream()
-                .map(path -> path.getFileName().toString()).toList());
-        residues.setAll(restoreService.findReplacedResidue().stream()
-                .map(path -> path.getFileName().toString()).toList());
-
+        List<BackupRow> rows = records.stream().map(DataSafetyViewModel::toRow).toList();
+        List<String> orphanNames = backupService.orphanFiles().stream()
+                .map(path -> path.getFileName().toString()).toList();
+        List<String> residueNames = restoreService.findReplacedResidue().stream()
+                .map(path -> path.getFileName().toString()).toList();
+        String status = String.format("数据库位置：%s", dataDir.resolve("billing.db"));
         long valid = records.stream().filter(BackupRecord::canRestore).count();
         long missing = records.stream().filter(record -> record.status() == BackupStatus.MISSING)
                 .count();
         long broken = records.stream().filter(record -> record.status() == BackupStatus.CORRUPT)
                 .count();
-        statusText.set(String.format("数据库位置：%s", dataDir.resolve("billing.db")));
-        backupSummary.set(String.format("共 %d 份备份，可用 %d 份%s%s",
+        String summary = String.format("共 %d 份备份，可用 %d 份%s%s",
                 records.size(), valid,
                 missing == 0 ? "" : String.format("，%d 份文件缺失", missing),
-                broken == 0 ? "" : String.format("，%d 份已损坏", broken)));
+                broken == 0 ? "" : String.format("，%d 份已损坏", broken));
+        javafx.application.Platform.runLater(() -> {
+            backups.setAll(rows);
+            orphans.setAll(orphanNames);
+            residues.setAll(residueNames);
+            statusText.set(status);
+            backupSummary.set(summary);
+        });
     }
 
     /** 身份切换或无权访问时，立即清除上一身份留在页面上的备份信息。 */
