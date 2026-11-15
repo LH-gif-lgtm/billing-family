@@ -90,5 +90,9 @@ if ($SkipNetwork) {
     }
 }
 Info "scanFinished=$(Get-Date -Format o)"
+if ($osvResult -eq 'SKIPPED_BY_FLAG') {
+    Info "result=SCAN_SKIPPED_NO_CVE_VERDICT"
+    exit 1
+}
 Info "result=SCAN_COMPLETED_NO_KNOWN_VULNERABILITIES"
 exit 0
