@@ -80,3 +80,5 @@
 | G0-1 Git 门禁 ENOBUFS | `mimosa scan . --deep --no-deps --json`（默认与 10k 边上限） | 默认输出 362,973,435 bytes（callGraph 228,924,639、100,000 边、truncated）；10k 边 35,583,650 bytes 但仍 partial；`scanner_enobufs` 为结构性 | 2026-11-13 |
 | GATE-13 隔离控制 | `Test-IsolatedEngineeringControls.ps1` | `ISOLATED_ENGINEERING_CONTROLS_VERIFIED`：IR enforce sink 2 high/安全 0；现代 22/0/0/0；正式 42/0/0/0；G0-2 24/2 skip；真实账本元数据不变 | 2026-11-13 |
 | R12-07k 便携替换/配置恢复 | `Test-RcPortableAcceptance.ps1`（扩展） | `PORTABLE_DEPLOYMENT_VERIFIED`：A2 替换 GUI/check/backup 145；导出 144 行/BOM；ZIP SHA/字节/版本与包内 jar/指南匹配；损坏实时库 exit 2 文件保留、恢复 145；坏 data.dir exit 5 无回退；恢复 145 | 2026-11-13 |
+| V3 skip 清零 | `BILLING_P4_R2_GUI_DIR=… mvn -o -Dtest=TradeGuiE2ETest test`（全 20 测试） | 20 / 0 fail / 0 err / **1 skip**（native picker 需另一环境变量）→ 补跑 `BILLING_P5_NATIVE_EXPORT_DIR=… #nativeInventorySaveThroughWindowsPicker` → 1 / 0 / 0 | 2026-11-15 |
+| V3 skip 台账结论 | — | 正式 22 skip = 20 GUI 环境变量门控（本全部在当前 HEAD 真实窗口执行通过）+ 2 符号链接（G0-2 管理员已 PASS，evidence/gate0/）；无未验证残留 | 2026-11-15 |
