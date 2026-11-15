@@ -1,0 +1,93 @@
+// Semgrep SQL 规则正反例样例（.java.txt：不作为编译单元，不被 Git 门禁扫描；
+// 由 semgrep-core -lang java 直接按 Java 解析）。
+// 期望：P1..P6 各命中一条；N1..N4 全部不命中。
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Statement;
+
+class SqlConcatSamples {
+
+    static final String TABLE_CONST = "biz_sample";
+    private String schemaField = "main";
+    private static final String BASE_QUERY = "SELECT * FROM biz_sample";
+
+    // N1 纯字面量：不命中。
+    void okLiteral(Connection c) throws Exception {
+        try (PreparedStatement ps = c.prepareStatement("SELECT * FROM biz_sample WHERE id=?")) {
+            ps.setLong(1, 7L);
+            try (ResultSet rs = ps.executeQuery()) { rs.next(); }
+        }
+    }
+
+    // N2 大写常量字段拼接（常量约定）：本规则不命中（由 R7 proven 判定放行）。
+    void okConstantField(Connection c) throws Exception {
+        try (PreparedStatement ps = c.prepareStatement(BASE_QUERY + " WHERE id=?")) {
+            ps.setLong(1, 7L);
+            try (ResultSet rs = ps.executeQuery()) { rs.next(); }
+        }
+    }
+
+    // N3 三段纯字面量链（含文本块等价）：不命中。
+    void okAllLiteralChain(Connection c) throws Exception {
+        try (PreparedStatement ps = c.prepareStatement("SELECT *" + " FROM biz_sample" + " WHERE id=?")) {
+            ps.setLong(1, 7L);
+            try (ResultSet rs = ps.executeQuery()) { rs.next(); }
+        }
+    }
+
+    // N4 参数化兜底：不命中。
+    void okParameterized(Connection c, String name) throws Exception {
+        try (PreparedStatement ps = c.prepareStatement("SELECT * FROM biz_sample WHERE name=?")) {
+            ps.setString(1, name);
+            try (ResultSet rs = ps.executeQuery()) { rs.next(); }
+        }
+    }
+
+    // P1 小写变量拼接（既有规则命中）。
+    void badLowercaseVar(Connection c, String table) throws Exception {
+        try (PreparedStatement ps = c.prepareStatement("SELECT * FROM " + table)) {
+            ps.executeQuery();
+        }
+    }
+
+    // P2 格式化字符串进 sink（拓宽命中）。
+    void badFormat(Connection c, String table) throws Exception {
+        try (PreparedStatement ps = c.prepareStatement(String.format("SELECT * FROM %s", table))) {
+            ps.executeQuery();
+        }
+    }
+
+    // P3 方法返回值右拼接（拓宽命中）。
+    void badMethodReturnRight(Connection c) throws Exception {
+        try (PreparedStatement ps = c.prepareStatement(buildWhere() + " ORDER BY id")) {
+            ps.executeQuery();
+        }
+    }
+
+    // P4 方法返回值左拼接（拓宽命中）。
+    void badMethodReturnLeft(Connection c, String column) throws Exception {
+        try (Statement s = c.createStatement();
+             ResultSet rs = s.executeQuery(buildFrom() + column)) {
+            rs.next();
+        }
+    }
+
+    // P5 字段引用拼接（拓宽命中）。
+    void badFieldConcat(Connection c) throws Exception {
+        try (PreparedStatement ps = c.prepareStatement("SELECT * FROM " + schemaField + ".log")) {
+            ps.executeQuery();
+        }
+    }
+
+    // P6 三段链且中间为小写标识符（拓宽命中）。
+    void badTripleChain(Connection c, String column) throws Exception {
+        try (Statement s = c.createStatement();
+             ResultSet rs = s.executeQuery("SELECT " + column + " FROM biz_sample")) {
+            rs.next();
+        }
+    }
+
+    private String buildWhere() { return " WHERE 1=1"; }
+    private String buildFrom() { return "SELECT x FROM "; }
+}

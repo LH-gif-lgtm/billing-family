@@ -51,3 +51,50 @@ rules:
       - metavariable-regex:
           metavariable: $B
           regex: ^[a-z_][a-z0-9_]*$
+
+  # V3.0 拓宽：JDBC sink 处的更多危险动态查询形状。本层是"快速粗网"，
+  # 语义级 proven 常量分析仍由 R7SqlCheck 负责（authoritative）。
+  # 本规则刻意不匹配：纯字面量拼接（含文本块）、static final 常量字段、
+  # 大写标识符（常量约定）——这些交给 R7 深度判定，避免误报。
+  - id: billing-java-sql-concat-widened
+    languages: [java]
+    severity: ERROR
+    message: "JDBC 查询文本包含危险动态拼接（方法返回值/字段引用/格式化字符串/多段表达式）。改用参数绑定（?）或常量查询文本。"
+    pattern-either:
+      # 1) 格式化字符串直接进 sink（任何形式都视为动态）。
+      - pattern: $DB.prepareStatement(String.format(...))
+      - pattern: $DB.prepareCall(String.format(...))
+      - pattern: $S.executeQuery(String.format(...))
+      - pattern: $S.executeUpdate(String.format(...))
+      - pattern: $S.executeLargeUpdate(String.format(...))
+      - pattern: $S.execute(String.format(...))
+      - pattern: $S.addBatch(String.format(...))
+      # 2) 方法返回值参与 sink 拼接（左或右）。
+      - pattern: $DB.prepareStatement($A + $B(...))
+      - pattern: $DB.prepareStatement($A(...) + $B)
+      - pattern: $DB.prepareCall($A + $B(...))
+      - pattern: $DB.prepareCall($A(...) + $B)
+      - pattern: $S.executeQuery($A + $B(...))
+      - pattern: $S.executeQuery($A(...) + $B)
+      - pattern: $S.executeUpdate($A + $B(...))
+      - pattern: $S.executeUpdate($A(...) + $B)
+      - pattern: $S.executeLargeUpdate($A + $B(...))
+      - pattern: $S.executeLargeUpdate($A(...) + $B)
+      - pattern: $S.execute($A + $B(...))
+      - pattern: $S.execute($A(...) + $B)
+      - pattern: $S.addBatch($A + $B(...))
+      - pattern: $S.addBatch($A(...) + $B)
+      # 3) 字段引用参与 sink 拼接。
+      - pattern: $DB.prepareStatement($A + $F.$G)
+      - pattern: $S.executeQuery($A + $F.$G)
+      - pattern: $S.executeUpdate($A + $F.$G)
+      # 4) 三段及以上链式拼接且中间为小写标识符（"lit" + var + "lit"）。
+      - patterns:
+          - pattern-either:
+              - pattern: $DB.prepareStatement($A + $B + $C)
+              - pattern: $S.executeQuery($A + $B + $C)
+              - pattern: $S.executeUpdate($A + $B + $C)
+              - pattern: $S.execute($A + $B + $C)
+          - metavariable-regex:
+              metavariable: $B
+              regex: ^[a-z_][a-zA-Z0-9_]*$
