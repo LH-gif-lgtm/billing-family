@@ -69,6 +69,8 @@ async function main() {
         const modes = run("git", ["ls-files", "-s", "-z"], { label: "git index modes" }).stdout
             .split("\0").filter(Boolean);
         const java = [];
+        const nonJava = [];
+        const NON_JAVA_EXTS = [".ps1", ".fxml", ".sql", ".yml", ".yaml", ".json", ".cmd", ".bat"];
         for (const row of modes) {
             const match = /^(\d+) ([0-9a-f]+) (\d+)\t([\s\S]+)$/.exec(row);
             if (!match) continue;
@@ -77,9 +79,14 @@ async function main() {
             if (mode === "120000") fail("staged symbolic link: " + path);
             if (mode === "160000") fail("staged submodule: " + path);
             if (!/^100(644|755)$/.test(mode)) fail("non-regular staged file: " + path);
-            if (!path.toLowerCase().endsWith(".java")) continue;
-            if (!safePath(path)) fail("unsafe Java path: " + path);
-            java.push({ path, oid });
+            const lower = path.toLowerCase();
+            if (lower.endsWith(".java")) {
+                if (!safePath(path)) fail("unsafe Java path: " + path);
+                java.push({ path, oid });
+            } else if (NON_JAVA_EXTS.some(ext => lower.endsWith(ext))) {
+                if (!safePath(path)) fail("unsafe staged path: " + path);
+                nonJava.push({ path, oid, lower });
+            }
         }
         if (new Set(java.map(file => file.path.toLowerCase())).size !== java.length) {
             fail("ambiguous staged Java path");
@@ -90,12 +97,63 @@ async function main() {
             await mkdir(dirname(destination), { recursive: true });
             await writeFile(destination, blob, { flag: "wx" });
         }
-        if (java.length === 0) {
+
+        // G0V2-19: staged non-Java static checks (PowerShell / FXML / SQL / config).
+        // Zero-false-positive survey over the whole repository preceded enabling.
+        const nonJavaBlocking = [];
+        const NON_JAVA_RULES = [
+            { id: "ps-invoke-expression", files: [".ps1"], regex: /Invoke-Expression\s*[\(\$]/ },
+            { id: "ps-iex", files: [".ps1"], regex: /\biex\s*[\(\$]/ },
+            { id: "ps-encoded-command", files: [".ps1", ".cmd", ".bat"], regex: /-EncodedCommand\b/ },
+            { id: "ps-download-exec", files: [".ps1"], regex: /\.(DownloadString|DownloadFile)\s*\(/ },
+            { id: "fxml-script-tag", files: [".fxml"], regex: /<script[\s>]/i },
+            { id: "sql-xp-cmdshell", files: [".sql"], regex: /\bxp_cmdshell\b/i },
+            { id: "sql-execute-dynamic", files: [".sql"], regex: /\bEXECUTE\s+IMMEDIATE\b[^\n]*\|\|/i },
+            { id: "config-credential-literal", files: [".yml", ".yaml", ".json"],
+              regex: /^\s*["']?(password|passwd|secret|token|api[_-]?key|credential)["']?\s*[:=]\s*["']?(?![\s"'$<{%]|null\b|true\b|false\b|none\b|example\b|placeholder\b|changeme\b|test\b|dummy\b)[^\s"']{8,}/i }
+        ];
+        for (const file of nonJava) {
+            const blob = run("git", ["cat-file", "blob", file.oid],
+                { label: "git cat-file", encoding: "utf8" }).stdout;
+            const lines = blob.split(/\r?\n/);
+            for (const rule of NON_JAVA_RULES) {
+                if (!rule.files.some(ext => file.lower.endsWith(ext))) continue;
+                for (let index = 0; index < lines.length; index++) {
+                    if (rule.regex.test(lines[index])) {
+                        nonJavaBlocking.push({
+                            rule: rule.id, file: file.path, line: index + 1,
+                            snippet: lines[index].trim().slice(0, 120)
+                        });
+                    }
+                }
+            }
+        }
+        if (java.length === 0 && nonJava.length === 0) {
             if (jsonOut) await writeFile(jsonOut, JSON.stringify({
                 schema: "billing-security-gate/v1", result: "PASS", stagedFiles: staged.length,
-                javaFiles: 0, note: "no staged Java source; static Java checks not applicable"
+                javaFiles: 0, nonJavaFiles: 0,
+                note: "no staged Java or scannable non-Java source; static checks not applicable"
             }, null, 2) + "\n");
-            console.log("BSG_OK staged=" + staged.length + " java=0");
+            console.log("BSG_OK staged=" + staged.length + " java=0 nonjava=0");
+            return;
+        }
+        if (java.length === 0) {
+            for (const finding of nonJavaBlocking) {
+                console.error("BSG_FINDING " + finding.rule + "@" + finding.file + ":" +
+                    finding.line + " " + finding.snippet);
+            }
+            if (jsonOut) await writeFile(jsonOut, JSON.stringify({
+                schema: "billing-security-gate/v1",
+                result: nonJavaBlocking.length === 0 ? "PASS" : "BLOCK",
+                stagedFiles: staged.length, javaFiles: 0, nonJavaFiles: nonJava.length,
+                nonJavaBlocking
+            }, null, 2) + "\n");
+            if (nonJavaBlocking.length > 0) {
+                fail("blocking non-Java findings=" + nonJavaBlocking.length + " first=" +
+                    nonJavaBlocking[0].rule + "@" + nonJavaBlocking[0].file + ":" +
+                    nonJavaBlocking[0].line, 2);
+            }
+            console.log("BSG_OK staged=" + staged.length + " java=0 nonjava=" + nonJava.length);
             return;
         }
 
@@ -131,31 +189,48 @@ async function main() {
         }
         const result = {
             schema: "billing-security-gate/v1",
-            result: blocking.length === 0 ? "PASS" : "BLOCK",
+            result: (blocking.length === 0 && nonJavaBlocking.length === 0) ? "PASS" : "BLOCK",
             stagedFiles: staged.length,
             javaFiles: java.length,
+            nonJavaFiles: nonJava.length,
             sqlSinks: Number(sqlMatch[2]),
             semgrepBlocking: blocking.map(finding => ({
                 rule: finding.check_id,
                 file: finding.path,
                 line: finding.start?.line ?? 0
             })),
+            nonJavaBlocking,
             semgrepWarnings,
             semgrepErrors: 0,
-            coverage: "static-java-only; dynamic security suites run separately",
+            coverage: "static checks over staged Java (semgrep+R7) and staged " +
+                "ps1/fxml/sql/yml/yaml/json/cmd/bat files",
             limitations: [
                 "Semgrep rules are local and intentionally limited.",
                 "R7SqlCheck is conservative but not a complete interprocedural taint engine.",
+                "Non-Java rules are token-level patterns; comments in scanned files may " +
+                "in principle match (accepted after zero-false-positive repository survey).",
                 "Dependency CVE and runtime authorization are separate controls."
             ]
         };
         if (jsonOut) await writeFile(jsonOut, JSON.stringify(result, null, 2) + "\n");
-        if (blocking.length > 0) {
-            fail("blocking findings=" + blocking.length + " first=" +
-                blocking[0].check_id + "@" + blocking[0].path + ":" + (blocking[0].start?.line || 0), 2);
+        if (nonJavaBlocking.length > 0) {
+            for (const finding of nonJavaBlocking) {
+                console.error("BSG_FINDING " + finding.rule + "@" + finding.file + ":" +
+                    finding.line + " " + finding.snippet);
+            }
+        }
+        if (blocking.length > 0 || nonJavaBlocking.length > 0) {
+            const first = blocking.length > 0
+                ? blocking[0].check_id + "@" + blocking[0].path + ":" +
+                    (blocking[0].start?.line || 0)
+                : nonJavaBlocking[0].rule + "@" + nonJavaBlocking[0].file + ":" +
+                    nonJavaBlocking[0].line;
+            fail("blocking findings=" + (blocking.length + nonJavaBlocking.length) +
+                " first=" + first, 2);
         }
         console.log("BSG_OK staged=" + staged.length + " java=" + java.length +
-            " sqlSinks=" + sqlMatch[2] + " semgrepWarnings=" + semgrepWarnings);
+            " nonjava=" + nonJava.length + " sqlSinks=" + sqlMatch[2] +
+            " semgrepWarnings=" + semgrepWarnings);
     } finally {
         await rm(scratch, { recursive: true, force: true });
     }

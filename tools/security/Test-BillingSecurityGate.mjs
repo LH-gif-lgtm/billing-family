@@ -91,6 +91,23 @@ try {
     await expectDenied({ "WeakHash.java": weakHash }, "MD5", /BSG_DENIED|MD5|blocking/);
     await expectDenied({ "CommandConcat.java": commandConcat }, "command concat", /BSG_DENIED|command|blocking/);
 
+    // G0V2-19 non-Java staged checks (zero-FP repository survey preceded enabling).
+    await expectAccepted({ "SafeScript.ps1": "$items | ForEach-Object { Write-Output $_ }\n" },
+        "safe powershell");
+    await expectDenied({ "EvilScript.ps1": "Invoke-Expression ($cmd + $arg)\n" },
+        "powershell Invoke-Expression", /BSG_DENIED|ps-invoke/);
+    await expectDenied({ "EvilEncoded.ps1": "powershell -EncodedCommand ZgBvAG8A\n" },
+        "powershell encoded command", /BSG_DENIED|ps-encoded/);
+    await expectAccepted({ "SafeView.fxml": "<AnchorPane/>\n" }, "safe fxml");
+    await expectDenied({ "EvilView.fxml": "<AnchorPane><script>run()</script></AnchorPane>\n" },
+        "fxml script tag", /BSG_DENIED|fxml-script/);
+    await expectDenied({ "EvilMigration.sql": "EXEC xp_cmdshell 'dir'\n" },
+        "sql xp_cmdshell", /BSG_DENIED|xp_cmdshell/);
+    await expectDenied({ "EvilConfig.yml": "password: hunter2secret99\n" },
+        "config credential literal", /BSG_DENIED|config-credential/);
+    await expectAccepted({ "SafeConfig.yml": "password: ${ENV_PASSWORD}\n" },
+        "config placeholder accepted");
+
     // Stage a symlink mode without requiring Windows symlink privilege.
     const targetFile = join(root, "link-target.txt");
     await writeFile(targetFile, "SafeProbe.java");
