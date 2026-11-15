@@ -8,6 +8,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.Optional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -53,6 +54,21 @@ public final class TradeFundTransferRepository {
             ps.executeUpdate();
         } catch (SQLException e) {
             throw new DbException("写入内部转账流水失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 按主键读取转账头（凭证溯源用）。 */
+    public Optional<TransferRow> findById(long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,from_account_id,to_account_id,amount_minor FROM biz_fund_transfer WHERE id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(new TransferRow(rs.getLong("id"),
+                        rs.getLong("from_account_id"), rs.getLong("to_account_id"),
+                        rs.getLong("amount_minor"))) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取内部转账失败：" + e.getMessage(), e);
         }
     }
 

@@ -435,6 +435,7 @@
                                 <Label text="已过账凭证（最近 200 张）" styleClass="card-title"/>
                                 <Region HBox.hgrow="ALWAYS"/>
                                 <Button fx:id="btnTradeVouchersRefresh" text="刷新" styleClass="secondary-button"/>
+                                <Button fx:id="btnTradeVouchersTrace" text="溯源选中凭证" styleClass="secondary-button"/>
                                 <Button fx:id="btnTradeVouchersExport" text="导出 CSV" styleClass="secondary-button"/>
                                 <Button fx:id="btnTradeVouchersPrint" text="打印预览" styleClass="secondary-button"/>
                             </HBox>

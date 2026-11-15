@@ -79,6 +79,19 @@ public final class TradeAccountingOperationEventRepository {
         }
     }
 
+    /** 按主键读取单条非单据会计事件（凭证溯源用）。 */
+    public Optional<OperationEvent> findById(long id) {
+        try (PreparedStatement ps = connections.writeConnection().prepareStatement(
+                "SELECT id,parent_event_id,source_type,source_id,event_type,payload_version,party_id,fund_account_id,amount_minor,direction,cost_status,journal_status,reversal_of_event_id,payload,created_at FROM biz_accounting_operation_event WHERE id=?")) {
+            ps.setLong(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(map(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw new DbException("读取非单据会计事件失败：" + e.getMessage(), e);
+        }
+    }
+
     public List<OperationEvent> findAll() {
         List<OperationEvent> result = new ArrayList<>();
         try (PreparedStatement ps = connections.writeConnection().prepareStatement(

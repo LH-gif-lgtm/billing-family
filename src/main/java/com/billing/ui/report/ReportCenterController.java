@@ -60,6 +60,7 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TableColumn;
@@ -109,6 +110,7 @@ public class ReportCenterController implements PageController {
     @FXML private Button btnTradeAgingExport;
     @FXML private Button btnTradeAgingPrint;
     @FXML private Button btnTradeVouchersRefresh;
+    @FXML private Button btnTradeVouchersTrace;
     @FXML private Button btnTradeVouchersExport;
     @FXML private Button btnTradeVouchersPrint;
     @FXML private Label tradeOverviewState;
@@ -1510,9 +1512,9 @@ public class ReportCenterController implements PageController {
     /** 商贸报表通用行（最多三列）。 */
     public record TradeRow(String c1, String c2, String c3) { }
 
-    /** 凭证查询行（六列）。 */
-    public record TradeVoucherRow(String no, String date, String period, String debit,
-                                  String credit, String status) { }
+    /** 凭证查询行（id 供溯源，展示六列）。 */
+    public record TradeVoucherRow(long voucherId, String no, String date, String period,
+                                  String debit, String credit, String status) { }
 
     private TradeServices tradeServicesForReports;
 
@@ -1526,6 +1528,7 @@ public class ReportCenterController implements PageController {
         btnTradeProfitRefresh.setOnAction(event -> loadTradeTab(tabTradeProfit));
         btnTradeAgingRefresh.setOnAction(event -> loadTradeTab(tabTradeAging));
         btnTradeVouchersRefresh.setOnAction(event -> loadTradeTab(tabTradeVouchers));
+        btnTradeVouchersTrace.setOnAction(event -> traceSelectedVoucher());
         btnTradeOverviewExport.setOnAction(event -> exportTradeTab(tabTradeOverview));
         btnTradeProfitExport.setOnAction(event -> exportTradeTab(tabTradeProfit));
         btnTradeAgingExport.setOnAction(event -> exportTradeTab(tabTradeAging));
@@ -1745,12 +1748,73 @@ public class ReportCenterController implements PageController {
     private void applyTradeVouchers(long operator) {
         List<TradeVoucherRow> rows = new ArrayList<>();
         for (var voucher : tradeServicesForReports.workbenchReadService().postedVouchers(200)) {
-            rows.add(new TradeVoucherRow(voucher.voucherNo(), voucher.voucherDate().toString(),
-                    voucher.periodKey(), tradeMoney(voucher.totalDebitMinor()),
-                    tradeMoney(voucher.totalCreditMinor()), voucher.status()));
+            rows.add(new TradeVoucherRow(voucher.id(), voucher.voucherNo(),
+                    voucher.voucherDate().toString(), voucher.periodKey(),
+                    tradeMoney(voucher.totalDebitMinor()), tradeMoney(voucher.totalCreditMinor()),
+                    voucher.status()));
         }
         tradeVoucherTable.getItems().setAll(rows);
         setTradeState(tabTradeVouchers, "共 " + rows.size() + " 张已过账凭证（含期初凭证）。");
+    }
+
+    /** 凭证溯源：选中凭证 → 来源单据/事件 + 分录明细对话框（只读）。 */
+    private void traceSelectedVoucher() {
+        Long operator = tradeOperatorId();
+        if (operator == null) {
+            com.billing.ui.ToastCenter.show("请先绑定商贸身份。");
+            return;
+        }
+        var selected = tradeVoucherTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            com.billing.ui.ToastCenter.show("请先在表格中选择一张凭证。");
+            return;
+        }
+        try {
+            var trace = tradeServicesForReports.voucherTraceService().trace(operator,
+                    selected.voucherId());
+            VBox detail = new VBox(8);
+            detail.getChildren().addAll(
+                    new Label("凭证：" + trace.voucherNo() + "（" + trace.status() + "）"),
+                    new Label("来源：" + trace.sourceLabel()
+                            + (trace.sourceDocumentNo() == null ? ""
+                            : " · 单据号 " + trace.sourceDocumentNo()
+                            + " · 状态 " + trace.sourceDocumentStatus())),
+                    new Label("冲销关系："
+                            + (trace.reversalOfVoucherId() == null && trace.reversedByVoucherId() == null
+                            ? "无" : "冲销原凭证 #" + trace.reversalOfVoucherId()
+                            + "；被凭证 #" + trace.reversedByVoucherId() + " 冲销")),
+                    new Label("分录："));
+            TableView<TradeRow> lineTable = new TableView<>();
+            TableColumn<TradeRow, String> account = new TableColumn<>("科目");
+            account.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().c1()));
+            TableColumn<TradeRow, String> side = new TableColumn<>("方向");
+            side.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().c2()));
+            TableColumn<TradeRow, String> amount = new TableColumn<>("金额");
+            amount.setCellValueFactory(d -> new ReadOnlyStringWrapper(d.getValue().c3()));
+            lineTable.getColumns().setAll(account, side, amount);
+            lineTable.setPrefHeight(Math.max(120, 24 * (trace.lines().size() + 1)));
+            List<TradeRow> lineRows = new ArrayList<>();
+            for (var line : trace.lines()) {
+                lineRows.add(new TradeRow(line.accountCode(),
+                        "DEBIT".equals(line.side()) ? "借" : "贷",
+                        tradeMoney(line.amountMinor())
+                                + (line.warehouseId() != null ? "（仓 #" + line.warehouseId() + "）" : "")
+                                + (line.partyId() != null ? "（往来 #" + line.partyId() + "）" : "")));
+            }
+            lineTable.getItems().setAll(lineRows);
+            detail.getChildren().add(lineTable);
+            javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                    javafx.scene.control.Alert.AlertType.INFORMATION);
+            alert.setTitle("凭证溯源");
+            alert.setHeaderText("凭证溯源（只读）");
+            alert.getDialogPane().setContent(new ScrollPane(detail));
+            alert.getDialogPane().setPrefWidth(560);
+            alert.showAndWait();
+        } catch (com.billing.trade.security.TradeAccessDeniedException denied) {
+            com.billing.ui.ToastCenter.show("当前身份无权溯源凭证。");
+        } catch (RuntimeException failure) {
+            com.billing.ui.ToastCenter.show("溯源失败：" + failure.getMessage());
+        }
     }
 
     /** 商贸 Tab 通用 CSV 导出：当前表内容 + 公式中和 + UTF-8 BOM。 */
