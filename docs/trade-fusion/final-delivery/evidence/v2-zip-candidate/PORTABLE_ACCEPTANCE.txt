@@ -1,11 +1,11 @@
 ﻿zip=C:\Users\L.L\Desktop\billing\build\r12-portable\BillingRC-2.1.0-portable.zip
-zipSha256=0bbdc6e9cee231f109f568cf39528834332b2fe437d56bd5d3de0edfd5264fc8
+zipSha256=80c8932bbe329de8984400ad64841e7760d8538c9af9fb54a4f344bcff4de83a
 realLedgerPresent=True
 deploymentA=C:\Users\L.L\Desktop\billing\build\portable-accept\A\BillingRC
 deploymentB=C:\Users\L.L\Desktop\billing\build\portable-accept\B\BillingRC
-zipRecordedVersion=2.1.0 zipRecordedBytes=74763152
-zipRecordedSha256=0bbdc6e9cee231f109f568cf39528834332b2fe437d56bd5d3de0edfd5264fc8
-candidateJarSha256=b881cdb475f64b16952d4a1c2279feeddb529ec586c85fc3d7bc96427c02f141 packagedJarSha256=b881cdb475f64b16952d4a1c2279feeddb529ec586c85fc3d7bc96427c02f141
+zipRecordedVersion=2.1.0 zipRecordedBytes=74763905
+zipRecordedSha256=80c8932bbe329de8984400ad64841e7760d8538c9af9fb54a4f344bcff4de83a
+candidateJarSha256=097546cb51ee12c2e35ebbcf1f4895c6efa614b479bc3a681e1adba9bf28afa0 packagedJarSha256=097546cb51ee12c2e35ebbcf1f4895c6efa614b479bc3a681e1adba9bf28afa0
 portableUserGuide=True
 B.statsExit=0
 B.statsBeforeSeed=账户数量=1;启用账户=1;分类数量=66;成员数量=1;账单总数=0;其中作废=0
@@ -17,15 +17,15 @@ A.checkExit=0
 A.restartWindow=PASS
 A.statsAfterRestart=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
 A.backupExit=0
-A.backupFile=backup_2026-11-14_223951_MANUAL.db
+A.backupFile=backup_2026-11-15_123950_MANUAL.db
 A.restoreExit=0
 A.statsAfterRestore=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
 A.database=C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing\data\billing.db
 B.database=C:\Users\L.L\Desktop\billing\build\portable-accept\B\data\LocalAppData\Billing\data\billing.db
 A.dbExists=True
 B.dbExists=True
-A.dbHash=749be47c6fe3f125067f72d9087ec32bb3e3688da93f3b8994cf4089c43d5ca3
-B.dbHash=70e19a647288152a568af8fcc88e9493c112d5877571d15a7a1a765f89ec4db8
+A.dbHash=c56aa7c00bff44f3c5f0504ade1912443a82d4199d35c6b011ae6189e658ed52
+B.dbHash=8fe11df1984767a511954b3d10db75ba44c28c3b016adadaccaa9434d27c0033
 B.statsAfterA=账户数量=1;启用账户=1;分类数量=66;成员数量=1;账单总数=0;其中作废=0
 A2.replacementWindow=PASS
 A2.replacementTitle=家庭成员登录
@@ -34,7 +34,7 @@ A2.statsAfterReplacement=账户数量=4;启用账户=4;分类数量=66;成员数
 A2.backupExit=0
 A2.programDirDatabase=False
 A.exportExit=0
-A.exportResult=EXPORT_OK rows=144 file=C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing\export\账单_20261114_224010.csv bytes=13754 bom=true header=true
+A.exportResult=EXPORT_OK rows=144 file=C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing\export\账单_20261115_124008.csv bytes=13750 bom=true header=true
 A.corruptLiveDbExit=2
 A.corruptLiveDbMessage=执行失败：无法打开数据库文件：C:\Users\L.L\Desktop\billing\build\portable-accept\A\data\LocalAppData\Billing\data\billing.db。请确认文件未被其他程序占用、所在目录可写。
 A.corruptLiveDbSizeBefore=1409024 sizeAfter=1409024
@@ -46,4 +46,4 @@ A.recoveredExit=0
 A.recoveredStats=账户数量=4;启用账户=4;分类数量=66;成员数量=3;账单总数=145;其中作废=1
 realLedgerMetadataUnchanged=True
 result=PORTABLE_DEPLOYMENT_VERIFIED
-checkedAt=2026-11-14T22:40:15.2734944+08:00
+checkedAt=2026-11-15T12:40:12.9081387+08:00

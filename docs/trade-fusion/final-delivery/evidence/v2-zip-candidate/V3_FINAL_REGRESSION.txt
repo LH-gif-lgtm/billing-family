@@ -1,0 +1,7 @@
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  05:33 min
+[INFO] Finished at: 2026-11-15T12:38:52+08:00
+[INFO] ------------------------------------------------------------------------
+11ÔÂ 15, 2026 12:38:57 ÏÂÎç com.sun.javafx.application.PlatformImpl startup
+¾¯¸æ: Unsupported JavaFX configuration: classes were loaded from 'unnamed module @43738a82'
