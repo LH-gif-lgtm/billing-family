@@ -71,3 +71,14 @@
 - 适配器架构（ReportGateway/FormalReadPorts/IntegrationBridge）失败关闭完备，
   **不存在**自动回退合成或真实数据库的路径。
 - 下一步：用户批准 B1 后按 §3 模板逐集执行 B、再逐集申请 C。
+
+## 5. V3.4.1 复核（2026-11-15，HEAD `0839a17`）
+
+- `ReportGatewayTest`：**7/7 通过**，含
+  `unconfiguredGatewayDeniesAllTwentyFiveDatasetsIndividually`（D5，25/25 逐项 run/export 拒绝）；
+- 正式应用对 ReportGateway/FormalReadPorts/IntegrationBridge 引用数：**0**
+  （`grep -rn` `src/main/java` = 0 行）；
+- 状态定义复核：A_READY 仅表示契约/权限/失败关闭/正反例齐备，**不代表**已实现适配器或已验证正式口径；
+  当前不存在 `ADAPTER_IMPLEMENTED`/`ISOLATED_TEST_VERIFIED`/`FORMAL_PROVIDER_CONNECTED` 的条目；
+- 25 条状态维持 A_READY / B_PENDING / C_LOCKED，无任何一条因本轮工具或文档改动而升级；
+- 证据：`evidence/v341-business/com.billing.integration.ReportGatewayTest.txt`。
