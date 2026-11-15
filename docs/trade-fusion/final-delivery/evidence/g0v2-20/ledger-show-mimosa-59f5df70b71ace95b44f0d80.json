@@ -1,0 +1,110 @@
+{
+  "tool": "mimosa",
+  "mode": "ledger-show",
+  "ledgerDir": "C:\\Users\\L.L\\Desktop\\billing\\.mimosa\\finding-ledger\\v1",
+  "findingId": "mimosa-59f5df70b71ace95b44f0d80",
+  "finding": {
+    "id": "mimosa-59f5df70b71ace95b44f0d80",
+    "findingId": "mimosa-59f5df70b71ace95b44f0d80",
+    "identity": {
+      "projectRelativeFile": "src/main/java/com/billing/repository/TxnRepository.java",
+      "ruleId": "security",
+      "codeEvidenceHash": "03ba1f34190b8ebf53234fd8f3151f1589274d2a35f828b1a58e1707e8ec4e6f",
+      "confidence": "stable"
+    },
+    "scope": "direct",
+    "status": "open",
+    "lastConclusiveStatus": "open",
+    "firstSeenAt": "2026-11-02T01:59:12.837Z",
+    "lastEventAt": "2026-11-02T01:59:12.837Z",
+    "eventIds": [
+      "hook-19af521cd951cf443f2597927b1eb9a1"
+    ],
+    "reopenCount": 0,
+    "lastReopenedAt": null,
+    "lastRunId": "20261102T015912837Z-29864-0b235d9719b3",
+    "lastRevision": "b50dc9db538899fa6aa83bd56a3825d8aa4bb480",
+    "crossSessionCorrelated": true,
+    "reportedToAgent": false,
+    "lastReportedAt": null,
+    "provenance": {
+      "firstBatchId": "stop-20261102T015912837Z-29864-0b235d9719b3",
+      "lastBatchId": "stop-20261102T015912837Z-29864-0b235d9719b3",
+      "firstSourceComponent": "zcode-hook",
+      "lastSourceComponent": "zcode-hook",
+      "lastOperationId": "Stop",
+      "lastSessionHash": "10f1c0181c0e77310c0278cba79ce776c0d6c871f49ed43a430032df3b7059a8",
+      "lastReportRef": ".mimosa/reports/task-review-sess_9c3f36f0-baeb-4303-a83a-3c0f7bffab56-20261102T015912837Z-29864-0b235d9719b3.json",
+      "lastRulesVersion": "unavailable"
+    }
+  },
+  "snapshot": {
+    "schemaVersion": "mimosa-finding-ledger-snapshot/v1",
+    "status": "complete",
+    "integrity": {
+      "status": "complete",
+      "omittedBatchCount": 0
+    },
+    "batchCount": 300,
+    "eventCount": 344,
+    "coverageHistory": {
+      "totalBatches": 300,
+      "completedBatches": 243,
+      "inconclusiveBatches": 57,
+      "completeCoverageBatches": 243,
+      "partialCoverageBatches": 57,
+      "latestBatch": {
+        "batchId": "stop-20261115T064448655Z-2920-ea6dea03bf03",
+        "recordedAt": "2026-11-15T06:44:49.015Z",
+        "runStatus": "completed",
+        "coverageStatus": "complete"
+      },
+      "lastConclusiveBatch": {
+        "batchId": "stop-20261115T064448655Z-2920-ea6dea03bf03",
+        "recordedAt": "2026-11-15T06:44:49.015Z",
+        "runStatus": "completed",
+        "coverageStatus": "complete"
+      }
+    },
+    "checkpoint": null,
+    "findings": [
+      {
+        "id": "mimosa-59f5df70b71ace95b44f0d80",
+        "findingId": "mimosa-59f5df70b71ace95b44f0d80",
+        "identity": {
+          "projectRelativeFile": "src/main/java/com/billing/repository/TxnRepository.java",
+          "ruleId": "security",
+          "codeEvidenceHash": "03ba1f34190b8ebf53234fd8f3151f1589274d2a35f828b1a58e1707e8ec4e6f",
+          "confidence": "stable"
+        },
+        "scope": "direct",
+        "status": "open",
+        "lastConclusiveStatus": "open",
+        "firstSeenAt": "2026-11-02T01:59:12.837Z",
+        "lastEventAt": "2026-11-02T01:59:12.837Z",
+        "eventIds": [
+          "hook-19af521cd951cf443f2597927b1eb9a1"
+        ],
+        "reopenCount": 0,
+        "lastReopenedAt": null,
+        "lastRunId": "20261102T015912837Z-29864-0b235d9719b3",
+        "lastRevision": "b50dc9db538899fa6aa83bd56a3825d8aa4bb480",
+        "crossSessionCorrelated": true,
+        "reportedToAgent": false,
+        "lastReportedAt": null,
+        "provenance": {
+          "firstBatchId": "stop-20261102T015912837Z-29864-0b235d9719b3",
+          "lastBatchId": "stop-20261102T015912837Z-29864-0b235d9719b3",
+          "firstSourceComponent": "zcode-hook",
+          "lastSourceComponent": "zcode-hook",
+          "lastOperationId": "Stop",
+          "lastSessionHash": "10f1c0181c0e77310c0278cba79ce776c0d6c871f49ed43a430032df3b7059a8",
+          "lastReportRef": ".mimosa/reports/task-review-sess_9c3f36f0-baeb-4303-a83a-3c0f7bffab56-20261102T015912837Z-29864-0b235d9719b3.json",
+          "lastRulesVersion": "unavailable"
+        }
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  }
+}

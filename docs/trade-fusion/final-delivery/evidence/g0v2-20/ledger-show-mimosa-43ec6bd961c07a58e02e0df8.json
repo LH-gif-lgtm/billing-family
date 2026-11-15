@@ -1,0 +1,110 @@
+{
+  "tool": "mimosa",
+  "mode": "ledger-show",
+  "ledgerDir": "C:\\Users\\L.L\\Desktop\\billing\\.mimosa\\finding-ledger\\v1",
+  "findingId": "mimosa-43ec6bd961c07a58e02e0df8",
+  "finding": {
+    "id": "mimosa-43ec6bd961c07a58e02e0df8",
+    "findingId": "mimosa-43ec6bd961c07a58e02e0df8",
+    "identity": {
+      "projectRelativeFile": "src/test/java/com/billing/service/ConsistencyFuzzTest.java",
+      "ruleId": "security",
+      "codeEvidenceHash": "964219d580ab9219f1df95679011785f77c9e1faa7b0b58139a10867c8bb9a34",
+      "confidence": "stable"
+    },
+    "scope": "direct",
+    "status": "open",
+    "lastConclusiveStatus": "open",
+    "firstSeenAt": "2026-09-23T18:39:11.522Z",
+    "lastEventAt": "2026-09-23T18:39:11.522Z",
+    "eventIds": [
+      "hook-d8e4387e89791502d325b3589534d402"
+    ],
+    "reopenCount": 0,
+    "lastReopenedAt": null,
+    "lastRunId": "20260923T185713938Z-13184-c479755e6f3e",
+    "lastRevision": null,
+    "crossSessionCorrelated": true,
+    "reportedToAgent": true,
+    "lastReportedAt": "2026-09-23T18:39:11.522Z",
+    "provenance": {
+      "firstBatchId": "stop-20260923T185713938Z-13184-c479755e6f3e",
+      "lastBatchId": "stop-20260923T185713938Z-13184-c479755e6f3e",
+      "firstSourceComponent": "zcode-hook",
+      "lastSourceComponent": "zcode-hook",
+      "lastOperationId": "Stop",
+      "lastSessionHash": "10f1c0181c0e77310c0278cba79ce776c0d6c871f49ed43a430032df3b7059a8",
+      "lastReportRef": ".mimosa/reports/task-review-sess_9c3f36f0-baeb-4303-a83a-3c0f7bffab56-20260923T185713938Z-13184-c479755e6f3e.json",
+      "lastRulesVersion": "unavailable"
+    }
+  },
+  "snapshot": {
+    "schemaVersion": "mimosa-finding-ledger-snapshot/v1",
+    "status": "complete",
+    "integrity": {
+      "status": "complete",
+      "omittedBatchCount": 0
+    },
+    "batchCount": 300,
+    "eventCount": 344,
+    "coverageHistory": {
+      "totalBatches": 300,
+      "completedBatches": 243,
+      "inconclusiveBatches": 57,
+      "completeCoverageBatches": 243,
+      "partialCoverageBatches": 57,
+      "latestBatch": {
+        "batchId": "stop-20261115T064448655Z-2920-ea6dea03bf03",
+        "recordedAt": "2026-11-15T06:44:49.015Z",
+        "runStatus": "completed",
+        "coverageStatus": "complete"
+      },
+      "lastConclusiveBatch": {
+        "batchId": "stop-20261115T064448655Z-2920-ea6dea03bf03",
+        "recordedAt": "2026-11-15T06:44:49.015Z",
+        "runStatus": "completed",
+        "coverageStatus": "complete"
+      }
+    },
+    "checkpoint": null,
+    "findings": [
+      {
+        "id": "mimosa-43ec6bd961c07a58e02e0df8",
+        "findingId": "mimosa-43ec6bd961c07a58e02e0df8",
+        "identity": {
+          "projectRelativeFile": "src/test/java/com/billing/service/ConsistencyFuzzTest.java",
+          "ruleId": "security",
+          "codeEvidenceHash": "964219d580ab9219f1df95679011785f77c9e1faa7b0b58139a10867c8bb9a34",
+          "confidence": "stable"
+        },
+        "scope": "direct",
+        "status": "open",
+        "lastConclusiveStatus": "open",
+        "firstSeenAt": "2026-09-23T18:39:11.522Z",
+        "lastEventAt": "2026-09-23T18:39:11.522Z",
+        "eventIds": [
+          "hook-d8e4387e89791502d325b3589534d402"
+        ],
+        "reopenCount": 0,
+        "lastReopenedAt": null,
+        "lastRunId": "20260923T185713938Z-13184-c479755e6f3e",
+        "lastRevision": null,
+        "crossSessionCorrelated": true,
+        "reportedToAgent": true,
+        "lastReportedAt": "2026-09-23T18:39:11.522Z",
+        "provenance": {
+          "firstBatchId": "stop-20260923T185713938Z-13184-c479755e6f3e",
+          "lastBatchId": "stop-20260923T185713938Z-13184-c479755e6f3e",
+          "firstSourceComponent": "zcode-hook",
+          "lastSourceComponent": "zcode-hook",
+          "lastOperationId": "Stop",
+          "lastSessionHash": "10f1c0181c0e77310c0278cba79ce776c0d6c871f49ed43a430032df3b7059a8",
+          "lastReportRef": ".mimosa/reports/task-review-sess_9c3f36f0-baeb-4303-a83a-3c0f7bffab56-20260923T185713938Z-13184-c479755e6f3e.json",
+          "lastRulesVersion": "unavailable"
+        }
+      }
+    ],
+    "errors": [],
+    "warnings": []
+  }
+}

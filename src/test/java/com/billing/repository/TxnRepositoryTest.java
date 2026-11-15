@@ -435,6 +435,34 @@ class TxnRepositoryTest extends RepositoryTestBase {
     }
 
     @Test
+    @DisplayName("T-Repo-09：关键词中的 SQL 元字符与 LIKE 通配符按字面量处理（历史 finding 回归）")
+    void sqlMetacharactersInKeywordAreBoundLiterally() {
+        insert(Txn.expense(Money.parse("10"), cashId, foodId, DAY_1).withRemark("普通备注 100%"));
+        insert(Txn.expense(Money.parse("20"), cashId, foodId, DAY_2).withRemark("另一条备注"));
+        long baseline = txns.count(TxnQuery.builder().build());
+
+        // 若载荷被拼接进 SQL，会改变查询语义或触发语法错误；参数绑定后应一律零匹配。
+        for (String payload : List.of("' OR 1=1 --", "x' OR '1'='1", "'; DROP TABLE txn; --",
+                "\" OR \"\"=\"", "' UNION SELECT 1 --")) {
+            PageResult<TxnView> result = txns.search(TxnQuery.builder().keyword(payload).build());
+            assertTrue(result.isEmpty(), "注入载荷不应匹配任何行：" + payload);
+            assertEquals(0, result.totalCount(), "总数也必须为零：" + payload);
+            assertEquals(0, txns.count(TxnQuery.builder().keyword(payload).build()));
+        }
+
+        // LIKE 通配符必须被转义：单独的 % / _ 只能匹配字面字符。
+        assertEquals(1, txns.search(TxnQuery.builder().keyword("%").build()).totalCount(),
+                "关键词 % 只能匹配包含字面百分号的备注");
+        assertEquals(0, txns.search(TxnQuery.builder().keyword("_").build()).totalCount(),
+                "关键词 _ 只能匹配包含字面下划线的备注");
+        assertEquals(1, txns.search(TxnQuery.builder().keyword("100%").build()).totalCount());
+
+        // 数据未被注入载荷破坏。
+        assertEquals(baseline, txns.count(TxnQuery.builder().build()));
+        assertEquals(2, baseline);
+    }
+
+    @Test
     @DisplayName("时间范围与金额范围被列出时，边界值参与筛选（含等于）")
     void rangeBoundariesAreInclusive() {
         insert(Txn.expense(Money.parse("100"), cashId, foodId, DAY_1));

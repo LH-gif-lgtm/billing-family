@@ -1,0 +1,20 @@
+19:import java.util.Random;
+38: * <p>随机种子<b>固定</b>（见 {@link #SEED}）：失败可复现是这类测试能被修的前提，
+51:    private static final long SEED = 20260924L;
+62:        Random random = new Random(SEED);
+70:                    txnIds.add(createRandomTxn(random, expenseCategoryIds));
+72:                    modifyRandomTxn(random, txnIds, expenseCategoryIds);
+74:                    voidRandomTxn(random, txnIds);
+76:                    unvoidRandomTxn(random, txnIds);
+78:                    adjustRandomBalance(random);
+80:                    transferRandom(random);
+103:        Random random = new Random(SEED + 1);
+110:                    createRandomTxn(random, expenseCategoryIds);
+112:                    transferRandom(random);
+114:                    adjustRandomBalance(random);
+142:    private long createRandomTxn(Random random, List<Long> expenseCategoryIds) {
+156:    private void modifyRandomTxn(Random random, List<Long> txnIds, List<Long> expenseCategoryIds) {
+172:    private void voidRandomTxn(Random random, List<Long> txnIds) {
+178:    private void unvoidRandomTxn(Random random, List<Long> txnIds) {
+184:    private void adjustRandomBalance(Random random) {
+192:    private void transferRandom(Random random) {
