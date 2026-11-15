@@ -1,0 +1,15 @@
+{
+  "schema": "billing-cve-exceptions/v1",
+  "entries": [
+    {
+      "id": "CVE-2026-99999",
+      "package": "org.apache.logging.log4j:log4j-api",
+      "version": "2.25.5",
+      "approval": "APPROVED",
+      "approvedBy": "fixture-only",
+      "approvedAt": "2026-11-15",
+      "expiresAt": "2027-01-01",
+      "rationale": "synthetic fixture: verifies approved-exact exception path only"
+    }
+  ]
+}

@@ -124,7 +124,35 @@ let response;
 let endpoint;
 try {
     if (fixture) {
-        response = JSON.parse(await readFile(fixture, "utf8"));
+        const raw = JSON.parse(await readFile(fixture, "utf8"));
+        if (Array.isArray(raw.results)) {
+            response = raw;
+        } else if (Array.isArray(raw.vulnerabilities)) {
+            // Accept a previously produced billing-osv output as a test fixture and
+            // convert it back to per-query results. Fixture mode is never used by the
+            // production scheduled scan.
+            const byPackage = new Map();
+            for (const vulnerability of raw.vulnerabilities) {
+                const key = vulnerability.package + ":" + vulnerability.version;
+                if (!byPackage.has(key)) byPackage.set(key, []);
+                byPackage.get(key).push({
+                    id: vulnerability.id,
+                    aliases: vulnerability.aliases || [],
+                    summary: vulnerability.summary || "",
+                    severity: vulnerability.severity
+                        ? [{ type: "FIXTURE", score: String(vulnerability.severity) }] : [],
+                    modified: vulnerability.modified || null
+                });
+            }
+            response = {
+                results: packages.map(pkg => {
+                    const vulns = byPackage.get(pkg.name + ":" + pkg.version) || [];
+                    return vulns.length > 0 ? { vulns } : {};
+                })
+            };
+        } else {
+            throw new Error("fixture shape invalid");
+        }
         endpoint = "fixture";
     } else {
         const record = await resolvePublic(endpointHost);

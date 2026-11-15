@@ -1,0 +1,24 @@
+{
+  "schema": "billing-osv-dependency-check/v1",
+  "result": "VULNERABILITIES_FOUND",
+  "endpoint": "fixture",
+  "packages": 1,
+  "queried": 1,
+  "noKnownVulnerabilities": 0,
+  "unknownPackages": 0,
+  "vulnerabilityCount": 1,
+  "vulnerabilities": [
+    {
+      "package": "org.apache.logging.log4j:log4j-api",
+      "version": "2.25.5",
+      "id": "CVE-2026-99999",
+      "aliases": ["GHSA-fixture-0000-0000"],
+      "summary": "synthetic fixture vulnerability for exception-gate wiring",
+      "severity": "HIGH",
+      "modified": "2026-11-15T00:00:00Z"
+    }
+  ],
+  "usageAssessment": "NOT_DETERMINED",
+  "reviewRequired": true,
+  "limitations": ["synthetic fixture for wrapper path verification"]
+}

@@ -6,7 +6,9 @@
 #             1 = tool/coverage failure (fail-closed; must never read as "no vulns").
 param(
     [string]$Repo = "",
-    [switch]$SkipNetwork
+    [switch]$SkipNetwork,
+    [string]$OsvFixture = "",
+    [string]$ExceptionRegistry = ""
 )
 $ErrorActionPreference = "Stop"
 $repoPath = if ($Repo) { (Resolve-Path $Repo).Path } else { (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path }
@@ -55,7 +57,13 @@ if ($SkipNetwork) {
     $osvResult = "SKIPPED_BY_FLAG"
 } else {
     $osvLog = Join-Path $evidenceDir "osv.log"
-    & node tools\security\OsvDependencyCheck.mjs --file (Join-Path $repoPath "build\cve-governance-normalized.txt") 2>&1 |
+    $osvArgs = @("tools\security\OsvDependencyCheck.mjs",
+        "--file", (Join-Path $repoPath "build\cve-governance-normalized.txt"))
+    if ($OsvFixture) {
+        if (-not (Test-Path $OsvFixture)) { Info "result=COVERAGE_FAILURE"; throw "OsvFixture not found" }
+        $osvArgs += @("--fixture", (Resolve-Path $OsvFixture).Path)
+    }
+    & node @osvArgs 2>&1 |
         Tee-Object -FilePath $osvLog | Out-Null
     $osvExit = $LASTEXITCODE
     if (Test-Path $inventoryOut) { }
@@ -75,11 +83,37 @@ if ($SkipNetwork) {
         Info "osvResult=$osvResult"
         Info "osvPackages=$($parsed.packages) queried=$($parsed.queried) noKnown=$($parsed.noKnownVulnerabilities) unknown=$($parsed.unknownPackages) vulns=$($parsed.vulnerabilityCount)"
         if ($osvResult -eq "VULNERABILITIES_FOUND") {
-            Info "severityPolicy=VULNERABILITIES_FOUND exits 2 (blocking); exceptions require approval per CVE_GOVERNANCE_REPORT"
-            Info "scanFinished=$(Get-Date -Format o)"
-            exit 2
+            $registryPath = if ($ExceptionRegistry) {
+                (Resolve-Path $ExceptionRegistry).Path
+            } else {
+                Join-Path $repoPath "tools\security\cve-exceptions.json"
+            }
+            $exceptionLog = Join-Path $evidenceDir "cve-exceptions.log"
+            $oldEap = $ErrorActionPreference
+            $ErrorActionPreference = "Continue"
+            & node tools\security\CveExceptionGate.mjs --osv $osvOut `
+                --registry $registryPath `
+                --json-out (Join-Path $evidenceDir "cve-exceptions.json") 2>&1 |
+                Tee-Object -FilePath $exceptionLog | Out-Null
+            $exceptionExit = $LASTEXITCODE
+            $ErrorActionPreference = $oldEap
+            if ($exceptionExit -eq 1) {
+                Info "result=COVERAGE_FAILURE"
+                throw "CVE exception gate failed (fail-closed): exit 1"
+            }
+            if ($exceptionExit -eq 2) {
+                Info "severityPolicy=any VULNERABILITIES_FOUND blocks unless an approved exact exception exists"
+                Info "cveExceptionGate=BLOCK"
+                Info "scanFinished=$(Get-Date -Format o)"
+                exit 2
+            }
+            if ($exceptionExit -ne 0) {
+                Info "result=COVERAGE_FAILURE"
+                throw "CVE exception gate unexpected exit $exceptionExit"
+            }
+            Info "cveExceptionGate=ALL_EXCEPTED"
         }
-        if ($osvResult -ne "NO_KNOWN_VULNERABILITIES") {
+        if ($osvResult -ne "NO_KNOWN_VULNERABILITIES" -and $osvResult -ne "VULNERABILITIES_FOUND") {
             Info "result=PARTIAL_UNKNOWN_NOT_PASS"
             Info "scanFinished=$(Get-Date -Format o)"
             exit 1
