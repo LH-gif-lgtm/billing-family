@@ -1,2 +1,5 @@
 11c1aa9f051df6faacf08ee267a7b224248766be4ea1dba2971c9fe1024ee42a *docs/trade-fusion/final-delivery/THIRD_PARTY_NOTICES.md
 b78c6790102cdfb12dc3930ed0e6ad1804c14ca69fe5a825353a47b9fd4e1454 *docs/trade-fusion/final-delivery/evidence/g0v2-18/license-audit.json
+2afa8ebc043ad5922b0f7f23a152c36a1899d0ef194c36db7a241164227da288 *docs/trade-fusion/final-delivery/evidence/g0v2-18/portable-rebuild/PORTABLE_ACCEPTANCE.txt
+e81a606db15bfc705395577515b27834802e49b0a7deb128c99a821d98e233c1 *docs/trade-fusion/final-delivery/evidence/g0v2-18/portable-rebuild/PORTABLE_STATUS.txt
+23a910d48fef795d5640a3be4dfefaa05cdbfa1b4a02efdd9dfb9c5c1441036d *docs/trade-fusion/final-delivery/evidence/g0v2-18/portable-rebuild/r12-portable-accept.log

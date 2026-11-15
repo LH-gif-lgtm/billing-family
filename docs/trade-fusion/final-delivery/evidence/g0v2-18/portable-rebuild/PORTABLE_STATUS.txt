@@ -1,0 +1,10 @@
+﻿product=Billing
+version=2.1.0
+archive=C:\Users\L.L\Desktop\billing\build\r12-portable\BillingRC-2.1.0-portable.zip
+bytes=74789796
+sha256=93f6d7841bde545c03c031a0dfd315658dc5883614c4ca6d03057443aa12fd63
+source=C:\Users\L.L\Desktop\billing\build\r12-rc\app-image\BillingRC
+entries=187
+missing=
+result=PORTABLE_ARCHIVE_BUILT
+checkedAt=2026-11-15T22:50:54.1065011+08:00

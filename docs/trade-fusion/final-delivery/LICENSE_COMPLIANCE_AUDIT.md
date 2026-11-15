@@ -78,13 +78,16 @@
   b) 书面确认本产品仅个人/家庭使用且接受 Oracle 条款，保留现有运行时并在发行说明中附 Oracle 条款；
   c) 不内嵌运行时、要求目标机自备 JDK（改变便携定位，不推荐）。
 
-## 4. 发行候选内容（ZIP）
+## 4. 发行候选内容（ZIP，已按新打包规则重建）
 
 - `app/lib` JAR 数 **32/32**，与运行时依赖清单完全一致：无非清单 JAR、无缺失 JAR；
 - ZIP 内 `runtime/release` 版本 21.0.11（与上节同一 Oracle 运行时）；
-- `billing.jar` 由当前源码构建（版本信息见候选 STATUS 文件）；
-- 本轮新增：`THIRD_PARTY_NOTICES.md` 生成器 + `Build-RcPortable.ps1` 强制拷贝并校验该文件；
-  **当前 ZIP 候选构建于该改动之前，需在下次候选重建时纳入**（未声称现有 ZIP 已含声明文件）。
+- `billing.jar` 由当前源码构建（应用源码自 `1291d45` 后未变；本轮仅工具/文档变更）；
+- 2026-11-15 22:50 按新规则重建候选：`entries=187`（新增 `BillingRC\THIRD_PARTY_NOTICES.md`），
+  `sha256=93f6d7841bde545c03c031a0dfd315658dc5883614c4ca6d03057443aa12fd63`；
+- 连续两次构建 SHA-256 完全一致（可重现构建约束保持）；
+- `Test-RcPortableAcceptance.ps1`：**`result=PORTABLE_DEPLOYMENT_VERIFIED`**（双部署隔离、替换/备份/导出/
+  损坏恢复/data.dir 越界 exit 5、真实账本元数据未变）；证据见 `evidence/g0v2-18/portable-rebuild/`。
 
 ## 5. 素材与字体
 
@@ -107,9 +110,9 @@ LICENSE_ASSETS REVIEW_REQUIRED files=13 provenance=UNCONFIRMED_PENDING_OWNER
 ## 7. 结论与状态
 
 - **G0V2-18 = PARTIAL**：
-  - 依赖许可清单/解析/禁止项判定/声明文件生成/打包接线：**完成**（32/32 OK，无禁止许可）；
+  - 依赖许可清单/解析/禁止项判定/声明文件生成/打包接线/候选重建/双部署验收：**完成**
+    （32/32 OK、0 禁止许可、notices 已随 ZIP、两次构建同哈希、PORTABLE_DEPLOYMENT_VERIFIED）；
   - 内嵌运行时供应方再分发合规：**REVIEW_REQUIRED（用户 Q6）**；
-  - 素材来源确认：**REVIEW_REQUIRED（用户 Q7）**；
-  - 现行 ZIP 候选尚未包含声明文件：**待重建**（不声称已完成）。
+  - 素材来源确认：**REVIEW_REQUIRED（用户 Q7）**。
 - 未删除/替换任何已批准依赖；未联网下载工具链；未改动 Schema 与业务代码。
 - B1 / FORMAL_ACCESS / GATE0 状态不变：`PENDING_USER_DECISION` / `DISABLED` / `NOT_APPROVED`。
