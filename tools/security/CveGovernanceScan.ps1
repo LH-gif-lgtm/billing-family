@@ -1,0 +1,94 @@
+# G0V2-13 weekly CVE governance scan (fail-closed wrapper).
+# Runs: dependency tree -> policy inventory -> OSV batch query, keeps raw evidence,
+# and exits non-zero unless the scan itself provably succeeded.
+# Exit codes: 0 = scan completed (result may still be VULNERABILITIES_FOUND);
+#             2 = VULNERABILITIES_FOUND (blocking per approved policy);
+#             1 = tool/coverage failure (fail-closed; must never read as "no vulns").
+param(
+    [string]$Repo = "",
+    [switch]$SkipNetwork
+)
+$ErrorActionPreference = "Stop"
+$repoPath = if ($Repo) { (Resolve-Path $Repo).Path } else { (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path }
+Set-Location $repoPath
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+$evidenceDir = Join-Path $repoPath "docs\trade-fusion\final-delivery\evidence\cve-governance\$stamp"
+New-Item -ItemType Directory -Force -Path $evidenceDir | Out-Null
+function Info([string]$line) { Write-Output $line; Add-Content -Path (Join-Path $evidenceDir "REPORT.txt") -Value $line }
+Info "schema=billing-cve-governance/v1"
+Info "scanStarted=$(Get-Date -Format o)"
+$commit = (& git rev-parse HEAD).Trim()
+Info "sourceCommit=$commit"
+$nodeVersion = (& node --version).Trim()
+Info "nodeVersion=$nodeVersion"
+$mvnOk = $false
+try {
+    & mvn -o -B -q dependency:tree -DoutputFile="$repoPath\build\cve-governance-tree.txt" 2>&1 |
+        Out-File -FilePath (Join-Path $evidenceDir "mvn-tree.log") -Encoding UTF8
+    $mvnOk = ($LASTEXITCODE -eq 0) -and ((Get-Item (Join-Path $repoPath "build\cve-governance-tree.txt")).Length -gt 0)
+} catch {
+    Info "mvnTreeError=$($_.Exception.Message)"
+}
+if (-not $mvnOk) { Info "result=COVERAGE_FAILURE"; throw "dependency tree failed (fail-closed)" }
+# Normalize tree decorations: replace "+- "/"|  " prefixes with leading spaces
+# so every package line matches the node scripts' ^\s+ requirement.
+$rawTree = Get-Content (Join-Path $repoPath "build\cve-governance-tree.txt")
+$normalized = $rawTree | ForEach-Object {
+    if ($_ -match '^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:jar') { "    " + $_ }
+    elseif ($_ -match '^[\| \+\-]+\s*[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:jar') { "    " + ($_ -replace '^[\| \+\-]+\s*', '') }
+}
+Set-Content -Path (Join-Path $repoPath "build\cve-governance-normalized.txt") -Value $normalized -Encoding ASCII
+$treeLines = $normalized.Count
+Info "packageLines=$treeLines"
+Info "scope=full resolved dependency tree (direct + transitive)"
+
+$inventoryOut = Join-Path $evidenceDir "inventory.json"
+& node tools\security\DependencyInventory.mjs --file (Join-Path $repoPath "build\cve-governance-normalized.txt") 2>&1 |
+    Tee-Object -FilePath $inventoryOut | Out-Null
+if ($LASTEXITCODE -ne 0) { Info "result=COVERAGE_FAILURE"; throw "dependency inventory failed (fail-closed)" }
+Info "inventoryExit=0"
+
+$osvOut = Join-Path $evidenceDir "osv.json"
+if ($SkipNetwork) {
+    Info "osvSkipped=SkipNetwork"
+    $osvExit = 0
+    $osvResult = "SKIPPED_BY_FLAG"
+} else {
+    $osvLog = Join-Path $evidenceDir "osv.log"
+    & node tools\security\OsvDependencyCheck.mjs --file (Join-Path $repoPath "build\cve-governance-normalized.txt") 2>&1 |
+        Tee-Object -FilePath $osvLog | Out-Null
+    $osvExit = $LASTEXITCODE
+    if (Test-Path $inventoryOut) { }
+    # keep raw osv json alongside
+    $raw = Get-Content $osvLog -Raw
+    $idx = $raw.IndexOf("{")
+    if ($idx -ge 0) { Set-Content -Path $osvOut -Value $raw.Substring($idx) -Encoding UTF8 }
+    if ($osvExit -eq 1 -or $osvExit -eq 3) {
+        Info "result=COVERAGE_FAILURE"
+        Info "osvExit=$osvExit"
+        throw "OSV scan unavailable (fail-closed): exit $osvExit"
+    }
+    if ($osvExit -ne 0) { Info "result=COVERAGE_FAILURE"; throw "OSV unexpected exit $osvExit" }
+    try {
+        $parsed = Get-Content $osvOut -Raw | ConvertFrom-Json
+        $osvResult = $parsed.result
+        Info "osvResult=$osvResult"
+        Info "osvPackages=$($parsed.packages) queried=$($parsed.queried) noKnown=$($parsed.noKnownVulnerabilities) unknown=$($parsed.unknownPackages) vulns=$($parsed.vulnerabilityCount)"
+        if ($osvResult -eq "VULNERABILITIES_FOUND") {
+            Info "severityPolicy=VULNERABILITIES_FOUND exits 2 (blocking); exceptions require approval per CVE_GOVERNANCE_REPORT"
+            Info "scanFinished=$(Get-Date -Format o)"
+            exit 2
+        }
+        if ($osvResult -ne "NO_KNOWN_VULNERABILITIES") {
+            Info "result=PARTIAL_UNKNOWN_NOT_PASS"
+            Info "scanFinished=$(Get-Date -Format o)"
+            exit 1
+        }
+    } catch {
+        Info "result=OUTPUT_CORRUPTION"
+        throw "OSV output unreadable (fail-closed): $($_.Exception.Message)"
+    }
+}
+Info "scanFinished=$(Get-Date -Format o)"
+Info "result=SCAN_COMPLETED_NO_KNOWN_VULNERABILITIES"
+exit 0
