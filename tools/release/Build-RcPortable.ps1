@@ -20,10 +20,13 @@ if (Test-Path $root) { Remove-Item -Recurse -Force $root }
 New-Item -ItemType Directory -Force -Path $root | Out-Null
 $stage = Join-Path $root "BillingRC"
 Copy-Item $sourceDir $stage -Recurse
+$fixedTime = [DateTime]::Parse("2026-01-01T00:00:00Z", [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind)
 $guide = Join-Path $repo "docs\trade-fusion\final-delivery\CANDIDATE_USER_GUIDE.md"
 if (Test-Path $guide) { Copy-Item $guide (Join-Path $stage "USER_GUIDE.md") }
 $zip = Join-Path $root "BillingRC-$Version-portable.zip"
-Compress-Archive -Path $stage -DestinationPath $zip -CompressionLevel Optimal
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip,
+    [System.IO.Compression.CompressionLevel]::Optimal, $true)
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
