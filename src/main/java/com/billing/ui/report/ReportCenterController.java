@@ -34,6 +34,7 @@ import com.billing.ui.control.EmptyState;
 import com.billing.ui.shell.PageNavigator;
 import com.billing.ui.viewmodel.ReportCenterViewModel;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -1812,41 +1813,75 @@ public class ReportCenterController implements PageController {
         return rows;
     }
 
-    /** 商贸 Tab 打印预览：PrinterJob 对话框 + 标题 + 动态列表格。 */
+    /** 商贸 Tab 打印：系统打印对话框（含预览）+ 页眉/页脚/分页，长表格跨页续打。 */
     private void printTradeTab(Tab tab) {
         List<String> headers = new ArrayList<>();
         List<List<String>> rows = tradeTabRows(tab, headers);
         if (rows.isEmpty()) {
-            com.billing.ui.ToastCenter.show("当前商贸报表没有可打印的数据，请先刷新。");
+            com.billing.ui.ToastCenter.show("当前商贸报表没有可打印输出。");
             return;
         }
         javafx.print.PrinterJob job = javafx.print.PrinterJob.createPrinterJob();
         if (job == null) {
-            com.billing.ui.ToastCenter.show("没有可用的打印机。");
+            com.billing.ui.ToastCenter.show("没有可驱动打印机的环境。");
             return;
         }
-        TableView<ObservableList<String>> preview = new TableView<>();
+        if (!job.showPrintDialog(window())) {
+            job.cancelJob();
+            return;
+        }
+        javafx.print.PageLayout layout = job.getJobSettings().getPageLayout();
+        int perPage = Math.max(8, (int) (layout.getPrintableHeight() / 22));
+        int totalPages = tradePrintPageCount(rows.size(), perPage);
+        LocalDateTime generated = java.time.LocalDateTime.now().withNano(0);
+        int printed = 0;
+        for (int start = 0; start < rows.size(); start += perPage) {
+            List<List<String>> chunk = rows.subList(start, Math.min(rows.size(), start + perPage));
+            printed++;
+            VBox page = buildTradePrintPage(tab.getText(), headers, chunk, generated,
+                    printed, totalPages);
+            if (!job.printPage(page)) {
+                com.billing.ui.ToastCenter.show("打印第 " + printed + " 页失败，任务已取消。");
+                job.cancelJob();
+                return;
+            }
+        }
+        job.endJob();
+        com.billing.ui.ToastCenter.show("已发送打印任务：" + totalPages + " 页。");
+    }
+
+    /** 分页页数（纯计算，供打印与单元测试共用）。 */
+    static int tradePrintPageCount(int rowCount, int rowsPerPage) {
+        if (rowCount <= 0 || rowsPerPage <= 0) {
+            return 0;
+        }
+        return (rowCount + rowsPerPage - 1) / rowsPerPage;
+    }
+
+    /** 构建单页节点：页眉（标题+时间+页码）+ 表格分块 + 页脚。 */
+    private VBox buildTradePrintPage(String title, List<String> headers,
+                                     List<List<String>> chunk, LocalDateTime generated,
+                                     int pageIndex, int totalPages) {
+        Label header = new Label(title + " · 第 " + pageIndex + " / " + totalPages
+                + " 页 · " + generated);
+        header.setStyle("-fx-font-size: 10px;");
+        TableView<ObservableList<String>> table = new TableView<>();
         for (int i = 0; i < headers.size(); i++) {
             final int index = i;
             TableColumn<ObservableList<String>, String> tableColumn =
                     new TableColumn<>(headers.get(i));
             tableColumn.setCellValueFactory(data -> new ReadOnlyStringWrapper(
                     index < data.getValue().size() ? data.getValue().get(index) : ""));
-            preview.getColumns().add(tableColumn);
+            table.getColumns().add(tableColumn);
+            tableColumn.setPrefWidth(120);
         }
-        for (List<String> row : rows) {
-            preview.getItems().add(FXCollections.observableArrayList(row));
+        for (List<String> row : chunk) {
+            table.getItems().add(FXCollections.observableArrayList(row));
         }
-        preview.setPrefHeight(Math.max(240, 24 * (rows.size() + 2)));
-        VBox page = new VBox(8, new Label(tab.getText() + " · 打印于 "
-                + java.time.LocalDateTime.now().withNano(0)), preview);
-        boolean ok = job.showPrintDialog(window()) && job.printPage(page);
-        if (ok) {
-            job.endJob();
-            com.billing.ui.ToastCenter.show("已发送打印任务。");
-        } else {
-            job.cancelJob();
-        }
+        table.setPrefHeight(Math.max(180, 22 * (chunk.size() + 1)));
+        Label footer = new Label("Billing · 本地离线 · 本页 " + chunk.size() + " 行");
+        footer.setStyle("-fx-font-size: 9px;");
+        return new VBox(6, header, table, footer);
     }
 
     /** CSV 单元格：引号包裹 + 公式中和（=+-@\t 前缀加撇号），与商贸 CSV 服务一致。 */
