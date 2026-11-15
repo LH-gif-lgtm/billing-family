@@ -741,3 +741,13 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   （G0-2）+ 1 native picker 环境变量门控（已执行过）。
 - 差距表：A6 升级为 PASS（含可重现构建）；B/C 类不变待批/待环境；D 队列完成。
 - 证据：`evidence/v2-zip-candidate/`（MANIFEST/PROVENANCE/PORTABLE_*/探针 V3.1）。
+
+## 2026-11-15 V3.1 增量收尾检查点
+
+- D5（51b7407）：ReportGateway 25 数据集在 FORMAL_UNCONFIGURED 下逐项 run/export
+  失败关闭验证通过（7/0/0/0）——Gate 0 边界三件套（5 页 Shell / 6 读端口 /
+  25 数据集）全部有逐项正反例。
+- B 类审批材料就绪：`GATE0_B1_APPROVAL_REQUEST.md`（证据表+残余风险+批准后动作），
+  状态 WAITING_USER_APPROVAL；用户回复「批准/驳回+日期」即登记 D-13。
+- 当前等待：B1 用户批准（唯一阻断正式数据接入的事项）；其余自主任务队列清空，
+  后续工作依赖批准结果或新指令。
