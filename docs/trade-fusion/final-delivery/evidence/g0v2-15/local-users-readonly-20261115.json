@@ -1,0 +1,37 @@
+[
+    {
+        "Name":  "Administrator",
+        "Enabled":  false,
+        "PrincipalSource":  1
+    },
+    {
+        "Name":  "CodexSandboxOffline",
+        "Enabled":  true,
+        "PrincipalSource":  1
+    },
+    {
+        "Name":  "CodexSandboxOnline",
+        "Enabled":  true,
+        "PrincipalSource":  1
+    },
+    {
+        "Name":  "DefaultAccount",
+        "Enabled":  false,
+        "PrincipalSource":  1
+    },
+    {
+        "Name":  "Guest",
+        "Enabled":  false,
+        "PrincipalSource":  1
+    },
+    {
+        "Name":  "L.L",
+        "Enabled":  true,
+        "PrincipalSource":  1
+    },
+    {
+        "Name":  "WDAGUtilityAccount",
+        "Enabled":  false,
+        "PrincipalSource":  1
+    }
+]
