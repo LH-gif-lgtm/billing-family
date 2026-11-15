@@ -1,0 +1,16 @@
+phase=Seed user=DESKTOP-NCVDQNT\L.L startedAt=2026-11-15T16:09:47.9470273+08:00
+appDir=C:\Users\L.L\Desktop\billing\build\g0v2-15-sandbox\app
+dataDir=build\g0v2-15-sandbox\localappdata\Billing\data
+seed.statsExit=5
+phase=Seed user=DESKTOP-NCVDQNT\L.L startedAt=2026-11-15T16:10:33.5050744+08:00
+appDir=C:\Users\L.L\Desktop\billing\build\g0v2-15-sandbox\app
+dataDir=build\g0v2-15-sandbox\localappdata\Billing\data
+seed.statsExit=0
+seed.dbSha256=c4ec36279be949daf52ee4ea2b9f271513b405c66dd3c3d7d1884c28820e3f38
+acl:
+build\g0v2-15-sandbox\localappdata\Billing\data DESKTOP-NCVDQNT\L.L:(I)(OI)(CI)(F)
+
+已成功处理 1 个文件; 处理 0 个文件时失败
+seed.broadAclEntries=0 (must be 0)
+seed.result=PASS
+phaseCompleted=2026-11-15T16:10:34.6176282+08:00
