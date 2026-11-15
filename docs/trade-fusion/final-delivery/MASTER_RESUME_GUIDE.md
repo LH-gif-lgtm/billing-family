@@ -689,3 +689,29 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 证据：`evidence/v2-zip-candidate/`（MANIFEST/STATUS/RC_PROVENANCE/PORTABLE_STATUS/
   PORTABLE_ACCEPTANCE/ZIP_CAPABILITY_PROBE.txt + 探针源）。
 - 未做：未 push；未动真实账本/正式迁移/发行物；受保护 3 文件维持未提交。
+
+## 2026-11-15 V3.0 终局差距清零检查点
+
+- 实际 HEAD：`44fe22b`（ZIP 候选同源）；工作区仅 3 个受保护 R6/R7 修改。
+- ZIP 真实性审计：构建后提交（5b25f86/a7ce8e4）对 src/main+resources+pom.xml
+  **diff=0**；ZIP 内 jar 哈希=探针所用 input jar 哈希（b881cdb4…，旧候选）；
+  随后载荷变更（分页打印）→ **候选从 44fe22b 重建**（jar `097546cb…`、
+  zip `80c8932b…`、187 项）+ `RC_PROVENANCE_VERIFIED`。
+- 22 skip 全分解并清零残留：20 GUI（BILLING_P4_R2_GUI_DIR 全套 19 过 + native
+  picker `BILLING_P5_NATIVE_EXPORT_DIR` 1 过，全部当前 HEAD 真实窗口）+
+  2 符号链接（G0-2 管理员 PASS 证据）。登记见 MASTER_TEST_LEDGER。
+- Gate 0 V2 技术收口：Semgrep `billing-java-sql-concat-widened`
+  （format/method 左右/字段/三段链，分支级 metavariable 限定）——样例 6/6 正例
+  （首版漏 method-left，样例验证抓到后补齐）、0 反例、全库 422 文件 0 FP；
+  fresh-checkout classpath/工具缺失/超时/输出损坏全部失败关闭（代码核对）。
+- 统一报表商贸 Tab 验收：跨期切换 fail-closed E2E（期初开票日晚于上月截止 →
+  拒绝出账）；分页打印（tradePrintPageCount 单测 + 页眉/页脚/续页）；主题/DPI
+  矩阵证据（r5-visual-…，当前 HEAD）。
+- 打包 jar 业务探针扩展至 17/17（期初→采购→销售→制证→收付款核销→账龄×2→
+  COST 门禁→下游保护拒绝→干净账本冲销归零→重新建账）。中间抓到探针自身
+  两处期望值/位置错误（非产品缺陷），已修正。
+- 最终回归：正式 **1318 / 0 / 0 / 22** BUILD SUCCESS；集成 **150 / 0 / 0**。
+- 差距表：`V3_FINAL_GAP_TABLE.md`（A 发行必选 9 项全实证；B 用户批准 3 项；
+  C 外部环境 4 项；D 自主队列 4 项）。
+- 提交序列：21d52ee(skip 台账) → Semgrep 拓宽 → 2af4069 后续 → 44fe22b(分页) →
+  462eb83(证据链) → 本检查点。
