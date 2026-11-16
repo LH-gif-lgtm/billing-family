@@ -113,3 +113,5 @@
 | V4.1 统一视图 | `UnifiedIsolatedStageTest`（FormalWorkspaceView） | 3 Tab 正式 FXML + 25 数据集；正式下单→刷新 1/0/0 | 2026-11-16 |
 | V4.5 逐集验收 | 适配器 14 项（含 25 集导出/筛选/206 行/参数） | 14 / 0 / 0 / 0；修复 inventory-ledger/funds-flows 搜索缺口 | 2026-11-16 |
 | V4.2–4.4 服务层 | 8 类正式业务测试 | 57 / 0 / 0 / 0（订单 11、业务流 10、库存 33、资金核销 6、凭证 7） | 2026-11-16 |
+
+| V4.1–V4.5 证据终封 | `Seal-EvidenceLedger.mjs --append/--verify` | 3136 项，head `ea2b09df…`，verify PASS | 2026-11-16 |
