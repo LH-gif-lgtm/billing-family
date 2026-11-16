@@ -2,7 +2,7 @@
 
 - 性质：对 `GATE0_B1_APPROVAL_REQUEST_V4.md` 与 V4.0 产物的独立只读复审；
   不覆盖 v1–v3；不批准任何事项。
-- 复审对象：HEAD `f40f8c6`（V4 工作提交后）+ 工作区（仅 3 个受保护文件修改）
+- 复审对象：审计时 HEAD `f40f8c6`（V4 工作提交后）；终局文档提交 `25adf6e`，载荷源码提交 `024cce3`（此后仅文档/证据/构建脚本，`billing.jar` 未变）+ 工作区（仅 3 个受保护文件修改）
 - 边界：`B1=PENDING_USER_DECISION` / `FORMAL_ACCESS=DISABLED` / `GATE0=NOT_APPROVED`
 
 ## 1. 复核方法与结果
