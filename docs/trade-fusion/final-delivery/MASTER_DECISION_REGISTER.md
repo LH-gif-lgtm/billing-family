@@ -43,3 +43,8 @@ D-14（2026-11-15，V3.4.1）：Gate 0 最终决策包 **PENDING_USER_DECISION**
 - Q7 素材来源确认（a 确认为项目自产 / b 提供第三方可再分发许可）
 - Q8 Mimosa/G0-1 历史处置（a 正式记录"新体系取代、G0-1 保留 BLOCKED" / b 等待供应商修复）
 批准方式：逐项「选择 + 日期」；主控登记 D-14。本登记不代表已批准任何事项。
+
+D-15（2026-11-16，V4.0）：最终决策包 **PENDING_USER_DECISION**（Q1–Q10，见 `V4_FINAL_USER_DECISIONS.md`）。
+其中 Q6（Oracle runtime 再分发）已在 V4 指令授权下通过切换 Eclipse Adoptium Temurin 21.0.13+9 解决并验收；
+Q7（素材来源）、Q9（决策数据集保守参数政策）、Q10（正式发行/正式数据）仍待用户。
+D-14 所记 V3.4.1 Q6 随之关闭；D-14 其余 Q 并入 D-15。

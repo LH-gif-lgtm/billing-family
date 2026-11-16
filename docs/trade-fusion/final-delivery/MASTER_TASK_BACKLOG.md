@@ -109,3 +109,12 @@
 | V341-08 | 业务 | 商贸财务完整性定向复核 | — | DONE | `V341_BUSINESS_INTEGRITY_REVIEW.md`；24+151 全绿 |
 | V341-09 | 报表 | 25 数据集状态复核（A_READY 定义/D5） | — | DONE | 矩阵 §5；ReportGatewayTest 7/7 |
 | V341-10 | 准入 | B1 V3 + 独立审计 V3 + 用户决策收敛 | — | IN_PROGRESS | Q1–Q8 |
+
+| V4-01 | 报表 | P0：200 条截断/列位置猜聚合修复+全量语义 | — | DONE | 29 测试；`V4_REPORT_CORRECTNESS_ACCEPTANCE.md`；ee69923 |
+| V4-02 | 集成 | 现代工作台↔正式服务矩阵 | — | DONE | `V4_MODERN_WORKSPACE_INTEGRATION_MATRIX.md` |
+| V4-03 | 数据集 | 25 数据集隔离适配（19 正式 + 6 保守参数） | — | DONE（隔离） | `V4_DATASET_25_ACCEPTANCE_MATRIX.md`；f40f8c6 |
+| V4-04 | UI | 现代数据集浏览器（真实 Stage 25 集） | — | DONE（dev） | `DatasetBrowserStageTest`；7db2719 |
+| V4-05 | UI | 统一隔离入口（商贸 FXML+财务分析+25 集） | — | DONE（dev） | `V4_UNIFIED_GUI_E2E_REPORT.md`；08fd3f0 |
+| V4-06 | 发行 | Temurin 21 运行时切换+ZIP 重建+双部署 | — | DONE | `V4_PORTABLE_RELEASE_ACCEPTANCE.md`；0fe23ba |
+| V4-07 | 智能库存 | 正式历史/在途/供应商+固定保守参数；6 集 | — | DONE（隔离，非生产决策） | `V4_SMART_INVENTORY_ACCEPTANCE.md` |
+| V4-08 | 准入 | 最终差距登记/B1 V4/审计 V4/用户决策 Q1–Q10 | IN_PROGRESS | 收口中 |

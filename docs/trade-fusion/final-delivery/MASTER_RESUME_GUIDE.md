@@ -1,3 +1,19 @@
+# V4.0 检查点（2026-11-16，优先阅读）
+
+- HEAD `f40f8c6`（V4 收口文档提交前）；分支 `feature/trade-fusion-p4-r1-closure`；
+  受保护文件仍仅 3 个；Hook `3d0098ac…`。
+- V4 成果：报表正确性（29 测试）；25 数据集隔离适配（19 正式 + 6 保守参数，`billing-formal-isolated`）；
+  现代数据集浏览器/统一隔离入口（真实 Stage 25 集、正式写入→刷新）；Temurin 21.0.13+9 运行时；
+  ZIP `699ff510…` 201 项、双部署 `PORTABLE_DEPLOYMENT_VERIFIED`；CVE 计划触发 2026-11-16 19:49 result=0。
+- 测试：p5 204/0/0/0；报表 29；候选验收 PASS；许可证仅素材 REVIEW。
+- 待办：Q1–Q10 用户决定（`V4_FINAL_USER_DECISIONS.md`）；2026-11-23 CVE 周触发复核；
+  正式产品 UI/C 阶段未授权；多用户/DPI BLOCKED。
+- 状态：B1=PENDING_USER_DECISION / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED / FINAL_RELEASE=PENDING_USER_APPROVAL。
+- 构建前置：`mvn -o -Dmaven.test.skip=true install`（根构件）后 p5 构建；Temurin 路径
+  `build/temurin/temurin-21/jdk-21.0.13+9`（`JAVA_HOME`）。
+
+---
+
 # V3.4.1 检查点（2026-11-15，优先阅读）
 
 ## 现场

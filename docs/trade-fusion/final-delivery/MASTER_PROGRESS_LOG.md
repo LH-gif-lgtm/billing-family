@@ -78,3 +78,5 @@
 | 2026-11-15 | f00965c..2efbd3f | V3.3：G0V2-13 本地 CVE 持续机制（计划任务）；G0V2-19 非 Java 门禁扩展；G0V2-17 链式证据封印；G0V2-15 计划+脚本+干跑；符合性矩阵 20 控制；25 数据集就绪矩阵；B1 v2 + 审计 V2 | 门禁 15/15；CVE 25/25 0 known；封印 1083 行链验证；应用源码零变更 | 状态维持 B1=PENDING_USER_DECISION / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED |
 
 | 2026-11-15 | 9c4f6f5..af6d3cd | V3.4.1：G0V2-14 双层污点+例外治理；G0V2-18 许可证审计/声明/候选重建；G0V2-20 历史 finding 逐项+注入回归；G0V2-13 CVE 例外门禁；G0V2-15 环境复核；全域缺口登记；业务定向复核；B1 V3/审计 V3 | 门禁 22/22；覆盖 40 sink；全库 625 文件；许可证 32/32；CVE 例外 10/10+三路径；业务 24+151；候选双部署 PASS；封印 1712 项 | B1=PENDING_USER_DECISION / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED |
+
+| 2026-11-16 | ee69923..f40f8c6 | V4.0：报表正确性 P0；25 数据集隔离适配；现代数据集浏览器与统一隔离入口；Temurin 运行时切换与 ZIP 重建；CVE 计划触发实测 | 报表 29；p5 204/0/0/0；ZIP 201 项 699ff510…；PORTABLE_DEPLOYMENT_VERIFIED | 状态维持 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED / FINAL_RELEASE=PENDING |

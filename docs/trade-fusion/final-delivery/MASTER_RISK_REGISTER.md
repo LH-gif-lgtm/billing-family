@@ -21,8 +21,11 @@
 | RK-15 | Git Hook 替换未批准 | 高 | CLOSED | V7.2 已批准并安装：新 `3d0098ac...`；旧 `373de4fe...` 双备份；首次提交 BSG_OK；临时/安装后正反例与回滚通过 |
 | RK-16 | Gate 0 V2 正式准入未完成 | 高 | OPEN | 13/14/17/19 技术面完成；18 PARTIAL（Q6/Q7）；15 EXECUTION_BLOCKED；正式数据接入未批；当前仅隔离开发 |
 
-| RK-17 | 内嵌 Oracle JDK 21 运行时的再分发条款 | 高 | WAITING_USER_APPROVAL | 便携 ZIP 内 runtime 供应方为 Oracle（java.exe VersionInfo）；无本机 GPLv2+CE JDK；选项：换 Temurin 重建 / 书面确认个人使用接受 Oracle 条款 / 不内嵌（Q6） |
+| RK-17 | 内嵌运行时再分发条款 | 高 | CLOSED | V4：已切换 Eclipse Adoptium Temurin 21.0.13+9（GPLv2+CE），官方 API + SHA-256；ZIP 重建验收 |
 | RK-18 | 13 个 PNG 素材来源未确认 | 中 | WAITING_USER_APPROVAL | `ASSET_PROVENANCE.md`（STATUS: UNCONFIRMED_PENDING_OWNER）逐文件 SHA-256；无字体捆绑、无第三方署名线索；Q7 |
 | RK-19 | R7-EXC-001（迁移脚本执行器）例外待批 | 中 | WAITING_USER_APPROVAL | 哈希绑定+审批门控；未批准前 Migrator 变更被阻断；补偿控制：脚本 SHA-256 常量校验/关键字白名单/事务+FK/清单测试（Q4） |
-| RK-20 | CVE 周期触发尚未观察 | 中 | PARTIAL | 2026-11-16 19:49:16 计划触发实测 result=0（25/25 0 known）；09:00 电池策略拒绝已修复（0x800710E0）+ StartWhenAvailable；周节奏待 2026-11-23 09:00 |
+| RK-20 | CVE 计划触发/周节奏 | 中 | PARTIAL | 计划触发已实测 2026-11-16 19:49 result=0；周节奏待 2026-11-23 09:00 |
 | RK-21 | Mimosa ledger 3 open 无法安全升级 | 中 | BLOCKED | 逐项工程定性完成；厂商 validate 拒绝（非最新完整批次）；G0-1 仍 BLOCKED |
+
+| RK-22 | 6 个决策数据集使用固定保守参数 | 中 | WAITING_USER_APPROVAL | 提前期 7 天/σ2/MOQ1/包装1/服务水平0.95；输出标注样本不足；禁止生产决策（Q9） |
+| RK-23 | 现代 UI/25 数据集未进入正式产品载荷 | 中 | BLOCKED | dev-only；受 Gate 0/B1 边界；正式产品入口未改（Q2/Q10） |

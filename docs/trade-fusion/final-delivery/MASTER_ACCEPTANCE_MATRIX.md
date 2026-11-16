@@ -23,3 +23,7 @@ G0V2-13/14/17/19 技术面 VERIFIED（本地持续机制、双层污点、1712 �
 G0V2-18 PARTIAL（依赖 32/32 许可 OK；运行时/素材待用户 Q6/Q7），G0V2-15 EXECUTION_BLOCKED，
 G0V2-20 3 条历史 open 已逐项定性但 ledger 不可安全升级；B1=PENDING_USER_DECISION，
 FORMAL_ACCESS=DISABLED，GATE0=NOT_APPROVED。总体仍 **INCOMPLETE**。
+
+V4.0 更新（2026-11-16）：报表正确性 DONE（29 测试）；25 数据集隔离适配 DONE（19 正式 + 6 保守参数）；
+现代 dev 数据集 GUI 与统一隔离入口 DONE（真实 Stage 25 集/跨模块刷新）；Temurin 运行时切换与 ZIP
+重建 DONE（201 项、双部署 PASS）。正式产品 UI/正式数据仍未授权；总体仍 **INCOMPLETE**。

@@ -98,3 +98,10 @@
 | V3.4.1 证据封印 | `Seal-EvidenceLedger.mjs --append/--verify` | 追加 629 文件；1712 项 verify PASS（终封 head 见矩阵/复活指南） | 2026-11-15 |
 
 | V4.0 CVE 计划触发 | Task Scheduler 一次性验证触发器 + 周任务恢复 | 2026-11-16 19:49:16 真实触发 result=0；25/25 0 known；修复电池拒绝 0x800710E0 并启用 StartWhenAvailable；周任务下次 2026-11-23 09:00 | 2026-11-16 |
+
+| V4 报表正确性 | `ReportWorkspaceTest,ReportWorkspaceScaleTest` | 11 + 18 / 0 fail / 0 error；0–1200 行边界、分组、导出、权限 | 2026-11-16 |
+| V4 全 p5（含 25 集） | `mvn -o -f p5-modern/pom.xml test` | integration 170 + formal-isolated 12 + inventory 20 + ui-kit 2 = **204 / 0 / 0 / 0** | 2026-11-16 |
+| V4 数据集 GUI | `DatasetBrowserStageTest` + `UnifiedIsolatedStageTest` | 真实 Stage 逐集 25；商贸 FXML+财务分析+25 集；正式写入→刷新 | 2026-11-16 |
+| V4 Temurin 候选 | `Fetch-Temurin21.ps1` + `Build-RcCandidate/RcPortable` | Temurin 21.0.13+9 SHA-256 校验；ZIP 201 项 `699ff510…` 两次一致 | 2026-11-16 |
+| V4 双部署验收 | `Test-RcPortableAcceptance.ps1` | `PORTABLE_DEPLOYMENT_VERIFIED`；真实账本元数据未变 | 2026-11-16 |
+| V4 CVE 计划触发 | Task Scheduler 一次性验证触发器 | 2026-11-16 19:49:16 result=0；25/25 0 known；周任务 11-23 | 2026-11-16 |

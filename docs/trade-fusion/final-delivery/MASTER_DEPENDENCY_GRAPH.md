@@ -17,3 +17,7 @@ Gate0：G0-2（已 PASS）→ G0-1（补偿控制审批）→ 生产数据接入
 V3.4.1（2026-11-15）：运行时依赖图未变化（`mvn -o dependency:list` 32 项，JavaFX 8 + 24）；
 新增仅为开发期工具（`LicenseAudit.mjs`、`CveExceptionGate.mjs`、`Test-G0V2-14Taint.mjs`、
 `Test-CveExceptionGate.mjs`）与夹具，不进入发行 JAR/ZIP；候选 ZIP `app/lib` 与依赖图 32/32 一致。
+
+V4.0（2026-11-16）：运行时依赖图未变（32 项）；新增 dev-only 模块 `billing-formal-isolated`
+依赖已安装根构件 `com.billing:billing:2.1.0` + `billing-integration`，不进入发行 ZIP；
+运行时由 Oracle JDK 21.0.11 切换为 Eclipse Adoptium Temurin 21.0.13+9。
