@@ -12,6 +12,7 @@
         <module>billing-ui-kit</module>
         <module>billing-inventory-intelligence</module>
         <module>billing-integration</module>
+        <module>billing-formal-isolated</module>
         <module>../p5-prototype</module>
     </modules>
     <properties>

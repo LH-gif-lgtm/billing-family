@@ -1,0 +1,280 @@
+package com.billing.formal.isolated;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.billing.app.AppServices;
+import com.billing.app.AppPaths;
+import com.billing.app.AppVersion;
+import com.billing.app.TradeServices;
+import com.billing.db.Database;
+import com.billing.integration.contract.Contracts.AccessDeniedException;
+import com.billing.integration.contract.Contracts.BusinessQuery;
+import com.billing.integration.contract.Contracts.ErrorCode;
+import com.billing.integration.contract.Contracts.ReportAvailability;
+import com.billing.integration.synthetic.ReportWorkspace;
+import com.billing.trade.domain.BusinessPeriod;
+import com.billing.trade.domain.FundAccount;
+import com.billing.trade.domain.Goods;
+import com.billing.trade.domain.Party;
+import com.billing.trade.domain.Quantity;
+import com.billing.trade.domain.Sku;
+import com.billing.trade.domain.Unit;
+import com.billing.trade.domain.UnitPrice;
+import com.billing.trade.domain.Warehouse;
+import com.billing.trade.repository.TradeInventoryPermissionRepository;
+import com.billing.trade.security.InventoryAction;
+import com.billing.trade.security.TradeModule;
+import com.billing.trade.security.TradeOperation;
+import com.billing.trade.service.TradeDocumentCommands;
+import com.billing.trade.service.TradeOpeningBalanceService;
+import com.billing.trade.service.TradeOrderService;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * V4.0 隔离集成：正式 Service 在隔离 SQLite 账套上为现代报表适配器提供数据。
+ * 仅使用合成数据；不打开默认用户数据目录；不连接真实账本。
+ */
+class FormalIsolatedReportAdapterTest {
+    private static final LocalDate OPENING = LocalDate.of(2026, 1, 1);
+
+    @TempDir Path temp;
+
+    private Database database;
+    private AppServices family;
+    private TradeServices trade;
+    private FormalIsolatedReportAdapter adapter;
+    private long operator;
+    private long identity;
+    private long sku;
+    private long unit;
+    private long warehouse;
+    private long customer;
+    private long supplier;
+    private long cash;
+    private long equity;
+
+    @BeforeEach
+    void setUp() {
+        var paths = AppPaths.resolve(temp.resolve("prog"), temp.resolve("fallback"));
+        database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
+        family = AppServices.create(database, paths, AppVersion.VERSION);
+        var auth = family.authenticationService();
+        identity = auth.identities().getFirst().id();
+        char[] secret = UUID.randomUUID().toString().toCharArray();
+        try {
+            auth.initializeCredential(identity, "PASSWORD", secret);
+            family.securitySession().switchTo(auth.authenticate(identity, secret));
+        } finally {
+            Arrays.fill(secret, '\0');
+        }
+        trade = TradeServices.create(database, family);
+        operator = trade.operators().insert("OP1", "隔离适配操作员", identity);
+        for (var module : TradeModule.values()) {
+            for (var operation : TradeOperation.values()) {
+                trade.operators().grant(operator, module, operation, true);
+            }
+        }
+        trade.periods().upsert(new BusinessPeriod(0, "2026-01",
+                LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31), "OPEN"));
+        unit = trade.masterData().insertUnit(new Unit(0, "PCS", "个", 0, "ACTIVE"));
+        warehouse = trade.masterData().insertWarehouse(new Warehouse(0, "WH01", "主仓",
+                null, null, null, true, "ACTIVE"));
+        long goods = trade.masterData().insertGoods(new Goods(0, "G001", "测试商品", "GOODS",
+                unit, 0, "ACTIVE", null));
+        sku = trade.masterData().insertSku(new Sku(0, goods, "SKU001", "标准", unit, "ACTIVE"));
+        trade.masterData().insertSkuUnit(sku, unit, 1, 1, true);
+        customer = trade.masterData().insertParty(new Party(0, "CUS001", "客户甲", null,
+                null, null, null, "ACTIVE"));
+        trade.masterData().addPartyRole(customer, "CUSTOMER");
+        supplier = trade.masterData().insertParty(new Party(0, "SUP001", "供应商乙", null,
+                null, null, null, "ACTIVE"));
+        trade.masterData().addPartyRole(supplier, "SUPPLIER");
+        cash = trade.masterData().insertFundAccount(new FundAccount(0, "CASH01", "现金",
+                "CASH", "CNY", true, "ACTIVE", null));
+        equity = trade.masterData().insertFundAccount(new FundAccount(0, "OPEN-EQ",
+                "期初权益", "OTHER", "CNY", false, "ACTIVE", null));
+
+        var grants = new TradeInventoryPermissionRepository(database.connections());
+        for (var action : List.of(InventoryAction.OVERVIEW, InventoryAction.DETAIL,
+                InventoryAction.LEDGER, InventoryAction.COST, InventoryAction.EXPORT)) {
+            grants.setAction(operator, action, true);
+        }
+        for (var item : trade.masterData().listWarehouses()) {
+            if ("SYS-TRANSIT".equals(item.code())) continue;
+            for (var action : List.of(InventoryAction.OVERVIEW, InventoryAction.DETAIL,
+                    InventoryAction.LEDGER, InventoryAction.COST, InventoryAction.EXPORT)) {
+                grants.setWarehouse(operator, item.id(), action, true);
+            }
+        }
+
+        trade.openingBalanceService().initialize(operator,
+                new TradeOpeningBalanceService.Request(OPENING,
+                        List.of(new TradeOpeningBalanceService.InventoryOpening(sku, unit, warehouse,
+                                Quantity.of("10").toScaled(), 100_000)),
+                        List.of(new TradeOpeningBalanceService.PartyOpening(customer, 50_000,
+                                LocalDate.of(2026, 2, 15))),
+                        List.of(new TradeOpeningBalanceService.PartyOpening(supplier, 30_000,
+                                LocalDate.of(2026, 2, 20))),
+                        List.of(new TradeOpeningBalanceService.FundOpening(cash, 20_000)),
+                        equity, "合成期初"),
+                UUID.randomUUID().toString());
+
+        trade.orderService().create(operator, new TradeOrderService.Create(false, customer, warehouse,
+                OPENING, List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                        Quantity.of("2"), UnitPrice.of("150"), 0, "销售订单行", null))),
+                UUID.randomUUID().toString());
+        trade.orderService().create(operator, new TradeOrderService.Create(true, supplier, warehouse,
+                OPENING, List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                        Quantity.of("3"), UnitPrice.of("40"), 0, "采购订单行", null))),
+                UUID.randomUUID().toString());
+
+        adapter = new FormalIsolatedReportAdapter(trade, operator);
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (database != null) database.close();
+    }
+
+    @Test
+    void definitionsMarkOnlyImplementedDatasetsAvailable() {
+        var definitions = adapter.definitions();
+        assertEquals(25, definitions.size());
+        assertEquals(9, definitions.stream()
+                .filter(item -> item.availability() == ReportAvailability.AVAILABLE).count());
+        assertTrue(definitions.stream().anyMatch(item -> item.id().equals("inventory-ledger")
+                && item.availability() == ReportAvailability.DEFINITION_ONLY));
+        assertTrue(definitions.stream().filter(item -> item.id().equals("sales-orders"))
+                .findFirst().orElseThrow().source().equals("formal.isolated"));
+    }
+
+    @Test
+    void ordersComeFromFormalOrderServiceAndRespectStatusFilter() {
+        var sales = adapter.run("sales-orders", BusinessQuery.all());
+        assertEquals(1, sales.total());
+        assertEquals(List.of("单号", "往来单位", "仓库", "状态", "金额"), sales.columns());
+        assertEquals("客户甲", sales.rows().getFirst().get(1));
+        assertEquals("主仓", sales.rows().getFirst().get(2));
+        assertEquals("草稿", sales.rows().getFirst().get(3));
+        assertEquals("300.00", sales.rows().getFirst().get(4));
+
+        var draft = adapter.run("sales-orders", new BusinessQuery("", "DRAFT", null,
+                com.billing.integration.contract.Contracts.PageRequest.first(50)));
+        assertEquals(1, draft.total());
+        var approved = adapter.run("sales-orders", new BusinessQuery("", "APPROVED", null,
+                com.billing.integration.contract.Contracts.PageRequest.first(50)));
+        assertEquals(0, approved.total());
+        assertEquals(1, adapter.run("purchase-orders", BusinessQuery.all()).total());
+    }
+
+    @Test
+    void inventoryRowsUseFormalCostPoolsAndQuantities() {
+        var result = adapter.run("inventory-balance", BusinessQuery.all());
+        assertEquals(1, result.total());
+        var row = result.rows().getFirst();
+        assertEquals("SKU001", row.get(0));
+        assertEquals("主仓", row.get(1));
+        assertEquals("10.0000", row.get(2));
+        assertEquals("10.0000", row.get(3));
+        assertEquals("100", row.get(4));
+        assertEquals("1000.00", row.get(5));
+        assertTrue(result.costIncluded());
+    }
+
+    @Test
+    void fundsAccountsAndOpenItemsComeFromFormalLedgers() {
+        var accounts = adapter.run("funds-accounts", BusinessQuery.all());
+        var cashRow = accounts.rows().stream().filter(row -> row.getFirst().equals("现金"))
+                .findFirst().orElseThrow();
+        assertEquals("200.00", cashRow.get(1));
+        assertEquals("0.00", cashRow.get(2));
+        assertEquals("200.00", cashRow.get(3));
+
+        var ar = adapter.run("party-ar", BusinessQuery.all());
+        assertEquals(1, ar.total());
+        assertEquals("客户甲", ar.rows().getFirst().get(1));
+        assertEquals("500.00", ar.rows().getFirst().get(2));
+        assertEquals("2026-01-01", ar.rows().getFirst().get(3));
+
+        var ap = adapter.run("party-ap", BusinessQuery.all());
+        assertEquals(1, ap.total());
+        assertEquals("供应商乙", ap.rows().getFirst().get(1));
+        assertEquals("300.00", ap.rows().getFirst().get(2));
+
+        var summary = adapter.run("party-summary", BusinessQuery.all());
+        assertEquals(2, summary.total());
+        var customerRow = summary.rows().stream().filter(row -> row.getFirst().equals("客户甲"))
+                .findFirst().orElseThrow();
+        assertEquals("500.00", customerRow.get(1));
+        assertEquals("0.00", customerRow.get(2));
+        assertEquals("1", customerRow.get(3));
+    }
+
+    @Test
+    void modernWorkspaceAggregatesFormalAdapterRows() {
+        var workspace = new ReportWorkspace(adapter);
+        var plan = new ReportWorkspace.Plan("party-summary", List.of("往来单位", "应收未结", "应付未结"),
+                List.of(), false, "", false, "", true, true, 50);
+        var preview = workspace.preview(plan, 0);
+        assertEquals(2, preview.matchedRows());
+        assertEquals(0, preview.totals().get("arOpen").compareTo(new java.math.BigDecimal("500.00")));
+        assertEquals(0, preview.totals().get("apOpen").compareTo(new java.math.BigDecimal("300.00")));
+    }
+
+    @Test
+    void exportRequiresExportPermissionAndUsesFormalRows() {
+        var csv = adapter.export("party-summary", BusinessQuery.all());
+        assertTrue(csv.startsWith("往来单位,应收未结,应付未结,单据数"));
+        assertEquals(3, csv.lines().count());
+
+        long noExport = trade.operators().insert("OP-NOEXPORT", "无导出", null);
+        for (var module : TradeModule.values()) {
+            for (var operation : TradeOperation.values()) {
+                if (operation != TradeOperation.EXPORT) trade.operators().grant(noExport, module, operation, true);
+            }
+        }
+        var denied = assertThrows(AccessDeniedException.class,
+                () -> new FormalIsolatedReportAdapter(trade, noExport)
+                        .export("party-summary", BusinessQuery.all()));
+        assertEquals(ErrorCode.EXPORT_DENIED, denied.code());
+    }
+
+    @Test
+    void moduleAndCostPermissionsFailClosed() {
+        long noModules = trade.operators().insert("OP-NONE", "无权限", null);
+        assertThrows(AccessDeniedException.class,
+                () -> new FormalIsolatedReportAdapter(trade, noModules)
+                        .run("sales-orders", BusinessQuery.all()));
+
+        // 撤销主操作员的成本动作与仓库成本授权后，成本报表必须失败关闭。
+        var grants = new TradeInventoryPermissionRepository(database.connections());
+        grants.setAction(operator, InventoryAction.COST, false);
+        for (var item : trade.masterData().listWarehouses()) {
+            if (!"SYS-TRANSIT".equals(item.code())) {
+                grants.setWarehouse(operator, item.id(), InventoryAction.COST, false);
+            }
+        }
+        var costDenied = assertThrows(AccessDeniedException.class,
+                () -> new FormalIsolatedReportAdapter(trade, operator)
+                        .run("inventory-balance", BusinessQuery.all()));
+        assertEquals(ErrorCode.COST_DENIED, costDenied.code());
+    }
+
+    @Test
+    void unimplementedDatasetNeverFallsBackToSynthetic() {
+        var error = assertThrows(AccessDeniedException.class,
+                () -> adapter.run("inventory-ledger", BusinessQuery.all()));
+        assertEquals(ErrorCode.NOT_SUPPORTED, error.code());
+        var definition = adapter.definitions().stream()
+                .filter(item -> item.id().equals("inventory-ledger")).findFirst().orElseThrow();
+        assertEquals(ReportAvailability.DEFINITION_ONLY, definition.availability());
+    }
+}
