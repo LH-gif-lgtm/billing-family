@@ -60,34 +60,30 @@
 | 31 | ch.qos.logback:logback-classic:1.5.34 | 父链 → logback-parent（双许可） | EPL-2.0 / LGPL-2.1 | OK |
 | 32 | ch.qos.logback:logback-core:1.5.34 | 同上 | EPL-2.0 / LGPL-2.1 | OK |
 
-## 3. 内嵌运行时（REVIEW_REQUIRED）
+## 3. 内嵌运行时（V4.0 已切换为 Temurin）
 
 | 事实 | 值 |
 |---|---|
-| 运行时版本 | 21.0.11（`runtime/release`） |
-| 供应方 | **Oracle Corporation**（`runtime/bin/java.exe` VersionInfo；JAVA_HOME=`C:\Program Files\Java\jdk-21.0.11`） |
-| 模块 | java.base/datatype/xml/prefs/desktop/logging/management/security.sasl/naming/scripting/transaction.xa/sql + jdk.crypto.ec/jdk.unsupported |
-| 现状 | 便携候选 `BillingRC-2.1.0-portable.zip` 内嵌该 Oracle JDK 运行时 |
+| 运行时版本 | 21.0.13（`runtime/release`） |
+| 供应方 | **Eclipse Adoptium（Temurin）**（`runtime/bin/server/jvm.dll` VersionInfo；`java.vendor=Eclipse Adoptium`） |
+| 来源 | 官方 Adoptium API `OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip` |
+| SHA-256 | `a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9`（与 API 公布一致） |
+| 许可路径 | GPLv2+CE，再分发路径清晰；`THIRD_PARTY_NOTICES.md` 已按新运行时更新 |
+| 旧运行时 | Oracle JDK 21.0.11 已不再内嵌；V3.4.1 的 Q6 由 V4.0 指令授权并以本切换解决 |
 
-- 风险：Oracle JDK 21 的免费使用条款（NFTC）不等于 GPLv2+CE；**将 Oracle JDK 运行时随产品 ZIP 再分发**
-  需要遵循 Oracle 的再分发条款。OpenJDK 构建（Temurin/Azul/Microsoft 等）采用 GPLv2+CE，再分发路径明确。
-- 本机不存在 GPLv2+CE 的 JDK（`C:\Program Files\Java` 仅 Oracle jdk-17/21，`D:\java` 为 Oracle 8），
-  因此**无法在当前环境内自主完成换源重建**；未下载/替换任何工具链。
-- 可选处置（用户 Q6）：
-  a) 允许下载 Eclipse Temurin 21（GPLv2+CE）并重建 app-image/ZIP，重新做便携验收（推荐，许可路径最清晰）；
-  b) 书面确认本产品仅个人/家庭使用且接受 Oracle 条款，保留现有运行时并在发行说明中附 Oracle 条款；
-  c) 不内嵌运行时、要求目标机自备 JDK（改变便携定位，不推荐）。
+- 本机无 GPLv2+CE JDK 时曾记录 REVIEW_REQUIRED；现已通过官方 Temurin 下载 + SHA-256 校验 + 重建消除。
+- 未删除/替换任何 Maven 运行时依赖；未改动业务代码或 Schema。
 
-## 4. 发行候选内容（ZIP，已按新打包规则重建）
+## 4. 发行候选内容（Temurin 重建）
 
 - `app/lib` JAR 数 **32/32**，与运行时依赖清单完全一致：无非清单 JAR、无缺失 JAR；
-- ZIP 内 `runtime/release` 版本 21.0.11（与上节同一 Oracle 运行时）；
-- `billing.jar` 由当前源码构建（应用源码自 `1291d45` 后未变；本轮仅工具/文档变更）；
-- 2026-11-15 22:50 按新规则重建候选：`entries=187`（新增 `BillingRC\THIRD_PARTY_NOTICES.md`），
-  `sha256=93f6d7841bde545c03c031a0dfd315658dc5883614c4ca6d03057443aa12fd63`；
-- 连续两次构建 SHA-256 完全一致（可重现构建约束保持）；
-- `Test-RcPortableAcceptance.ps1`：**`result=PORTABLE_DEPLOYMENT_VERIFIED`**（双部署隔离、替换/备份/导出/
-  损坏恢复/data.dir 越界 exit 5、真实账本元数据未变）；证据见 `evidence/g0v2-18/portable-rebuild/`。
+- ZIP 内 `runtime/release` 版本 **21.0.13**，`jvm.dll` 供应方 **Eclipse Adoptium**；
+- `billing.jar` SHA-256 `92e3a831…`（主源码自 `1291d45` 未变，JAR 可重现）；
+- 2026-11-16 21:52 重建：`entries=201`（含 `THIRD_PARTY_NOTICES.md`），
+  `sha256=699ff510689106ef2cdb70de7cd5bc01f04022afc4c985cb22a57e9654887d92`；
+- 连续两次构建 SHA-256 一致；
+- `Test-RcPortableAcceptance.ps1`：**`PORTABLE_DEPLOYMENT_VERIFIED`**（双部署隔离、替换/备份/导出/
+  损坏恢复/data.dir 越界 exit 5、真实账本元数据未变）；证据 `evidence/v4-release/`。
 
 ## 5. 素材与字体
 
@@ -109,10 +105,10 @@ LICENSE_ASSETS REVIEW_REQUIRED files=13 provenance=UNCONFIRMED_PENDING_OWNER
 
 ## 7. 结论与状态
 
-- **G0V2-18 = PARTIAL**：
+- **G0V2-18 = PARTIAL（仅素材来源待确认）**：
   - 依赖许可清单/解析/禁止项判定/声明文件生成/打包接线/候选重建/双部署验收：**完成**
     （32/32 OK、0 禁止许可、notices 已随 ZIP、两次构建同哈希、PORTABLE_DEPLOYMENT_VERIFIED）；
-  - 内嵌运行时供应方再分发合规：**REVIEW_REQUIRED（用户 Q6）**；
+  - 内嵌运行时：**OK（Eclipse Adoptium Temurin 21.0.13，GPLv2+CE）**；Q6 已解决；
   - 素材来源确认：**REVIEW_REQUIRED（用户 Q7）**。
 - 未删除/替换任何已批准依赖；未联网下载工具链；未改动 Schema 与业务代码。
 - B1 / FORMAL_ACCESS / GATE0 状态不变：`PENDING_USER_DECISION` / `DISABLED` / `NOT_APPROVED`。

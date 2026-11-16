@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { inflateRawSync } from "node:zlib";
-import { basename, extname, join, resolve } from "node:path";
+import { basename, dirname, extname, join, resolve } from "node:path";
 
 // Billing G0V2-18 license audit (offline, deterministic, fail-closed).
 // Scope: resolved Maven runtime dependencies (POM license chain + jar LICENSE/NOTICE
@@ -261,12 +261,22 @@ function auditRuntime() {
         result.version = version ? version[1] : null;
         result.modules = modules ? modules[1].split(/\s+/).filter(Boolean) : [];
     }
-    if (process.platform === "win32" && existsSync(runtimeJava)) {
-        const query = spawnSync("powershell", ["-NoProfile", "-Command",
-            "(Get-Item '" + runtimeJava.replaceAll("'", "''") + "').VersionInfo.CompanyName"],
-            { encoding: "utf8", timeout: 60000, windowsHide: true });
-        const vendor = String(query.stdout || "").trim();
-        if (vendor) { result.vendor = vendor; result.vendorSource = "java.exe VersionInfo"; }
+    if (process.platform === "win32") {
+        // jpackage app-images may omit java.exe; fall back to the JVM library
+        // version resource, which carries the runtime vendor identity.
+        const candidates = [runtimeJava, join(dirname(runtimeJava), "server", "jvm.dll")];
+        for (const candidate of candidates) {
+            if (!existsSync(candidate)) continue;
+            const query = spawnSync("powershell", ["-NoProfile", "-Command",
+                "(Get-Item '" + candidate.replaceAll("'", "''") + "').VersionInfo.CompanyName"],
+                { encoding: "utf8", timeout: 60000, windowsHide: true });
+            const vendor = String(query.stdout || "").trim();
+            if (vendor) {
+                result.vendor = vendor;
+                result.vendorSource = basename(candidate) + " VersionInfo";
+                break;
+            }
+        }
     }
     if (!result.vendor && existsSync(runtimeReleaseFile)) {
         const text = readFileSync(runtimeReleaseFile, "utf8");

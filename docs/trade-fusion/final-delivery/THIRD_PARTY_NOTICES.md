@@ -54,16 +54,16 @@
 
 ## 3. 内嵌 Java 运行时
 
-- 版本：21.0.11
-- 供应方：Oracle Corporation（来源：java.exe VersionInfo）
-- 状态：REVIEW_REQUIRED — Oracle JDK runtime redistribution requires documented Oracle terms acceptance or rebuild with a GPLv2+CE OpenJDK build
-- 模块：java.base java.datatransfer java.xml java.prefs java.desktop java.logging java.management java.security.sasl java.naming java.scripting java.transaction.xa java.sql jdk.unsupported
+- 版本：21.0.13
+- 供应方：Eclipse Adoptium（来源：jvm.dll VersionInfo）
+- 状态：OK — GPLv2+CE-style OpenJDK runtime vendor
+- 模块：java.base java.datatransfer java.xml java.prefs java.desktop java.logging java.management java.security.sasl java.naming java.scripting java.transaction.xa java.sql jdk.crypto.ec jdk.unsupported
 
 ## 4. 发行物组成
 
-- 候选 ZIP：C:\Users\L.L\Desktop\billing\build\r12-portable\BillingRC-2.1.0-portable.zip
+- 候选 ZIP：build/r12-portable/BillingRC-2.1.0-portable.zip
 - app/lib JAR 数：32；非清单项：无；缺失项：无
-- ZIP 内运行时版本：21.0.11
+- ZIP 内运行时版本：21.0.13
 
 ## 5. 仓库素材
 
