@@ -24,5 +24,5 @@
 | RK-17 | 内嵌 Oracle JDK 21 运行时的再分发条款 | 高 | WAITING_USER_APPROVAL | 便携 ZIP 内 runtime 供应方为 Oracle（java.exe VersionInfo）；无本机 GPLv2+CE JDK；选项：换 Temurin 重建 / 书面确认个人使用接受 Oracle 条款 / 不内嵌（Q6） |
 | RK-18 | 13 个 PNG 素材来源未确认 | 中 | WAITING_USER_APPROVAL | `ASSET_PROVENANCE.md`（STATUS: UNCONFIRMED_PENDING_OWNER）逐文件 SHA-256；无字体捆绑、无第三方署名线索；Q7 |
 | RK-19 | R7-EXC-001（迁移脚本执行器）例外待批 | 中 | WAITING_USER_APPROVAL | 哈希绑定+审批门控；未批准前 Migrator 变更被阻断；补偿控制：脚本 SHA-256 常量校验/关键字白名单/事务+FK/清单测试（Q4） |
-| RK-20 | CVE 周期触发尚未观察 | 中 | PARTIAL | 计划任务 2026-11-16 09:00 首触发；此前 CONFIGURED_NOT_YET_OBSERVED；例外门禁已 10/10 验证 |
+| RK-20 | CVE 周期触发尚未观察 | 中 | PARTIAL | 2026-11-16 19:49:16 计划触发实测 result=0（25/25 0 known）；09:00 电池策略拒绝已修复（0x800710E0）+ StartWhenAvailable；周节奏待 2026-11-23 09:00 |
 | RK-21 | Mimosa ledger 3 open 无法安全升级 | 中 | BLOCKED | 逐项工程定性完成；厂商 validate 拒绝（非最新完整批次）；G0-1 仍 BLOCKED |

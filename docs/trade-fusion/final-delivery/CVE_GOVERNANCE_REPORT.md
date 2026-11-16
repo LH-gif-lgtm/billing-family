@@ -38,6 +38,10 @@
   `SCAN_SKIPPED_NO_CVE_VERDICT`（exit 1），杜绝"跳过=通过"。
 - V3.4.1 修复：OSV 判定为 `VULNERABILITIES_FOUND` 时原先直接 exit 2（无例外评估）；
   现改为调用 `CveExceptionGate.mjs`，只有满足 §4 的登记条目才放行。
+- V4.0 修复（2026-11-16）：首次 09:00 触发被 Task Scheduler 以 `0x800710E0` 拒绝——
+  XML 显示 `DisallowStartIfOnBatteries=true` / `StopIfGoingOnBatteries=true`；已改为 false，
+  并启用 `StartWhenAvailable=true`（错过的计划在可用时补跑）。随后以一次性触发器 19:49:16
+  真实触发成功（result=0）并恢复为仅周触发器。证据：`evidence/g0v2-13/cve-task-settings-20261116.txt`。
 
 ## 4. 等级处理政策与例外机制（V3.4.1 已实现）
 
@@ -63,7 +67,8 @@
 | 失败关闭语义（跳网/损坏/不可用） | VERIFIED（代码路径 + SkipNetwork 实测 exit 1） |
 | 计划任务注册 | VERIFIED（schtasks /query：下次运行 2026-11-16 09:00） |
 | 例外机制 | VERIFIED（10 项 control tests + 包装器 clean/vuln/approved 三路径） |
-| **真实周期触发** | **CONFIGURED_NOT_YET_OBSERVED**——2026-11-15 的运行为手动；需等待 2026-11-16 09:00 计划触发后复核证据目录新增；在此之前不得宣称"周期执行已验证" |
+| **计划任务真实触发** | **SCHEDULED_TRIGGER_OBSERVED**——2026-11-16 19:49:16 由 Task Scheduler 按一次性验证触发器真实执行：`LastTaskResult=0`，证据 `evidence/cve-governance/20261116-194916/`（25/25 包 0 known，sourceCommit `22f45d5`）；一次性触发器验证后已移除，周任务保留（下次 2026-11-23 09:00） |
+| **周节奏持续性** | 等待 2026-11-23 09:00 的下一自然周触发（不以一次性触发器替代周节奏结论） |
 
 ## 6. 残余
 

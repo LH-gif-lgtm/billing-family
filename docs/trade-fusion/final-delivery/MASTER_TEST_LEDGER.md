@@ -96,3 +96,5 @@
 | V3.4.1 业务定向 | 7 个 trade 套件 + p5-modern 全模块 | 24/0/0/0；p5 151/0/0/0（D5 25 数据集 7/7） | 2026-11-15 |
 | V3.4.1 候选重建 | `Build-RcPortable.ps1` ×2 + `Test-RcPortableAcceptance.ps1` | 187 项含 THIRD_PARTY_NOTICES；sha `93f6d784…` 两次一致；PORTABLE_DEPLOYMENT_VERIFIED | 2026-11-15 |
 | V3.4.1 证据封印 | `Seal-EvidenceLedger.mjs --append/--verify` | 追加 629 文件；1712 项 verify PASS（终封 head 见矩阵/复活指南） | 2026-11-15 |
+
+| V4.0 CVE 计划触发 | Task Scheduler 一次性验证触发器 + 周任务恢复 | 2026-11-16 19:49:16 真实触发 result=0；25/25 0 known；修复电池拒绝 0x800710E0 并启用 StartWhenAvailable；周任务下次 2026-11-23 09:00 | 2026-11-16 |
