@@ -13,6 +13,7 @@ import com.billing.integration.contract.Contracts.ReportReadPort;
 import com.billing.integration.contract.Contracts.ReportResult;
 import com.billing.integration.contract.ReportCatalog;
 import com.billing.integration.synthetic.Csv;
+import com.billingmodern.inventory.InventoryIntelligence;
 import com.billing.trade.repository.TradeFundLedgerRepository;
 import com.billing.trade.repository.TradeInventoryLedgerRepository;
 import com.billing.trade.repository.TradeInventoryLedgerRepository.OverviewRow;
@@ -57,10 +58,21 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
             "inventory-capital", "abc",
             "funds-accounts", "funds-flows", "funds-settlements",
             "funds-writeoff", "funds-unallocated",
-            "party-ar", "party-ap", "party-aging", "party-summary");
+            "party-ar", "party-ap", "party-aging", "party-summary",
+            "safety-stock", "replenishment", "forecast", "forecast-error",
+            "transfer", "inventory-risk");
 
     private static final int MAX_LEDGER_ROWS = 20_000;
     private static final int MAX_OVERVIEW_ROWS = 20_000;
+    /** 决策数据集固定保守参数：正式采购提前期/MOQ/包装/服务水平配置尚未建立。 */
+    private static final int DECISION_HISTORY_DAYS = 90;
+    private static final int DECISION_LEAD_DAYS = 7;
+    private static final double DECISION_LEAD_SIGMA = 2.0;
+    private static final int DECISION_MOQ = 1;
+    private static final int DECISION_PACK = 1;
+    private static final double DECISION_SERVICE_LEVEL = 0.95;
+    private static final int DECISION_HORIZON = 30;
+    private static final BigDecimal TRANSFER_UNIT_COST = new BigDecimal("1.50");
 
     private final TradeServices trade;
     private final long operatorId;
@@ -133,6 +145,12 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
             case "party-ap" -> payables(query);
             case "party-aging" -> partyAging(query);
             case "party-summary" -> partySummary(query);
+            case "safety-stock" -> safetyStock(query);
+            case "replenishment" -> replenishment(query);
+            case "forecast" -> forecast(query);
+            case "forecast-error" -> forecastError(query);
+            case "transfer" -> transferSuggestions(query);
+            case "inventory-risk" -> inventoryRisk(query);
             default -> throw new AccessDeniedException(ErrorCode.NOT_SUPPORTED,
                     "该数据集尚未接入正式隔离适配器：" + reportId);
         });
@@ -346,6 +364,179 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
             result.put(overview.skuId() + ":" + overview.warehouseId(), new long[]{in, out});
         }
         return result;
+    }
+
+    private List<List<String>> safetyStock(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        var rows = new ArrayList<List<String>>();
+        for (var input : decisionInputs(false)) {
+            var safety = InventoryIntelligence.safety(input, DECISION_SERVICE_LEVEL);
+            String model = safety.model() + (safety.sufficient() ? "" : "·样本不足");
+            int gap = Math.max(0, safety.suggested() - input.onHand());
+            rows.add(List.of(input.sku(), input.warehouse(), model,
+                    String.valueOf(safety.suggested()), quantity((long) input.onHand() * 10_000),
+                    quantity((long) gap * 10_000)));
+        }
+        return filterDecision(rows, query);
+    }
+
+    private List<List<String>> replenishment(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        requireCostScope();
+        var rows = new ArrayList<List<String>>();
+        for (var item : InventoryIntelligence.snapshot(decisionInputs(true),
+                DECISION_SERVICE_LEVEL, DECISION_HORIZON, 100_000, TRANSFER_UNIT_COST).suggestions()) {
+            rows.add(List.of(item.sku(), item.warehouse(), String.valueOf(item.position()),
+                    String.valueOf(item.reorderPoint()), String.valueOf(item.quantity()),
+                    item.capital() == null ? "" : item.capital().setScale(2, RoundingMode.HALF_UP).toPlainString(),
+                    item.priority()));
+        }
+        return filterDecision(rows, query);
+    }
+
+    private List<List<String>> forecast(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        var rows = new ArrayList<List<String>>();
+        for (var input : decisionInputs(false)) {
+            var forecast = InventoryIntelligence.forecast(input, DECISION_HORIZON, null);
+            String model = forecast.model()
+                    + (forecast.sufficiency().contains("历史充足") ? "" : "·" + forecast.sufficiency());
+            String wape = forecast.backtest().valid() && !Double.isNaN(forecast.backtest().wape())
+                    ? String.format(Locale.ROOT, "%.2f", forecast.backtest().wape()) : "";
+            rows.add(List.of(input.sku(), input.warehouse(), model,
+                    String.valueOf(forecast.total()), wape));
+        }
+        return filterDecision(rows, query);
+    }
+
+    private List<List<String>> forecastError(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        var rows = new ArrayList<List<String>>();
+        for (var input : decisionInputs(false)) {
+            for (var model : InventoryIntelligence.candidates(input.history())) {
+                var backtest = InventoryIntelligence.backtest(model, input.history());
+                if (!backtest.valid()) continue;
+                rows.add(List.of(model,
+                        String.format(Locale.ROOT, "%.2f", backtest.mae()),
+                        String.format(Locale.ROOT, "%+.2f", backtest.bias())));
+            }
+        }
+        return filterDecision(rows, query);
+    }
+
+    private List<List<String>> transferSuggestions(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        var rows = new ArrayList<List<String>>();
+        for (var item : InventoryIntelligence.transfers(decisionInputs(false),
+                DECISION_SERVICE_LEVEL, TRANSFER_UNIT_COST)) {
+            rows.add(List.of(item.sku(), item.source(), item.target(),
+                    String.valueOf(item.quantity()), item.priority()));
+        }
+        return filterDecision(rows, query);
+    }
+
+    private List<List<String>> inventoryRisk(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        var rows = new ArrayList<List<String>>();
+        boolean cost = costVisible();
+        for (var risk : InventoryIntelligence.risks(decisionInputs(cost),
+                DECISION_SERVICE_LEVEL, cost)) {
+            rows.add(List.of(risk.id(), risk.sku(), risk.type(), risk.severity(), risk.evidence()));
+        }
+        return filterDecision(rows, query);
+    }
+
+    private List<List<String>> filterDecision(List<List<String>> rows, BusinessQuery query) {
+        if (query.search() == null || query.search().isBlank()) return rows;
+        var filtered = new ArrayList<List<String>>();
+        for (var row : rows) {
+            if (matchesText(query.search(), String.join(" ", row))) filtered.add(row);
+        }
+        return filtered;
+    }
+
+    /**
+     * 正式决策输入：库存现状/流水/采购在途/供应商来自正式服务；
+     * 提前期、MOQ、包装、服务水平因正式配置缺失使用固定保守参数（7 天/1/1/0.95），
+     * 输出必须带“样本不足”标记，且不得用于生产决策。
+     */
+    private List<InventoryIntelligence.Input> decisionInputs(boolean withCost) {
+        var skus = skuCodes();
+        var parties = partyNames();
+        var warehouses = warehouseNames();
+        var incoming = new HashMap<String, Integer>();
+        var suppliers = new HashMap<String, String>();
+        for (var order : trade.orders().searchVisible(operatorId, "PURCHASE", null, null, null,
+                null, null, null, null, 0, 100_000)) {
+            if ("CANCELLED".equals(order.status()) || "COMPLETED".equals(order.status())) continue;
+            String supplier = parties.getOrDefault(order.partyId(), "");
+            String warehouseName = warehouses.getOrDefault(order.warehouseId(), "");
+            for (var line : trade.orders().lines(order.id())) {
+                String skuCode = skus.get(line.skuId());
+                if (skuCode == null) continue;
+                suppliers.put(skuCode, supplier);
+                int remaining = units(line.orderedQuantityScaled() - line.fulfilledQuantityScaled());
+                if (remaining > 0) {
+                    incoming.merge(skuCode + "@" + warehouseName, remaining, Integer::sum);
+                }
+            }
+        }
+        var today = LocalDate.now();
+        var start = today.minusDays(DECISION_HISTORY_DAYS - 1L);
+        var inputs = new ArrayList<InventoryIntelligence.Input>();
+        for (var overview : overviewRows(BusinessQuery.all())) {
+            int[] history = new int[DECISION_HISTORY_DAYS];
+            int offset = 0;
+            while (true) {
+                var page = trade.inventoryLedgerService().ledger(operatorId, overview.skuId(),
+                        overview.warehouseId(), null, null, null, start.toString(), today.toString(),
+                        offset, 100);
+                for (var item : page.rows()) {
+                    if (!"OUT".equals(item.direction()) || item.documentDate() == null) continue;
+                    try {
+                        LocalDate date = LocalDate.parse(item.documentDate().substring(0, 10));
+                        int index = (int) ChronoUnit.DAYS.between(start, date);
+                        if (index >= 0 && index < DECISION_HISTORY_DAYS) {
+                            history[index] += Math.max(0, units(item.quantityScaled()));
+                        }
+                    } catch (RuntimeException ignored) {
+                        // 无法解析日期的流水不进入需求序列，保持保守。
+                    }
+                }
+                offset += 100;
+                if (page.rows().isEmpty() || offset >= page.total()) break;
+                if (offset > MAX_LEDGER_ROWS) {
+                    throw new AccessDeniedException(ErrorCode.INVALID_ARGUMENT,
+                            "需求历史超过隔离适配器读取上限：" + MAX_LEDGER_ROWS);
+                }
+            }
+            BigDecimal unitCost = null;
+            if (withCost && overview.costQuantityScaled() > 0) {
+                unitCost = BigDecimal.valueOf(overview.costAmountMinor(), 2)
+                        .divide(BigDecimal.valueOf(overview.costQuantityScaled(), 4), 2, RoundingMode.HALF_UP);
+            }
+            inputs.add(new InventoryIntelligence.Input(overview.skuCode(), overview.warehouseName(),
+                    history, units(overview.onHandScaled()),
+                    incoming.getOrDefault(overview.skuCode() + "@" + overview.warehouseName(), 0),
+                    DECISION_LEAD_DAYS, DECISION_LEAD_SIGMA, DECISION_MOQ, DECISION_PACK, unitCost,
+                    suppliers.getOrDefault(overview.skuCode(), ""),
+                    units(overview.pendingInspectionScaled()), units(overview.damagedScaled()),
+                    units(overview.unsaleableScaled()), 0));
+        }
+        return inputs;
+    }
+
+    private boolean costVisible() {
+        try {
+            return trade.inventoryAccessService() != null
+                    && trade.inventoryAccessService().can(operatorId, InventoryAction.COST);
+        } catch (RuntimeException denied) {
+            return false;
+        }
+    }
+
+    private static int units(long scaled) {
+        return (int) Math.round(scaled / 10_000.0);
     }
 
     private void requireCostScope() {

@@ -48,7 +48,7 @@ class DatasetBrowserStageTest {
                 stage.toFront();
                 return view;
             });
-            assertEquals(19, browser.datasetCount());
+            assertEquals(25, browser.datasetCount());
             fx(() -> {
                 for (var id : browser.datasetIds()) {
                     browser.selectDataset(id);

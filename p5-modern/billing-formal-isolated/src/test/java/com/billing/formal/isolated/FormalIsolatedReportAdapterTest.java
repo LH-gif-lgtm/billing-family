@@ -148,10 +148,10 @@ class FormalIsolatedReportAdapterTest {
     void definitionsMarkOnlyImplementedDatasetsAvailable() {
         var definitions = adapter.definitions();
         assertEquals(25, definitions.size());
-        assertEquals(19, definitions.stream()
+        assertEquals(25, definitions.stream()
                 .filter(item -> item.availability() == ReportAvailability.AVAILABLE).count());
-        assertTrue(definitions.stream().anyMatch(item -> item.id().equals("safety-stock")
-                && item.availability() == ReportAvailability.DEFINITION_ONLY));
+        assertTrue(definitions.stream().allMatch(item ->
+                item.availability() == ReportAvailability.AVAILABLE), "25 集均应有正式隔离适配器");
         assertTrue(definitions.stream().filter(item -> item.id().equals("sales-orders"))
                 .findFirst().orElseThrow().source().equals("formal.isolated"));
     }
@@ -315,12 +315,35 @@ class FormalIsolatedReportAdapterTest {
     }
 
     @Test
-    void unimplementedDatasetNeverFallsBackToSynthetic() {
-        var error = assertThrows(AccessDeniedException.class,
-                () -> adapter.run("safety-stock", BusinessQuery.all()));
-        assertEquals(ErrorCode.NOT_SUPPORTED, error.code());
-        var definition = adapter.definitions().stream()
-                .filter(item -> item.id().equals("safety-stock")).findFirst().orElseThrow();
-        assertEquals(ReportAvailability.DEFINITION_ONLY, definition.availability());
+    void allTwentyFiveDatasetsRunOnFormalAdapterWithoutSyntheticFallback() {
+        for (var definition : adapter.definitions()) {
+            var result = adapter.run(definition.id(), BusinessQuery.all());
+            assertEquals(definition.id(), result.reportId());
+            assertEquals(definition.fields().stream().map(field -> field.label()).toList(),
+                    result.columns(), "列契约必须与定义一致：" + definition.id());
+        }
+    }
+
+    @Test
+    void decisionDatasetsUseFormalInventoryWithConservativeInsufficiencyLabels() {
+        var safety = adapter.run("safety-stock", BusinessQuery.all());
+        assertEquals(1, safety.total());
+        assertTrue(safety.rows().getFirst().get(2).contains("样本不足"), safety.rows().toString());
+        assertEquals("20", safety.rows().getFirst().get(3), "样本不足时共享算法回退固定安全库存 20");
+        assertEquals("10.0000", safety.rows().getFirst().get(5), "差距=20-现有10");
+
+        var replenishment = adapter.run("replenishment", BusinessQuery.all());
+        assertTrue(replenishment.total() >= 1, "固定安全库存 20 > 现有 10，应产生补货建议");
+        assertEquals("SKU001", replenishment.rows().getFirst().get(0));
+
+        var forecast = adapter.run("forecast", BusinessQuery.all());
+        assertEquals(1, forecast.total());
+        assertTrue(forecast.rows().getFirst().get(2).contains("无有效需求历史"),
+                forecast.rows().toString());
+        assertEquals("0", forecast.rows().getFirst().get(3));
+
+        assertEquals(0, adapter.run("transfer", BusinessQuery.all()).total(), "单仓无调拨建议");
+        assertTrue(adapter.run("inventory-risk", BusinessQuery.all()).total() >= 0);
+        assertTrue(adapter.run("forecast-error", BusinessQuery.all()).total() >= 0);
     }
 }

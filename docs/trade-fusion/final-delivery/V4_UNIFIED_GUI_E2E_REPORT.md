@@ -13,16 +13,16 @@
 |---|---|---|
 | 商贸经营 | 正式 `trade_workbench.fxml` / `TradeWorkbenchController` | 正式 `TradeServices` + 隔离 SQLite |
 | 财务分析 | 正式 `reports.fxml` / `ReportCenterController` | 正式服务（账龄/毛利/凭证/家庭报表） |
-| 数据集（19） | `DatasetBrowser` + `ReportWorkspace` | `FormalIsolatedReportAdapter` → 正式服务 |
+| 数据集（25） | `DatasetBrowser` + `ReportWorkspace` | `FormalIsolatedReportAdapter` → 正式服务（6 决策集含保守参数标注） |
 
 ## 2. 真实 Stage 验收（`UnifiedIsolatedStageTest` 1/1）
 
 - 真实 JavaFX Stage 加载 1600×960；断言 `TabPane` 3 个 Tab；
 - 正式 FXML 页面无加载错误（`#unified-load-error` 不存在）；
-- 数据集 Tab 19 个可用数据集；`party-summary` 渲染 2 行，合计 500.00/300.00；
+- 数据集 Tab 25 个可用数据集；`party-summary` 渲染 2 行，合计 500.00/300.00；
 - **跨模块闭环**：`sales-orders` 初始 1 行 → 通过正式 `TradeOrderService` 创建新销售订单 →
   同一 GUI `refresh()` 后 2 行，证明现代数据集读取的是正式服务事实，而非静态夹具；
-- 独立 `DatasetBrowserStageTest`：真实 Stage 逐集渲染 19 个数据集，`inventory-ledger` 1 行、
+- 独立 `DatasetBrowserStageTest`：真实 Stage 逐集渲染 25 个数据集，`inventory-ledger` 1 行、
   导出预览 3 行（party-summary）。
 
 ## 3. 与既有正式 GUI E2E 的关系
@@ -38,8 +38,8 @@
 | 项 | 状态 |
 |---|---|
 | 现代浏览器写操作 | 只读；业务写入仍由正式商贸工作台完成 |
-| 智能库存 6 数据集 | 未接入：正式历史需求/提前期/MOQ/包装/服务水平输入模型缺失 |
-| 25/25 全部 GUI | 19/25；6 集 `DEFINITION_ONLY` |
+| 智能库存 6 数据集 | 已接入隔离适配；提前期/MOQ/包装/服务水平为固定保守参数并标注数据不足，生产决策需政策配置 |
+| 25/25 全部 GUI | 25/25（dev 浏览器逐集渲染）；生产 UI 未接线 |
 | 正式产品入口 | 未改变；统一隔离应用为 dev-only，不进入 ZIP |
 | 真实数据 | `FORMAL_USER_DATA_NOT_CONNECTED`；未访问真实账本 |
 

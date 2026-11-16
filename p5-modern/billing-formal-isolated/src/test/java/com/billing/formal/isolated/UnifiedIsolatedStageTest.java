@@ -54,7 +54,7 @@ class UnifiedIsolatedStageTest {
                     "正式 FXML 页面加载失败：" + (root.lookup("#unified-load-error") == null
                             ? "" : ((javafx.scene.control.Label) root.lookup("#unified-load-error")).getText()));
             tabs.getSelectionModel().select(2);
-            assertEquals(19, app.datasetBrowser().datasetCount());
+            assertEquals(25, app.datasetBrowser().datasetCount());
             app.datasetBrowser().selectDataset("party-summary");
             assertEquals(2, app.datasetBrowser().visibleRowCount());
 

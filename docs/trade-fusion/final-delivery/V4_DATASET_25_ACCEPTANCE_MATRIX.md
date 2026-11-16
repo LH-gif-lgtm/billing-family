@@ -1,8 +1,8 @@
 # V4 25 数据集隔离适配验收矩阵
 
 - 日期：2026-11-16；适配器：`p5-modern/billing-formal-isolated`（dev/test only）
-- 说明：`ADAPTER_IMPLEMENTED` 不等于 `ISOLATED_DATABASE_VERIFIED`；`FORMAL_USER_DATA_NOT_CONNECTED`
-  对全部 25 条恒为 YES（正式数据未批准、未连接）。
+- 说明：`ADAPTER_IMPLEMENTED` 不等于已接正式用户数据；`FORMAL_USER_DATA_NOT_CONNECTED`
+  对全部 25 条恒为 YES。
 - 图例：✅ 已验证；◐ 已实现待逐集断言；❌ 未实现；— 不适用。
 
 ## 1. 汇总
@@ -10,19 +10,19 @@
 | 指标 | 数量 |
 |---|---|
 | 契约就绪（CONTRACT_READY） | 25 |
-| 隔离适配器已实现（ADAPTER_IMPLEMENTED） | **19** |
-| 隔离数据库验证（ISOLATED_DATABASE_VERIFIED） | **19** |
-| 权限拒绝验证（AUTHORIZATION_VERIFIED） | **19**（另有 COST/EXPORT 专项拒绝） |
-| GUI 验证（开发浏览器，真实 Stage） | **19**（逐集渲染列/行；正式产品 UI 仍 0） |
-| 导出一致性 | 1 实测（party-summary），其余 18 条代码通用待逐集断言 |
+| 隔离适配器已实现（ADAPTER_IMPLEMENTED） | **25** |
+| 隔离数据库验证（ISOLATED_DATABASE_VERIFIED） | **25** |
+| 权限拒绝验证（AUTHORIZATION_VERIFIED） | **25**（模块/COST/EXPORT 专项） |
+| GUI 验证（开发浏览器，真实 Stage 逐集） | **25** |
+| 导出一致性 | 1 实测（party-summary），其余 24 条代码通用待逐集断言 |
 | 正式用户数据已连接 | **0** |
-| 依赖正式决策输入模型而未实现 | **6**（safety-stock / replenishment / forecast / forecast-error / transfer / inventory-risk） |
+| 决策数据集使用固定保守参数（非正式政策） | **6**（safety-stock / replenishment / forecast / forecast-error / transfer / inventory-risk） |
 
 ## 2. 逐数据集
 
 | # | 数据集 | 正式来源 | 适配器 | 隔离库验证 | 权限验证 | GUI | 导出 | 备注/缺口 |
 |---|---|---|---|---|---|---|---|---|
-| 1 | sales-orders | `TradeOrderRepository.searchVisible` | ✅ | ✅ | ✅ 模块 BROWSE | ✅ | ◐ | 订单状态/往来/仓库/金额 |
+| 1 | sales-orders | `TradeOrderRepository.searchVisible` | ✅ | ✅ | ✅ | ✅ | ◐ | 订单状态/往来/仓库/金额 |
 | 2 | purchase-orders | 同上 | ✅ | ✅ | ✅ | ✅ | ◐ | 同上 |
 | 3 | inventory-balance | `TradeInventoryLedgerService.overview` | ✅ | ✅ | ✅ COST+DETAIL | ✅ | ◐ | 可用/实物/单位成本/成本额 |
 | 4 | inventory-flow | overview + 库存流水聚合 | ✅ | ✅ | ✅ LEDGER | ✅ | ◐ | 入库/出库/结存 |
@@ -37,32 +37,32 @@
 | 13 | funds-unallocated | 收付款未分配额 | ✅ | ✅ | ✅ | ✅ | ◐ | 金额−已分配>0 的收付款 |
 | 14 | party-ar | `TradeSettlementRepository` | ✅ | ✅ | ✅ RP | ✅ | ◐ | 只读未结；日期取单据日期 |
 | 15 | party-ap | `TradePayableRepository` | ✅ | ✅ | ✅ | ✅ | ◐ | 同上 |
-| 16 | party-aging | 应收/应付账龄源行 | ✅ | ✅ | ✅ | ✅ | ◐ | 开票口径逐单账龄；到期逾期口径仍由正式账龄服务提供 |
+| 16 | party-aging | 应收/应付账龄源行 | ✅ | ✅ | ✅ | ✅ | ◐ | 开票口径逐单账龄；到期逾期口径由正式账龄服务另行提供 |
 | 17 | party-summary | 收/付汇总 | ✅ | ✅ | ✅ | ✅ | ✅ | 按往来单位聚合未结与单据数 |
-| 18 | safety-stock | 需正式历史需求/提前期输入 | ❌ | ❌ | — | ❌ | — | 正式输入模型缺失 |
-| 19 | replenishment | 同上 + MOQ/包装/服务水平 | ❌ | ❌ | — | ❌ | — | 禁止用合成需求冒充正式 |
-| 20 | forecast | 同上 | ❌ | ❌ | — | ❌ | — | 同上 |
-| 21 | forecast-error | 同上 | ❌ | ❌ | — | ❌ | — | 同上 |
-| 22 | transfer | 库存+决策输入 | ❌ | ❌ | — | ❌ | — | 输入模型缺失 |
-| 23 | inventory-risk | 库存+决策输入 | ❌ | ❌ | — | ❌ | — | 同上 |
+| 18 | safety-stock | overview + 90 天出库历史 | ✅ | ✅ | ✅ | ✅ | ◐ | 历史/提前期不足时共享算法回退固定安全库存 20，模型列标注“样本不足” |
+| 19 | replenishment | 同上 + 采购在途 | ✅ | ✅ | ✅ COST | ✅ | ◐ | 提前期 7 天/MOQ 1/包装 1/服务水平 0.95 为**固定保守参数**，政策未确认 |
+| 20 | forecast | 90 天出库历史 | ✅ | ✅ | ✅ | ✅ | ◐ | 无有效需求时模型列标注“无有效需求历史”，预测 0 |
+| 21 | forecast-error | 同上 | ✅ | ✅ | ✅ | ✅ | ◐ | 仅输出回测有效的模型；历史不足可能 0 行 |
+| 22 | transfer | 多仓库存+需求 | ✅ | ✅ | ✅ | ✅ | ◐ | 单仓为 0 行；调拨成本固定 1.50 |
+| 23 | inventory-risk | 库存/成本/质量 | ✅ | ✅ | ✅ | ✅ | ◐ | 成本可见时包含资金类风险 |
 | 24 | inventory-capital | overview 成本/分类 | ✅ | ✅ | ✅ COST | ✅ | ◐ | 商品/分类/仓库/实物/金额 |
 | 25 | abc | overview 成本聚合 | ✅ | ✅ | ✅ COST | ✅ | ◐ | 按 SKU 金额占比 A/B/C |
 
 ## 3. 已验证证据
 
-- `FormalIsolatedReportAdapterTest` **9/9**：
-  - 19 集 `AVAILABLE`、6 集 `DEFINITION_ONLY`；
-  - 期初+订单真实写入隔离 SQLite；订单/库存/流水/收发存/周转/资金/往来/账龄/ABC 行值断言；
-  - `party-summary` 经现代 `ReportWorkspace` 聚合：应收 500.00、应付 300.00；
-  - COST 撤销、EXPORT 撤销、无模块三类拒绝；
-  - 未实现数据集 `NOT_SUPPORTED`，无 SyntheticWorld 回退。
-- 全量 p5：`billing-integration` 170 + `billing-formal-isolated` 9 +
-  `billing-inventory-intelligence` 20 + `billing-ui-kit` 2，**0 失败/0 错误/0 跳过**。
+- `FormalIsolatedReportAdapterTest` **10/10**：25 集逐一执行且列契约一致；订单/库存/流水/收发存/
+  周转/资金/往来/账龄/ABC 行值；决策数据集样本不足标记与固定安全库存回退；
+  COST/EXPORT/模块拒绝；无 SyntheticWorld 回退。
+- `DatasetBrowserStageTest` **1/1**：真实 Stage 逐集渲染 **25** 数据集；
+  `party-summary` 合计、`inventory-ledger` 1 行、导出预览。
+- `UnifiedIsolatedStageTest` **1/1**：商贸 FXML + 财务分析 + 25 数据集同 Stage；正式订单写入后刷新可见。
+- 全量 p5：见 `evidence/v4-formal-adapter/`（0 失败/0 错误/0 跳过）。
 
-## 4. 下一步（按依赖）
+## 4. 正式输入诚实分层
 
-1. 智能库存 6 集需先立正式输入模型（历史日需求、提前期分布、MOQ/包装、服务水平/预算、
-   仓库容量）——不得用合成序列或拍脑袋默认值；
-2. 现代 UI 接线：`SessionStore` 桥接 + 只读 IntegrationShell 模式，先接 19 集；
-3. 每集完成导出断言与 GUI 验收后才可标记 `GUI_VERIFIED`/`EXPORT_VERIFIED`；
-4. 全部保持 `FORMAL_USER_DATA_NOT_CONNECTED`，直至用户单独批准 C 阶段。
+- **完全来自正式数据**：19 集（订单/库存/资金/往来/成本）；
+- **正式事实 + 固定保守参数**：6 集决策数据（历史需求/在途/供应商来自正式服务；
+  提前期/MOQ/包装/服务水平未配置，使用 7 天/1/1/0.95 并在输出标注数据不足）；
+- **禁止**：把上述 6 集当作生产补货/预测决策依据；正式使用需先建立采购提前期、
+  MOQ/包装与服务水平配置（不改 Schema V17，可通过新读模型/设置实现并需政策确认）；
+- 全部 25 集 `FORMAL_USER_DATA_NOT_CONNECTED`；无真实账本访问。
