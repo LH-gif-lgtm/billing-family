@@ -150,4 +150,18 @@ class ReportWorkspaceTest {
         assertEquals("A · 星港主仓", preview.groups().getFirst().key());
         assertEquals(8, preview.matchedRows());
     }
+
+    @Test void aggregationNeverIncludesUnauthorizedWarehouseRows() {
+        login("管理员");
+        var all = workspace.preview(plan("sales-orders", List.of("单号", "金额"),
+                "", "", true, true), 0);
+        login("A 仓操作员");
+        var limited = workspace.preview(plan("sales-orders", List.of("单号", "金额"),
+                "", "", true, true), 0);
+        assertTrue(limited.matchedRows() < all.matchedRows(), "受限身份可见行数必须更少");
+        assertTrue(limited.grandTotal().compareTo(all.grandTotal()) < 0,
+                "合计不得先对全账本求和再隐藏无权限明细");
+        assertEquals(0, limited.groups().getFirst().subtotal()
+                .compareTo(limited.grandTotal()), "分组小计与全表合计必须同口径");
+    }
 }

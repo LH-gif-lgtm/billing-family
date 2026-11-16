@@ -557,16 +557,27 @@ public final class ShowcaseView extends BorderPane {
                 table.getItems().setAll(preview.pageRows().stream()
                         .map(values -> new Record((Runnable) null, values.toArray(String[]::new))).toList());
                 var groupText = new StringBuilder();
+                var labelOf = (java.util.function.Function<String, String>) key -> definition.fields().stream()
+                        .filter(field -> field.key().equals(key)).map(field -> field.label())
+                        .findFirst().orElse(key);
                 if (preview.subtotalIncluded() && preview.groups().size() > 1) {
                     for (var item : preview.groups()) {
-                        groupText.append(item.key()).append(" · 小计 ").append(Kit.money(item.subtotal()))
+                        var parts = item.subtotals().entrySet().stream()
+                                .map(entry -> labelOf.apply(entry.getKey()) + " " + Kit.money(entry.getValue()))
+                                .toList();
+                        groupText.append(item.key()).append(" · 小计 ")
+                                .append(parts.isEmpty() ? Kit.money(item.subtotal()) : String.join(" / ", parts))
                                 .append("  ");
                     }
                 }
+                var totalParts = preview.totals().entrySet().stream()
+                        .map(entry -> labelOf.apply(entry.getKey()) + " " + Kit.money(entry.getValue()))
+                        .toList();
                 summary.setText("共 " + preview.matchedRows() + " 行 · 第 " + (preview.page() + 1)
                         + "/" + preview.pages() + " 页" + (groupText.isEmpty() ? "" : " · " + groupText));
                 totalLabel.setText(preview.totalIncluded()
-                        ? "全表合计 " + Kit.money(preview.grandTotal()) : "");
+                        ? "全表合计 " + (totalParts.isEmpty()
+                            ? Kit.money(preview.grandTotal()) : String.join(" / ", totalParts)) : "");
                 host.getChildren().setAll(table);
             } catch (AccessDeniedException error) {
                 host.getChildren().setAll(States.denied(error.getMessage(), "错误代码：" + error.code()));

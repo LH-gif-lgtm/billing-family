@@ -9,8 +9,24 @@ import java.util.List;
 public final class ReportCatalog {
     private ReportCatalog() {}
 
-    private static FieldMeta f(String key, String label, String type, boolean cost) {
-        return new FieldMeta(key, label, type, List.of("包含", "等于", "不等于", "大于", "小于"), cost);
+    private static final List<String> FILTER_OPS =
+            List.of("包含", "等于", "不等于", "大于", "大于等于", "小于", "小于等于");
+
+    private static FieldMeta text(String key, String label) {
+        return new FieldMeta(key, label, "TEXT", FILTER_OPS, false, Aggregation.NONE);
+    }
+
+    private static FieldMeta money(String key, String label, boolean cost) {
+        return new FieldMeta(key, label, "MONEY", FILTER_OPS, cost, Aggregation.SUM);
+    }
+
+    private static FieldMeta quantity(String key, String label) {
+        return new FieldMeta(key, label, "INT", FILTER_OPS, false, Aggregation.SUM);
+    }
+
+    /** 显式不可加总：单价、比率、账龄、占比、金额均值等，只能逐行查看。 */
+    private static FieldMeta none(String key, String label, String type) {
+        return new FieldMeta(key, label, type, FILTER_OPS, false, Aggregation.NONE);
     }
 
     private static ReportDefinition def(String id, String title, boolean cost, boolean wh,
@@ -18,71 +34,67 @@ public final class ReportCatalog {
         var sortable = new ArrayList<String>();
         fields.forEach(field -> sortable.add(field.key()));
         return new ReportDefinition(id, title, "synthetic.integration", cost, wh, true, fields,
-                List.of(groupable), sortable, "金额列求和，其余列不求和", ReportAvailability.AVAILABLE);
+                List.of(groupable), sortable,
+                "字段语义显式声明聚合：SUM 参与小计/合计，NONE 不参与；禁止按列位置推断",
+                ReportAvailability.AVAILABLE);
     }
 
     public static List<ReportDefinition> definitions() {
-        List<FieldMeta> order = List.of(f("number", "单号", "TEXT", false), f("party", "往来单位", "TEXT", false),
-                f("warehouse", "仓库", "TEXT", false), f("status", "状态", "TEXT", false),
-                f("amount", "金额", "MONEY", false));
-        List<FieldMeta> balance = List.of(f("sku", "商品编号", "TEXT", false), f("warehouse", "仓库", "TEXT", false),
-                f("onHand", "可用", "INT", false), f("physical", "实物", "INT", false),
-                f("unitCost", "单位成本", "MONEY", true), f("costValue", "库存成本", "MONEY", true));
-        List<FieldMeta> flow = List.of(f("sku", "商品编号", "TEXT", false), f("warehouse", "仓库", "TEXT", false),
-                f("inQty", "入库数量", "INT", false), f("outQty", "出库数量", "INT", false),
-                f("closing", "期末结存", "INT", false));
-        List<FieldMeta> ledger = List.of(f("type", "类型", "TEXT", false), f("sku", "商品编号", "TEXT", false),
-                f("warehouse", "仓库", "TEXT", false), f("quantity", "数量", "INT", false),
-                f("reference", "单据", "TEXT", false));
-        List<FieldMeta> turnover = List.of(f("sku", "商品编号", "TEXT", false), f("warehouse", "仓库", "TEXT", false),
-                f("outQty", "出库数量", "INT", false), f("closing", "期末结存", "INT", false),
-                f("turnover", "周转率", "DECIMAL", false), f("days", "周转天数", "DECIMAL", false));
-        List<FieldMeta> anomaly = List.of(f("sku", "商品编号", "TEXT", false), f("warehouse", "仓库", "TEXT", false),
-                f("available", "可用", "INT", false), f("kind", "异常类型", "TEXT", false),
-                f("detail", "说明", "TEXT", false));
-        List<FieldMeta> accounts = List.of(f("account", "账户", "TEXT", false), f("inflow", "收入合计", "MONEY", true),
-                f("outflow", "支出合计", "MONEY", true), f("balance", "当前余额", "MONEY", true));
-        List<FieldMeta> funds = List.of(f("id", "流水号", "TEXT", false), f("reference", "关联单据", "TEXT", false),
-                f("amount", "金额", "MONEY", true), f("description", "说明", "TEXT", false));
-        List<FieldMeta> settlement = List.of(f("id", "流水号", "TEXT", false), f("kind", "类型", "TEXT", false),
-                f("amount", "金额", "MONEY", true), f("description", "说明", "TEXT", false));
-        List<FieldMeta> writeoff = List.of(f("id", "单据", "TEXT", false), f("party", "往来单位", "TEXT", false),
-                f("kind", "类型", "TEXT", false), f("original", "原始金额", "MONEY", true),
-                f("settled", "已核销", "MONEY", true), f("remaining", "未结金额", "MONEY", true),
-                f("progress", "核销进度", "DECIMAL", false));
-        List<FieldMeta> unallocated = List.of(f("id", "单据", "TEXT", false), f("party", "往来单位", "TEXT", false),
-                f("type", "类型", "TEXT", false), f("amount", "金额", "MONEY", true),
-                f("unused", "未使用", "MONEY", true));
-        List<FieldMeta> party = List.of(f("id", "单据", "TEXT", false), f("party", "往来单位", "TEXT", false),
-                f("remaining", "未结金额", "MONEY", true), f("date", "开票日期", "DATE", false));
-        List<FieldMeta> aging = List.of(f("id", "单据", "TEXT", false), f("party", "往来单位", "TEXT", false),
-                f("remaining", "未结金额", "MONEY", true), f("ageDays", "账龄天数", "INT", false),
-                f("bucket", "账龄区间", "TEXT", false));
-        List<FieldMeta> summary = List.of(f("party", "往来单位", "TEXT", false), f("arOpen", "应收未结", "MONEY", true),
-                f("apOpen", "应付未结", "MONEY", true), f("count", "单据数", "INT", false));
-        List<FieldMeta> safety = List.of(f("sku", "商品编号", "TEXT", false), f("warehouse", "仓库", "TEXT", false),
-                f("model", "模型", "TEXT", false), f("safety", "安全库存", "INT", false),
-                f("onHand", "现有", "INT", false), f("gap", "差距", "INT", false));
-        List<FieldMeta> replenish = List.of(f("sku", "商品编号", "TEXT", false), f("warehouse", "仓库", "TEXT", false),
-                f("position", "库存位置", "INT", false), f("rop", "补货点", "INT", false),
-                f("quantity", "建议数量", "INT", false), f("capital", "预计金额", "MONEY", true),
-                f("priority", "优先级", "TEXT", false));
-        List<FieldMeta> forecast = List.of(f("sku", "商品编号", "TEXT", false), f("warehouse", "仓库", "TEXT", false),
-                f("model", "模型", "TEXT", false), f("total", "预测总量", "INT", false),
-                f("wape", "WAPE", "DECIMAL", false));
-        List<FieldMeta> error = List.of(f("model", "模型", "TEXT", false), f("mae", "MAE", "DECIMAL", false),
-                f("bias", "Bias", "DECIMAL", false));
-        List<FieldMeta> transfer = List.of(f("sku", "商品编号", "TEXT", false), f("source", "来源仓", "TEXT", false),
-                f("target", "目标仓", "TEXT", false), f("quantity", "数量", "INT", false),
-                f("priority", "优先级", "TEXT", false));
-        List<FieldMeta> risk = List.of(f("id", "风险 ID", "TEXT", false), f("sku", "商品编号", "TEXT", false),
-                f("type", "风险类型", "TEXT", false), f("severity", "等级", "TEXT", false),
-                f("evidence", "证据", "TEXT", false));
-        List<FieldMeta> capital = List.of(f("sku", "商品编号", "TEXT", false), f("category", "商品分类", "TEXT", false),
-                f("warehouse", "仓库", "TEXT", false), f("physical", "实物数量", "INT", false),
-                f("value", "库存金额", "MONEY", true));
-        List<FieldMeta> abc = List.of(f("sku", "商品编号", "TEXT", false), f("value", "库存金额", "MONEY", true),
-                f("share", "占比", "DECIMAL", false), f("grade", "ABC", "TEXT", false));
+        List<FieldMeta> order = List.of(text("number", "单号"), text("party", "往来单位"),
+                text("warehouse", "仓库"), text("status", "状态"), money("amount", "金额", false));
+        List<FieldMeta> balance = List.of(text("sku", "商品编号"), text("warehouse", "仓库"),
+                quantity("onHand", "可用"), quantity("physical", "实物"),
+                none("unitCost", "单位成本", "MONEY"), money("costValue", "库存成本", true));
+        List<FieldMeta> flow = List.of(text("sku", "商品编号"), text("warehouse", "仓库"),
+                quantity("inQty", "入库数量"), quantity("outQty", "出库数量"),
+                quantity("closing", "期末结存"));
+        List<FieldMeta> ledger = List.of(text("type", "类型"), text("sku", "商品编号"),
+                text("warehouse", "仓库"), quantity("quantity", "数量"), text("reference", "单据"));
+        List<FieldMeta> turnover = List.of(text("sku", "商品编号"), text("warehouse", "仓库"),
+                quantity("outQty", "出库数量"), quantity("closing", "期末结存"),
+                none("turnover", "周转率", "DECIMAL"), none("days", "周转天数", "DECIMAL"));
+        List<FieldMeta> anomaly = List.of(text("sku", "商品编号"), text("warehouse", "仓库"),
+                none("available", "可用", "INT"), text("kind", "异常类型"), text("detail", "说明"));
+        List<FieldMeta> accounts = List.of(text("account", "账户"), money("inflow", "收入合计", true),
+                money("outflow", "支出合计", true), money("balance", "当前余额", true));
+        List<FieldMeta> funds = List.of(text("id", "流水号"), text("reference", "关联单据"),
+                money("amount", "金额", true), text("description", "说明"));
+        List<FieldMeta> settlement = List.of(text("id", "流水号"), text("kind", "类型"),
+                money("amount", "金额", true), text("description", "说明"));
+        List<FieldMeta> writeoff = List.of(text("id", "单据"), text("party", "往来单位"),
+                text("kind", "类型"), money("original", "原始金额", true),
+                money("settled", "已核销", true), money("remaining", "未结金额", true),
+                none("progress", "核销进度", "DECIMAL"));
+        List<FieldMeta> unallocated = List.of(text("id", "单据"), text("party", "往来单位"),
+                text("type", "类型"), money("amount", "金额", true), money("unused", "未使用", true));
+        List<FieldMeta> party = List.of(text("id", "单据"), text("party", "往来单位"),
+                money("remaining", "未结金额", true), none("date", "开票日期", "DATE"));
+        List<FieldMeta> aging = List.of(text("id", "单据"), text("party", "往来单位"),
+                money("remaining", "未结金额", true), none("ageDays", "账龄天数", "INT"),
+                text("bucket", "账龄区间"));
+        List<FieldMeta> summary = List.of(text("party", "往来单位"), money("arOpen", "应收未结", true),
+                money("apOpen", "应付未结", true), quantity("count", "单据数"));
+        List<FieldMeta> safety = List.of(text("sku", "商品编号"), text("warehouse", "仓库"),
+                text("model", "模型"), quantity("safety", "安全库存"),
+                quantity("onHand", "现有"), quantity("gap", "差距"));
+        List<FieldMeta> replenish = List.of(text("sku", "商品编号"), text("warehouse", "仓库"),
+                quantity("position", "库存位置"), quantity("rop", "补货点"),
+                quantity("quantity", "建议数量"), money("capital", "预计金额", true),
+                text("priority", "优先级"));
+        List<FieldMeta> forecast = List.of(text("sku", "商品编号"), text("warehouse", "仓库"),
+                text("model", "模型"), quantity("total", "预测总量"),
+                none("wape", "WAPE", "DECIMAL"));
+        List<FieldMeta> error = List.of(text("model", "模型"), none("mae", "MAE", "DECIMAL"),
+                none("bias", "Bias", "DECIMAL"));
+        List<FieldMeta> transfer = List.of(text("sku", "商品编号"), text("source", "来源仓"),
+                text("target", "目标仓"), quantity("quantity", "数量"), text("priority", "优先级"));
+        List<FieldMeta> risk = List.of(text("id", "风险 ID"), text("sku", "商品编号"),
+                text("type", "风险类型"), text("severity", "等级"), text("evidence", "证据"));
+        List<FieldMeta> capital = List.of(text("sku", "商品编号"), text("category", "商品分类"),
+                text("warehouse", "仓库"), quantity("physical", "实物数量"),
+                money("value", "库存金额", true));
+        List<FieldMeta> abc = List.of(text("sku", "商品编号"), money("value", "库存金额", true),
+                none("share", "占比", "DECIMAL"), text("grade", "ABC"));
         return List.of(
                 def("sales-orders", "销售订单", false, true, order, "warehouse", "status"),
                 def("purchase-orders", "采购订单", false, true, order, "warehouse", "status"),

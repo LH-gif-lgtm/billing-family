@@ -201,8 +201,20 @@ public final class Contracts {
         List<ForecastView> forecasts(int horizon);
     }
 
-    public record FieldMeta(String key, String label, String type, List<String> operators, boolean costSensitive) {
-        public FieldMeta { operators = List.copyOf(operators); }
+    /** 字段级聚合语义：由报表定义显式声明，禁止按列位置推断。 */
+    public enum Aggregation { SUM, COUNT, COUNT_DISTINCT, AVERAGE, MIN, MAX, NONE }
+
+    public record FieldMeta(String key, String label, String type, List<String> operators,
+                            boolean costSensitive, Aggregation aggregation) {
+        public FieldMeta {
+            operators = List.copyOf(operators);
+            aggregation = aggregation == null ? Aggregation.NONE : aggregation;
+        }
+        /** 兼容旧定义：未声明聚合语义时按 NONE 处理，绝不猜测。 */
+        public FieldMeta(String key, String label, String type, List<String> operators,
+                         boolean costSensitive) {
+            this(key, label, type, operators, costSensitive, Aggregation.NONE);
+        }
     }
 
     public enum ReportAvailability { AVAILABLE, DEFINITION_ONLY }
