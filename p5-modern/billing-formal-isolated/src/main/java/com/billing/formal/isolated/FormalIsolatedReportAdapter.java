@@ -196,7 +196,7 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
     private List<List<String>> inventoryLedger(BusinessQuery query) {
         require(TradeModule.INVENTORY, TradeOperation.BROWSE);
         var rows = new ArrayList<List<String>>();
-        for (var overview : overviewRows(query)) {
+        for (var overview : overviewRows(BusinessQuery.all())) {
             int offset = 0;
             while (true) {
                 var page = trade.inventoryLedgerService().ledger(operatorId, overview.skuId(),
@@ -214,7 +214,7 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
                 }
             }
         }
-        return rows;
+        return filterDecision(rows, query);
     }
 
     private List<List<String>> inventoryFlow(BusinessQuery query) {
@@ -576,9 +576,10 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
             String description = entryLabel(entry.entryType())
                     + (entry.partyId() == null ? "" : " · " + parties.getOrDefault(entry.partyId(),
                     "#" + entry.partyId()));
-            if (!matchesText(query.search(), reference + description + entry.entryType())) continue;
+            String displayId = entry.entryType() + "-" + entry.entryId();
+            if (!matchesText(query.search(), displayId + reference + description + entry.entryType())) continue;
             long signed = "OUT".equals(entry.direction()) ? -entry.amountMinor() : entry.amountMinor();
-            rows.add(List.of(entry.entryType() + "-" + entry.entryId(), reference,
+            rows.add(List.of(displayId, reference,
                     money(signed), description));
         }
         return rows;

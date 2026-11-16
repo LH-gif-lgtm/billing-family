@@ -40,34 +40,9 @@ public final class UnifiedIsolatedApp extends Application {
     /** 构建统一根节点；测试可直接调用。 */
     public Parent build(Path home) {
         ledger = IsolatedLedgerBootstrap.open(home);
-        var tabs = new TabPane();
-        tabs.setId("unified-tabs");
-        tabs.getTabs().add(tab("商贸经营", "/fxml/trade_workbench.fxml"));
-        tabs.getTabs().add(tab("财务分析", "/fxml/reports.fxml"));
         browser = new DatasetBrowser(ledger.adapter());
-        var datasetTab = new Tab("数据集（19）", browser);
-        datasetTab.setId("unified-dataset-tab");
-        tabs.getTabs().add(datasetTab);
-        var root = new BorderPane(tabs);
-        var styles = new String[]{"theme-light.css", "base.css"};
-        for (var style : styles) {
-            var url = getClass().getResource("/css/" + style);
-            if (url != null) root.getStylesheets().add(url.toExternalForm());
-        }
-        return root;
-    }
-
-    private Tab tab(String title, String resource) {
-        try {
-            var url = getClass().getResource(resource);
-            if (url == null) throw new IOException("missing resource " + resource);
-            Parent content = new FXMLLoader(url).load();
-            return new Tab(title, content);
-        } catch (IOException | RuntimeException error) {
-            var label = new Label("页面加载失败：" + error.getMessage());
-            label.setId("unified-load-error");
-            return new Tab(title, label);
-        }
+        var workspace = new FormalWorkspaceView(ledger.trade(), ledger.operatorId(), browser);
+        return new BorderPane(workspace);
     }
 
     public DatasetBrowser datasetBrowser() {

@@ -11,6 +11,7 @@ import com.billing.integration.contract.Contracts.AccessDeniedException;
 import com.billing.integration.contract.Contracts.BusinessQuery;
 import com.billing.integration.contract.Contracts.ErrorCode;
 import com.billing.integration.contract.Contracts.ReportAvailability;
+import com.billing.integration.synthetic.Csv;
 import com.billing.integration.synthetic.ReportWorkspace;
 import com.billing.trade.domain.BusinessPeriod;
 import com.billing.trade.domain.FundAccount;
@@ -345,5 +346,61 @@ class FormalIsolatedReportAdapterTest {
         assertEquals(0, adapter.run("transfer", BusinessQuery.all()).total(), "单仓无调拨建议");
         assertTrue(adapter.run("inventory-risk", BusinessQuery.all()).total() >= 0);
         assertTrue(adapter.run("forecast-error", BusinessQuery.all()).total() >= 0);
+    }
+
+    @Test
+    void everyDatasetExportsAlignedHeaderAndAllAuthorizedRows() {
+        for (var definition : adapter.definitions()) {
+            var csv = adapter.export(definition.id(), BusinessQuery.all());
+            var lines = csv.lines().toList();
+            var expectedHeader = Csv.line(definition.fields().stream()
+                    .map(field -> field.label()).toList());
+            assertEquals(expectedHeader, lines.getFirst(), "导出表头必须与字段契约一致：" + definition.id());
+            var total = adapter.run(definition.id(), BusinessQuery.all()).total();
+            assertEquals(total + 1, lines.size(),
+                    "导出必须是完整授权结果而非当前页：" + definition.id());
+        }
+    }
+
+    @Test
+    void searchFilterIsAppliedForEveryNonEmptyDataset() {
+        for (var definition : adapter.definitions()) {
+            var full = adapter.run(definition.id(), BusinessQuery.all());
+            if (full.total() == 0) continue;
+            var textIndex = -1;
+            for (int index = 0; index < definition.fields().size(); index++) {
+                if (definition.fields().get(index).type().equals("TEXT")) { textIndex = index; break; }
+            }
+            if (textIndex < 0) continue;
+            String token = full.rows().getFirst().get(textIndex);
+            if (token == null || token.length() < 2) continue;
+            var filtered = adapter.run(definition.id(), new BusinessQuery(token, "", null,
+                    com.billing.integration.contract.Contracts.PageRequest.first(200)));
+            assertTrue(filtered.total() >= 1, "搜索应至少命中源行：" + definition.id() + " token=" + token);
+            assertTrue(filtered.total() <= full.total(), "搜索不得扩大结果：" + definition.id());
+        }
+    }
+
+    @Test
+    void salesOrdersBeyondTwoHundredRowsAreReadAndExportedFully() {
+        for (int i = 0; i < 205; i++) {
+            trade.orderService().create(operator, new TradeOrderService.Create(false, customer,
+                    warehouse, OPENING, List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                    Quantity.of("1"), UnitPrice.of("10"), 0, "批量订单" + i, null))),
+                    UUID.randomUUID().toString());
+        }
+        var result = adapter.run("sales-orders", BusinessQuery.all());
+        assertEquals(206, result.total(), "1 张夹具订单 + 205 张批量订单");
+        var page0 = adapter.run("sales-orders", new BusinessQuery("", "", null,
+                com.billing.integration.contract.Contracts.PageRequest.first(50)));
+        assertEquals(50, page0.rows().size());
+        assertEquals(206, page0.total());
+        var csv = adapter.export("sales-orders", BusinessQuery.all());
+        assertEquals(207, csv.lines().count(), "导出必须包含全部 206 行 + 表头");
+        var workspace = new ReportWorkspace(adapter);
+        var preview = workspace.preview(new ReportWorkspace.Plan("sales-orders",
+                List.of("单号", "金额"), List.of(), false, "", false, "", true, true, 50), 0);
+        assertEquals(206, preview.matchedRows(), "现代报表层不得截断 200 条");
+        assertEquals(5, preview.pages());
     }
 }

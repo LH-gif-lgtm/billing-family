@@ -47,7 +47,7 @@ class UnifiedIsolatedStageTest {
             stage.setScene(new Scene(root, 1600, 960));
             stage.show();
             stage.toFront();
-            var tabs = (TabPane) root.lookup("#unified-tabs");
+            var tabs = (TabPane) root.lookup("#formal-workspace-tabs");
             assertNotNull(tabs, "统一 TabPane 未渲染");
             assertEquals(3, tabs.getTabs().size());
             assertNull(root.lookup("#unified-load-error"),

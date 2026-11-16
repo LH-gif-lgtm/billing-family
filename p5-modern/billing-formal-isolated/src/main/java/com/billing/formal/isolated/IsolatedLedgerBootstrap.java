@@ -139,6 +139,10 @@ public final class IsolatedLedgerBootstrap implements AutoCloseable {
         return trade;
     }
 
+    public long operatorId() {
+        return operator;
+    }
+
     /** 测试/验收用：再创建一张真实销售订单，观察数据集刷新。 */
     public long createSaleOrder() {
         return trade.orderService().create(operator, new TradeOrderService.Create(false,

@@ -1,4 +1,4 @@
-# V4 Windows ZIP 便携发行候选验收（Temurin runtime）
+# V4.9 V4 Windows ZIP 便携发行候选验收（Temurin runtime）
 
 - 日期：2026-11-16；性质：隔离发行候选验收，**不是正式发行批准**
 - 结论：**PORTABLE_DEPLOYMENT_VERIFIED**；内嵌运行时已从 Oracle JDK 切换为 **Eclipse Temurin 21.0.13+9（GPLv2+CE）**

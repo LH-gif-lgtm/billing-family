@@ -1,4 +1,4 @@
-# V4 统一隔离 GUI E2E 报告
+# V4.8 V4 统一隔离 GUI E2E 报告
 
 - 日期：2026-11-16；性质：开发/验收专用，不改变正式发行入口
 - 入口：`p5-modern/billing-formal-isolated` → `UnifiedIsolatedApp`
