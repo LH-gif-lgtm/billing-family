@@ -49,8 +49,7 @@
   - `run/export`：未实现数据集抛 `NOT_SUPPORTED`，**无 SyntheticWorld 回退**
   - 每次读取调用正式授权：模块 BROWSE / 导出 EXPORT / 库存 COST+仓库可见性
   - 异常翻译：`TradeAccessDeniedException` → `Contracts.AccessDeniedException`
-- 测试：`FormalIsolatedReportAdapterTest` **9/9**（TempDb 隔离账套、期初+订单真实写入、
-  行字段/金额/数量/流水/收发存/周转/账龄/ABC、COST/EXPORT/模块拒绝、现代 `ReportWorkspace` 聚合、未实现拒绝）
+- 测试：`FormalIsolatedReportAdapterTest` **9/9** + `DatasetBrowserStageTest` **1/1**（真实 JavaFX Stage 逐集渲染 19 个数据集、合计/导出预览）；全量 p5 0 失败
 
 ## 5. 构建前置
 

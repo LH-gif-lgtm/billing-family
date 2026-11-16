@@ -21,9 +21,23 @@ mvn -o -f p5-modern/pom.xml -pl billing-formal-isolated -am test
 
 ## 当前覆盖
 
-9/25：sales-orders、purchase-orders、inventory-balance、inventory-valuation、
-funds-accounts、funds-flows、party-ar、party-ap、party-summary。
-其余见 `docs/trade-fusion/final-delivery/V4_DATASET_25_ACCEPTANCE_MATRIX.md`。
+19/25：sales-orders、purchase-orders、inventory-balance、inventory-valuation、
+inventory-ledger、inventory-flow、inventory-turnover、inventory-anomaly、
+inventory-capital、abc、funds-accounts、funds-flows、funds-settlements、
+funds-writeoff、funds-unallocated、party-ar、party-ap、party-aging、party-summary。
+其余（safety-stock、replenishment、forecast、forecast-error、transfer、inventory-risk）
+因正式历史需求/提前期/MOQ/包装/服务水平输入模型缺失而保持 `DEFINITION_ONLY`。
+
+## 开发浏览器
+
+真实 JavaFX 数据集工作台（19 集、筛选/分页/合计/导出预览）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/acceptance/Start-IsolatedDatasetBrowser.ps1
+```
+
+默认账套位于 `build/formal-isolated-browser`，不会打开 `%LOCALAPPDATA%\Billing`。
+`surefire` 中 `DatasetBrowserStageTest` 在真实 Stage 上逐集渲染 19 个数据集。
 
 ## 已知限制
 
