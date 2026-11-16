@@ -118,3 +118,7 @@
 | V4-06 | 发行 | Temurin 21 运行时切换+ZIP 重建+双部署 | — | DONE | `V4_PORTABLE_RELEASE_ACCEPTANCE.md`；0fe23ba |
 | V4-07 | 智能库存 | 正式历史/在途/供应商+固定保守参数；6 集 | — | DONE（隔离，非生产决策） | `V4_SMART_INVENTORY_ACCEPTANCE.md` |
 | V4-08 | 准入 | 最终差距登记/B1 V4/审计 V4/用户决策 Q1–Q10 | IN_PROGRESS | 收口中 |
+
+| V41-01 | 架构 | 正式架构整合审计 + 可复用 FormalWorkspaceView | — | DONE（dev，正式载荷未改） | `V41_APPLICATION_INTEGRATION_AUDIT.md`；UnifiedIsolatedStageTest |
+| V45-01 | 数据集 | 25 集导出/筛选/大数据逐项验收 | — | PARTIAL（导出 25 ✅；筛选 25/大数据 sales-orders；其余见矩阵） | `V45_DATASET_FULL_ACCEPTANCE_MATRIX.md`；适配器 13 测试 |
+| V47-01 | 智能库存 | DecisionParameters 结构化（临时参数/版本/来源/生效日） | — | DONE（非生产） | 参数测试；`V4.7 V4_SMART_INVENTORY_ACCEPTANCE.md` |

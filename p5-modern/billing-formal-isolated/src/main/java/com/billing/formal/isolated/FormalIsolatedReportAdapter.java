@@ -64,14 +64,8 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
 
     private static final int MAX_LEDGER_ROWS = 20_000;
     private static final int MAX_OVERVIEW_ROWS = 20_000;
-    /** 决策数据集固定保守参数：正式采购提前期/MOQ/包装/服务水平配置尚未建立。 */
-    private static final int DECISION_HISTORY_DAYS = 90;
-    private static final int DECISION_LEAD_DAYS = 7;
-    private static final double DECISION_LEAD_SIGMA = 2.0;
-    private static final int DECISION_MOQ = 1;
-    private static final int DECISION_PACK = 1;
-    private static final double DECISION_SERVICE_LEVEL = 0.95;
-    private static final int DECISION_HORIZON = 30;
+    /** V4.7 决策参数：非生产临时保守参数（结构化，见 DecisionParameters）。 */
+    private final DecisionParameters decisionParameters = DecisionParameters.provisionalDefaults();
     private static final BigDecimal TRANSFER_UNIT_COST = new BigDecimal("1.50");
 
     private final TradeServices trade;
@@ -370,7 +364,7 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
         require(TradeModule.INVENTORY, TradeOperation.BROWSE);
         var rows = new ArrayList<List<String>>();
         for (var input : decisionInputs(false)) {
-            var safety = InventoryIntelligence.safety(input, DECISION_SERVICE_LEVEL);
+            var safety = InventoryIntelligence.safety(input, decisionParameters.serviceLevel());
             String model = safety.model() + (safety.sufficient() ? "" : "·样本不足");
             int gap = Math.max(0, safety.suggested() - input.onHand());
             rows.add(List.of(input.sku(), input.warehouse(), model,
@@ -385,7 +379,7 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
         requireCostScope();
         var rows = new ArrayList<List<String>>();
         for (var item : InventoryIntelligence.snapshot(decisionInputs(true),
-                DECISION_SERVICE_LEVEL, DECISION_HORIZON, 100_000, TRANSFER_UNIT_COST).suggestions()) {
+                decisionParameters.serviceLevel(), decisionParameters.horizon(), 100_000, TRANSFER_UNIT_COST).suggestions()) {
             rows.add(List.of(item.sku(), item.warehouse(), String.valueOf(item.position()),
                     String.valueOf(item.reorderPoint()), String.valueOf(item.quantity()),
                     item.capital() == null ? "" : item.capital().setScale(2, RoundingMode.HALF_UP).toPlainString(),
@@ -398,7 +392,7 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
         require(TradeModule.INVENTORY, TradeOperation.BROWSE);
         var rows = new ArrayList<List<String>>();
         for (var input : decisionInputs(false)) {
-            var forecast = InventoryIntelligence.forecast(input, DECISION_HORIZON, null);
+            var forecast = InventoryIntelligence.forecast(input, decisionParameters.horizon(), null);
             String model = forecast.model()
                     + (forecast.sufficiency().contains("历史充足") ? "" : "·" + forecast.sufficiency());
             String wape = forecast.backtest().valid() && !Double.isNaN(forecast.backtest().wape())
@@ -428,7 +422,7 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
         require(TradeModule.INVENTORY, TradeOperation.BROWSE);
         var rows = new ArrayList<List<String>>();
         for (var item : InventoryIntelligence.transfers(decisionInputs(false),
-                DECISION_SERVICE_LEVEL, TRANSFER_UNIT_COST)) {
+                decisionParameters.serviceLevel(), TRANSFER_UNIT_COST)) {
             rows.add(List.of(item.sku(), item.source(), item.target(),
                     String.valueOf(item.quantity()), item.priority()));
         }
@@ -440,7 +434,7 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
         var rows = new ArrayList<List<String>>();
         boolean cost = costVisible();
         for (var risk : InventoryIntelligence.risks(decisionInputs(cost),
-                DECISION_SERVICE_LEVEL, cost)) {
+                decisionParameters.serviceLevel(), cost)) {
             rows.add(List.of(risk.id(), risk.sku(), risk.type(), risk.severity(), risk.evidence()));
         }
         return filterDecision(rows, query);
@@ -482,10 +476,10 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
             }
         }
         var today = LocalDate.now();
-        var start = today.minusDays(DECISION_HISTORY_DAYS - 1L);
+        var start = today.minusDays(decisionParameters.historyDays() - 1L);
         var inputs = new ArrayList<InventoryIntelligence.Input>();
         for (var overview : overviewRows(BusinessQuery.all())) {
-            int[] history = new int[DECISION_HISTORY_DAYS];
+            int[] history = new int[decisionParameters.historyDays()];
             int offset = 0;
             while (true) {
                 var page = trade.inventoryLedgerService().ledger(operatorId, overview.skuId(),
@@ -496,7 +490,7 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
                     try {
                         LocalDate date = LocalDate.parse(item.documentDate().substring(0, 10));
                         int index = (int) ChronoUnit.DAYS.between(start, date);
-                        if (index >= 0 && index < DECISION_HISTORY_DAYS) {
+                        if (index >= 0 && index < decisionParameters.historyDays()) {
                             history[index] += Math.max(0, units(item.quantityScaled()));
                         }
                     } catch (RuntimeException ignored) {
@@ -518,7 +512,8 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
             inputs.add(new InventoryIntelligence.Input(overview.skuCode(), overview.warehouseName(),
                     history, units(overview.onHandScaled()),
                     incoming.getOrDefault(overview.skuCode() + "@" + overview.warehouseName(), 0),
-                    DECISION_LEAD_DAYS, DECISION_LEAD_SIGMA, DECISION_MOQ, DECISION_PACK, unitCost,
+                    decisionParameters.leadDays(), decisionParameters.leadSigma(),
+                    decisionParameters.moq(), decisionParameters.pack(), unitCost,
                     suppliers.getOrDefault(overview.skuCode(), ""),
                     units(overview.pendingInspectionScaled()), units(overview.damagedScaled()),
                     units(overview.unsaleableScaled()), 0));

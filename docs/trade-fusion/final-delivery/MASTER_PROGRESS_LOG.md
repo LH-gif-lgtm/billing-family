@@ -80,3 +80,5 @@
 | 2026-11-15 | 9c4f6f5..af6d3cd | V3.4.1：G0V2-14 双层污点+例外治理；G0V2-18 许可证审计/声明/候选重建；G0V2-20 历史 finding 逐项+注入回归；G0V2-13 CVE 例外门禁；G0V2-15 环境复核；全域缺口登记；业务定向复核；B1 V3/审计 V3 | 门禁 22/22；覆盖 40 sink；全库 625 文件；许可证 32/32；CVE 例外 10/10+三路径；业务 24+151；候选双部署 PASS；封印 1712 项 | B1=PENDING_USER_DECISION / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED |
 
 | 2026-11-16 | ee69923..f40f8c6 | V4.0：报表正确性 P0；25 数据集隔离适配；现代数据集浏览器与统一隔离入口；Temurin 运行时切换与 ZIP 重建；CVE 计划触发实测 | 报表 29；p5 204/0/0/0；ZIP 201 项 699ff510…；PORTABLE_DEPLOYMENT_VERIFIED | 状态维持 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED / FINAL_RELEASE=PENDING |
+
+| 2026-11-16 | 644d026..（V4.1–V4.5） | FormalWorkspaceView 复用层；25 集导出/筛选/206 行验收；DecisionParameters 参数化；正式服务 57 项测试 | 模块 16/0/0/0；服务层 57/0/0/0 | GUI 子集重跑按用户暂停；状态 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED |

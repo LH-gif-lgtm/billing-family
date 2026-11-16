@@ -403,4 +403,23 @@ class FormalIsolatedReportAdapterTest {
         assertEquals(206, preview.matchedRows(), "现代报表层不得截断 200 条");
         assertEquals(5, preview.pages());
     }
+
+    @Test
+    void decisionParametersStayProvisionalUntilPolicyApproval() {
+        var parameters = DecisionParameters.provisionalDefaults();
+        assertEquals("NON_PRODUCTION_PROVISIONAL_PARAMETERS", parameters.status());
+        assertFalse(parameters.isProductionApproved());
+        assertEquals(0.95, parameters.serviceLevel());
+        assertEquals(7, parameters.leadDays());
+        assertEquals(1, parameters.moq());
+        assertEquals(1, parameters.pack());
+        assertEquals(90, parameters.historyDays());
+        assertEquals(30, parameters.horizon());
+        assertThrows(IllegalArgumentException.class,
+                () -> new DecisionParameters(1.5, 7, 2, 1, 1, 90, 30, null, null, null, null),
+                "服务水平越界必须失败关闭");
+        assertThrows(IllegalArgumentException.class,
+                () -> new DecisionParameters(0.95, -1, 2, 1, 1, 90, 30, null, null, null, null),
+                "提前期为负必须失败关闭");
+    }
 }
