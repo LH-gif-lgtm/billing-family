@@ -205,6 +205,11 @@ public final class DatasetBrowser extends BorderPane {
         return totals.getText();
     }
 
+    /** 重新执行当前数据集查询（用于业务变更后的刷新验收）。 */
+    public void refresh() {
+        render();
+    }
+
     public String noticeText() {
         return notice.getText();
     }

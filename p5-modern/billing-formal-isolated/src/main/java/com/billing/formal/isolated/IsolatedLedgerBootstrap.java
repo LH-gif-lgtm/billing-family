@@ -1,6 +1,8 @@
 package com.billing.formal.isolated;
 
 import com.billing.app.AppServices;
+import com.billing.app.AppContext;
+import com.billing.app.AppConfig;
 import com.billing.app.AppPaths;
 import com.billing.app.AppVersion;
 import com.billing.app.TradeServices;
@@ -37,11 +39,20 @@ public final class IsolatedLedgerBootstrap implements AutoCloseable {
     private final Database database;
     private final TradeServices trade;
     private final long operator;
+    private final long sku;
+    private final long unit;
+    private final long warehouse;
+    private final long customer;
 
-    private IsolatedLedgerBootstrap(Database database, TradeServices trade, long operator) {
+    private IsolatedLedgerBootstrap(Database database, TradeServices trade, long operator,
+                                    long sku, long unit, long warehouse, long customer) {
         this.database = database;
         this.trade = trade;
         this.operator = operator;
+        this.sku = sku;
+        this.unit = unit;
+        this.warehouse = warehouse;
+        this.customer = customer;
     }
 
     /** 在调用方指定目录下创建/打开隔离账套（应为 build/** 或临时目录）。 */
@@ -49,6 +60,7 @@ public final class IsolatedLedgerBootstrap implements AutoCloseable {
         var paths = AppPaths.resolve(home.resolve("prog"), home.resolve("fallback"));
         var database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
         var family = AppServices.create(database, paths, AppVersion.VERSION);
+        AppContext.install(AppContext.normal(paths, AppConfig.empty(), null, database, family));
         var auth = family.authenticationService();
         long identity = auth.identities().getFirst().id();
         char[] secret = UUID.randomUUID().toString().toCharArray();
@@ -116,11 +128,23 @@ public final class IsolatedLedgerBootstrap implements AutoCloseable {
                 OPENING, List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
                         Quantity.of("3"), UnitPrice.of("40"), 0, "采购订单行", null))),
                 UUID.randomUUID().toString());
-        return new IsolatedLedgerBootstrap(database, trade, operator);
+        return new IsolatedLedgerBootstrap(database, trade, operator, sku, unit, warehouse, customer);
     }
 
     public FormalIsolatedReportAdapter adapter() {
         return new FormalIsolatedReportAdapter(trade, operator);
+    }
+
+    public TradeServices trade() {
+        return trade;
+    }
+
+    /** 测试/验收用：再创建一张真实销售订单，观察数据集刷新。 */
+    public long createSaleOrder() {
+        return trade.orderService().create(operator, new TradeOrderService.Create(false,
+                customer, warehouse, OPENING, List.of(new TradeDocumentCommands.Line(sku, unit, 1, 1,
+                Quantity.of("1"), UnitPrice.of("88"), 0, "刷新验证订单", null))),
+                UUID.randomUUID().toString());
     }
 
     @Override public void close() {
