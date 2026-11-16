@@ -107,3 +107,5 @@
 | V4 CVE 计划触发 | Task Scheduler 一次性验证触发器 | 2026-11-16 19:49:16 result=0；25/25 0 known；周任务 11-23 | 2026-11-16 |
 
 | V4 跨 app-image 可重现修复 | `Build-RcPortable.ps1` 统一 stage 时间戳 + 三次构建 | ZIP `21386f6b…` 三次一致（含重新 jpackage）；终止哈希漂移 | 2026-11-16 |
+
+| V4 证据终封 | `Seal-EvidenceLedger.mjs --append/--verify` | 2416 项，head `ff55fcb4…`，verify PASS | 2026-11-16 |

@@ -40,7 +40,7 @@
 | V4-E9 | 正式发行批准 | 发行边界 | ZIP 候选验收通过 | `V4_PORTABLE_RELEASE_ACCEPTANCE.md` | 发行批准 | 用户 | 用户 | Q10 | P0 | WAITING_USER_APPROVAL | 书面批准 |
 | V4-F1 | MSI 生命周期 | 发行范围 | 用户定非必选 | 决策记录 | 无 | — | — | OUT_OF_SCOPE | P3 | OUT_OF_SCOPE | 不纳入 |
 | V4-F2 | 真实 MDB 迁移 | 发行范围 | 用户定非必选；代码/测试保留 | `R12_MDB_*` | 无 | — | — | OUT_OF_SCOPE | P3 | OUT_OF_SCOPE | 保留 |
-| V4-F3 | 候选来源一致性/可重现 | V4 §11 | 终局 HEAD `024cce3` 重建；ZIP 三次（含重新 jpackage）同 SHA-256 | `V4_PORTABLE_RELEASE_ACCEPTANCE.md`；`evidence/v4-release/` | 无 | — | — | 已完成 | P1 | DONE | manifest sourceCommit=024cce3；ZIP `21386f6b…` |
+| V4-F3 | 候选来源一致性/可重现 | V4 §11 | 终局 HEAD `024cce3` 重建；ZIP 三次（含重新 jpackage）同 SHA-256 | `V4_PORTABLE_RELEASE_ACCEPTANCE.md`；`evidence/v4-release/` | 无 | — | — | 已完成 | P1 | DONE | 载荷源码提交 024cce3（后续仅文档/证据）；ZIP `21386f6b…` 三次同哈希；jar 92e3a831 |
 
 ## 3. 结论
 

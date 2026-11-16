@@ -8,7 +8,7 @@
 
 | 项 | 值 |
 |---|---|
-| 分支 / HEAD | `feature/trade-fusion-p4-r1-closure` / `024cce30ab6aeba4efd5b223a989f3e793a1ba55` |
+| 分支 / 载荷源码提交 | `feature/trade-fusion-p4-r1-closure` / `024cce30ab6aeba4efd5b223a989f3e793a1ba55`（此后仅文档/证据/构建脚本提交；`billing.jar` 仍为 `92e3a831…`，主源码未变） |
 | JDK 供应方 | **Eclipse Adoptium / Temurin**（`java.vendor=Eclipse Adoptium`） |
 | JDK 版本 | 21.0.13+9 LTS（`jdk-21.0.13+9`） |
 | Temurin 安装包 | `OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip` |
