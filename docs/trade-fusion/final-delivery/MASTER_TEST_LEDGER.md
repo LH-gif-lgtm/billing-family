@@ -105,3 +105,5 @@
 | V4 Temurin 候选 | `Fetch-Temurin21.ps1` + `Build-RcCandidate/RcPortable` | Temurin 21.0.13+9 SHA-256 校验；ZIP 201 项 `699ff510…` 两次一致 | 2026-11-16 |
 | V4 双部署验收 | `Test-RcPortableAcceptance.ps1` | `PORTABLE_DEPLOYMENT_VERIFIED`；真实账本元数据未变 | 2026-11-16 |
 | V4 CVE 计划触发 | Task Scheduler 一次性验证触发器 | 2026-11-16 19:49:16 result=0；25/25 0 known；周任务 11-23 | 2026-11-16 |
+
+| V4 跨 app-image 可重现修复 | `Build-RcPortable.ps1` 统一 stage 时间戳 + 三次构建 | ZIP `21386f6b…` 三次一致（含重新 jpackage）；终止哈希漂移 | 2026-11-16 |

@@ -8,23 +8,23 @@
 
 | 项 | 值 |
 |---|---|
-| 分支 / HEAD | `feature/trade-fusion-p4-r1-closure` / `78d8d8f1b548c89484a1ab3843deae31bb519640` |
+| 分支 / HEAD | `feature/trade-fusion-p4-r1-closure` / `024cce30ab6aeba4efd5b223a989f3e793a1ba55` |
 | JDK 供应方 | **Eclipse Adoptium / Temurin**（`java.vendor=Eclipse Adoptium`） |
 | JDK 版本 | 21.0.13+9 LTS（`jdk-21.0.13+9`） |
 | Temurin 安装包 | `OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip` |
 | 安装包 SHA-256 | `a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9`（与 Adoptium API 公布值一致） |
 | jpackage | 21.0.13 |
-| 构建时间 | 2026-11-16 21:52 |
+| 构建时间 | 2026-11-16 22:14 |
 
 ## 2. 载荷
 
 | 项 | 值 |
 |---|---|
 | ZIP | `build/r12-portable/BillingRC-2.1.0-portable.zip` |
-| bytes | 75,607,114 |
-| SHA-256 | `699ff510689106ef2cdb70de7cd5bc01f04022afc4c985cb22a57e9654887d92` |
+| bytes | 75,607,065 |
+| SHA-256 | `21386f6b0c57ac508caf7ea61e9e06afca78924d2a42ee45166af3c0fe3d1ea6` |
 | entries | 201 |
-| 可重现 | **连续两次构建 SHA-256 完全一致** |
+| 可重现 | **连续两次 ZIP 构建 + 重新运行 jpackage 后再构建，三次 SHA-256 完全一致**（Build-RcPortable 归档前统一时间戳，修复跨 app-image 重建的 ZIP 漂移） |
 | billing.jar SHA-256 | `92e3a83154c2f08e1b3053309eb30742ce4ba6d58df74c03b4b42336f0a1cd6e`（与旧候选一致；主源码未变） |
 | app/lib | 32/32，与运行时依赖清单一致；无多余/缺失 |
 | 运行时版本 | 21.0.13；`jvm.dll` VersionInfo `CompanyName=Eclipse Adoptium` |

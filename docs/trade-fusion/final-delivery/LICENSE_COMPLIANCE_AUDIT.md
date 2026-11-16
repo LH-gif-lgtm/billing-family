@@ -79,8 +79,8 @@
 - `app/lib` JAR 数 **32/32**，与运行时依赖清单完全一致：无非清单 JAR、无缺失 JAR；
 - ZIP 内 `runtime/release` 版本 **21.0.13**，`jvm.dll` 供应方 **Eclipse Adoptium**；
 - `billing.jar` SHA-256 `92e3a831…`（主源码自 `1291d45` 未变，JAR 可重现）；
-- 2026-11-16 21:52 重建：`entries=201`（含 `THIRD_PARTY_NOTICES.md`），
-  `sha256=699ff510689106ef2cdb70de7cd5bc01f04022afc4c985cb22a57e9654887d92`；
+- 2026-11-16 22:14 终局重建：`entries=201`（含 `THIRD_PARTY_NOTICES.md`），
+  `sha256=21386f6b0c57ac508caf7ea61e9e06afca78924d2a42ee45166af3c0fe3d1ea6`；
 - 连续两次构建 SHA-256 一致；
 - `Test-RcPortableAcceptance.ps1`：**`PORTABLE_DEPLOYMENT_VERIFIED`**（双部署隔离、替换/备份/导出/
   损坏恢复/data.dir 越界 exit 5、真实账本元数据未变）；证据 `evidence/v4-release/`。

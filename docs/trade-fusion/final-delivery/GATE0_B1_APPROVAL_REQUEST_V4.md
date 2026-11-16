@@ -58,6 +58,6 @@ Q7 素材；Q8 Mimosa/G0-1；Q9 决策数据集保守参数政策；Q10 正式�
 
 ## 6. 终局信息
 
-- 最新 ZIP：`699ff510689106ef2cdb70de7cd5bc01f04022afc4c985cb22a57e9654887d92`
+- 最新 ZIP：`21386f6b0c57ac508caf7ea61e9e06afca78924d2a42ee45166af3c0fe3d1ea6`
   （Temurin 重建；终局 HEAD 重建后以 `evidence/v4-release/PORTABLE_STATUS.txt` 为准）；
 - 证据链：以 `GATE0_V2_STANDARD_COMPLIANCE_MATRIX.md` / `MASTER_RESUME_GUIDE.md` 终封数字为准。

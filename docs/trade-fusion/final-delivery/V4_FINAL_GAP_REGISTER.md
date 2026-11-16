@@ -40,7 +40,7 @@
 | V4-E9 | 正式发行批准 | 发行边界 | ZIP 候选验收通过 | `V4_PORTABLE_RELEASE_ACCEPTANCE.md` | 发行批准 | 用户 | 用户 | Q10 | P0 | WAITING_USER_APPROVAL | 书面批准 |
 | V4-F1 | MSI 生命周期 | 发行范围 | 用户定非必选 | 决策记录 | 无 | — | — | OUT_OF_SCOPE | P3 | OUT_OF_SCOPE | 不纳入 |
 | V4-F2 | 真实 MDB 迁移 | 发行范围 | 用户定非必选；代码/测试保留 | `R12_MDB_*` | 无 | — | — | OUT_OF_SCOPE | P3 | OUT_OF_SCOPE | 保留 |
-| V4-F3 | 候选来源一致性 | V4 §11 | HEAD 重建，manifest sourceCommit 与 HEAD 一致（终局重建见报告） | `V4_PORTABLE_RELEASE_ACCEPTANCE.md` | 终局 HEAD 重建 | — | — | 收口时重建 | P1 | DONE（终局重建后更新） | manifest = 最终 HEAD |
+| V4-F3 | 候选来源一致性/可重现 | V4 §11 | 终局 HEAD `024cce3` 重建；ZIP 三次（含重新 jpackage）同 SHA-256 | `V4_PORTABLE_RELEASE_ACCEPTANCE.md`；`evidence/v4-release/` | 无 | — | — | 已完成 | P1 | DONE | manifest sourceCommit=024cce3；ZIP `21386f6b…` |
 
 ## 3. 结论
 

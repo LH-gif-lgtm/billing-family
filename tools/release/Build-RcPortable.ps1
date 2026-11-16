@@ -28,6 +28,18 @@ if (-not (Test-Path $notices)) {
     throw "THIRD_PARTY_NOTICES.md missing; run: node tools/security/LicenseAudit.mjs --write-notices docs/trade-fusion/final-delivery/THIRD_PARTY_NOTICES.md"
 }
 Copy-Item $notices (Join-Path $stage "THIRD_PARTY_NOTICES.md")
+# Normalize every staged entry timestamp before zipping. app-image rebuilds produce
+# fresh mtimes even when bytes are identical; without this the ZIP hash changes per
+# build. Children are stamped before parents so directory mtimes stay fixed.
+Get-ChildItem $stage -Recurse -Force | Sort-Object FullName -Descending | ForEach-Object {
+    if ($_.Attributes -band [IO.FileAttributes]::ReadOnly) {
+        $_.Attributes = $_.Attributes -bxor [IO.FileAttributes]::ReadOnly
+    }
+    $_.LastWriteTimeUtc = $fixedTime
+    $_.CreationTimeUtc = $fixedTime
+}
+[IO.Directory]::SetLastWriteTimeUtc($stage, $fixedTime)
+[IO.Directory]::SetCreationTimeUtc($stage, $fixedTime)
 $zip = Join-Path $root "BillingRC-$Version-portable.zip"
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zip,
