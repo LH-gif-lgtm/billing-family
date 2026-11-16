@@ -3,7 +3,7 @@
 - 日期：2026-11-16；基线：HEAD `ee69923` + 本模块新增
 - 结论先行：正式主应用（商贸经营/财务分析）**已经**使用正式 Service + 隔离 SQLite（历史 GUI E2E 证明）；
   p5-modern 演示工作台仍为 SyntheticWorld；本轮新增 **`billing-formal-isolated`** 开发模块，
-  在隔离 SQLite 上实现 **9/25** 数据集的正式适配器与权限验证。正式应用对桥接类引用仍为 **0**，
+  在隔离 SQLite 上实现 **19/25** 数据集的正式适配器与权限验证。正式应用对桥接类引用仍为 **0**，
   正式数据（C）仍未接入。
 
 ## 1. 两个运行入口的事实
@@ -30,12 +30,12 @@
 | 期初建账/冲销 | `TradeOpeningBalanceService` | 商贸工作台期初 Tab | 无 | 测试夹具使用 | 正式 UI 已验；适配器间接使用 | 现代 UI 入口 |
 | 采购/销售订单 | `TradeOrderService`/`TradeOrderRepository` | 订单中心 | SyntheticWorld | `sales-orders`/`purchase-orders` | **ISOLATED_ADAPTER_VERIFIED** | 现代 UI 接线 |
 | 库存余额/估值 | `TradeFinancialReportService.inventoryValuation` | 库存/成本卡 | SyntheticWorld | `inventory-balance`/`inventory-valuation` | **ISOLATED_ADAPTER_VERIFIED**（COST 门禁） | 现代 UI 接线 |
-| 收发存/流水 | `TradeInventoryLedgerService` | 库存台账 | SyntheticWorld | 未实现 | DEFINITION_ONLY | 全局流水查询/迭代 |
-| 资金账户/流水 | `TradeFundLedgerRepository`/`MasterData` | 资金卡 | SyntheticWorld | `funds-accounts`/`funds-flows` | **ISOLATED_ADAPTER_VERIFIED** | 现代 UI 接线 |
-| 应收/应付/汇总 | `TradeSettlementRepository`/`TradePayableRepository` | 往来卡 | SyntheticWorld | `party-ar`/`party-ap`/`party-summary` | **ISOLATED_ADAPTER_VERIFIED** | 账龄行、核销明细 |
+| 收发存/流水 | `TradeInventoryLedgerService` | 库存台账 | SyntheticWorld | `inventory-ledger`/`inventory-flow`/`inventory-turnover`/`inventory-anomaly` | **ISOLATED_ADAPTER_VERIFIED** | 现代 UI 接线 |
+| 资金账户/流水 | `TradeFundLedgerRepository`/`MasterData` | 资金卡 | SyntheticWorld | `funds-accounts`/`funds-flows`/`funds-settlements`/`funds-writeoff`/`funds-unallocated` | **ISOLATED_ADAPTER_VERIFIED** | 现代 UI 接线 |
+| 应收/应付/汇总 | `TradeSettlementRepository`/`TradePayableRepository` | 往来卡 | SyntheticWorld | `party-ar`/`party-ap`/`party-summary`/`party-aging` | **ISOLATED_ADAPTER_VERIFIED** | 账龄行、核销明细 |
 | 账龄/毛利/周转 | `TradeReceivableAgingService`/`TradePayableAgingService`/`TradeGrossProfitService` | 报表中心 | 金向量 | 未实现 | 正式 UI + 金向量已验；适配器待 | 行级数据集映射 |
 | 凭证/穿透 | `TradeVoucherTraceService`/`TradeWorkbenchReadService` | 凭证卡 | SyntheticWorld | 未实现 | 正式 UI 已验 | 适配器 + 成本遮蔽 |
-| 25 数据集 | `ReportCatalog` + 适配器 | 无 25 集 UI | SyntheticWorld 25/25 | **9/25** | 见 `V4_DATASET_25_ACCEPTANCE_MATRIX.md` | 16 集 + GUI |
+| 25 数据集 | `ReportCatalog` + 适配器 | 无 25 集 UI | SyntheticWorld 25/25 | **19/25** | 见 `V4_DATASET_25_ACCEPTANCE_MATRIX.md` | 6 集（智能库存输入模型）+ GUI |
 | 智能库存 | `InventoryIntelligence` | 无 | SyntheticWorld 输入 | 未接 | 算法/演示已验；正式输入缺 | 历史需求/提前期/包装/服务水平模型 |
 | 备份恢复 | `BackupService`/`RestoreService` | 数据安全页 | Synthetic 演示 | 不适用 | 正式 UI E2E 已验 | — |
 | 权限/撤权 | `TradeAuthorizationService`/`TradeInventoryAccessService`/`SecuritySession` | 全页面 | 适配器每调用校验 | 9 集已验拒绝路径 | **AUTHORIZATION_VERIFIED（9 集）** | 统一 `Contracts.SessionStore` 桥接 |
@@ -45,12 +45,12 @@
 - 路径：`p5-modern/billing-formal-isolated`（**dev/test only，不进入便携发行物**）
 - 关键类：`com.billing.formal.isolated.FormalIsolatedReportAdapter`
   - 构造：`TradeServices` + `operatorId`（必须已认证、绑定隔离账套）
-  - `definitions()`：25 条目录，9 条 `AVAILABLE`，16 条 `DEFINITION_ONLY`
+  - `definitions()`：25 条目录，19 条 `AVAILABLE`，6 条 `DEFINITION_ONLY`
   - `run/export`：未实现数据集抛 `NOT_SUPPORTED`，**无 SyntheticWorld 回退**
   - 每次读取调用正式授权：模块 BROWSE / 导出 EXPORT / 库存 COST+仓库可见性
   - 异常翻译：`TradeAccessDeniedException` → `Contracts.AccessDeniedException`
-- 测试：`FormalIsolatedReportAdapterTest` **8/8**（TempDb 隔离账套、期初+订单真实写入、
-  行字段/金额/数量、COST/EXPORT/模块拒绝、现代 `ReportWorkspace` 聚合、未实现拒绝）
+- 测试：`FormalIsolatedReportAdapterTest` **9/9**（TempDb 隔离账套、期初+订单真实写入、
+  行字段/金额/数量/流水/收发存/周转/账龄/ABC、COST/EXPORT/模块拒绝、现代 `ReportWorkspace` 聚合、未实现拒绝）
 
 ## 5. 构建前置
 

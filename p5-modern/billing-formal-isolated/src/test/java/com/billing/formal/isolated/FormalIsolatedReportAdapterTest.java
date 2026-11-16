@@ -148,9 +148,9 @@ class FormalIsolatedReportAdapterTest {
     void definitionsMarkOnlyImplementedDatasetsAvailable() {
         var definitions = adapter.definitions();
         assertEquals(25, definitions.size());
-        assertEquals(9, definitions.stream()
+        assertEquals(19, definitions.stream()
                 .filter(item -> item.availability() == ReportAvailability.AVAILABLE).count());
-        assertTrue(definitions.stream().anyMatch(item -> item.id().equals("inventory-ledger")
+        assertTrue(definitions.stream().anyMatch(item -> item.id().equals("safety-stock")
                 && item.availability() == ReportAvailability.DEFINITION_ONLY));
         assertTrue(definitions.stream().filter(item -> item.id().equals("sales-orders"))
                 .findFirst().orElseThrow().source().equals("formal.isolated"));
@@ -269,12 +269,58 @@ class FormalIsolatedReportAdapterTest {
     }
 
     @Test
+    void extendedInventoryFundAndAgingDatasetsUseFormalLedger() {
+        var ledger = adapter.run("inventory-ledger", BusinessQuery.all());
+        assertEquals(1, ledger.total(), "期初库存应产生一条库存流水");
+        assertEquals("SKU001", ledger.rows().getFirst().get(1));
+        assertEquals("主仓", ledger.rows().getFirst().get(2));
+        assertEquals("10.0000", ledger.rows().getFirst().get(3));
+
+        var flow = adapter.run("inventory-flow", BusinessQuery.all());
+        assertEquals(1, flow.total());
+        assertEquals("10.0000", flow.rows().getFirst().get(2), "入库数量");
+        assertEquals("0.0000", flow.rows().getFirst().get(3), "出库数量");
+        assertEquals("10.0000", flow.rows().getFirst().get(4), "期末结存");
+
+        var turnover = adapter.run("inventory-turnover", BusinessQuery.all());
+        assertEquals(1, turnover.total());
+        assertEquals("0.00", turnover.rows().getFirst().get(4));
+        assertEquals("0.00", turnover.rows().getFirst().get(5));
+
+        var capital = adapter.run("inventory-capital", BusinessQuery.all());
+        assertEquals(1, capital.total());
+        assertEquals("SKU001", capital.rows().getFirst().get(0));
+        assertEquals("主仓", capital.rows().getFirst().get(2));
+        assertEquals("10.0000", capital.rows().getFirst().get(3));
+        assertEquals("1000.00", capital.rows().getFirst().get(4));
+
+        var anomaly = adapter.run("inventory-anomaly", BusinessQuery.all());
+        assertEquals(0, anomaly.total(), "期初库存无质量/零可用异常");
+        assertEquals(List.of("商品编号", "仓库", "可用", "异常类型", "说明"), anomaly.columns());
+
+        var abc = adapter.run("abc", BusinessQuery.all());
+        assertEquals(1, abc.total());
+        assertEquals("SKU001", abc.rows().getFirst().get(0));
+        assertEquals("1000.00", abc.rows().getFirst().get(1));
+        assertEquals("100.00", abc.rows().getFirst().get(2));
+        assertEquals("A", abc.rows().getFirst().get(3));
+
+        assertEquals(0, adapter.run("funds-settlements", BusinessQuery.all()).total());
+        assertEquals(0, adapter.run("funds-writeoff", BusinessQuery.all()).total());
+        assertEquals(0, adapter.run("funds-unallocated", BusinessQuery.all()).total());
+
+        var aging = adapter.run("party-aging", BusinessQuery.all());
+        assertEquals(2, aging.total(), "应收与应付各一条未结");
+        assertEquals("90 天以上", aging.rows().getFirst().get(4));
+    }
+
+    @Test
     void unimplementedDatasetNeverFallsBackToSynthetic() {
         var error = assertThrows(AccessDeniedException.class,
-                () -> adapter.run("inventory-ledger", BusinessQuery.all()));
+                () -> adapter.run("safety-stock", BusinessQuery.all()));
         assertEquals(ErrorCode.NOT_SUPPORTED, error.code());
         var definition = adapter.definitions().stream()
-                .filter(item -> item.id().equals("inventory-ledger")).findFirst().orElseThrow();
+                .filter(item -> item.id().equals("safety-stock")).findFirst().orElseThrow();
         assertEquals(ReportAvailability.DEFINITION_ONLY, definition.availability());
     }
 }

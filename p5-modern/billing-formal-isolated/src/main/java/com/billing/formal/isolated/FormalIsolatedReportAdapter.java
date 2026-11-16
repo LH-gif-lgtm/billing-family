@@ -14,15 +14,21 @@ import com.billing.integration.contract.Contracts.ReportResult;
 import com.billing.integration.contract.ReportCatalog;
 import com.billing.integration.synthetic.Csv;
 import com.billing.trade.repository.TradeFundLedgerRepository;
+import com.billing.trade.repository.TradeInventoryLedgerRepository;
+import com.billing.trade.repository.TradeInventoryLedgerRepository.OverviewRow;
 import com.billing.trade.repository.TradeOrderRepository;
 import com.billing.trade.repository.TradePayableRepository;
 import com.billing.trade.repository.TradeSettlementRepository;
+import com.billing.trade.security.InventoryAction;
 import com.billing.trade.security.TradeAccessDeniedException;
 import com.billing.trade.security.TradeModule;
 import com.billing.trade.security.TradeOperation;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,9 +52,15 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
     /** 已实现正式隔离读取的数据集；其余保持 DEFINITION_ONLY。 */
     public static final Set<String> IMPLEMENTED = Set.of(
             "sales-orders", "purchase-orders",
-            "inventory-balance", "inventory-valuation",
-            "funds-accounts", "funds-flows",
-            "party-ar", "party-ap", "party-summary");
+            "inventory-balance", "inventory-valuation", "inventory-ledger",
+            "inventory-flow", "inventory-turnover", "inventory-anomaly",
+            "inventory-capital", "abc",
+            "funds-accounts", "funds-flows", "funds-settlements",
+            "funds-writeoff", "funds-unallocated",
+            "party-ar", "party-ap", "party-aging", "party-summary");
+
+    private static final int MAX_LEDGER_ROWS = 20_000;
+    private static final int MAX_OVERVIEW_ROWS = 20_000;
 
     private final TradeServices trade;
     private final long operatorId;
@@ -105,11 +117,21 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
         return translate(() -> switch (reportId) {
             case "sales-orders" -> orders(query, false);
             case "purchase-orders" -> orders(query, true);
-            case "inventory-balance", "inventory-valuation" -> inventory(query);
+            case "inventory-balance", "inventory-valuation" -> inventoryBalance(query);
+            case "inventory-ledger" -> inventoryLedger(query);
+            case "inventory-flow" -> inventoryFlow(query);
+            case "inventory-turnover" -> inventoryTurnover(query);
+            case "inventory-anomaly" -> inventoryAnomaly(query);
+            case "inventory-capital" -> inventoryCapital(query);
+            case "abc" -> abc(query);
             case "funds-accounts" -> fundAccounts(query);
             case "funds-flows" -> fundFlows(query);
+            case "funds-settlements" -> fundSettlements(query);
+            case "funds-writeoff" -> fundWriteoff(query);
+            case "funds-unallocated" -> fundUnallocated(query);
             case "party-ar" -> receivables(query);
             case "party-ap" -> payables(query);
+            case "party-aging" -> partyAging(query);
             case "party-summary" -> partySummary(query);
             default -> throw new AccessDeniedException(ErrorCode.NOT_SUPPORTED,
                     "该数据集尚未接入正式隔离适配器：" + reportId);
@@ -137,26 +159,204 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
         return rows;
     }
 
-    private List<List<String>> inventory(BusinessQuery query) {
+    private List<List<String>> inventoryBalance(BusinessQuery query) {
         require(TradeModule.INVENTORY, TradeOperation.BROWSE);
-        var valuation = trade.financialReportService().inventoryValuation(operatorId);
-        var skus = skuCodes();
-        var warehouses = warehouseNames();
+        requireCostScope();
         var rows = new ArrayList<List<String>>();
-        for (var item : valuation) {
-            String sku = skus.getOrDefault(item.skuId(), "#" + item.skuId());
-            String warehouse = warehouses.getOrDefault(item.warehouseId(), "#" + item.warehouseId());
-            if (query.warehouseId() != null && item.warehouseId() != query.warehouseId()) continue;
-            if (!matchesText(query.search(), sku + warehouse)) continue;
-            long quantity = item.quantityScaled();
-            BigDecimal quantityValue = BigDecimal.valueOf(quantity, 4);
-            BigDecimal amount = BigDecimal.valueOf(item.amountMinor(), 2);
+        for (var item : overviewRows(query)) {
+            long quantity = item.costQuantityScaled();
+            BigDecimal cost = BigDecimal.valueOf(item.costAmountMinor(), 2);
             BigDecimal unitCost = quantity == 0 ? BigDecimal.ZERO
-                    : amount.divide(quantityValue, 4, RoundingMode.HALF_UP);
-            rows.add(List.of(sku, warehouse, quantity(quantity), quantity(quantity),
-                    unitCost.stripTrailingZeros().toPlainString(), money(item.amountMinor())));
+                    : cost.divide(BigDecimal.valueOf(quantity, 4), 4, RoundingMode.HALF_UP);
+            rows.add(List.of(item.skuCode(), item.warehouseName(), quantity(item.availableScaled()),
+                    quantity(item.onHandScaled()), unitCost.stripTrailingZeros().toPlainString(),
+                    money(item.costAmountMinor())));
         }
         return rows;
+    }
+
+    private List<List<String>> inventoryLedger(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        var rows = new ArrayList<List<String>>();
+        for (var overview : overviewRows(query)) {
+            int offset = 0;
+            while (true) {
+                var page = trade.inventoryLedgerService().ledger(operatorId, overview.skuId(),
+                        overview.warehouseId(), null, null, null, null, null, offset, 100);
+                for (var item : page.rows()) {
+                    rows.add(List.of(nullToEmpty(item.documentType()), item.skuCode(),
+                            item.warehouseName(), quantity(item.quantityScaled()),
+                            nullToEmpty(item.documentNo())));
+                }
+                offset += 100;
+                if (page.rows().isEmpty() || offset >= page.total()) break;
+                if (rows.size() > MAX_LEDGER_ROWS) {
+                    throw new AccessDeniedException(ErrorCode.INVALID_ARGUMENT,
+                            "库存流水超过隔离适配器读取上限：" + MAX_LEDGER_ROWS);
+                }
+            }
+        }
+        return rows;
+    }
+
+    private List<List<String>> inventoryFlow(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        var flows = ledgerFlows();
+        var rows = new ArrayList<List<String>>();
+        for (var item : overviewRows(query)) {
+            long[] flow = flows.getOrDefault(item.skuId() + ":" + item.warehouseId(), new long[2]);
+            rows.add(List.of(item.skuCode(), item.warehouseName(), quantity(flow[0]),
+                    quantity(flow[1]), quantity(item.onHandScaled())));
+        }
+        return rows;
+    }
+
+    private List<List<String>> inventoryTurnover(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        var flows = ledgerFlows();
+        var rows = new ArrayList<List<String>>();
+        for (var item : overviewRows(query)) {
+            long[] flow = flows.getOrDefault(item.skuId() + ":" + item.warehouseId(), new long[2]);
+            long out = flow[1];
+            long closing = item.onHandScaled();
+            BigDecimal turnover = out == 0 || closing <= 0 ? BigDecimal.ZERO.setScale(2)
+                    : BigDecimal.valueOf(closing).divide(BigDecimal.valueOf(out), 2, RoundingMode.HALF_UP);
+            BigDecimal days = out == 0 || closing <= 0 ? BigDecimal.ZERO.setScale(2)
+                    : BigDecimal.valueOf(365L * closing).divide(BigDecimal.valueOf(out), 2,
+                    RoundingMode.HALF_UP);
+            rows.add(List.of(item.skuCode(), item.warehouseName(), quantity(out),
+                    quantity(closing), turnover.toPlainString(), days.toPlainString()));
+        }
+        return rows;
+    }
+
+    private List<List<String>> inventoryAnomaly(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        var rows = new ArrayList<List<String>>();
+        for (var item : overviewRows(query)) {
+            if (item.damagedScaled() > 0) {
+                rows.add(List.of(item.skuCode(), item.warehouseName(),
+                        quantity(item.availableScaled()), "质量隔离",
+                        "破损 " + quantity(item.damagedScaled()) + " 件"));
+            }
+            if (item.unsaleableScaled() > 0) {
+                rows.add(List.of(item.skuCode(), item.warehouseName(),
+                        quantity(item.availableScaled()), "质量隔离",
+                        "不可售 " + quantity(item.unsaleableScaled()) + " 件"));
+            }
+            if (item.pendingInspectionScaled() > 0) {
+                rows.add(List.of(item.skuCode(), item.warehouseName(),
+                        quantity(item.availableScaled()), "待检",
+                        "待检 " + quantity(item.pendingInspectionScaled()) + " 件"));
+            }
+            if (item.availableScaled() <= 0) {
+                rows.add(List.of(item.skuCode(), item.warehouseName(),
+                        quantity(item.availableScaled()), "零可用",
+                        "可用数量不大于 0"));
+            }
+        }
+        return rows;
+    }
+
+    private List<List<String>> inventoryCapital(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        requireCostScope();
+        var rows = new ArrayList<List<String>>();
+        for (var item : overviewRows(query)) {
+            rows.add(List.of(item.skuCode(), nullToEmpty(item.categoryName()),
+                    item.warehouseName(), quantity(item.onHandScaled()),
+                    money(item.costAmountMinor())));
+        }
+        return rows;
+    }
+
+    private List<List<String>> abc(BusinessQuery query) {
+        require(TradeModule.INVENTORY, TradeOperation.BROWSE);
+        requireCostScope();
+        var values = new LinkedHashMap<String, Long>();
+        for (var item : overviewRows(query)) {
+            values.merge(item.skuCode(), item.costAmountMinor(), Long::sum);
+        }
+        long total = values.values().stream().mapToLong(Long::longValue).sum();
+        var sorted = values.entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed())
+                .toList();
+        var rows = new ArrayList<List<String>>();
+        long cumulative = 0;
+        for (var entry : sorted) {
+            BigDecimal beforeShare = total == 0 ? BigDecimal.ZERO
+                    : BigDecimal.valueOf(cumulative * 100L)
+                    .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP);
+            cumulative += entry.getValue();
+            BigDecimal share = total == 0 ? BigDecimal.ZERO
+                    : BigDecimal.valueOf(entry.getValue() * 100L)
+                    .divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP);
+            // ABC 按“进入该项前的累计占比”分级：首个跨越 80% 的项仍属 A。
+            String grade = beforeShare.compareTo(BigDecimal.valueOf(80)) < 0 ? "A"
+                    : beforeShare.compareTo(BigDecimal.valueOf(95)) < 0 ? "B" : "C";
+            rows.add(List.of(entry.getKey(), money(entry.getValue()), share.toPlainString(), grade));
+        }
+        return rows;
+    }
+
+    /** 库存总览：按 DETAIL 可见仓库分页读取全量；成本字段要求 COST 仓库范围。 */
+    private List<OverviewRow> overviewRows(BusinessQuery query) {
+        var rows = new ArrayList<OverviewRow>();
+        long total = -1;
+        int offset = 0;
+        while (true) {
+            var page = trade.inventoryLedgerService().overview(operatorId,
+                    TradeInventoryLedgerRepository.Filter.empty(), offset, 100);
+            if (total < 0) total = page.total();
+            rows.addAll(page.rows());
+            offset += 100;
+            if (rows.size() >= total || page.rows().isEmpty()) break;
+            if (rows.size() > MAX_OVERVIEW_ROWS) {
+                throw new AccessDeniedException(ErrorCode.INVALID_ARGUMENT,
+                        "库存总览超过隔离适配器读取上限：" + MAX_OVERVIEW_ROWS);
+            }
+        }
+        var filtered = rows.stream()
+                .filter(item -> query.warehouseId() == null || item.warehouseId() == query.warehouseId())
+                .filter(item -> matchesText(query.search(), item.skuCode() + item.goodsName()
+                        + item.warehouseName()))
+                .toList();
+        return filtered;
+    }
+
+    private Map<String, long[]> ledgerFlows() {
+        var result = new HashMap<String, long[]>();
+        for (var overview : overviewRows(BusinessQuery.all())) {
+            long in = 0, out = 0;
+            int offset = 0;
+            while (true) {
+                var page = trade.inventoryLedgerService().ledger(operatorId, overview.skuId(),
+                        overview.warehouseId(), null, null, null, null, null, offset, 100);
+                for (var item : page.rows()) {
+                    if ("IN".equals(item.direction())) in += item.quantityScaled();
+                    else if ("OUT".equals(item.direction())) out += item.quantityScaled();
+                }
+                offset += 100;
+                if (page.rows().isEmpty() || offset >= page.total()) break;
+                if (in + out > MAX_LEDGER_ROWS) {
+                    throw new AccessDeniedException(ErrorCode.INVALID_ARGUMENT,
+                            "库存流水超过隔离适配器读取上限：" + MAX_LEDGER_ROWS);
+                }
+            }
+            result.put(overview.skuId() + ":" + overview.warehouseId(), new long[]{in, out});
+        }
+        return result;
+    }
+
+    private void requireCostScope() {
+        if (trade.inventoryAccessService() == null) {
+            throw new AccessDeniedException(ErrorCode.COST_DENIED,
+                    "库存成本需要有效的家庭登录会话与成本授权。");
+        }
+        if (trade.inventoryAccessService().visibleWarehouseIds(operatorId,
+                InventoryAction.COST).isEmpty()) {
+            throw new AccessDeniedException(ErrorCode.COST_DENIED, "当前身份没有获准查看成本的仓库。");
+        }
     }
 
     private List<List<String>> fundAccounts(BusinessQuery query) {
@@ -191,6 +391,128 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
                     money(signed), description));
         }
         return rows;
+    }
+
+    private List<List<String>> fundSettlements(BusinessQuery query) {
+        require(TradeModule.FUND, TradeOperation.BROWSE);
+        var parties = partyNames();
+        var rows = new ArrayList<List<String>>();
+        for (var payment : trade.settlements().searchPayments(null, null, null, null, null,
+                0, 100_000)) {
+            if ("VOID".equals(payment.status())) continue;
+            String text = payment.paymentNo() + parties.getOrDefault(payment.partyId(), "")
+                    + payment.paymentDate();
+            if (!matchesText(query.search(), text)) continue;
+            rows.add(List.of(payment.paymentNo(), "收款", money(payment.amountMinor()),
+                    parties.getOrDefault(payment.partyId(), "#" + payment.partyId())));
+        }
+        for (var payment : trade.payables().searchDisbursements(null, null, null, null, null,
+                0, 100_000)) {
+            if ("VOID".equals(payment.status())) continue;
+            String text = payment.disbursementNo() + parties.getOrDefault(payment.partyId(), "")
+                    + payment.paymentDate();
+            if (!matchesText(query.search(), text)) continue;
+            rows.add(List.of(payment.disbursementNo(), "付款", money(payment.amountMinor()),
+                    parties.getOrDefault(payment.partyId(), "#" + payment.partyId())));
+        }
+        return rows;
+    }
+
+    private List<List<String>> fundWriteoff(BusinessQuery query) {
+        require(TradeModule.RECEIVABLE_PAYABLE, TradeOperation.BROWSE);
+        var parties = partyNames();
+        var rows = new ArrayList<List<String>>();
+        for (var item : trade.settlements().listReceivables(null, null, null, null, 100_000)) {
+            if ("VOID".equals(item.status())) continue;
+            var allocations = trade.settlements().allocationsForReceivable(item.id());
+            long settled = item.originalAmountMinor() - item.balanceMinor();
+            if (allocations.isEmpty() || settled <= 0) continue;
+            String no = documentNo(item.documentId());
+            String text = no + parties.getOrDefault(item.partyId(), "");
+            if (!matchesText(query.search(), text)) continue;
+            rows.add(writeoffRow(no, parties.getOrDefault(item.partyId(), "#" + item.partyId()),
+                    "应收", item.originalAmountMinor(), settled, item.balanceMinor()));
+        }
+        for (var item : trade.payables().listAll(100_000)) {
+            if ("VOID".equals(item.status())) continue;
+            var allocations = trade.payables().allocationsForPayable(item.id());
+            long settled = item.originalAmountMinor() - item.balanceMinor();
+            if (allocations.isEmpty() || settled <= 0) continue;
+            String no = documentNo(item.documentId());
+            String text = no + parties.getOrDefault(item.partyId(), "");
+            if (!matchesText(query.search(), text)) continue;
+            rows.add(writeoffRow(no, parties.getOrDefault(item.partyId(), "#" + item.partyId()),
+                    "应付", item.originalAmountMinor(), settled, item.balanceMinor()));
+        }
+        return rows;
+    }
+
+    private static List<String> writeoffRow(String no, String party, String type,
+                                            long original, long settled, long remaining) {
+        BigDecimal progress = original == 0 ? BigDecimal.ZERO
+                : BigDecimal.valueOf(settled * 100L)
+                .divide(BigDecimal.valueOf(original), 2, RoundingMode.HALF_UP);
+        return List.of(no, party, type, money(original), money(settled), money(remaining),
+                progress.toPlainString());
+    }
+
+    private List<List<String>> fundUnallocated(BusinessQuery query) {
+        require(TradeModule.FUND, TradeOperation.BROWSE);
+        var parties = partyNames();
+        var rows = new ArrayList<List<String>>();
+        for (var payment : trade.settlements().searchPayments(null, null, null, null, null,
+                0, 100_000)) {
+            if ("VOID".equals(payment.status()) || payment.amountMinor() <= payment.allocatedMinor()) continue;
+            String text = payment.paymentNo() + parties.getOrDefault(payment.partyId(), "");
+            if (!matchesText(query.search(), text)) continue;
+            rows.add(List.of(payment.paymentNo(),
+                    parties.getOrDefault(payment.partyId(), "#" + payment.partyId()),
+                    "收款", money(payment.amountMinor()),
+                    money(payment.amountMinor() - payment.allocatedMinor())));
+        }
+        for (var payment : trade.payables().searchDisbursements(null, null, null, null, null,
+                0, 100_000)) {
+            if ("VOID".equals(payment.status()) || payment.amountMinor() <= payment.allocatedMinor()) continue;
+            String text = payment.disbursementNo() + parties.getOrDefault(payment.partyId(), "");
+            if (!matchesText(query.search(), text)) continue;
+            rows.add(List.of(payment.disbursementNo(),
+                    parties.getOrDefault(payment.partyId(), "#" + payment.partyId()),
+                    "付款", money(payment.amountMinor()),
+                    money(payment.amountMinor() - payment.allocatedMinor())));
+        }
+        return rows;
+    }
+
+    /** D-11 开票口径的逐单账龄；到期逾期口径由正式账龄服务另行提供。 */
+    private List<List<String>> partyAging(BusinessQuery query) {
+        require(TradeModule.RECEIVABLE_PAYABLE, TradeOperation.BROWSE);
+        var cutoff = LocalDate.now();
+        var rows = new ArrayList<List<String>>();
+        for (var item : trade.settlements().agingSourceRows()) {
+            if (item.balanceMinor() <= 0) continue;
+            rows.add(agingRow("AR-" + item.id(), item.partyLabel(), item.documentDate(),
+                    item.balanceMinor(), cutoff));
+        }
+        for (var item : trade.payables().agingSourceRows()) {
+            if (item.balanceMinor() <= 0) continue;
+            rows.add(agingRow("AP-" + item.id(), item.partyLabel(), item.documentDate(),
+                    item.balanceMinor(), cutoff));
+        }
+        return rows;
+    }
+
+    private static List<String> agingRow(String label, String party, LocalDate date, long balance,
+                                         LocalDate cutoff) {
+        int days = date == null ? 0
+                : (int) Math.max(0, ChronoUnit.DAYS.between(date, cutoff));
+        String bucket = days <= 30 ? "0-30 天" : days <= 60 ? "31-60 天"
+                : days <= 90 ? "61-90 天" : "90 天以上";
+        return List.of(label, party, money(balance), String.valueOf(days), bucket);
+    }
+
+    private String documentNo(long documentId) {
+        return trade.documents().find(documentId).map(document -> document.documentNo())
+                .orElse("#" + documentId);
     }
 
     private List<List<String>> receivables(BusinessQuery query) {
@@ -346,6 +668,10 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
 
     private static String blankToNull(String value) {
         return value == null || value.isBlank() ? null : value.strip();
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     private static boolean statusMatches(String requested, String actual) {
