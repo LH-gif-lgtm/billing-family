@@ -900,7 +900,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 - HEAD（检查点）：`2f7b811`（`d6075cc` V4.9 代码/测试/文档 → `2ba5441` V5.0 文档/台账 → `2f7b811` 证据封印）；
   基线 `1f3ffa89d549b04f3f8cb9347d4e93ed2206f220`；分支 `feature/trade-fusion-p4-r1-closure`。
-- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=5328 head=675be00f…`。
+- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=6073 head=55b5875e…`（含正式全量 1329/0/0/23 与最终来源核对）。
 - 工作区：仅 3 个受保护文件本地修改（`TradeGuiE2ETest.java`、`native-save-picker.ps1`、`R6CallGraph.java`）+ 本轮 p5 代码/测试/文档。
 - 本轮成果：
   - V4.9：formal-isolated **55/0/0/0**；全 reactor **339/0/0/0**；修复 D49-01（适配器无会话读取）与 D49-02（退出竞态）；
