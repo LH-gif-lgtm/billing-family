@@ -117,9 +117,9 @@ class PerformanceStabilityAcceptanceTest {
     }
 
     @Test
-    @Timeout(240)
+    @Timeout(14_400)
     @DisplayName("P8 查询/导出/智能计算/备份实测，100 轮后内存与线程无持续增长")
-    void measuredWorkloadsAndShortStabilityLoop() {
+    void measuredWorkloadsAndShortStabilityLoop() throws Exception {
         setUpAndSeed(300);
 
         long queryStart = System.nanoTime();
@@ -153,6 +153,12 @@ class PerformanceStabilityAcceptanceTest {
         assertTrue(computeMillis < 60_000, "智能计算应 <60s，实测 " + computeMillis + "ms");
         assertTrue(backupMillis < 30_000, "备份应 <30s，实测 " + backupMillis + "ms");
 
+        int minutes = Integer.getInteger("billing.perf.minutes", 0);
+        if (minutes > 0) {
+            runDurationSoak(minutes, actor);
+            return;
+        }
+
         // 稳定性：默认 100 轮；可用 -Dbilling.perf.loop=N 做扩展压测（V6.0-F4）
         int loops = Integer.getInteger("billing.perf.loop", 100);
         System.gc();
@@ -173,5 +179,43 @@ class PerformanceStabilityAcceptanceTest {
                 "不得泄漏线程：" + threadsBefore + " -> " + threadsAfter);
         // 数据仍完整可读（循环不损坏数据库）
         assertEquals(300, adapter.run("purchase-orders", BusinessQuery.all()).total());
+    }
+
+    /** V6.1-P0-07：按真实持续时间混合负载（查询/导出/决策/备份/体检），每 15 分钟记录资源。 */
+    private void runDurationSoak(int minutes, com.billing.security.AccessContext actor)
+            throws Exception {
+        long end = System.nanoTime() + java.util.concurrent.TimeUnit.MINUTES.toNanos(minutes);
+        long started = System.nanoTime();
+        long nextReport = java.util.concurrent.TimeUnit.MINUTES.toNanos(15);
+        int loops = 0;
+        int lastBackup = 0;
+        while (System.nanoTime() < end) {
+            adapter.run("purchase-orders", BusinessQuery.all());
+            adapter.export("purchase-orders", BusinessQuery.all());
+            if (loops % 1000 == 0) {
+                decisionCenter.compute();
+            }
+            if (loops - lastBackup >= 5000) {
+                family.backupService().backup(actor, com.billing.domain.BackupType.MANUAL,
+                        "V61_SOAK", "持续时间稳定性压测");
+                lastBackup = loops;
+            }
+            loops++;
+            long elapsed = System.nanoTime() - started;
+            if (elapsed >= nextReport) {
+                long heap = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+                System.out.println("V61_SOAK elapsed_min=" + (elapsed / 60_000_000_000L)
+                        + " loops=" + loops + " heap_mb=" + (heap / (1024 * 1024))
+                        + " threads=" + Thread.activeCount());
+                nextReport += java.util.concurrent.TimeUnit.MINUTES.toNanos(15);
+            }
+            Thread.sleep(50);
+        }
+        long heap = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+        System.out.println("V61_SOAK_DONE minutes=" + minutes + " loops=" + loops
+                + " heap_mb=" + (heap / (1024 * 1024)) + " threads=" + Thread.activeCount());
+        assertEquals(300, adapter.run("purchase-orders", BusinessQuery.all()).total(),
+                "长跑后数据必须完整");
+        assertTrue(database.integrity().quickCheck().integrityOk(), "长跑后数据库完整性必须通过");
     }
 }

@@ -145,6 +145,72 @@ class RestoreRecoveryGuardTest {
     }
 
     @Test
+    @DisplayName("多个 .replaced_：按状态记录选择最新旧库")
+    void multipleReplacedUsesStateReference() throws Exception {
+        Path oldDb = createLedger("multi-old", 1);
+        Path older = oldDb.resolveSibling("billing.db.replaced_20261117_110000");
+        Path newer = oldDb.resolveSibling("billing.db.replaced_20261117_120000");
+        Files.copy(oldDb, older);
+        Files.copy(createLedger("multi-new", 3), newer);
+        Path staging = RestoreState.staging(oldDb);
+        Files.writeString(staging, "broken");
+        Files.delete(oldDb);
+        RestoreState.write(oldDb, RestoreState.Phase.STAGED,
+                staging.getFileName().toString(), newer.getFileName().toString(), "b.db", "x");
+        var result = RestoreRecoveryGuard.enforce(oldDb, AppVersion.SCHEMA_VERSION);
+        assertEquals(RestoreRecoveryGuard.Action.RECOVERED_REPLACED, result.action());
+        assertEquals(3, unitCount(oldDb), "必须选择状态记录指向的最新旧库");
+    }
+
+    @Test
+    @DisplayName("SWITCHED 后主库有效：接受新库并保留旧库")
+    void switchedWithValidLiveIsAccepted() throws Exception {
+        Path oldDb = createLedger("switched-old", 1);
+        Path live = createLedger("switched-new", 2);
+        Files.copy(live, oldDb, StandardCopyOption.REPLACE_EXISTING); // 新库已转正
+        Path replaced = oldDb.resolveSibling("billing.db.replaced_20261117_130000");
+        Files.copy(oldDb, replaced);
+        RestoreState.write(oldDb, RestoreState.Phase.SWITCHED, "",
+                replaced.getFileName().toString(), "b.db", "切换完成未提交");
+        var result = RestoreRecoveryGuard.enforce(oldDb, AppVersion.SCHEMA_VERSION);
+        assertEquals(RestoreRecoveryGuard.Action.COMMITTED_ACCEPTED, result.action());
+        assertEquals(2, unitCount(oldDb));
+        assertTrue(Files.exists(replaced), "旧库必须保留");
+    }
+
+    @Test
+    @DisplayName("主库损坏 + staging 有效：隔离损坏库并采用 staging")
+    void invalidLiveIsQuarantinedBeforeStagingPromotion() throws Exception {
+        Path dir = temp.resolve("invalid-live").resolve("prog").resolve("data");
+        Files.createDirectories(dir);
+        Path db = dir.resolve("billing.db");
+        Files.writeString(db, "not a database");
+        Path staging = RestoreState.staging(db);
+        Files.copy(createLedger("invalid-live-source", 2), staging);
+        RestoreState.write(db, RestoreState.Phase.SWITCH_PENDING,
+                staging.getFileName().toString(), "", "b.db", "切换中");
+        var result = RestoreRecoveryGuard.enforce(db, AppVersion.SCHEMA_VERSION);
+        assertEquals(RestoreRecoveryGuard.Action.RECOVERED_STAGED, result.action());
+        assertEquals(2, unitCount(db));
+        try (var files = Files.list(dir)) {
+            assertTrue(files.anyMatch(path -> path.getFileName().toString()
+                    .startsWith("billing.db.unusable_")), "损坏主库必须保留为 unusable 文件");
+        }
+    }
+
+    @Test
+    @DisplayName("ROLLED_BACK 状态 + 主库有效：清理状态并可继续使用")
+    void rolledBackMarkerWithValidLiveIsCleared() throws Exception {
+        Path db = createLedger("rolled-back", 1);
+        RestoreState.write(db, RestoreState.Phase.ROLLED_BACK, "",
+                "billing.db.replaced_x", "b.db", "已回滚");
+        var result = RestoreRecoveryGuard.enforce(db, AppVersion.SCHEMA_VERSION);
+        assertEquals(RestoreRecoveryGuard.Action.COMMITTED_ACCEPTED, result.action());
+        assertEquals(1, unitCount(db));
+        assertFalse(Files.exists(RestoreState.marker(db)));
+    }
+
+    @Test
     @DisplayName("无状态文件但存在 staging：失败关闭，不自动猜测")
     void orphanStagingFailsClosed() throws Exception {
         Path db = temp.resolve("orphan").resolve("prog").resolve("data").resolve("billing.db");

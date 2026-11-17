@@ -30,6 +30,7 @@ public final class DatasetBrowser extends BorderPane {
     private final List<ReportDefinition> available;
     private final ComboBox<ReportDefinition> dataset = new ComboBox<>();
     private final TextField search = new TextField();
+    private final ComboBox<String> groupBy = new ComboBox<>();
     private final TableView<List<String>> table = new TableView<>();
     private final Label summary = new Label();
     private final Label totals = new Label();
@@ -60,9 +61,14 @@ public final class DatasetBrowser extends BorderPane {
         dataset.getSelectionModel().selectFirst();
         dataset.valueProperty().addListener((unused, before, after) -> {
             page = 0;
+            refreshGroupOptions();
             render();
         });
         search.textProperty().addListener((unused, before, after) -> {
+            page = 0;
+            render();
+        });
+        groupBy.valueProperty().addListener((unused, before, after) -> {
             page = 0;
             render();
         });
@@ -106,7 +112,10 @@ public final class DatasetBrowser extends BorderPane {
         });
         search.setId("dataset-browser-search");
         search.setPromptText("搜索（首个文本字段包含）");
-        var row = new HBox(8, new Label("数据集"), dataset, search);
+        groupBy.setId("dataset-browser-group");
+        refreshGroupOptions();
+        var row = new HBox(8, new Label("数据集"), dataset, search,
+                new Label("分组"), groupBy);
         row.setPadding(new Insets(0, 0, 8, 0));
         var title = new Label("正式业务数据集");
         title.getStyleClass().add("page-title");
@@ -138,8 +147,25 @@ public final class DatasetBrowser extends BorderPane {
                     search.getText().strip()));
         }
         var fields = selected.fields().stream().map(field -> field.label()).toList();
-        return new ReportWorkspace.Plan(selected.id(), fields, conditions, false, "", false, "",
-                true, true, 50);
+        String group = groupBy.getValue();
+        String groupLabel = group == null || "不分组".equals(group) ? "" : group;
+        return new ReportWorkspace.Plan(selected.id(), fields, conditions, false, "", false,
+                groupLabel, true, true, 50);
+    }
+
+    private void refreshGroupOptions() {
+        var selected = dataset.getValue();
+        var labels = new ArrayList<String>();
+        labels.add("不分组");
+        if (selected != null) {
+            for (String key : selected.groupable()) {
+                selected.fields().stream().filter(field -> field.key().equals(key))
+                        .findFirst().ifPresent(field -> labels.add(field.label()));
+            }
+        }
+        String previous = groupBy.getValue();
+        groupBy.getItems().setAll(labels);
+        groupBy.setValue(labels.contains(previous) ? previous : "不分组");
     }
 
     private void render() {

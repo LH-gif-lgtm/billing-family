@@ -57,6 +57,8 @@ class ModernWorkspaceIntegrationTest {
 
     private Database database;
     private AppPaths paths;
+    private TradeServices trade;
+    private long operator;
 
     @BeforeAll
     static void startToolkit() throws Exception {
@@ -91,8 +93,8 @@ class ModernWorkspaceIntegrationTest {
         } finally {
             java.util.Arrays.fill(secret, '\0');
         }
-        TradeServices trade = TradeServices.create(database, services);
-        long operator = trade.operators().insert("OP1", "现代工作台操作员", identity);
+        trade = TradeServices.create(database, services);
+        operator = trade.operators().insert("OP1", "现代工作台操作员", identity);
         for (var module : TradeModule.values()) {
             for (var op : TradeOperation.values()) {
                 trade.operators().grant(operator, module, op, true);
@@ -206,6 +208,40 @@ class ModernWorkspaceIntegrationTest {
             loader.notifyShown(com.billing.ui.shell.NavItem.INVENTORY_AI);
             return null;
         });
+    }
+
+    @Test
+    void revokingCostClearsOpenDecisionCenterSnapshot() throws Exception {
+        installContext();
+        var holder = new FXMLLoader[1];
+        Parent page = fx(() -> {
+            holder[0] = new FXMLLoader(getClass().getResource("/fxml/decision_center.fxml"));
+            return holder[0].load();
+        });
+        var view = (DecisionCenterView) ((javafx.scene.layout.BorderPane) page).getCenter();
+        fx(() -> {
+            ((Button) page.lookup("#decision-center-recompute")).fire();
+            return null;
+        });
+        var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+        while (System.nanoTime() < deadline) {
+            String status = fx(() -> ((Label) page.lookup("#decision-center-status")).getText());
+            if (status != null && status.startsWith("完成")) break;
+            Thread.sleep(150);
+        }
+        var tabs = (javafx.scene.control.TabPane) view.getCenter();
+        assertFalse(tabs.getTabs().isEmpty(), "计算后应有决策页签");
+
+        var grants = new TradeInventoryPermissionRepository(database.connections());
+        grants.setAction(operator, InventoryAction.COST, false);
+        var controller = (DecisionCenterPageController) holder[0].getController();
+        fx(() -> {
+            controller.onShow();
+            return null;
+        });
+        assertTrue(tabs.getTabs().isEmpty(), "撤权后必须清除旧决策页签");
+        assertTrue(((Label) page.lookup("#decision-center-status")).getText().contains("权限已变化"),
+                "撤权后必须提示重新计算");
     }
 
     @Test

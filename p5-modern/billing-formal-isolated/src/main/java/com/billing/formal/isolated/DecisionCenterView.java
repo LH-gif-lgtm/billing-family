@@ -49,6 +49,8 @@ public final class DecisionCenterView extends BorderPane {
     private final TabPane tabs = new TabPane();
     private volatile DecisionCenterService.Snapshot snapshot;
     private volatile Task<?> running;
+    /** 权限/会话失效后置 false；迟到的后台结果不得再渲染旧数据。 */
+    private volatile boolean accessValid = true;
     private boolean exportAllowed = true;
     /** 采纳确认钩子：测试可注入；生产路径弹确认框。 */
     private final java.util.function.BooleanSupplier confirmHook;
@@ -88,7 +90,7 @@ public final class DecisionCenterView extends BorderPane {
         durationLabel.setId("decision-center-duration");
         var spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        var title = new Label("智能库存决策中心（隔离账套 · 建议≠采购单）");
+        var title = new Label("智能库存决策中心（建议≠采购单）");
         title.getStyleClass().add("page-title");
         var top = new VBox(6, title,
                 new HBox(10, recompute, exportButton, spacer, cutoffLabel, paramLabel, qualityLabel,
@@ -102,6 +104,7 @@ public final class DecisionCenterView extends BorderPane {
     private void compute() {
         if (running != null && !running.isDone()) return;
         recompute.setDisable(true);
+        accessValid = true;
         statusLabel.setText("计算中…（后台线程，不阻塞界面）");
         var task = new Task<DecisionCenterService.Snapshot>() {
             @Override protected DecisionCenterService.Snapshot call() {
@@ -118,8 +121,17 @@ public final class DecisionCenterView extends BorderPane {
 
     private void render(DecisionCenterService.Snapshot result, Throwable error) {
         recompute.setDisable(false);
+        if (!accessValid) {
+            statusLabel.setText("权限已变化，计算结果已丢弃；请重新登录或恢复权限后重新计算。");
+            return;
+        }
         if (error != null) {
-            statusLabel.setText("计算失败：" + rootMessage(error) + "（无半成品，旧快照保留）");
+            if (error instanceof com.billing.trade.security.TradeAccessDeniedException
+                    || error instanceof com.billing.integration.contract.Contracts.AccessDeniedException) {
+                clearForPermissionChange("计算失败：" + rootMessage(error) + "；旧建议已清除。");
+            } else {
+                statusLabel.setText("计算失败：" + rootMessage(error) + "（无半成品，旧快照保留）");
+            }
             return;
         }
         snapshot = result;
@@ -132,6 +144,27 @@ public final class DecisionCenterView extends BorderPane {
         statusLabel.setText("完成：建议 " + result.advice().size() + " 条，调拨 "
                 + result.transfers().size() + " 条；临时参数不用于真实采购决策。");
         rebuildTabs();
+    }
+
+    /**
+     * 运行期权限/会话变化：清除旧快照与表格，避免撤权后继续显示成本/建议。
+     * 用户必须重新计算（在恢复权限后）才能再次看到数据。
+     */
+    public void clearForPermissionChange(String message) {
+        accessValid = false;
+        snapshot = null;
+        tabs.getTabs().clear();
+        cutoffLabel.setText("数据截止：—");
+        paramLabel.setText("参数：—");
+        qualityLabel.setText("数据质量：—");
+        durationLabel.setText("计算耗时：—");
+        statusLabel.setText(message);
+    }
+
+    /** 权限变化时同步导出按钮可用性，避免旧授权残留。 */
+    public void setExportAllowed(boolean allowed) {
+        this.exportAllowed = allowed;
+        exportButton.setDisable(!allowed);
     }
 
     private void rebuildTabs() {

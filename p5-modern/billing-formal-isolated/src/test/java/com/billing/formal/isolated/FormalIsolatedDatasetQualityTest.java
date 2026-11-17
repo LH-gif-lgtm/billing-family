@@ -604,6 +604,24 @@ class FormalIsolatedDatasetQualityTest {
     }
 
     @Test
+    void fullPipelineAppliesToAllTwentyFiveDatasets() {
+        // 订单数据集需要真实订单事实（销售/采购各一张草稿）；只在本用例补种，避免影响 1005 行用例。
+        trade.orderService().create(operator, new TradeOrderService.Create(false, customer,
+                warehouse, TODAY, List.of(line("2", "10.00", "数据集订单-销售"))),
+                UUID.randomUUID().toString());
+        trade.orderService().create(operator, new TradeOrderService.Create(true, supplier,
+                warehouse, TODAY, List.of(line("2", "5.00", "数据集订单-采购"))),
+                UUID.randomUUID().toString());
+        for (var definition : adapter.definitions()) {
+            if (definition.availability() != com.billing.integration.contract.Contracts
+                    .ReportAvailability.AVAILABLE) {
+                continue;
+            }
+            assertFullPipeline(definition.id());
+        }
+    }
+
+    @Test
     void fullPipelineAppliesToSixDatasets() {
         for (String id : List.of("funds-settlements", "funds-writeoff", "funds-unallocated",
                 "inventory-anomaly", "transfer", "forecast-error")) {
