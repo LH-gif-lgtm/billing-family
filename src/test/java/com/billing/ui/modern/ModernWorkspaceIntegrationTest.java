@@ -144,6 +144,15 @@ class ModernWorkspaceIntegrationTest {
             assertTrue(files.anyMatch(file -> file.getFileName().toString().endsWith(".csv")),
                     "正式数据集必须能把 CSV 写入导出目录");
         }
+        // 分组控件：至少有一个可分组字段；切换后不抛异常且表格仍可读
+        fx(() -> {
+            var group = (javafx.scene.control.ComboBox<String>)
+                    datasets.lookup("#dataset-browser-group");
+            assertNotNull(group);
+            assertTrue(group.getItems().size() > 1, "销售订单应提供仓库/状态分组");
+            group.setValue(group.getItems().get(1));
+            return null;
+        });
 
         Parent decision = fx(() -> new FXMLLoader(
                 getClass().getResource("/fxml/decision_center.fxml")).load());

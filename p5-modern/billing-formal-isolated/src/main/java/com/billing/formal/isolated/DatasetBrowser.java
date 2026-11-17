@@ -72,6 +72,8 @@ public final class DatasetBrowser extends BorderPane {
             page = 0;
             render();
         });
+        // 首次 selectFirst 发生在监听器注册之前，必须再刷新一次分组选项。
+        refreshGroupOptions();
         previous.setOnAction(event -> {
             if (page > 0) {
                 page--;
