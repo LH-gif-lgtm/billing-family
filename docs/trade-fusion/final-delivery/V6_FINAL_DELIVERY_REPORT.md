@@ -2,6 +2,7 @@
 
 - 日期：2026-11-17
 - 分支：`feature/trade-fusion-p4-r1-closure`
+- 工程/文档提交 HEAD：`6a723e2`（候选之后仅文档/证据检查点）
 - 候选 sourceCommit：`0eec14bf450272f30236c2aaa1a6135df60d4cfe`
 - ZIP：`BillingRC-2.1.0-portable.zip`
 - ZIP SHA-256：`468add903ff4d97d1ec5132382f3e542daaf49a17533c9f726532239b99a7823`（206 项）

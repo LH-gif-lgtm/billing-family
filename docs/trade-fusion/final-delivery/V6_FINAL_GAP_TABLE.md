@@ -1,7 +1,7 @@
 # V6.0 终局差距表
 
 - 日期：2026-11-17
-- 基线：HEAD `0eec14b`（候选 sourceCommit）、候选 ZIP `e4d80756…`/最终重建 `468add90…`
+- 基线：候选 sourceCommit `0eec14b`、最终 ZIP `468add90…`（JAR `d247724e…`）
 - 状态定义：DONE / PARTIAL / BLOCKED / NOT_VERIFIED / OUT_OF_SCOPE
 - 原则：不以文档完成代替产品；不伪造 PASS；环境阻塞不扩大为全部阻塞。
 
