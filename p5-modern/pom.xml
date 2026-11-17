@@ -18,6 +18,8 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- V6.0：运行时依赖 JAR 必须可重现；否则两次候选构建的 ZIP 会因现代模块时间戳漂移。 -->
+        <project.build.outputTimestamp>2026-01-01T00:00:00Z</project.build.outputTimestamp>
         <javafx.version>21.0.12</javafx.version>
         <junit.version>5.12.2</junit.version>
     </properties>
