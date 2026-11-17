@@ -84,3 +84,5 @@
 | 2026-11-16 | 644d026..（V4.1–V4.5） | FormalWorkspaceView 复用层；25 集导出/筛选/206 行验收；DecisionParameters 参数化；正式服务 57 项测试 | 模块 16/0/0/0；服务层 57/0/0/0 | GUI 子集重跑按用户暂停；状态 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED |
 
 | 2026-11-17 | 8a8d654..d661c66（V4.6） | 多字段排序（SortSpec/空值/迁移）+ 设计器 UI；六空数据集真实业务夹具并逐集升级 VERIFIED；1005 行大数据与导出值级；打印复核 | 全 reactor 270/0/0/0；BSG_OK sqlSinks=0 semgrep=0；封印 3860 项 head e4921a12… | 状态维持 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED / FINAL_RELEASE=PENDING |
+
+| 2026-11-17 | dec90b4..157fe80（V4.7）+ V4.8 | V4.7：智能库存引擎九件套 + 正式事实构建器 + 决策中心（A–H/追溯/采纳草稿）；V4.8：统一产品壳（导航/首页驾驶舱/跨模块/重启/撤权）+ 隔离集成候选文档组 | V4.7 引擎 48 + 场景 10 + GUI 2；V4.8 壳 3；全 reactor **322/0/0/0** | 状态维持 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED / FINAL_RELEASE=PENDING / Q9 未决 |

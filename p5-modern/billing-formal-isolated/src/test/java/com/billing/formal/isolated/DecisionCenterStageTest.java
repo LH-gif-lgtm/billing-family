@@ -211,7 +211,7 @@ class DecisionCenterStageTest {
     }
 
     @Test
-    void unifiedWorkspaceShowsFourTabsIncludingDecisionCenter() throws Exception {
+    void unifiedShellNavigatesToDecisionCenter() throws Exception {
         var app = new UnifiedIsolatedApp();
         var root = fx(() -> app.build(temp));
         fx(() -> {
@@ -219,12 +219,12 @@ class DecisionCenterStageTest {
             try {
                 stage.setScene(new Scene(root, 1600, 960));
                 stage.show();
-                var tabs = (TabPane) root.lookup("#formal-workspace-tabs");
-                assertEquals(4, tabs.getTabs().size(), "决策中心应为第 4 个 Tab");
-                assertEquals("workspace-decision-tab", tabs.getTabs().get(3).getId());
-                tabs.getSelectionModel().select(3);
+                app.shell().navigate("decision");
+                assertEquals("decision", app.shell().currentPage());
                 assertNotNull(root.lookup("#decision-center-recompute"), "决策中心控件未渲染");
                 assertNotNull(root.lookup("#decision-center-status"));
+                app.shell().navigate("home");
+                assertEquals("home", app.shell().currentPage());
                 app.stop();
             } finally {
                 stage.close();

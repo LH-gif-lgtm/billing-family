@@ -1,3 +1,26 @@
+# V4.7 + V4.8 检查点（2026-11-17，优先阅读）
+
+- HEAD `157fe80`（V4.7 提交；V4.8 提交紧随其后）；分支 `feature/trade-fusion-p4-r1-closure`；
+  受保护 3 文件仍仅本地修改；Hook `3d0098ac…` 未变。
+- V4.7：智能库存完整化 —— 纯 JDK 引擎九件套（数据质量/参数治理/安全库存/补货/预测/异常/健康/调拨/追溯，
+  DecisionEnginesTest 37 项）+ 正式事实构建器/决策中心服务（A–H 10 项 + 采纳草稿 + 追溯）+
+  决策中心 GUI（真实 Stage 2 项）；临时参数状态保持。
+- V4.8：统一产品壳 `UnifiedProductShell`（隔离候选 ISOLATED_INTEGRATION_CANDIDATE）——
+  单 Stage/单身份会话/正式服务/隔离 SQLite；导航：首页（驾驶舱摘要+正式 dashboard）/商贸经营/财务分析/
+  25 数据集/智能库存中心/数据安全/家庭中心；跨模块一致性+关闭重启持久化+运行期撤权（壳 3 测试）。
+  正式载荷零改动；bootstrap 重开幂等（开发凭据重置/操作员复用/种子跳过）。
+- 测试：全 reactor **322/0/0/0**（UI 2/引擎 48/集成 186/formal-isolated 38/原型 48，`build/v48-reactor.log`）。
+  正式模块主源码零变更 → 1297+ 历史证据沿用（未重跑）。
+- 文档：`V47_INTELLIGENT_INVENTORY_AUDIT/ACCEPTANCE.md`；`V48_UNIFIED_ARCHITECTURE_ACCEPTANCE.md`、
+  `V48_SESSION_PERMISSION_MATRIX.md`、`V48_CROSS_MODULE_CONSISTENCY.md`、`V48_WORKSPACE_UI_ACCEPTANCE.md`、
+  `V48_GUI_BUSINESS_E2E.md`、`V48_ISOLATED_PRODUCT_CANDIDATE.md`、`V48_FINAL_GAP_REGISTER.md`。
+- 状态：B1=PENDING_USER_DECISION / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED /
+  FINAL_RELEASE=PENDING_USER_APPROVAL / Q9 未决 —— 本轮零变更。
+- 下一步（V4.9 可自主项）：候选事件刷新（不建新总线）/深色主题接入 ThemeManager/长时运行；
+  G48-03 需用户决定受保护文件；G48-06/07 需审批；G48-05 需环境。
+
+---
+
 # V4.6 检查点（2026-11-17，优先阅读）
 
 - HEAD `d661c66`（V4.6 代码+验收文档提交）；分支 `feature/trade-fusion-p4-r1-closure`；

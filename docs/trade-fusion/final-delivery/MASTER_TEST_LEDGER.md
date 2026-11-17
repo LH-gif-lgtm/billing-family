@@ -120,3 +120,8 @@
 | V4.6 GUI | `ShowcaseStageTest`（真实 Stage） | 6 / 0 / 0 / 0；多字段排序配置/保存/恢复/撤权；截图 evidence/v46/ | 2026-11-17 |
 | V4.6 全 reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI 2 + 共享 11 + 集成 186 + formal-isolated 23 + 原型 48 = 270 / 0 / 0 / 0 BUILD SUCCESS | 2026-11-17 |
 | V4.6 证据封印 | `Seal-EvidenceLedger.mjs --append/--verify` | 3860 项，head `e4921a12…`，verify PASS | 2026-11-17 |
+| V4.7 引擎 | `DecisionEnginesTest` + 既有（billing-inventory-intelligence） | 48 / 0 / 0 / 0（新增 37） | 2026-11-17 |
+| V4.7 场景 | `FormalDecisionCenterTest`（billing-formal-isolated） | 10 / 0 / 0 / 0（A–H + 采纳 + 性能守卫） | 2026-11-17 |
+| V4.7 GUI | `DecisionCenterStageTest`（真实 Stage） | 2 / 0 / 0 / 0 | 2026-11-17 |
+| V4.8 壳 | `UnifiedProductShellStageTest`（真实 Stage） | 3 / 0 / 0 / 0（导航/跨模块+重启/撤权） | 2026-11-17 |
+| V4.8 全 reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI 2 + 引擎 48 + 集成 186 + formal-isolated 38 + 原型 48 = **322 / 0 / 0 / 0** BUILD SUCCESS | 2026-11-17 |

@@ -495,6 +495,10 @@ public final class DecisionCenterView extends BorderPane {
                 .count();
     }
 
+    String statusTextForTest() {
+        return statusLabel.getText();
+    }
+
     String debugAdviceSummary() {
         if (snapshot == null) return "无快照";
         var builder = new StringBuilder();

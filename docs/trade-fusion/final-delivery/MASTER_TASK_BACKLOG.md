@@ -126,3 +126,9 @@
 | V46-02 | 数据集 | 六空集业务夹具（收付款/核销/未分配/异常/调拨/预测误差）+ 逐集完整管线 | V46-01 | DONE（六项 N/A→VERIFIED） | FormalIsolatedDatasetQualityTest 7/0/0/0；V45 矩阵修订 |
 | V46-03 | 数据集 | 大数据量与导出内容（1005 行 21 页/值级/隐藏列/CSV 契约） | V46-01 | DONE | 1005 行逐行一致；`settlementAmountsMatchFormalRepositoryExactly` |
 | V46-04 | UI/打印 | 设计器多字段排序 UI + 真实 Stage E2E + 打印现状复核 | V46-01 | DONE（实机打印 BLOCKED） | ShowcaseStageTest 6/0/0/0（含 2 处 UI 缺陷修复）；`V46_REPORT_PRINT_ACCEPTANCE.md` |
+| V47-01 | 引擎 | 数据质量/参数治理/安全库存/补货/预测/异常/健康/调拨/追溯（纯 JDK 增量） | V46 | DONE | DecisionEnginesTest 37/0/0/0；提交 157fe80 |
+| V47-02 | 正式侧 | FormalDecisionInputs 事实构建器 + DecisionCenterService（快照/追溯/采纳→采购草稿） | V47-01 | DONE | FormalDecisionCenterTest 10/0/0/0（A–H） |
+| V47-03 | GUI | DecisionCenterView 决策中心 + FormalWorkspaceView 第 4 Tab | V47-02 | DONE | DecisionCenterStageTest 2/0/0/0 |
+| V48-01 | 架构 | 启动链审计 + UnifiedProductShell 统一产品壳（隔离候选） | V47-03 | DONE | UnifiedProductShellStageTest 3/0/0/0；`V48_UNIFIED_ARCHITECTURE_ACCEPTANCE.md` |
+| V48-02 | 集成 | 跨模块一致性/重启持久化/撤权即时生效 | V48-01 | DONE | 壳 3 测试 + 场景 H；`V48_CROSS_MODULE_CONSISTENCY.md` |
+| V48-03 | 交付 | V48 文档组（架构/权限/跨模块/UI/GUI/候选/差距）+ 全 reactor 322/0/0/0 | V48-02 | DONE | `V48_*.md` |
