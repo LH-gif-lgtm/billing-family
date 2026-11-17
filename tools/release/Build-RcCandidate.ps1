@@ -24,6 +24,10 @@ $jpackage = Join-Path $jdk "bin\jpackage.exe"
 $status.Add("jdk=$jdk")
 $status.Add("jpackageVersion=$(& $jpackage --version)")
 
+# V6.0-C：正式载荷依赖现代契约/智能库存模块。先安装到本地仓库，根构建才能解析。
+& mvn -B -f (Join-Path $repo "p5-modern\pom.xml") -pl billing-integration -am install -DskipTests
+if ($LASTEXITCODE -ne 0) { throw "Modern module install failed." }
+
 $mvnArgs = @("-B", "package", "dependency:copy-dependencies",
     "-DoutputDirectory=$root\input\lib", "-DincludeScope=runtime")
 if ($SkipTests) { $mvnArgs = @("-B", "-DskipTests", "package", "dependency:copy-dependencies",

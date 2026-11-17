@@ -58,9 +58,9 @@
     <!-- 统一钉住传递依赖版本：jackson-databind 2.18.11 传递引入 log4j-api 2.24.3
          （受 CVE-2026-49844 影响，修复于 2.25.5），直接声明使调解取修复版。 -->
     <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>org.apache.logging.log4j</groupId>
+    <dependencies>
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
                 <artifactId>log4j-api</artifactId>
                 <version>${log4j.version}</version>
             </dependency>
@@ -68,6 +68,17 @@
     </dependencyManagement>
 
     <dependencies>
+        <!-- V6.0-C：现代工作台/25 数据集/智能库存正式载荷依赖（同源 dev 类由 add-source 编入本 JAR）。 -->
+        <dependency>
+            <groupId>com.billing.modern</groupId>
+            <artifactId>billing-integration</artifactId>
+            <version>0.1.0-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>com.billing.modern</groupId>
+            <artifactId>billing-inventory-intelligence</artifactId>
+            <version>0.1.0-SNAPSHOT</version>
+        </dependency>
         <!-- 界面 -->
         <dependency>
             <groupId>org.openjfx</groupId>
@@ -183,7 +194,33 @@
                     <compilerArgs>
                         <arg>-Xlint:all,-serial</arg>
                     </compilerArgs>
+                    <!-- 生产载荷不包含 dev 启动/测试引导类；其余现代 UI/适配类编入正式 JAR。 -->
+                    <excludes>
+                        <exclude>**/formal/isolated/UnifiedIsolatedApp.java</exclude>
+                        <exclude>**/formal/isolated/DatasetBrowserApp.java</exclude>
+                        <exclude>**/formal/isolated/IsolatedLedgerBootstrap.java</exclude>
+                        <exclude>**/formal/isolated/FormalWorkspaceView.java</exclude>
+                        <exclude>**/formal/isolated/UnifiedProductShell.java</exclude>
+                    </excludes>
                 </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <version>3.4.0</version>
+                <executions>
+                    <execution>
+                        <id>add-modern-production-sources</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>add-source</goal></goals>
+                        <configuration>
+                            <sources>
+                                <source>p5-modern/billing-formal-isolated/src/main/java</source>
+                            </sources>
+                        </configuration>
+                    </execution>
+                </executions>
             </plugin>
 
             <plugin>

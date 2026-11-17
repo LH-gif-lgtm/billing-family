@@ -1,11 +1,12 @@
 # 应用素材来源与许可登记（G0V2-18）
 
-STATUS: UNCONFIRMED_PENDING_OWNER
+STATUS: USER_CONFIRMED_AI_GENERATED
 
-- 日期：2026-11-15
+- 日期：2026-11-15（初次登记）；2026-11-17 用户确认来源
 - 用途：登记发行物内非依赖类素材（图片/图标/字体）的来源与许可状态；本文件由
   `tools/security/LicenseAudit.mjs --asset-provenance` 读取 `STATUS:` 行。
-- 当前结论：**待项目所有者确认来源**（不得由工程自动标记 CONFIRMED）。
+- 当前结论：**项目所有者已确认 13 张 PNG 为 ChatGPT 为 Billing 项目生成的项目自产素材**
+  （用户决定 Q7=YES，2026-11-17）。不要求第三方许可；不得删除或替换原图。
 
 ## 1. 事实清单
 
@@ -37,11 +38,17 @@ STATUS: UNCONFIRMED_PENDING_OWNER
 | 813fa843cb12742d4ae46042913ba2926e836b3bb9494be08cdac168de08d898 | src/main/resources/images/dashboard/top/top-house-garden-2x.png |
 | ae2b2b3c924ea71bdbe40f3ca8c0b18e16a338f9023b7b2e7884e3d99c9ea3f9 | src/main/resources/images/dashboard/top/top-sky-mountains-2x.png |
 
-## 3. 确认方式（唯一可关闭路径）
+## 3. 用户确认记录（已关闭）
 
-由项目所有者书面确认以下之一后，将首行 STATUS 改为 `STATUS: CONFIRMED` 并记录日期：
+2026-11-17，项目所有者明确确认：
 
-1. 上述 13 个图片为本项目自产（或委托设计且已获再分发授权）；或
-2. 说明外部来源并附可再分发许可（需允许离线打包分发）。
+> 这 13 张 PNG 是此前 ChatGPT 为 Billing 项目生成的图片，属于项目自行生成的素材。
 
-在确认前，`LicenseAudit.mjs` 将素材项保持 `REVIEW_REQUIRED`，发行物不声称"许可全部闭合"。
+- 确认范围：上表 13 个文件，哈希与路径不变；
+- 来源：ChatGPT 生成（项目自产，用户提供生成背景）；
+- 再分发：允许随本项目离线打包分发；
+- 工程未重新生成、未删除、未替换任何图片；
+- 本确认不改变文件内容；发行前仍以 SHA-256 冻结。
+
+`LicenseAudit.mjs` 将 `USER_CONFIRMED_AI_GENERATED` 视为已确认素材来源；其他状态仍为
+`REVIEW_REQUIRED`，不得自动放宽。

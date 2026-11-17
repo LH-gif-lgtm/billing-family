@@ -109,6 +109,13 @@ public final class Launcher {
         //    任何失败都不允许继续启动（G-36），由界面弹出阻断式提示并给出处置建议
         Database database;
         try {
+            // V6.0-A：先处理未完成恢复/恢复残留；主库缺失但有 .replaced_ 时失败关闭，绝不建空账本。
+            var recovery = com.billing.backup.RestoreRecoveryGuard.enforce(
+                    paths.databaseFile(), AppVersion.SCHEMA_VERSION);
+            if (recovery.action() != com.billing.backup.RestoreRecoveryGuard.Action.NORMAL) {
+                log.warn("恢复守卫：{}", recovery.message());
+                StartupMessages.add("数据恢复检查：" + recovery.message());
+            }
             database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
         } catch (RuntimeException failure) {
             log.error("数据库不可用，已停止启动", failure);

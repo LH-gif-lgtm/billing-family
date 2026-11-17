@@ -363,7 +363,8 @@ function auditAssets() {
         result.provenanceStatus = match ? match[1] : "UNPARSED";
     }
     if (hasFonts) result.status = "REVIEW_REQUIRED";
-    else if (result.count > 0 && result.provenanceStatus !== "CONFIRMED") result.status = "REVIEW_REQUIRED";
+    else if (result.count > 0 && !["CONFIRMED", "USER_CONFIRMED_AI_GENERATED"]
+        .includes(result.provenanceStatus)) result.status = "REVIEW_REQUIRED";
     return result;
 }
 

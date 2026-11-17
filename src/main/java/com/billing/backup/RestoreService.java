@@ -1,5 +1,6 @@
 package com.billing.backup;
 
+import com.billing.app.AppVersion;
 import com.billing.db.ConnectionManager;
 import com.billing.db.DbException;
 import com.billing.domain.AuditAction;
@@ -220,74 +221,129 @@ public final class RestoreService {
     private RestoreResult restoreFromFile(AccessContext actor, Path backupFile, BackupRecord record,
                                           String sourceAppVersion) {
         Path databaseFile = target.databaseFile();
+        Path staging = RestoreState.staging(databaseFile);
         List<String> steps = new ArrayList<>();
-
-        // ②.5 所有权校验：备份必须属于当前 Windows 用户/当前账本；先校验再生成任何快照
-        requireOwnedBackup(backupFile);
-
-        // ③ PRE_RESTORE 快照：失败则中止（G-33 第 1 条）
-        BackupRecord preRestore = backups.backup(actor, com.billing.domain.BackupType.PRE_RESTORE,
-                "RESTORE", "恢复前自动快照");
-        steps.add("已生成恢复前快照 " + preRestore.fileName());
-        Path preRestoreFile = Path.of(preRestore.filePath());
-
-        // 保留文件名必须唯一。同一秒内连续两次恢复（例如"恢复完不满意，立刻回滚"）会算出同一个名字，
-        // 而回滚的源文件恰恰就是上一次留下的 .replaced_ —— 名字撞上就会把源文件覆盖掉，
-        // 那是真的丢数据。因此这里顺延到第一个没被占用的时间戳。
-        Path replaced = uniqueReplacedPath(databaseFile);
-        String replacedName = replaced.getFileName().toString();
+        Path replaced = null;
+        String replacedName = "";
+        Path preRestoreFile = null;
         boolean closed = false;
         boolean replacedDone = false;
 
+        // V6.0-A：先落状态再动文件。状态文件只含文件名与阶段，不含业务数据/凭据。
+        RestoreState.write(databaseFile, RestoreState.Phase.PREPARING,
+                staging.getFileName().toString(), "", record.fileName(), "开始恢复");
+
         try {
-            // ④ 关闭连接
+            // ②.5 所有权校验：备份必须属于当前 Windows 用户/当前账本；先校验再生成任何快照
+            requireOwnedBackup(backupFile);
+
+            // ③ PRE_RESTORE 快照：失败则中止（G-33 第 1 条）
+            BackupRecord preRestore = backups.backup(actor,
+                    com.billing.domain.BackupType.PRE_RESTORE, "RESTORE", "恢复前自动快照");
+            steps.add("已生成恢复前快照 " + preRestore.fileName());
+            preRestoreFile = Path.of(preRestore.filePath());
+
+            // ④ staging：先复制到独立文件并在 staging 上完成全部校验，绝不先动主库。
+            Files.deleteIfExists(staging);
+            Files.copy(backupFile, staging, StandardCopyOption.REPLACE_EXISTING);
+            DbSnapshot.Verification stagedVerification = DbSnapshot.verify(staging);
+            requireUsableSchema(stagedVerification);
+            BalanceCheck stagedBalance = checkBalances(staging);
+            if (!stagedBalance.ok()) {
+                throw new DbException("恢复暂存库的余额与流水不一致（差异 "
+                        + stagedBalance.differenceCount() + " 个账户），可能不是一份完整的备份。");
+            }
+            RestoreState.write(databaseFile, RestoreState.Phase.STAGED,
+                    staging.getFileName().toString(), "", record.fileName(), "staging 已校验");
+
+            // 保留文件名必须唯一。同一秒内连续两次恢复会算出同一个名字，而回滚源可能正是
+            // 上一次留下的 .replaced_，撞名会真丢数据，因此逐秒顺延。
+            replaced = uniqueReplacedPath(databaseFile);
+            replacedName = replaced.getFileName().toString();
+            RestoreState.write(databaseFile, RestoreState.Phase.SWITCH_PENDING,
+                    staging.getFileName().toString(), replacedName, record.fileName(), "准备切换");
+
+            // ⑤ 关闭连接；⑥ 原库改名保留；⑦ staging 原子转正。
             target.closeConnections();
             closed = true;
             steps.add("已关闭数据库连接");
 
-            // ⑤ 当前库改名（不删除）；同时清掉 WAL/SHM，避免它们指向旧库
             Files.move(databaseFile, replaced, StandardCopyOption.REPLACE_EXISTING);
             replacedDone = true;
             deleteQuietly(walOf(databaseFile));
             deleteQuietly(shmOf(databaseFile));
             steps.add("当前数据库已保留为 " + replacedName);
 
-            // ⑥ 复制备份到数据库位置
-            Files.copy(backupFile, databaseFile, StandardCopyOption.REPLACE_EXISTING);
-            steps.add("已复制备份文件到位");
+            moveReplacing(staging, databaseFile);
+            RestoreState.write(databaseFile, RestoreState.Phase.SWITCHED,
+                    "", replacedName, record.fileName(), "新库已转正");
+            steps.add("已切换为恢复暂存库");
 
-            // ⑦ 只读验证：quick_check + schema 版本
+            // ⑧ 在正式位置复核完整性、schema 与余额
             DbSnapshot.Verification verification = DbSnapshot.verify(databaseFile);
-            if (!verification.integrityOk()) {
-                throw new DbException("恢复后的数据库没有通过完整性检查：" + verification.message());
-            }
-            steps.add(String.format("完整性检查通过（%d 笔账单、schema v%d）",
-                    verification.txnCount(), verification.schemaVersion()));
-
-            // ⑨ 余额一致性核对：在恢复后的库上直接算一遍
+            requireUsableSchema(verification);
             BalanceCheck balance = checkBalances(databaseFile);
             if (!balance.ok()) {
                 throw new DbException("恢复后的余额与流水不一致（差异 " + balance.differenceCount()
                         + " 个账户），可能不是一份完整的备份。");
             }
+            steps.add(String.format("完整性检查通过（%d 笔账单、schema v%d）",
+                    verification.txnCount(), verification.schemaVersion()));
             steps.add("余额一致性核对通过（" + balance.accountCount() + " 个账户）");
 
             // ⑩ 记录成功（写进恢复后的库，证明它可写）
             writeRestoreAudit(actor, databaseFile, record, sourceAppVersion, replacedName,
                     verification.txnCount());
             steps.add("已写入恢复记录");
+            RestoreState.write(databaseFile, RestoreState.Phase.COMMITTED,
+                    "", replacedName, record.fileName(), "恢复完成");
 
             // 交回控制权：实现方可以选择重开连接或让用户重启
             target.reopenConnections();
+            RestoreState.clear(databaseFile);
             log.info("恢复完成：来自 {}，操作前数据库保留为 {}", record.fileName(), replacedName);
             return new RestoreResult(record.fileName(), replacedName, verification.txnCount(),
                     verification.schemaVersion(), preRestoreFile, steps);
         } catch (IOException | RuntimeException failure) {
-            rollbackToPrevious(databaseFile, replaced, replacedDone, closed, steps, failure);
+            boolean rolledBack = rollbackToPrevious(databaseFile, replaced, replacedDone, closed,
+                    steps, failure);
+            deleteQuietly(staging);
+            if (rolledBack) {
+                RestoreState.clear(databaseFile);
+            } else {
+                RestoreState.write(databaseFile, RestoreState.Phase.RECOVERY_REQUIRED,
+                        staging.getFileName().toString(), replacedName, record.fileName(),
+                        "自动回滚失败：" + failure.getMessage());
+            }
             throw new RestoreFailedException(steps.size() + "",
-                    String.format("恢复失败，已自动回到操作前的状态：%s", failure.getMessage()),
-                    String.format("操作前的数据库仍是可用的（%s）；恢复前快照为 %s。请把这段信息提供给开发者。",
-                            databaseFile.getFileName(), preRestoreFile.getFileName()));
+                    String.format("恢复失败，%s：%s",
+                            rolledBack ? "已自动回到操作前的状态" : "自动回滚未完成，请勿继续使用",
+                            failure.getMessage()),
+                    rolledBack
+                            ? String.format("操作前的数据库仍是可用的；恢复前快照为 %s。",
+                                    preRestoreFile == null ? "（未生成）" : preRestoreFile.getFileName())
+                            : "请保留数据目录，重启后按恢复指引处理或联系维护者。");
+        }
+    }
+
+    /** staging 与正式库都必须通过完整性/可支持 schema 校验。 */
+    private static void requireUsableSchema(DbSnapshot.Verification verification) {
+        if (!verification.integrityOk()) {
+            throw new DbException("恢复候选没有通过完整性检查：" + verification.message());
+        }
+        int schema = verification.schemaVersion();
+        if (schema <= 0 || schema > AppVersion.SCHEMA_VERSION) {
+            throw new DbException("恢复候选 schema v" + schema + " 不受当前程序支持（支持 ≤ v"
+                    + AppVersion.SCHEMA_VERSION + "）。");
+        }
+    }
+
+    private static void moveReplacing(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException atomicUnsupported) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -297,12 +353,13 @@ public final class RestoreService {
      * <p>顺序是"先删掉复制进来的半成品，再把旧库改回来"，然后重开连接——
      * 因此即使回滚本身也失败，用户手上的旧库文件始终还在（它是被改名，不是被覆盖）。
      */
-    private void rollbackToPrevious(Path databaseFile, Path replaced, boolean replacedDone,
-                                    boolean closed, List<String> steps, Throwable failure) {
+    private boolean rollbackToPrevious(Path databaseFile, Path replaced, boolean replacedDone,
+                                       boolean closed, List<String> steps, Throwable failure) {
         // 用 WARN 而不是 ERROR：恢复失败后自动回滚是<b>设计承诺的行为</b>，不是程序故障。
         // ERROR 级日志是给"我们没能处理的问题"留的——把它用在预期路径上，
         // 会让 error.log 失去"打开它一定有真问题"这个价值。
         log.warn("恢复失败，已开始自动回滚：{}", failure.toString(), failure);
+        boolean rolledBack = true;
         try {
             if (replacedDone) {
                 Files.deleteIfExists(databaseFile);
@@ -312,6 +369,7 @@ public final class RestoreService {
                 steps.add("已把操作前的数据库改回原位");
             }
         } catch (IOException rollbackFailure) {
+            rolledBack = false;
             log.error("回滚时移动文件失败（旧库仍在 {}）：{}", replaced, rollbackFailure.toString(),
                     rollbackFailure);
             steps.add("回滚移动文件失败，旧库仍在 " + replaced);
@@ -323,11 +381,16 @@ public final class RestoreService {
                 log.error("回滚后重新打开数据库失败：{}", reopenFailure.toString());
             }
         }
+        if (rolledBack && replacedDone && !Files.isRegularFile(databaseFile)) {
+            rolledBack = false;
+            log.error("回滚后主库仍不存在，需要人工恢复");
+        }
         try {
             backups.requireRecord(-1L);
         } catch (RuntimeException ignored) {
             // 仅用于确认服务仍可用；失败无影响
         }
+        return rolledBack;
     }
 
     /**
