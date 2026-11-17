@@ -29,3 +29,10 @@
 
 | RK-22 | 6 个决策数据集使用固定保守参数 | 中 | WAITING_USER_APPROVAL | 提前期 7 天/σ2/MOQ1/包装1/服务水平0.95；输出标注样本不足；禁止生产决策（Q9） |
 | RK-23 | 现代 UI/25 数据集未进入正式产品载荷 | 中 | BLOCKED | dev-only；受 Gate 0/B1 边界；正式产品入口未改（Q2/Q10） |
+
+V5.0 更新（2026-11-17）：详见 `V50_FINAL_RELEASE_RISK_REGISTER.md`（R50-01..15）。
+- 新增已修复：D49-01 适配器无会话读取（P1）、D49-02 退出竞态（P2）。
+- 候选状态：`RELEASE_CANDIDATE_PARTIAL`；ZIP `21386f6b…` 两次构建一致；`RC_PROVENANCE_VERIFIED`。
+- 阻断发行：G0-1（R50-01）、R7-EXC-001（R50-02）、素材 Q7（R50-06）、Q9（R50-07）、
+  正式载荷 C（R50-08）、真实账本 D（R50-09）、真实双用户（R50-04）。
+- 未验证：多 DPI、实机打印、长时运行、恢复中强杀/磁盘满、正式 `TradeGuiE2ETest` 全套。

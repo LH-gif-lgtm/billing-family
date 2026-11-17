@@ -132,3 +132,18 @@
 | V48-01 | 架构 | 启动链审计 + UnifiedProductShell 统一产品壳（隔离候选） | V47-03 | DONE | UnifiedProductShellStageTest 3/0/0/0；`V48_UNIFIED_ARCHITECTURE_ACCEPTANCE.md` |
 | V48-02 | 集成 | 跨模块一致性/重启持久化/撤权即时生效 | V48-01 | DONE | 壳 3 测试 + 场景 H；`V48_CROSS_MODULE_CONSISTENCY.md` |
 | V48-03 | 交付 | V48 文档组（架构/权限/跨模块/UI/GUI/候选/差距）+ 全 reactor 322/0/0/0 | V48-02 | DONE | `V48_*.md` |
+
+| V49-01 | 验收 | P0/P1 全业务链 + 独立金向量 + 退货/冲销/重启 + 期初冲销重建 | V4.8 | DONE | `FormalFullChainAcceptanceTest` 3/0/0/0；`V49_FINANCIAL_INVARIANT_REPORT.md` |
+| V49-02 | 验收 | P2 并发/重复提交/事务（不超卖、不重复应收应付库存凭证、核销不超额） | V49-01 | DONE | `ConcurrencySafetyAcceptanceTest` 3/0/0/0；`V49_CONCURRENCY_ACCEPTANCE.md` |
+| V49-03 | 验收/修复 | P3 权限矩阵 + 聚合前过滤；修复 D49-01 适配器无会话读取 | V49-01 | DONE（缺陷已修） | `PermissionMatrixAcceptanceTest` 3/0/0/0；`V49_SECURITY_AUTHORIZATION_REPORT.md` |
+| V49-04 | 验收 | P4 报表 200/201/500/1005 边界 + 多字段排序 + 导出 | V46 | DONE | `ReportBoundaryAcceptanceTest` 1/0/0/0 |
+| V49-05 | 验收 | P5 智能库存回归 + 计算不自动下单 + 采纳仅草稿 | V47 | DONE | `FormalDecisionCenterTest` 11/0/0/0（新增 1） |
+| V49-06 | 验收 | P6 故障注入/恢复（损坏库/无效根/busy/损坏备份/错误确认/恢复重启） | V49-01 | DONE | `FaultInjectionRecoveryTest` 4/0/0/0；`V49_FAULT_INJECTION_REPORT.md` |
+| V49-07 | 验收/修复 | P7 真实 Stage 全流程 + 导出/决策/安全页/重启；修复 D49-02 退出竞态 | V4.8 | DONE | `UnifiedProductShellStageTest` 4/0/0/0；`V49_GUI_E2E_REPORT.md` |
+| V49-08 | 验收 | P8 性能/100 轮稳定性实测 | V49-01 | DONE（短时；长时 NOT_VERIFIED） | 查询 18ms/导出 8ms/决策 62ms/备份 59ms；0MB/线程 5→5 |
+| V49-09 | 交付 | V49 文档 8 份 + 全 reactor 339/0/0/0 + 缺陷登记 | V49-01..08 | DONE | `V49_*.md`；`V49_FINAL_DEFECT_REGISTER.md` |
+| V50-01 | 发行 | 当前 HEAD 重建便携候选 + 两次独立构建 + 来源核对 | V49-09 | DONE | ZIP `21386f6b…`、JAR `92e3a831…`、`RC_PROVENANCE_VERIFIED` |
+| V50-02 | 发行 | 双部署/恢复/损坏拒绝/中文空格路径 | V50-01 | DONE | `PORTABLE_DEPLOYMENT_VERIFIED`、`PORTABLE_UNICODE_PATH_VERIFIED` |
+| V50-03 | 合规 | 许可证/运行时/素材审计 + 安全门禁复核 | V50-01 | DONE（素材 REVIEW_REQUIRED） | 32/32 依赖、Temurin OK、13 PNG 待 Q7；BSG/G0V2-14/OSV PASS |
+| V50-04 | 交付 | V50 文档组（门禁矩阵/来源/升级/备份/Windows/许可/手册/风险/审批/报告） | V50-01..03 | DONE | `V50_*.md` |
+| V50-05 | 审批 | A–E 分项最终批准 | V50-04 | WAITING_USER_APPROVAL | `V50_FINAL_RELEASE_APPROVAL_REQUEST.md` |

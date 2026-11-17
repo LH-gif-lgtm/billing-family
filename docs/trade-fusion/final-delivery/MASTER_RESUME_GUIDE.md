@@ -895,3 +895,20 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   N-05 维持残余；结论 READY_WITH_CONDITIONS，剩余条件收敛为 Q1–Q5）。
 - 最终状态保持：`B1=PENDING_USER_DECISION` / `FORMAL_ACCESS=DISABLED` /
   `GATE0=NOT_APPROVED`。用户决定 Q1–Q5 前无进一步可自主闭合的准入条件。
+
+## 2026-11-17 V4.9 + V5.0 检查点（最新）
+
+- HEAD（本检查点提交前）：`1f3ffa89d549b04f3f8cb9347d4e93ed2206f220`；分支 `feature/trade-fusion-p4-r1-closure`。
+- 工作区：仅 3 个受保护文件本地修改（`TradeGuiE2ETest.java`、`native-save-picker.ps1`、`R6CallGraph.java`）+ 本轮 p5 代码/测试/文档。
+- 本轮成果：
+  - V4.9：formal-isolated **55/0/0/0**；全 reactor **339/0/0/0**；修复 D49-01（适配器无会话读取）与 D49-02（退出竞态）；
+  - V5.0：ZIP `BillingRC-2.1.0-portable.zip`（`21386f6b…`）两次构建一致；`RC_PROVENANCE_VERIFIED`；
+    双部署/恢复/损坏拒绝/中文空格路径 PASS；许可证 32/32 + Temurin OK。
+- 下一项可直接执行操作：
+  1) 若用户批准 C：把 25 数据集/智能库存/统一壳按差异清单接入正式载荷并重建验收；
+  2) 若用户批准 D：在受控备份下做真实账本只读核对；
+  3) 若用户确认 Q7：更新 `ASSET_PROVENANCE.md` STATUS 并重跑 LicenseAudit；
+  4) 若用户处置受保护文件：重跑正式 `TradeGuiE2ETest` 全套。
+- 外部阻塞：G0-1（供应商）、R7-EXC-001（用户）、真实双用户/DPI/打印（环境）、Q9（用户政策）。
+- 真实数据保护：`FORMAL_USER_DATA_ACCESS=DISABLED`；本轮所有测试仅用隔离 SQLite；真实账本元数据未变化。
+- 测试通过/失败/跳过：p5-modern 339 通过 / 0 失败 / 0 跳过；正式模块历史 1297+ 沿用（主源码未变，未重跑全量）。

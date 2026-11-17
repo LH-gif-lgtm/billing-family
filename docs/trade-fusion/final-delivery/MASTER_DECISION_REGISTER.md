@@ -48,3 +48,12 @@ D-15（2026-11-16，V4.0）：最终决策包 **PENDING_USER_DECISION**（Q1–Q
 其中 Q6（Oracle runtime 再分发）已在 V4 指令授权下通过切换 Eclipse Adoptium Temurin 21.0.13+9 解决并验收；
 Q7（素材来源）、Q9（决策数据集保守参数政策）、Q10（正式发行/正式数据）仍待用户。
 D-14 所记 V3.4.1 Q6 随之关闭；D-14 其余 Q 并入 D-15。
+
+D-16（2026-11-17，V5.0）：最终发行审批拆分为 A–E 五项，**全部 WAITING_USER_APPROVAL**：
+- A 工程候选验收确认；
+- B 有限家庭使用发行批准（新隔离账套试点）；
+- C 正式载荷接线批准（25 数据集/智能库存/统一壳）；
+- D 真实家庭账本接入批准（`FORMAL_USER_DATA_ACCESS` 独立开关）；
+- E 残余风险接受与未来维护计划。
+批准材料：`V50_FINAL_RELEASE_APPROVAL_REQUEST.md`；风险：`V50_FINAL_RELEASE_RISK_REGISTER.md`。
+本登记不代表任何一项已批准；A 的确认不推定 B/C/D/E。Q7（素材）与 Q9（参数政策）仍待用户。

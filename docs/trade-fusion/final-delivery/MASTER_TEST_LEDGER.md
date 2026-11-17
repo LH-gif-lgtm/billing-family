@@ -125,3 +125,19 @@
 | V4.7 GUI | `DecisionCenterStageTest`（真实 Stage） | 2 / 0 / 0 / 0 | 2026-11-17 |
 | V4.8 壳 | `UnifiedProductShellStageTest`（真实 Stage） | 3 / 0 / 0 / 0（导航/跨模块+重启/撤权） | 2026-11-17 |
 | V4.8 全 reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI 2 + 引擎 48 + 集成 186 + formal-isolated 38 + 原型 48 = **322 / 0 / 0 / 0** BUILD SUCCESS | 2026-11-17 |
+| V4.9 全业务链/金向量 | `FormalFullChainAcceptanceTest` | 3 / 0 / 0 / 0；期初→采购→应付→付款→核销→凭证→报表；销售→应收→成本/毛利；退货/冲销/重启；期初冲销重建 | 2026-11-17 |
+| V4.9 并发 | `ConcurrencySafetyAcceptanceTest` | 3 / 0 / 0 / 0；10 并发销售恰好 5 成功；同键 8 线程 1 单；并发核销 1 成功；无重复凭证 | 2026-11-17 |
+| V4.9 权限 | `PermissionMatrixAcceptanceTest` | 3 / 0 / 0 / 0；无会话/模块/COST/EXPORT/仓库/聚合前过滤；修复 D49-01 | 2026-11-17 |
+| V4.9 报表边界 | `ReportBoundaryAcceptanceTest` | 1 / 0 / 0 / 0；200/201/500/1005 行、6 页边界、301/1006 行导出、多字段排序逐行一致 | 2026-11-17 |
+| V4.9 故障注入 | `FaultInjectionRecoveryTest` | 4 / 0 / 0 / 0；损坏库不覆盖、无效根、busy/locked、损坏备份/错误确认/有效恢复+重启 | 2026-11-17 |
+| V4.9 性能 | `PerformanceStabilityAcceptanceTest` | 1 / 0 / 0 / 0；查询 18ms、导出 8ms、决策 62ms、备份 59ms、100 轮 0MB、线程 5→5 | 2026-11-17 |
+| V4.9 决策安全 | `FormalDecisionCenterTest`（新增 1） | 11 / 0 / 0 / 0；计算不自动下单；采纳仅草稿 | 2026-11-17 |
+| V4.9 GUI 全流程 | `UnifiedProductShellStageTest`（新增 1） | 4 / 0 / 0 / 0；首页→数据集导出→报表→决策重算→安全页→重启；修复 D49-02 | 2026-11-17 |
+| V4.9 formal-isolated 全模块 | `mvn -o -B -f p5-modern/pom.xml -pl billing-formal-isolated test` | **55 / 0 / 0 / 0** BUILD SUCCESS | 2026-11-17 |
+| V4.9 全 reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI 2 + 引擎 48 + 集成 186 + formal-isolated 55 + 原型 48 = **339 / 0 / 0 / 0** BUILD SUCCESS | 2026-11-17 |
+| V5.0 候选构建 | `Build-RcCandidate.ps1 -SkipTests` + `Build-RcPortable.ps1` ×2 | ZIP `21386f6b…`、JAR `92e3a831…`，两次逐字节一致；201 项 | 2026-11-17 |
+| V5.0 来源核对 | `Verify-RcProvenance.ps1` | `RC_PROVENANCE_VERIFIED`；233 哈希 0 失败；formalSourceDiff=UNCHANGED | 2026-11-17 |
+| V5.0 便携验收 | `Test-RcPortableAcceptance.ps1` | `PORTABLE_DEPLOYMENT_VERIFIED`；A/B 隔离、备份/恢复 145、损坏库 exit 2、坏配置 exit 5、导出 144 行 | 2026-11-17 |
+| V5.0 中文路径 | `Test-PortableUnicodePath.ps1` | `PORTABLE_UNICODE_PATH_VERIFIED`；真实 GUI 窗口 PASS；程序目录无 DB | 2026-11-17 |
+| V5.0 许可证 | `LicenseAudit.mjs`（候选运行时） | 依赖 32/32 OK；Temurin 21.0.13 OK；素材 13 PNG REVIEW_REQUIRED；整体 REVIEW_REQUIRED | 2026-11-17 |
+| V5.0 安全控制 | `Test-BillingSecurityGate.mjs` / `Test-G0V2-14Taint.mjs` / `Test-CveExceptionGate.mjs` / `OsvDependencyCheck.mjs` | BSG_CONTROLS_VERIFIED；G0V2-14_TAINT=PASS；CVE 例外门禁 PASS；OSV 0 漏洞 | 2026-11-17 |

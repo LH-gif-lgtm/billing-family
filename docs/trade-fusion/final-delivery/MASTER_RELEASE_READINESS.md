@@ -35,3 +35,13 @@ V4.0 更新（2026-11-16，HEAD `f40f8c6`）：
 - 运行时切换 Temurin 21.0.13+9（GPLv2+CE），ZIP `699ff510…`（201 项）两次构建一致；
 - `PORTABLE_DEPLOYMENT_VERIFIED`；许可证仅素材来源待确认；
 - 仍不可发行：Gate 0 未批准、多用户/DPI 未验、6 决策集参数待政策、现代 UI 未入正式载荷。
+
+V4.9 + V5.0 更新（2026-11-17，基线 HEAD `1f3ffa8`）：
+- V4.9 综合验收：全业务链金向量 3、并发 3、权限 3、报表边界 1、故障注入 4、性能 1、决策安全 11、真实 Stage 4，全部 PASS；
+  修复 D49-01（适配器无会话读取）与 D49-02（退出竞态）；formal-isolated 55/0/0/0；全 reactor **339/0/0/0**；
+- V5.0 候选：从当前 HEAD 重建 `BillingRC-2.1.0-portable.zip`（201 项，75 607 065 字节），
+  ZIP `21386f6b…` 两次独立构建逐字节一致，JAR `92e3a831…`；`RC_PROVENANCE_VERIFIED`（233/0）；
+- 双部署/备份恢复/损坏拒绝/坏配置/中文空格路径全部 PASS；许可证 32/32 + Temurin OK；
+- 状态：`ENGINEERING_COMPLETE`（当前范围）/ `RELEASE_CANDIDATE_PARTIAL`；
+- 仍不可发行：C（正式载荷接线）、D（真实账本）、E（最终发行）未批；Q7 素材、Q9 参数未决；
+  G0-1 历史 BLOCKED 保持；真实双用户/多 DPI/实机打印/长时运行 NOT_VERIFIED。
