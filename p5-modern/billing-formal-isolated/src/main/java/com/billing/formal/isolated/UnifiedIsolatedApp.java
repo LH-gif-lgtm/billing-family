@@ -1,7 +1,11 @@
 package com.billing.formal.isolated;
 
+import com.billing.ui.FxBackgroundTasks;
 import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -75,6 +79,50 @@ public final class UnifiedIsolatedApp extends Application {
 
     @Override
     public void stop() {
-        if (ledger != null) ledger.close();
+        var closing = ledger;
+        if (closing == null) {
+            return;
+        }
+        // V4.9 关闭竞态修复：先在正式单线程后台队列排一个哨兵，等既有查询全部完成；
+        // 再从 FX 线程关闭数据库（测试线程调用时先让已排队的成功回调执行完），
+        // 避免“数据库已关闭”异常落在 JavaFX Application Thread 上。
+        drainBackgroundWorker();
+        if (Platform.isFxApplicationThread()) {
+            closing.close();
+            ledger = null;
+            return;
+        }
+        var closed = new CountDownLatch(1);
+        try {
+            Platform.runLater(() -> {
+                try {
+                    closing.close();
+                } finally {
+                    closed.countDown();
+                }
+            });
+            closed.await(10, TimeUnit.SECONDS);
+            ledger = null;
+        } catch (IllegalStateException toolkitNotStarted) {
+            closing.close();
+            ledger = null;
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            closing.close();
+            ledger = null;
+        }
+    }
+
+    private static void drainBackgroundWorker() {
+        var idle = new CountDownLatch(1);
+        FxBackgroundTasks.submit(() -> {
+            idle.countDown();
+            return null;
+        }, ignored -> { }, error -> { });
+        try {
+            idle.await(5, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

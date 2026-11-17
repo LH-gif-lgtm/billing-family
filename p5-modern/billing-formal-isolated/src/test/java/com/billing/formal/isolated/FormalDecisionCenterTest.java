@@ -442,7 +442,7 @@ class FormalDecisionCenterTest {
         assertNull(afterAdvice.replenishment().capital());
         // 撤销 EXPORT（模块级）→ 库存数据集导出拒绝
         trade.operators().grant(operator, TradeModule.INVENTORY, TradeOperation.EXPORT, false);
-        var adapter = new FormalIsolatedReportAdapter(trade, operator);
+        var adapter = new FormalIsolatedReportAdapter(trade, operator, family.securitySession());
         assertThrows(com.billing.integration.contract.Contracts.AccessDeniedException.class,
                 () -> adapter.export("inventory-balance", new com.billing.integration.contract.Contracts
                         .BusinessQuery("", "", null, PageRequest.first(50))));
@@ -471,6 +471,34 @@ class FormalDecisionCenterTest {
         assertThrows(IllegalArgumentException.class,
                 () -> center.adoptPurchaseDraft(trace.decisionId(), snapshot),
                 "已采纳的决策不得重复生成草稿（不因重复运行重复采购）");
+    }
+
+    // ---------- V4.9 P5：计算绝不自作主张下单 ----------
+
+    @Test
+    void computeNeverCreatesOrdersAndAdoptRemainsDraft() {
+        // 供应商/单位解析所需：分仓采购订单（不改变主仓建议），与采纳用例一致
+        trade.orderService().create(operator, new TradeOrderService.Create(true, supplier,
+                warehouse2, TODAY, List.of(line(skuMain, "10", "5.00"))),
+                UUID.randomUUID().toString());
+        int before = trade.orders().listRecent(10_000).size();
+        var snapshot = center.compute();
+        assertEquals(before, trade.orders().listRecent(10_000).size(),
+                "计算本身不得创建任何采购/销售订单");
+        var trace = center.traces().stream()
+                .filter(t -> t.kind().equals("补货") && t.action() == null
+                        && t.sku().equals("SKU001") && t.warehouse().equals("主仓"))
+                .findFirst().orElseThrow();
+        long draft = center.adoptPurchaseDraft(trace.decisionId(), snapshot);
+        var order = trade.orders().find(draft).orElseThrow();
+        assertEquals("DRAFT", order.status(),
+                "采纳只能生成采购草稿，不得自动提交、审核或入库");
+        assertEquals(before + 1, trade.orders().listRecent(10_000).size());
+        assertEquals(snapshot.advice().stream()
+                        .filter(a -> a.replenishment().status()
+                                .equals(ReplenishmentEngine.STATUS_SUGGESTED)).count(),
+                center.traces().stream().filter(t -> t.kind().equals("补货")).count(),
+                "每条补货建议都必须有可追溯记录");
     }
 
     // ---------- 性能：大商品量全量计算 ----------

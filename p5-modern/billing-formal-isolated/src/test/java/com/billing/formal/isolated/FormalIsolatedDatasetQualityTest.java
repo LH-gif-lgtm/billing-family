@@ -173,7 +173,7 @@ class FormalIsolatedDatasetQualityTest {
                 UUID.randomUUID().toString());
 
         seedBusinessFlow();
-        adapter = new FormalIsolatedReportAdapter(trade, operator);
+        adapter = new FormalIsolatedReportAdapter(trade, operator, family.securitySession());
     }
 
     private com.billing.security.AccessContext login(long identity) {

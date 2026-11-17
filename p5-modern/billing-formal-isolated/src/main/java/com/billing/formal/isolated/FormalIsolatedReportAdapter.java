@@ -24,6 +24,7 @@ import com.billing.trade.security.InventoryAction;
 import com.billing.trade.security.TradeAccessDeniedException;
 import com.billing.trade.security.TradeModule;
 import com.billing.trade.security.TradeOperation;
+import com.billing.security.SecuritySession;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -70,12 +71,37 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
 
     private final TradeServices trade;
     private final long operatorId;
+    private final SecuritySession sessions;
 
+    /** 兼容无家庭会话的单元测试；候选/界面必须使用带 {@link SecuritySession} 的构造器。 */
     public FormalIsolatedReportAdapter(TradeServices trade, long operatorId) {
+        this(trade, operatorId, null);
+    }
+
+    /**
+     * 带会话绑定的正式隔离适配器：每次读取/导出前验证当前会话仍有效且绑定到该操作员，
+     * 防止退出登录后仅凭操作员 ID 继续读取数据集（V4.9 P3）。
+     */
+    public FormalIsolatedReportAdapter(TradeServices trade, long operatorId,
+                                       SecuritySession sessions) {
         if (trade == null) throw new IllegalArgumentException("TradeServices 不能为空。");
         if (operatorId <= 0) throw new IllegalArgumentException("operatorId 无效。");
         this.trade = trade;
         this.operatorId = operatorId;
+        this.sessions = sessions;
+    }
+
+    private void requireSession() {
+        if (sessions == null) {
+            return;
+        }
+        try {
+            trade.authorization().requireCurrentOperator(sessions, operatorId);
+        } catch (TradeAccessDeniedException denied) {
+            throw new AccessDeniedException(mapCode(denied.getMessage()), denied.getMessage());
+        } catch (BusinessException denied) {
+            throw new AccessDeniedException(ErrorCode.MODULE_DENIED, denied.getMessage());
+        }
     }
 
     @Override
@@ -92,6 +118,7 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
 
     @Override
     public ReportResult run(String reportId, BusinessQuery query) {
+        requireSession();
         var definition = definition(reportId);
         if (!IMPLEMENTED.contains(reportId)) {
             throw new AccessDeniedException(ErrorCode.NOT_SUPPORTED,
@@ -106,6 +133,7 @@ public final class FormalIsolatedReportAdapter implements ReportReadPort {
 
     @Override
     public String export(String reportId, BusinessQuery query) {
+        requireSession();
         var definition = definition(reportId);
         if (!IMPLEMENTED.contains(reportId)) {
             throw new AccessDeniedException(ErrorCode.NOT_SUPPORTED,

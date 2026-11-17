@@ -166,7 +166,7 @@ public final class IsolatedLedgerBootstrap implements AutoCloseable {
     }
 
     public FormalIsolatedReportAdapter adapter() {
-        return new FormalIsolatedReportAdapter(trade, operator);
+        return new FormalIsolatedReportAdapter(trade, operator, family.securitySession());
     }
 
     public TradeServices trade() {

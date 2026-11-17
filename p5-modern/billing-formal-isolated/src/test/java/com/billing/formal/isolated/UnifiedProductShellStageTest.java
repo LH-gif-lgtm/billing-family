@@ -2,8 +2,15 @@ package com.billing.formal.isolated;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.billing.trade.domain.Quantity;
+import com.billing.trade.domain.UnitPrice;
 import com.billing.trade.repository.TradeInventoryPermissionRepository;
 import com.billing.trade.security.InventoryAction;
+import com.billing.trade.service.TradeDocumentCommands;
+import com.billing.trade.service.TradeOrderService;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
 import java.nio.file.Path;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
@@ -198,6 +205,117 @@ class UnifiedProductShellStageTest {
                     assertEquals(2, reopened.datasetBrowser().visibleRowCount(),
                             "重启后订单必须持久化");
                     assertTrue(((Label) root2.lookup("#shell-user")).getText().startsWith("用户："));
+                } finally {
+                    stage.close();
+                }
+                return null;
+            });
+        } finally {
+            reopened.stop();
+            app = null;
+        }
+    }
+
+    @Test
+    void fullWorkflowThroughRealControlsAndRestart() throws Exception {
+        app = new UnifiedIsolatedApp();
+        var root = fx(() -> app.build(temp));
+        var stageRef = new Stage[1];
+        var shell = fx(() -> {
+            var stage = new Stage(StageStyle.UNDECORATED);
+            stageRef[0] = stage;
+            stage.setScene(new Scene(root, 1600, 960));
+            stage.show();
+            return app.shell();
+        });
+        try {
+            // 采购/销售业务事实（正式服务写入）→ 数据集/首页同源可见
+            fx(() -> {
+                var trade = app.tradeServices();
+                long supplier = trade.masterData().listParties().stream()
+                        .filter(p -> "SUP001".equals(p.code())).findFirst().orElseThrow().id();
+                long warehouse = trade.masterData().listWarehouses().stream()
+                        .filter(w -> "WH01".equals(w.code())).findFirst().orElseThrow().id();
+                long sku = trade.masterData().listSkus().stream()
+                        .filter(s -> "SKU001".equals(s.skuCode())).findFirst().orElseThrow().id();
+                long unit = trade.masterData().listUnits().stream()
+                        .filter(u -> "PCS".equals(u.code())).findFirst().orElseThrow().id();
+                trade.orderService().create(app.operatorId(), new TradeOrderService.Create(true,
+                        supplier, warehouse, LocalDate.now(), List.of(
+                        new TradeDocumentCommands.Line(sku, unit, 1, 1, Quantity.of("5"),
+                                UnitPrice.of("40.00"), 0, "V49 全流程采购订单", null))),
+                        UUID.randomUUID().toString());
+                app.createSaleOrder();
+                shell.navigate("datasets");
+                app.datasetBrowser().selectDataset("purchase-orders");
+                assertEquals(2, app.datasetBrowser().visibleRowCount());
+                assertTrue(app.datasetBrowser().totalsText().contains("2"),
+                        app.datasetBrowser().totalsText());
+                app.datasetBrowser().selectDataset("sales-orders");
+                assertEquals(2, app.datasetBrowser().visibleRowCount());
+                // 真实“导出预览”按钮
+                app.datasetBrowser().exportNow();
+                assertTrue(app.datasetBrowser().noticeText().contains("导出预览生成：3 行"),
+                        app.datasetBrowser().noticeText());
+                shell.navigate("home");
+                assertEquals("2", shell.homeSummary().salesPending());
+                assertEquals("2", shell.homeSummary().purchasePending());
+                return null;
+            });
+            // 报表页真实加载
+            fx(() -> {
+                shell.navigate("reports");
+                pump(root);
+                assertNotNull(root.lookup("#periodBox"));
+                return null;
+            });
+            // 智能库存真实“重新计算”按钮
+            fx(() -> {
+                shell.navigate("decision");
+                ((Button) root.lookup("#decision-center-recompute")).fire();
+                return null;
+            });
+            var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(60);
+            String status = "";
+            while (System.nanoTime() < deadline) {
+                status = fx(() -> shell.decisionCenterView().statusTextForTest());
+                if (status.startsWith("完成") || status.startsWith("计算失败")) break;
+                Thread.sleep(150);
+            }
+            assertTrue(status.startsWith("完成"), "决策中心计算未完成：" + status);
+            // 数据安全页真实加载（备份表）
+            fx(() -> {
+                shell.navigate("security");
+                pump(root);
+                assertNotNull(root.lookup("#backupTable"));
+                shell.navigate("family");
+                pump(root);
+                assertNotNull(root.lookup("#identityLabel"));
+                return null;
+            });
+        } finally {
+            fx(() -> {
+                if (stageRef[0] != null) stageRef[0].close();
+                return null;
+            });
+        }
+        // 关闭 → 重启 → 业务事实与页面仍可读
+        app.stop();
+        var reopened = new UnifiedIsolatedApp();
+        try {
+            var root2 = fx(() -> reopened.build(temp));
+            fx(() -> {
+                var stage = new Stage(StageStyle.UNDECORATED);
+                try {
+                    stage.setScene(new Scene(root2, 1600, 960));
+                    stage.show();
+                    reopened.shell().navigate("datasets");
+                    reopened.datasetBrowser().selectDataset("purchase-orders");
+                    assertEquals(2, reopened.datasetBrowser().visibleRowCount());
+                    reopened.datasetBrowser().selectDataset("sales-orders");
+                    assertEquals(2, reopened.datasetBrowser().visibleRowCount());
+                    reopened.shell().navigate("home");
+                    assertEquals("2", reopened.shell().homeSummary().salesPending());
                 } finally {
                     stage.close();
                 }
