@@ -2,7 +2,7 @@
 
 - 日期：2026-11-17
 - 分支：`feature/trade-fusion-p4-r1-closure`
-- 工程/文档提交 HEAD：`6a723e2`（候选之后仅文档/证据检查点）
+- 工程/文档提交 HEAD：`c2400ff`（候选之后仅文档/证据检查点）
 - 候选 sourceCommit：`0eec14bf450272f30236c2aaa1a6135df60d4cfe`
 - ZIP：`BillingRC-2.1.0-portable.zip`
 - ZIP SHA-256：`468add903ff4d97d1ec5132382f3e542daaf49a17533c9f726532239b99a7823`（206 项）
@@ -10,7 +10,7 @@
 - 运行时：Eclipse Temurin 21.0.13+9；Schema v17
 - 状态：`ENGINEERING_COMPLETE`（当前授权范围）/ `RELEASE_CANDIDATE_PARTIAL`
 - 未自动升级：`FINAL_RELEASE=PENDING_USER_APPROVAL` / `FORMAL_USER_DATA_ACCESS=DISABLED`
-- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=8365 head=a7744e78e1f64f3cd781b6c76191a68c8490b9d3348658b5a3c508af91b4f1a7`
+- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=9153 head=e0d615a5a15cd66bf0d48fab439f4e32dd32213277705773ffc6c2c6960f5467`
 
 ## 1. 本轮真正完成的产品变更
 

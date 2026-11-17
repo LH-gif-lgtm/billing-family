@@ -939,7 +939,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 ## 2026-11-17 V6.0 终局工程检查点（最新）
 
-- 工程/文档提交 HEAD：`6a723e2`（其后仅检查点文档）；产品候选 sourceCommit：`0eec14b`；
+- 工程/文档提交 HEAD：`c2400ff`（其后仅检查点文档）；产品候选 sourceCommit：`0eec14b`；
   ZIP `468add90…`（206 项），JAR `d247724e…`；
   Temurin 21.0.13；Schema v17；两次构建逐字节一致；`RC_PROVENANCE_VERIFIED`（243/0）。
 - 已完成：恢复状态机/staging/启动守卫（8/0）；现代工作台/25 数据集/决策中心进入正式 JAR 与导航；
@@ -948,7 +948,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   5000 轮扩展压测 0MB/线程 5→5。
 - 候选验收：双部署/恢复/中文空格/启动/重启/损坏拒绝 PASS；ZIP 冒烟实际加载
   `datasets.fxml` 与 `decision_center.fxml`；LicenseAudit 37/37 + 素材 OK；OSV 0。
-- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=8365 head=a7744e78…`。
+- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=9153 head=e0d615a5…`。
 - 下一项可直接执行操作：
   1) 用户批准 D（建议先只读）→ 受控备份后真实账本只读核对；
   2) 用户批准 B → 新隔离账套有限家庭试点；
