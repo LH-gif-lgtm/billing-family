@@ -1,0 +1,35 @@
+V4.7 + V4.8 证据汇总（智能库存完整化 + 统一产品壳）
+=====================================================
+日期：2026-11-17
+分支：feature/trade-fusion-p4-r1-closure
+提交：157fe80（V4.7）、eccbc82（V4.8）
+
+1) 全 reactor（P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify）
+   UI Kit 2 / 引擎 48 / 集成 186 / formal-isolated 38 / 原型 48 = 322 / 0 / 0 / 0，BUILD SUCCESS
+   日志：build/v48-reactor.log（仓库内）
+
+2) V4.7 新增测试
+   - DecisionEnginesTest 37/0/0/0（数据质量/参数治理/安全库存/补货/预测/异常/健康/调拨/追溯 + 2000 SKU 守卫）
+   - FormalDecisionCenterTest 10/0/0/0（A–H 八场景 + 采纳→采购草稿 + 计算性能守卫）
+   - DecisionCenterStageTest 2/0/0/0（真实 Stage：计算/解释/延后/重算过期/采纳）
+   - 既有 23 项适配器/质量测试回归通过
+
+3) V4.8 新增测试
+   - UnifiedProductShellStageTest 3/0/0/0（单 Stage 7 页导航 / 跨模块一致+重启持久化 / 撤权即时生效）
+   - UnifiedIsolatedStageTest 1/0/0/0（统一壳承载正式商贸 FXML + 25 数据集 + 写入刷新）
+   - DecisionCenterStageTest 壳导航用例（2/0/0/0 全类）
+
+4) 真实缺陷修复（本轮）
+   - JavaFX ScrollPane 内容未进入场景图前 lookup 失败 → 测试统一 applyCss/layout（正式 Shell 同理）
+   - 隔离账本重开：凭据已初始化/操作员 UNIQUE/种子重复 → bootstrap 幂等化（开发凭据重置、操作员复用、种子跳过）
+   - 决策/壳体后台计算等待不得在 FX 线程轮询（Task 完成回调需 FX 线程）→ 测试移到测试线程
+   - HomeSummary overview 分页上限（服务只接受 20/50/100）→ 首页改用 100 分页扫描
+   - SafetyEngine 提前期来源：参数包 lead.days 优先于输入常量（场景 C 可解释参数变更）
+
+5) 安全门禁（提交时 BillingSecurityGate 实跑）
+   157fe80 / eccbc82：BSG_OK（见提交输出；规则零改动）
+   Mimosa 旧链 scanner_enobufs 兼容提示为已知 G0-1 阻断状态，非新结论
+
+6) 状态不变
+   B1=PENDING_USER_DECISION / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED /
+   FINAL_RELEASE=PENDING_USER_APPROVAL / Q9 未决 / 临时参数未升级

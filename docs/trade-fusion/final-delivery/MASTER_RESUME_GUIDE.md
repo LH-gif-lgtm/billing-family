@@ -10,6 +10,7 @@
   25 数据集/智能库存中心/数据安全/家庭中心；跨模块一致性+关闭重启持久化+运行期撤权（壳 3 测试）。
   正式载荷零改动；bootstrap 重开幂等（开发凭据重置/操作员复用/种子跳过）。
 - 测试：全 reactor **322/0/0/0**（UI 2/引擎 48/集成 186/formal-isolated 38/原型 48，`build/v48-reactor.log`）。
+- 证据链：**4585 项，head `204eb39b…` verify PASS**（`evidence/v47v48/` 新增）。
   正式模块主源码零变更 → 1297+ 历史证据沿用（未重跑）。
 - 文档：`V47_INTELLIGENT_INVENTORY_AUDIT/ACCEPTANCE.md`；`V48_UNIFIED_ARCHITECTURE_ACCEPTANCE.md`、
   `V48_SESSION_PERMISSION_MATRIX.md`、`V48_CROSS_MODULE_CONSISTENCY.md`、`V48_WORKSPACE_UI_ACCEPTANCE.md`、
