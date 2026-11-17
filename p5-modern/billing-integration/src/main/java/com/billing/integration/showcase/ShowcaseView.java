@@ -460,7 +460,15 @@ public final class ShowcaseView extends BorderPane {
         var widthInputs = new java.util.LinkedHashMap<String, javafx.scene.control.TextField>();
         var rebuildRows = new Runnable[1];
         var search = Kit.field("report-search", "条件值（包含）");
-        var sort = Kit.select("report-sort", java.util.List.of("不排序"));
+        // V4.6 多字段排序：levels 自上而下即优先级；空列表 = 不排序（默认）。
+        record SortLevelRow(javafx.scene.control.ComboBox<String> field,
+                            javafx.scene.control.ComboBox<String> direction,
+                            javafx.scene.control.ComboBox<String> nullOrder) {}
+        var sortLevels = new java.util.ArrayList<SortLevelRow>();
+        var sortLevelsHost = new VBox(4);
+        sortLevelsHost.setId("report-sort-levels");
+        var renderRef = new Runnable[1];
+        var renderSortLevels = new Runnable[1];
         var group = Kit.select("report-group", java.util.List.of("不分组"));
         var subtotal = new javafx.scene.control.CheckBox("分组小计");
         subtotal.setSelected(true);
@@ -476,6 +484,48 @@ public final class ShowcaseView extends BorderPane {
         var host = Kit.box(6, null);
         var pageIndex = new int[]{0};
         var currentPlan = new ReportWorkspace.Plan[1];
+        renderSortLevels[0] = () -> {
+            var definition = definitions.stream().filter(d -> d.title().equals(dataset.getValue()))
+                    .findFirst().orElse(definitions.getFirst());
+            var labels = definition.fields().stream().map(f -> f.label()).toList();
+            var rows = new java.util.ArrayList<Node>();
+            for (int i = 0; i < sortLevels.size(); i++) {
+                var level = sortLevels.get(i);
+                int index = i;
+                // JavaFX：setAll 会清空 ComboBox 选择；必须先取值、重建 items 后恢复。
+                var previous = level.field().getValue();
+                level.field().getItems().setAll(labels);
+                if (previous == null || !labels.contains(previous)) {
+                    previous = labels.isEmpty() ? null : labels.getFirst();
+                }
+                level.field().setValue(previous);
+                level.field().setId("report-sort-field-" + index);
+                level.direction().setId("report-sort-dir-" + index);
+                level.nullOrder().setId("report-sort-null-" + index);
+                var up = Kit.button("↑", "report-sort-up-" + index, "text-action", () -> {
+                    if (index > 0) {
+                        java.util.Collections.swap(sortLevels, index, index - 1);
+                        renderSortLevels[0].run();
+                        if (renderRef[0] != null) renderRef[0].run();
+                    }
+                });
+                var down = Kit.button("↓", "report-sort-down-" + index, "text-action", () -> {
+                    if (index < sortLevels.size() - 1) {
+                        java.util.Collections.swap(sortLevels, index, index + 1);
+                        renderSortLevels[0].run();
+                        if (renderRef[0] != null) renderRef[0].run();
+                    }
+                });
+                var remove = Kit.button("移除", "report-sort-remove-" + index, "text-action", () -> {
+                    sortLevels.remove(index);
+                    renderSortLevels[0].run();
+                    if (renderRef[0] != null) renderRef[0].run();
+                });
+                rows.add(Kit.row(6, Kit.text((index + 1) + "｜", "field-caption"), level.field(),
+                        level.direction(), level.nullOrder(), up, down, remove));
+            }
+            sortLevelsHost.getChildren().setAll(rows);
+        };
         Runnable rebuildFields = () -> {
             var definition = definitions.stream().filter(d -> d.title().equals(dataset.getValue()))
                     .findFirst().orElse(definitions.getFirst());
@@ -495,9 +545,8 @@ public final class ShowcaseView extends BorderPane {
                 fieldOrder.add(field.label());
             }
             rebuildRows[0].run();
-            sort.getItems().setAll(java.util.List.of("不排序") );
-            for (var field : definition.fields()) sort.getItems().add(field.label());
-            sort.setValue("不排序");
+            sortLevels.clear();
+            renderSortLevels[0].run();
             group.getItems().setAll(java.util.List.of("不分组"));
             for (var field : definition.fields()) group.getItems().add(field.label());
             group.setValue("不分组");
@@ -540,9 +589,25 @@ public final class ShowcaseView extends BorderPane {
                 textField.ifPresent(f -> conditions.add(new ReportWorkspace.Condition(f.label(), "包含",
                         search.getText().strip())));
             }
+            var sorts = new java.util.ArrayList<ReportWorkspace.SortSpec>();
+            var seenSortFields = new java.util.LinkedHashSet<String>();
+            for (var level : sortLevels) {
+                var sortField = level.field().getValue();
+                if (sortField == null || sortField.isBlank()) continue;
+                // UI 层不得构造重复字段的非法方案（下拉重复选择时跳过，预览层会告警）。
+                if (!seenSortFields.add(sortField)) continue;
+                var direction = "降序".equals(level.direction().getValue())
+                        ? ReportWorkspace.SortDirection.DESC : ReportWorkspace.SortDirection.ASC;
+                var nullOrder = switch (level.nullOrder().getValue() == null ? "" : level.nullOrder().getValue()) {
+                    case "空值在前" -> ReportWorkspace.NullOrder.NULLS_FIRST;
+                    case "空值在后" -> ReportWorkspace.NullOrder.NULLS_LAST;
+                    default -> ReportWorkspace.NullOrder.DEFAULT;
+                };
+                sorts.add(new ReportWorkspace.SortSpec(sortField, direction, nullOrder));
+            }
             var plan = new ReportWorkspace.Plan(definition.id(), selectedFields, conditions, false,
-                    sort.getValue() == null || sort.getValue().equals("不排序") ? "" : sort.getValue(),
-                    false, group.getValue() == null || group.getValue().equals("不分组") ? "" : group.getValue(),
+                    "", false, sorts,
+                    group.getValue() == null || group.getValue().equals("不分组") ? "" : group.getValue(),
                     subtotal.isSelected(), total.isSelected(), 10, widths);
             currentPlan[0] = plan;
             try {
@@ -573,8 +638,11 @@ public final class ShowcaseView extends BorderPane {
                 var totalParts = preview.totals().entrySet().stream()
                         .map(entry -> labelOf.apply(entry.getKey()) + " " + Kit.money(entry.getValue()))
                         .toList();
+                var warningText = preview.warnings().isEmpty() ? ""
+                        : " · ⚠ " + String.join("；", preview.warnings());
                 summary.setText("共 " + preview.matchedRows() + " 行 · 第 " + (preview.page() + 1)
-                        + "/" + preview.pages() + " 页" + (groupText.isEmpty() ? "" : " · " + groupText));
+                        + "/" + preview.pages() + " 页" + warningText
+                        + (groupText.isEmpty() ? "" : " · " + groupText));
                 totalLabel.setText(preview.totalIncluded()
                         ? "全表合计 " + (totalParts.isEmpty()
                             ? Kit.money(preview.grandTotal()) : String.join(" / ", totalParts)) : "");
@@ -583,6 +651,7 @@ public final class ShowcaseView extends BorderPane {
                 host.getChildren().setAll(States.denied(error.getMessage(), "错误代码：" + error.code()));
             }
         };
+        renderRef[0] = render;
         var schemeHost = Kit.box(4, null);
         Runnable renderSchemes = () -> {
             var items = new java.util.ArrayList<Node>();
@@ -595,7 +664,28 @@ public final class ShowcaseView extends BorderPane {
                         var check = fieldChecks.get(field);
                         if (check != null) check.setSelected(true);
                     }
-                    sort.setValue(scheme.plan().sortLabel().isBlank() ? "不排序" : scheme.plan().sortLabel());
+                    sortLevels.clear();
+                    var sortDefinition = definitions.stream()
+                            .filter(d -> d.id().equals(scheme.plan().reportId())).findFirst().orElseThrow();
+                    var keyToSortLabel = new java.util.LinkedHashMap<String, String>();
+                    sortDefinition.fields().forEach(f -> keyToSortLabel.put(f.key(), f.label()));
+                    for (var spec : scheme.plan().sorts()) {
+                        var field = new javafx.scene.control.ComboBox<String>();
+                        field.getItems().setAll(sortDefinition.fields().stream().map(f -> f.label()).toList());
+                        field.setValue(keyToSortLabel.getOrDefault(spec.field(), spec.field()));
+                        var direction = new javafx.scene.control.ComboBox<String>();
+                        direction.getItems().setAll("升序", "降序");
+                        direction.setValue(spec.direction() == ReportWorkspace.SortDirection.DESC ? "降序" : "升序");
+                        var nullOrder = new javafx.scene.control.ComboBox<String>();
+                        nullOrder.getItems().setAll("空值默认", "空值在前", "空值在后");
+                        nullOrder.setValue(switch (spec.nullOrder()) {
+                            case NULLS_FIRST -> "空值在前";
+                            case NULLS_LAST -> "空值在后";
+                            default -> "空值默认";
+                        });
+                        sortLevels.add(new SortLevelRow(field, direction, nullOrder));
+                    }
+                    renderSortLevels[0].run();
                     group.setValue(scheme.plan().groupLabel().isBlank() ? "不分组" : scheme.plan().groupLabel());
                     subtotal.setSelected(scheme.plan().subtotal());
                     total.setSelected(scheme.plan().total());
@@ -657,7 +747,46 @@ public final class ShowcaseView extends BorderPane {
                 Kit.wrap("25 个数据集；字段/条件/排序/分组/小计/合计/分页/方案全部基于 R12-01a 实际执行器。", "muted"),
                 Kit.flow(Kit.fieldLabel("数据集", dataset), Kit.fieldLabel("条件值", search)),
                 Kit.text("字段", "field-caption"), fieldsHost,
-                Kit.flow(Kit.fieldLabel("排序", sort), Kit.fieldLabel("分组", group), subtotal, total),
+                Kit.flow(Kit.fieldLabel("分组", group), subtotal, total),
+                Kit.box(4, null,
+                        Kit.row(8, Kit.text("多字段排序（自上而下为优先级）", "field-caption"), Kit.stretch(),
+                                Kit.button("添加排序", "report-sort-add", "text-action", () -> {
+                                    var definition = definitions.stream()
+                                            .filter(d -> d.title().equals(dataset.getValue()))
+                                            .findFirst().orElse(definitions.getFirst());
+                                    var labels = definition.fields().stream().map(f -> f.label()).toList();
+                                    var used = new java.util.LinkedHashSet<String>();
+                                    for (var level : sortLevels) {
+                                        if (level.field().getValue() != null) {
+                                            used.add(level.field().getValue());
+                                        }
+                                    }
+                                    var nextField = labels.stream().filter(label -> !used.contains(label)).findFirst();
+                                    if (nextField.isEmpty()) {
+                                        flowLog.setText("该数据集的所有字段均已加入排序。");
+                                        return;
+                                    }
+                                    var field = new javafx.scene.control.ComboBox<String>();
+                                    field.getItems().setAll(labels);
+                                    field.setValue(nextField.get());
+                                    var direction = new javafx.scene.control.ComboBox<String>();
+                                    direction.getItems().setAll("升序", "降序");
+                                    direction.getSelectionModel().selectFirst();
+                                    var nullOrder = new javafx.scene.control.ComboBox<String>();
+                                    nullOrder.getItems().setAll("空值默认", "空值在前", "空值在后");
+                                    nullOrder.getSelectionModel().selectFirst();
+                                    sortLevels.add(new SortLevelRow(field, direction, nullOrder));
+                                    renderSortLevels[0].run();
+                                    // setAll 可能清空选择；渲染后再断言一次预期字段。
+                                    field.setValue(nextField.get());
+                                    if (renderRef[0] != null) renderRef[0].run();
+                                }),
+                                Kit.button("恢复默认排序", "report-sort-clear", "text-action", () -> {
+                                    sortLevels.clear();
+                                    renderSortLevels[0].run();
+                                    if (renderRef[0] != null) renderRef[0].run();
+                                })),
+                        sortLevelsHost),
                 Kit.flow(Kit.fieldLabel("方案名称", name), Kit.button("预览", "report-run", "primary", render),
                         Kit.button("保存方案", "report-save", "secondary", () -> {
                             try {

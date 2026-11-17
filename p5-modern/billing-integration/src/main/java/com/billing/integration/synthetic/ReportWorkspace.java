@@ -30,13 +30,55 @@ public final class ReportWorkspace {
 
     public record Condition(String label, String op, String value) {}
 
+    /** 排序方向：升序/降序。 */
+    public enum SortDirection { ASC, DESC }
+
+    /**
+     * 空值排序：DEFAULT 保持旧自然顺序（空串按文本/数值比较），NULLS_FIRST/NULLS_LAST
+     * 显式控制空单元格位置，方向只作用于非空值（与 SQL NULLS FIRST/LAST 语义一致）。
+     */
+    public enum NullOrder { DEFAULT, NULLS_FIRST, NULLS_LAST }
+
+    /**
+     * 一级排序条件。优先级由在 {@link Plan#sorts()} 列表中的位置决定（0 = 第一级）；
+     * 数据类型与字段合法性在执行时来自 {@link FieldMeta} 契约，不在此重复建模。
+     */
+    public record SortSpec(String field, SortDirection direction, NullOrder nullOrder) {
+        public SortSpec {
+            field = field == null ? "" : field.strip();
+            direction = direction == null ? SortDirection.ASC : direction;
+            nullOrder = nullOrder == null ? NullOrder.DEFAULT : nullOrder;
+            if (field.isEmpty()) throw new IllegalArgumentException("排序字段不能为空。");
+        }
+        /** 兼容旧布尔方向。 */
+        public static SortSpec of(String field, boolean descending) {
+            return new SortSpec(field, descending ? SortDirection.DESC : SortDirection.ASC, NullOrder.DEFAULT);
+        }
+    }
+
+    /**
+     * V4.6 多字段排序：{@code sorts} 按位置表达优先级，允许 ASC/DESC 与空值排序。
+     * {@code sorts} 非空时生效；为空时回退到旧单字段 {@code sortLabel}/{@code descending}
+     * （旧方案含义不变）。保存方案时旧单字段会迁移为 sorts 第一级并清空 sortLabel。
+     */
     public record Plan(String reportId, List<String> fields, List<Condition> conditions, boolean anyMatch,
-                       String sortLabel, boolean descending, String groupLabel, boolean subtotal,
-                       boolean total, int pageSize, Map<String, Integer> widths) {
+                       String sortLabel, boolean descending, List<SortSpec> sorts, String groupLabel,
+                       boolean subtotal, boolean total, int pageSize, Map<String, Integer> widths) {
         public Plan {
             fields = List.copyOf(fields); conditions = List.copyOf(conditions);
+            sorts = List.copyOf(sorts == null ? List.<SortSpec>of() : sorts);
             widths = Map.copyOf(widths);
             pageSize = Math.max(1, pageSize);
+            var seen = new LinkedHashSet<String>();
+            for (var spec : sorts) {
+                if (!seen.add(spec.field())) throw new IllegalArgumentException("排序字段重复：" + spec.field());
+            }
+        }
+        public Plan(String reportId, List<String> fields, List<Condition> conditions, boolean anyMatch,
+                    String sortLabel, boolean descending, String groupLabel, boolean subtotal,
+                    boolean total, int pageSize, Map<String, Integer> widths) {
+            this(reportId, fields, conditions, anyMatch, sortLabel, descending, List.of(), groupLabel,
+                    subtotal, total, pageSize, widths);
         }
         public Plan(String reportId, List<String> fields, List<Condition> conditions, boolean anyMatch,
                     String sortLabel, boolean descending, String groupLabel, boolean subtotal,
@@ -169,18 +211,12 @@ public final class ReportWorkspace {
                 .filter(row -> matches(row, definition, plan.conditions(), plan.anyMatch(), warnings))
                 .toList();
 
-        var sort = resolve(plan.sortLabel(), definition.fields());
-        if (sort != null && indexOfSelected(selected, sort.key()) < 0) {
-            warnings.add("排序字段未显示，已忽略排序。");
-            sort = null;
-        }
+        var sorts = effectiveSorts(plan);
+        var comparator = sortComparator(sorts, definition, selected, warnings);
         var sorted = new ArrayList<>(rows);
-        if (sort != null) {
-            var meta = sort;
-            Comparator<List<String>> comparator = (left, right) ->
-                    compareValues(left.get(metaIndex(definition, meta)), right.get(metaIndex(definition, meta)), meta.type());
-            if (plan.descending()) comparator = comparator.reversed();
-            // List.sort 是稳定排序；相等值保持引擎返回顺序，保证跨页稳定。
+        if (comparator != null) {
+            // List.sort 是稳定排序；所有排序字段相等的记录保持引擎返回顺序（业务主键序），
+            // 配合 readAll 全量读取，保证分页无重复无遗漏。
             sorted.sort(comparator);
         }
         var projected = project(sorted, selected);
@@ -214,6 +250,65 @@ public final class ReportWorkspace {
         }
         return new Prepared(definition, selectedKeys, selected, List.copyOf(projected),
                 List.copyOf(groups), grandTotals, grand, warnings);
+    }
+
+    /** 生效排序：sorts 非空时生效；为空时回退旧单字段（含义不变）。 */
+    private static List<SortSpec> effectiveSorts(Plan plan) {
+        if (!plan.sorts().isEmpty()) return plan.sorts();
+        if (plan.sortLabel() == null || plan.sortLabel().isBlank()) return List.of();
+        return List.of(SortSpec.of(plan.sortLabel(), plan.descending()));
+    }
+
+    /**
+     * 多级排序比较器：按 sorts 位置依次叠加；每一级未知/重复/未显示字段产生告警并跳过该级，
+     * 不静默。全链稳定（List.sort 稳定 + thenComparing），相等记录保持引擎顺序。
+     */
+    private static Comparator<List<String>> sortComparator(List<SortSpec> sorts, ReportDefinition definition,
+                                                           List<Selected> selected, List<String> warnings) {
+        Comparator<List<String>> comparator = null;
+        var used = new LinkedHashSet<String>();
+        for (var spec : sorts) {
+            var field = resolve(spec.field(), definition.fields());
+            if (field == null) {
+                warnings.add("排序字段无法识别：「" + spec.field() + "」，已忽略该级排序。");
+                continue;
+            }
+            if (!used.add(field.key())) {
+                warnings.add("排序字段重复：「" + field.label() + "」，已忽略该级排序。");
+                continue;
+            }
+            if (indexOfSelected(selected, field.key()) < 0) {
+                warnings.add("排序字段未显示，已忽略该级排序：" + field.label() + "。");
+                continue;
+            }
+            int index = definition.fields().indexOf(field);
+            Comparator<List<String>> level = levelComparator(index, field.type(), spec.direction(), spec.nullOrder());
+            comparator = comparator == null ? level : comparator.thenComparing(level);
+        }
+        return comparator;
+    }
+
+    /** 单级比较器：按契约类型比较；DESC 只反转非空值顺序；显式空值排序控制空单元格位置。 */
+    private static Comparator<List<String>> levelComparator(int index, String type,
+                                                            SortDirection direction, NullOrder nullOrder) {
+        Comparator<String> baseOrder = (left, right) -> compareValues(left, right, type);
+        Comparator<String> valueOrder = direction == SortDirection.DESC ? baseOrder.reversed() : baseOrder;
+        if (nullOrder == NullOrder.DEFAULT) {
+            return (left, right) -> valueOrder.compare(left.get(index), right.get(index));
+        }
+        boolean nullsFirst = nullOrder == NullOrder.NULLS_FIRST;
+        return (left, right) -> {
+            boolean leftNull = isBlankCell(left.get(index));
+            boolean rightNull = isBlankCell(right.get(index));
+            if (leftNull && rightNull) return 0;
+            if (leftNull) return nullsFirst ? -1 : 1;
+            if (rightNull) return nullsFirst ? 1 : -1;
+            return valueOrder.compare(left.get(index), right.get(index));
+        };
+    }
+
+    private static boolean isBlankCell(String value) {
+        return value == null || value.strip().isEmpty();
     }
 
     private static List<List<String>> project(List<List<String>> rows, List<Selected> selected) {
@@ -350,8 +445,22 @@ public final class ReportWorkspace {
             var field = resolve(entry.getKey(), definition.fields());
             if (field != null) widths.put(field.key(), Math.max(50, Math.min(480, entry.getValue())));
         }
-        return new Plan(plan.reportId(), keys, plan.conditions(), plan.anyMatch(), plan.sortLabel(),
-                plan.descending(), plan.groupLabel(), plan.subtotal(), plan.total(), plan.pageSize(), widths);
+        // V4.6 排序迁移：旧单字段 → 新排序列表第一级；未知/重复排序字段拒绝保存，不静默忽略。
+        var source = effectiveSorts(plan);
+        var sorts = new ArrayList<SortSpec>();
+        var seenSort = new LinkedHashSet<String>();
+        for (var spec : source) {
+            var field = resolve(spec.field(), definition.fields());
+            if (field == null) {
+                throw new IllegalArgumentException("方案包含无法识别的排序字段，拒绝保存：" + spec.field());
+            }
+            if (!seenSort.add(field.key())) {
+                throw new IllegalArgumentException("方案排序字段重复：" + field.label());
+            }
+            sorts.add(new SortSpec(field.key(), spec.direction(), spec.nullOrder()));
+        }
+        return new Plan(plan.reportId(), keys, plan.conditions(), plan.anyMatch(), "", false,
+                List.copyOf(sorts), plan.groupLabel(), plan.subtotal(), plan.total(), plan.pageSize(), widths);
     }
 
     private boolean matches(List<String> row, ReportDefinition definition, List<Condition> conditions,

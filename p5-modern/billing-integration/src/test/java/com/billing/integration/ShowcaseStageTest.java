@@ -260,6 +260,83 @@ class ShowcaseStageTest {
         });
     }
 
+    @Test void reportDesignerMultiSortConfigureSaveRestoreAndClear() throws Exception {
+        fx(() -> {
+            var stage = new Stage(StageStyle.UNDECORATED);
+            try {
+                var view = new ShowcaseView();
+                stage.setScene(new Scene(view, 1440, 900));
+                stage.show();
+                var scene = stage.getScene();
+                click(scene, "nav-reports");
+                // 三级排序：金额降序 / 单号 / 仓库
+                click(scene, "report-sort-add");
+                click(scene, "report-sort-add");
+                click(scene, "report-sort-add");
+                var priorities = scene.getRoot().lookupAll("#report-sort-levels .field-caption")
+                        .stream().map(node -> ((javafx.scene.control.Label) node).getText()).toList();
+                assertTrue(priorities.contains("1｜") && priorities.contains("2｜")
+                        && priorities.contains("3｜"), "必须可见排序优先级：" + priorities);
+                ((ComboBox<String>) scene.lookup("#report-sort-field-0")).setValue("金额");
+                ((ComboBox<String>) scene.lookup("#report-sort-dir-0")).setValue("降序");
+                ((ComboBox<String>) scene.lookup("#report-sort-field-1")).setValue("单号");
+                ((ComboBox<String>) scene.lookup("#report-sort-null-1")).setValue("空值在后");
+                ((ComboBox<String>) scene.lookup("#report-sort-field-2")).setValue("仓库");
+                // 调整优先级：单号上移到第一级
+                click(scene, "report-sort-up-1");
+                assertEquals("单号", ((ComboBox<String>) scene.lookup("#report-sort-field-0")).getValue(),
+                        "上移必须改变优先级");
+                assertEquals("降序", ((ComboBox<String>) scene.lookup("#report-sort-dir-1")).getValue(),
+                        "方向配置必须跟随级别移动");
+                assertEquals("空值在后", ((ComboBox<String>) scene.lookup("#report-sort-null-0")).getValue(),
+                        "空值配置必须跟随级别移动");
+                // 执行查询 + 翻页 + 汇总
+                click(scene, "report-run");
+                var summary = (Label) scene.lookup("#report-summary");
+                assertTrue(summary.getText().contains("共"), summary.getText());
+                var totalBefore = ((Label) scene.lookup("#report-total-value")).getText();
+                click(scene, "report-page-next");
+                assertEquals(totalBefore, ((Label) scene.lookup("#report-total-value")).getText(),
+                        "翻页不得改变全表合计");
+                shot(scene, "v46/report-multisort-designer");
+                // 保存方案 → 恢复 → 排序配置完整还原
+                ((javafx.scene.control.TextField) scene.lookup("#report-name")).setText("多字段排序方案");
+                click(scene, "report-save");
+                var restore = scene.getRoot().lookupAll("Button").stream()
+                        .filter(item -> item.getId() != null && item.getId().startsWith("report-restore-"))
+                        .findFirst().orElseThrow();
+                ((Button) restore).fire();
+                scene.getRoot().applyCss();
+                scene.getRoot().layout();
+                assertEquals("单号", ((ComboBox<String>) scene.lookup("#report-sort-field-0")).getValue(),
+                        "恢复方案必须还原第一级排序");
+                assertEquals("金额", ((ComboBox<String>) scene.lookup("#report-sort-field-1")).getValue(),
+                        "恢复方案必须还原第二级排序");
+                assertEquals("降序", ((ComboBox<String>) scene.lookup("#report-sort-dir-1")).getValue(),
+                        "恢复方案必须还原方向");
+                assertEquals("空值在后", ((ComboBox<String>) scene.lookup("#report-sort-null-0")).getValue(),
+                        "恢复方案必须还原空值排序");
+                shot(scene, "v46/report-multisort-restored");
+                // 删除一级 + 恢复默认排序
+                click(scene, "report-sort-remove-0");
+                assertNull(scene.lookup("#report-sort-field-2"), "删除一级后编号必须前移");
+                assertNotNull(scene.lookup("#report-sort-field-1"), "其余级仍保留");
+                click(scene, "report-sort-clear");
+                assertNull(scene.lookup("#report-sort-field-0"), "恢复默认后不得残留排序级");
+                // 撤权后页面拒绝
+                click(scene, "nav-permissions");
+                click(scene, "revoke-module");
+                click(scene, "nav-reports");
+                assertTrue(scene.getRoot().lookupAll(".state-title").stream()
+                        .anyMatch(node -> ((Label) node).getText().contains("权限不足")));
+                shot(scene, "v46/report-multisort-denied");
+            } finally {
+                stage.close();
+            }
+            return null;
+        });
+    }
+
     private static void click(Scene scene, String id) {
         var node = scene.lookup("#" + id);
         assertNotNull(node, id);
