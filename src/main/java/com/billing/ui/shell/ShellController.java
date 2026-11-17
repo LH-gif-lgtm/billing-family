@@ -596,6 +596,11 @@ public class ShellController {
      * <p>从菜单切到「记一笔」时，如果表单里还有没保存的内容，会先问一句（G-42）——
      * 快捷键不该绕过这道保护。
      */
+    /** 仅供冒烟验收：按枚举名打开页面（不改变正常运行路径）。 */
+    public void selectForSmoke(String navName) {
+        select(NavItem.valueOf(navName));
+    }
+
     public void newTxnShortcut() {
         select(NavItem.NEW_TXN);
         pageLoader.controllerOf(NavItem.NEW_TXN)

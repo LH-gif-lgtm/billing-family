@@ -106,6 +106,19 @@ public class BillingApplication extends Application {
             // 数据目录回退与环境风险必须在窗口出现后立即告知用户（G-38 / G-39）
             shell.showStartupNotices();
 
+            // 验收钩子：冒烟模式下可指定打开某个导航页，用于对发行 ZIP 做真实页面加载验证。
+            if (com.billing.ui.shell.SmokeMode.enabled()) {
+                String smokeNav = System.getProperty("billing.smoke.nav");
+                if (smokeNav != null && !smokeNav.isBlank()) {
+                    try {
+                        shell.selectForSmoke(smokeNav.strip());
+                        log.info("冒烟导航已打开：{}", smokeNav.strip());
+                    } catch (RuntimeException failure) {
+                        log.warn("冒烟导航打开失败：{}", failure.toString());
+                    }
+                }
+            }
+
             scheduleSmokeExitIfRequested();
         } catch (IOException | RuntimeException e) {
             log.error("加载主界面失败，程序将退出", e);
