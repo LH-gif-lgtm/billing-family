@@ -2,7 +2,8 @@
 
 - 日期：2026-11-17
 - 分支：`feature/trade-fusion-p4-r1-closure`
-- HEAD：`1f3ffa89d549b04f3f8cb9347d4e93ed2206f220`（V5.0 代码/文档提交前基线；提交后以最终提交为准）
+- 基线 HEAD：`1f3ffa89d549b04f3f8cb9347d4e93ed2206f220`；交付提交：`d6075cc`（V4.9）、`2ba5441`（V5.0 文档）、`2f7b811`（证据封印）
+- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=5328 head=675be00fc5a54e00bf480f3912b9dc78ea46b0871811d346abe9379fdf07d06b`
 - 结论：**ENGINEERING_COMPLETE（当前授权范围）/ RELEASE_CANDIDATE_PARTIAL**
 - 禁止误读：本报告不等于 `FINAL_RELEASE_APPROVED`，也不等于 `FORMAL_USER_DATA_ACCESS` 已开放。
 
