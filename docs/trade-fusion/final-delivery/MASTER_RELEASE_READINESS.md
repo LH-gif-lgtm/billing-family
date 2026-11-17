@@ -55,3 +55,14 @@ V5.1 独立审计更新（2026-11-17，HEAD `51af658`）：
 - 新发现 F-V51-01：恢复“改名→复制”窗口强杀后下次启动会建空账本；`.replaced_` 保留、人工改回可恢复；
   已写入包内手册，启动守卫修复需 C 审批；
 - 结论：`RELEASE_CANDIDATE_PARTIAL`；经典产品可用（候选级），现代产品未入载荷，真实账本仍 DISABLED。
+
+V6.0 更新（2026-11-17，候选 sourceCommit `0eec14b`）：
+- **现代工作台已进入正式载荷**：正式 JAR 17 个现代类 + 2 个 FXML；导航含数据集（25）/智能库存；
+  ZIP 载荷冒烟实际打开两页；25 集正式上下文 run/export；数据集 CSV 写导出目录；
+- **恢复安全修复**：持久化状态机 + staging 先校验后切换 + 启动守卫（主库缺失且有 `.replaced_` 时失败关闭）；
+  守卫测试 8/0；
+- 最终候选 ZIP `468add90…`（206 项），JAR `d247724e…`，两次构建一致；243/0 provenance（243 哈希）；
+- 正式全量 **1342/0/0/23**；现代 reactor **340/0/0/0**；真实窗口 GUI 21/0；真实 A4 打印到 PDF 5 页；
+- LicenseAudit **37/37 OK + 素材 OK + Temurin OK**；OSV 37 包 0 漏洞；BSG/taint/CVE 门禁 PASS；
+- 状态：`ENGINEERING_COMPLETE`（当前范围）/`RELEASE_CANDIDATE_PARTIAL`；
+- 仍不可发行：D/E 未批、B 未批；真实第二用户/G0-1 BLOCKED；R7 待审；混合 DPI/长时/磁盘满 NOT_VERIFIED。

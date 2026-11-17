@@ -153,11 +153,12 @@ class PerformanceStabilityAcceptanceTest {
         assertTrue(computeMillis < 60_000, "智能计算应 <60s，实测 " + computeMillis + "ms");
         assertTrue(backupMillis < 30_000, "备份应 <30s，实测 " + backupMillis + "ms");
 
-        // 短时稳定性：100 轮查询+导出；对比堆占用与线程数
+        // 稳定性：默认 100 轮；可用 -Dbilling.perf.loop=N 做扩展压测（V6.0-F4）
+        int loops = Integer.getInteger("billing.perf.loop", 100);
         System.gc();
         long heapBefore = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
         int threadsBefore = Thread.activeCount();
-        for (int i = 0; i < 100; i++) {
+        for (int i = 0; i < loops; i++) {
             adapter.run("purchase-orders", BusinessQuery.all());
             adapter.export("purchase-orders", BusinessQuery.all());
         }
@@ -165,9 +166,9 @@ class PerformanceStabilityAcceptanceTest {
         long heapAfter = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
         int threadsAfter = Thread.activeCount();
         long growthMb = Math.max(0, (heapAfter - heapBefore) / (1024 * 1024));
-        System.out.println("V49_PERF loop=100 heap_growth_mb=" + growthMb
+        System.out.println("V49_PERF loop=" + loops + " heap_growth_mb=" + growthMb
                 + " threads=" + threadsBefore + "->" + threadsAfter);
-        assertTrue(growthMb < 256, "100 轮后堆增长应 <256MB，实测 " + growthMb + "MB");
+        assertTrue(growthMb < 256, loops + " 轮后堆增长应 <256MB，实测 " + growthMb + "MB");
         assertTrue(threadsAfter - threadsBefore < 16,
                 "不得泄漏线程：" + threadsBefore + " -> " + threadsAfter);
         // 数据仍完整可读（循环不损坏数据库）

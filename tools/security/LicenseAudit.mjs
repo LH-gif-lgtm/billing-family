@@ -199,6 +199,13 @@ function auditArtifact(dep) {
     }
     const jarBytes = readFileSync(jarPath);
     result.jarSha256 = sha256(jarBytes);
+    if (dep.groupId === "com.billing" || dep.groupId.startsWith("com.billing.")) {
+        // 第一方项目模块（正式应用与 V6 现代模块）：不是第三方依赖，许可由项目自身覆盖。
+        result.resolved.push({ id: "PROJECT_INTERNAL", status: "OK",
+            declared: "first-party Billing module" });
+        result.note = "first-party project module";
+        return result;
+    }
     const chain = resolveLicenses(dep.groupId, dep.artifactId, dep.version);
     result.licenseChain = chain.map(step => ({
         artifact: step.artifact,

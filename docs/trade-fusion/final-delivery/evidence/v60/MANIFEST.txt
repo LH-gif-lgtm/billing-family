@@ -1,0 +1,10 @@
+﻿product=Billing
+version=2.1.0
+jdkPath=C:\Users\L.L\Desktop\billing\build\temurin\temurin-21\jdk-21.0.13+9
+jpackage=21.0.13
+builtAt=2026-11-17T18:05:37.6915305+08:00
+sourceCommit=0eec14bf450272f30236c2aaa1a6135df60d4cfe
+sourceBranch=feature/trade-fusion-p4-r1-closure
+formalWorktreeClean=True
+inputJarSha256=d247724ed9da4b1fb01c386fe9b530f2d98b8ad09eb6c4cbeaea70913b89bb9e
+scope=isolated-candidate; formal data dirs untouched

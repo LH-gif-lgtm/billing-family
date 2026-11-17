@@ -43,3 +43,11 @@ V5.1 独立审计更新（2026-11-17）：
   原库保留为 `.replaced_`，人工改回可完整恢复（隔离测试复现）；包内手册已写明，
   启动守卫修复需 C 审批。详见 `V51_BACKUP_RECOVERY_RISK_REVIEW.md`。
 - 最终 ZIP 不含现代工作台/25 数据集/决策中心（真实性报告已澄清）；素材 Q7 仍为发行硬门槛。
+
+V6.0 更新（2026-11-17）：
+- **F-V51-01 已修复**：恢复改为 staging 先校验后切换；启动守卫在主库缺失且有 `.replaced_`/staging 时
+  失败关闭，不再创建空账本；守卫测试 8/0；见 `V6_FINAL_GAP_TABLE.md` A1–A3。
+- Q7 已关闭：13 PNG 用户确认 ChatGPT 生成；LicenseAudit 素材 OK；哈希冻结。
+- 现代工作台/25 数据集/智能库存已进入正式载荷并通过 ZIP 页面冒烟；C 已落地。
+- 新剩余：真实第二用户 BLOCKED、G0-1 BLOCKED、R7-EXC-001 待审、混合 DPI/1h-3h/磁盘满 NOT_VERIFIED。
+- 最终候选 ZIP `468add90…`、JAR `d247724e…`；状态 `RELEASE_CANDIDATE_PARTIAL`。

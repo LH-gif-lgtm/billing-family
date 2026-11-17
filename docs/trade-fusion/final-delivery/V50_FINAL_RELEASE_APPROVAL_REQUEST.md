@@ -6,6 +6,8 @@
 - sourceCommit：`51af6580a05666cca8cca2c146a513799350cfe8`（正式源码等价 `1f3ffa8`）
 - 当前状态：`ENGINEERING_COMPLETE`（当前授权范围内）/ `RELEASE_CANDIDATE_PARTIAL` /
   `FORMAL_USER_DATA_ACCESS=DISABLED` / `FINAL_RELEASE=PENDING_USER_APPROVAL`
+- **V6.0 更新**：本文件为 V5.0 技术附件；用户已批准 C/Q7，候选已由 V6.0 的 `468add90…` 取代
+  （含现代工作台）。最终审批状态见 `V6_FINAL_DELIVERY_REPORT.md` 与 `V51_FINAL_USER_DECISION_MATRIX.md`。
 
 > 本文件不等于批准；任何代理不得自行把状态改为 APPROVED。
 

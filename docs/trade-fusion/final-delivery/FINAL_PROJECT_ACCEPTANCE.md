@@ -45,3 +45,16 @@ ZIP 候选 `21386f6b…`（201 项，三次构建同哈希），`PORTABLE_DEPLOY
 - 残余：真实双用户/混合 DPI/打印自动化/长时/磁盘满未验；Q7 素材、Q9 参数、C/D/E 未批；
   G0-1 BLOCKED；R7-EXC-001 待批。
 - 最终：`RELEASE_CANDIDATE_PARTIAL`；工程完成不等于发行批准或真实数据授权。
+
+## V6.0 终局工程更新（2026-11-17）
+
+- 恢复：状态机/staging/启动守卫落地；主库缺失有 `.replaced_` 时不再创建空账本；守卫 8/0。
+- 现代工作台：正式导航 + 正式 JAR（17 类/2 FXML）；25 数据集、智能库存、专业报表同入口；
+  ZIP 冒烟页加载 PASS；25 集正式上下文 run/export PASS。
+- 候选：ZIP `468add90…`（206 项），JAR `d247724e…`，sourceCommit `0eec14b`，Temurin 21.0.13，
+  Schema v17；两次构建逐字节一致；243 哈希 provenance 0 失败；双部署/Unicode/恢复/损坏拒绝 PASS。
+- 测试：正式 **1342/0/0/23**；现代 reactor **340/0/0/0**；GUI 21/0；真实打印 1/0（5 页 PDF）。
+- 合规：37/37 依赖与运行时许可 OK；13 PNG 用户确认 ChatGPT 生成（哈希冻结）；OSV 0 漏洞。
+- 状态：`ENGINEERING_COMPLETE`（当前授权范围）/`RELEASE_CANDIDATE_PARTIAL`；
+  `FORMAL_USER_DATA_ACCESS=DISABLED`；`FINAL_RELEASE=PENDING_USER_APPROVAL`。
+- 阻塞：真实第二 Windows 用户（用户不提供）、G0-1、R7-EXC-001；混合 DPI/1h-3h 长时/磁盘满 NOT_VERIFIED。

@@ -151,3 +151,15 @@
 | V5.1 来源/部署 | `Verify-RcProvenance` + `Test-RcPortableAcceptance` + `Test-PortableUnicodePath` | `RC_PROVENANCE_VERIFIED`；`PORTABLE_DEPLOYMENT_VERIFIED`；`PORTABLE_UNICODE_PATH_VERIFIED` | 2026-11-17 |
 | V5.1 ZIP 载荷冒烟 | 解压 ZIP + Temurin 运行 `com.billing.Launcher`（smoke 6s，隔离沙箱） | **exit 0**；Schema v17；主窗口显示；首页加载；自动备份；干净关闭 | 2026-11-17 |
 | V5.1 许可证 | `LicenseAudit.mjs`（新 ZIP） | 依赖 32/32；Temurin OK；13 PNG REVIEW_REQUIRED | 2026-11-17 |
+| V6.0 恢复守卫 | `RestoreRecoveryGuardTest`（根模块） | **8 / 0 / 0 / 0**；缺失主库不建空账本；staging 转正/旧库回退/提交清理 | 2026-11-17 |
+| V6.0 现代集成 | `ModernWorkspaceIntegrationTest`（根模块） | **4 / 0 / 0 / 0**；FXML 数据集/决策页、25 集 run/export、CSV 写盘、PageLoader 导航 | 2026-11-17 |
+| V6.0 真实打印 | `PrintToPdfAcceptanceTest` | **1 / 0 / 0 / 0**；A4 多页报表 → Microsoft Print to PDF（5 页 PDF） | 2026-11-17 |
+| V6.0 正式全量 | `mvn -o -B test` | **1342 / 0 fail / 0 error / 23 skip**（skip 分类同 V5.0） | 2026-11-17 |
+| V6.0 现代 reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI 2 + 引擎 48 + 集成 186 + formal-isolated 56 + 原型 48 = **340 / 0 / 0 / 0** | 2026-11-17 |
+| V6.0 扩展压测 | `PerformanceStabilityAcceptanceTest -Dbilling.perf.loop=5000` | **1 / 0 / 0 / 0**；5000 轮查询+导出，堆增长 0MB、线程 5→5（13.6s）；1h/3h 未执行 | 2026-11-17 |
+| V6.0 最终候选 | `Build-RcCandidate` + `Build-RcPortable` ×2（2.1.0 现代依赖） | ZIP `468add90…` 两次逐字节一致；JAR `d247724e…`；206 项 | 2026-11-17 |
+| V6.0 来源/部署 | `Verify-RcProvenance` + `Test-RcPortableAcceptance` + `Test-PortableUnicodePath` | 243 哈希 0 失败；双部署/中文空格 PASS | 2026-11-17 |
+| V6.0 ZIP 页面冒烟 | 解压 ZIP，`billing.smoke.nav=DATASETS/INVENTORY_AI` | 两页 FXML 均加载，exit 0 | 2026-11-17 |
+| V6.0 许可证 | `LicenseAudit.mjs`（37 运行时依赖 + 候选运行时） | 37/37 OK；Temurin OK；13 素材 OK；0 禁止项 | 2026-11-17 |
+| V6.0 依赖安全 | `DependencyInventory` + `OsvDependencyCheck` | 策略 PASS；37 包 0 已知漏洞 | 2026-11-17 |
+| V6.0 安全控制 | BSG controls / G0V2-14 / CVE exception gate | 全 PASS；G0-1/R7 保持阻断/待审 | 2026-11-17 |

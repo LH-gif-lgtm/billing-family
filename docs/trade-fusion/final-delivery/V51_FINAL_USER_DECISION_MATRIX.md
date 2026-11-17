@@ -4,6 +4,21 @@
 - 说明：以下 7 项相互独立，**不得捆绑授权**；勾选 A 不推定 B/C/D/E，批准 C 不推定 D。
 - 当前状态：全部 `WAITING_USER_APPROVAL`；`FORMAL_USER_DATA_ACCESS=DISABLED`。
 
+## V6.0 已决状态（2026-11-17）
+
+| 项目 | 用户决定 | 工程执行状态 |
+|---|---|---|
+| C 正式载荷接线 | **YES（已批准）** | 已完成：现代工作台/25 数据集/智能库存进入正式 JAR 与导航 |
+| Q7 13 PNG 素材 | **YES（ChatGPT 为项目生成）** | 已确认并冻结哈希；LicenseAudit 素材 OK |
+| Q9 智能库存参数 | **PROVISIONAL** | 保持临时参数，未升级为正式政策 |
+| 打印机 | **YES** | 已完成真实 A4 多页报表打印到 Microsoft Print to PDF |
+| 第二 Windows 用户 | **NO（不提供）** | 真实双用户保持 `BLOCKED`；未创建账户 |
+| 安全残余 | **REVIEW** | R7-EXC-001 保持待审、未启用；G0-1 保持 BLOCKED |
+| D 真实账本接入 | **NOT APPROVED** | `FORMAL_USER_DATA_ACCESS=DISABLED`，未访问 |
+| 正式财务写入 | **PROHIBITED** | 未执行 |
+
+仍待用户：B 有限家庭使用、D 真实账本接入、E 残余风险接受；R7-EXC-001 处置；G0-1 补偿选择。
+
 ## A. 工程候选验收确认
 
 | 字段 | 内容 |

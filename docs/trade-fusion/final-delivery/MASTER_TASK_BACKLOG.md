@@ -154,3 +154,14 @@
 | V51-04 | 审计/修复 | 交付包用户指南与 GUI 不一致 → 重写并重建候选 | V51-01 | DONE | `CANDIDATE_USER_GUIDE.md`；ZIP `e32d7e87…` 两次一致 |
 | V51-05 | 审计 | 恢复中断窗口复现 + 人工恢复验证 | V51-01 | DONE（P2 记录/缓解） | `FaultInjectionRecoveryTest` 5/0/0/0；`V51_BACKUP_RECOVERY_RISK_REVIEW.md` |
 | V51-06 | 审计 | 素材/许可证/外部阻塞/最终决策/就绪结论 | V51-01..05 | DONE | `V51_ASSET_LICENSE_FINAL_REVIEW.md`、`V51_EXTERNAL_BLOCKER_MATRIX.md`、`V51_FINAL_USER_DECISION_MATRIX.md`、`V51_FINAL_RELEASE_READINESS.md` |
+
+| V60-01 | 恢复 | 持久化恢复状态机 + staging + 启动守卫（禁止空账本） | V51 | DONE | `RestoreState`/`RestoreRecoveryGuard`/`RestoreService`；守卫测试 8/0 |
+| V60-02 | 集成 | 现代工作台/25 数据集/决策中心进入正式 JAR 与导航 | V60-01 | DONE | 正式 JAR 17 现代类 + 2 FXML；`NavItem.DATASETS/INVENTORY_AI`；现代测试 4/0 |
+| V60-03 | 数据集 | 25 集正式上下文全量 run/export + CSV 写导出目录 | V60-02 | DONE | `ModernWorkspaceIntegrationTest`；导出测试 |
+| V60-04 | 智能库存 | 正式页面 + 临时参数 + 采纳仅草稿 | V60-02 | DONE | 页面冒烟；A–H 11/0 |
+| V60-05 | 打印 | 真实 A4 多页报表经 Microsoft Print to PDF 输出 | V51 | DONE | `PrintToPdfAcceptanceTest` 1/0；5 页 PDF |
+| V60-06 | 素材 | Q7 用户确认 ChatGPT 生成；更新登记/审计 | V51 | DONE | `ASSET_PROVENANCE` `USER_CONFIRMED_AI_GENERATED`；LicenseAudit ASSETS OK |
+| V60-07 | 发行 | 可重现 2.1.0 现代依赖 + 最终 ZIP 两次一致 + 双部署/Unicode | V60-02..06 | DONE | ZIP `468add90…`、JAR `d247724e…`；206 项；`RC_PROVENANCE_VERIFIED` |
+| V60-08 | 回归 | 正式全量 1342/0/0/23 + 现代 reactor 340/0/0/0 | V60-01..07 | DONE | `build/v60-final-formal.log`、`build/v60-reactor.log` |
+| V60-09 | 安全 | BSG/taint/OSV/许可证/CVE 例外门禁 | V60-07 | DONE（G0-1/R7 保持阻断） | 37/37 许可 OK；OSV 0；BSG controls PASS |
+| V60-10 | 交付 | V6 差距表/交付报告/决策状态/主控同步 | V60-01..09 | DONE | `V6_FINAL_GAP_TABLE.md`、`V6_FINAL_DELIVERY_REPORT.md` |

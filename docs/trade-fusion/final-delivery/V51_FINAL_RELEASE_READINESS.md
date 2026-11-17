@@ -5,6 +5,8 @@
 - 审计提交 HEAD：`755fa36`；`formalSourceDiff=UNCHANGED`；`RC_PROVENANCE_VERIFIED`（在审计提交上复核）
 - 状态：`RELEASE_CANDIDATE_PARTIAL` / `ENGINEERING_COMPLETE`（当前授权范围）/
   `FINAL_RELEASE=PENDING_USER_APPROVAL` / `FORMAL_USER_DATA_ACCESS=DISABLED`
+- **V6.0 更新**：C/Q7 已批准并落地；现代工作台/25 数据集/智能库存已进入正式候选 `468add90…`；
+  恢复安全已修复。本文保留 V5.1 结论；最终见 `V6_FINAL_DELIVERY_REPORT.md`。
 - 证据链：`EVIDENCE_LEDGER_VERIFIED entries=7579 head=9fe08648558b75cfbfb6c58429b9305a882c2743b394003bd27f5dad1d0b438b`
 
 ## 1. 最终九问
