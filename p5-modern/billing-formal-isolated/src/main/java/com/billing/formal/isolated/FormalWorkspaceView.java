@@ -1,6 +1,8 @@
 package com.billing.formal.isolated;
 
 import com.billing.app.TradeServices;
+import com.billing.trade.security.TradeModule;
+import com.billing.trade.security.TradeOperation;
 import java.io.IOException;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
@@ -20,26 +22,44 @@ public final class FormalWorkspaceView extends TabPane {
     public static final String TRADE_TAB_ID = "workspace-trade-tab";
     public static final String REPORT_TAB_ID = "workspace-report-tab";
     public static final String DATASET_TAB_ID = "workspace-dataset-tab";
+    public static final String DECISION_TAB_ID = "workspace-decision-tab";
 
     private final DatasetBrowser datasetBrowser;
+    private final DecisionCenterView decisionCenter;
 
     public FormalWorkspaceView(TradeServices trade, long operatorId) {
-        this(trade, operatorId, new DatasetBrowser(new FormalIsolatedReportAdapter(trade, operatorId)));
+        this(trade, operatorId, new DatasetBrowser(new FormalIsolatedReportAdapter(trade, operatorId)),
+                new DecisionCenterView(new DecisionCenterService(trade, operatorId),
+                        canExport(trade, operatorId)));
     }
 
-    public FormalWorkspaceView(TradeServices trade, long operatorId, DatasetBrowser browser) {
+    public FormalWorkspaceView(TradeServices trade, long operatorId, DatasetBrowser browser,
+                               DecisionCenterView decisionCenter) {
         this.datasetBrowser = browser;
+        this.decisionCenter = decisionCenter;
         setId("formal-workspace-tabs");
         var datasetTab = new Tab("数据集（25）", browser);
         datasetTab.setId(DATASET_TAB_ID);
+        var decisionTab = new Tab("智能库存中心", decisionCenter);
+        decisionTab.setId(DECISION_TAB_ID);
         getTabs().addAll(
                 tab("商贸经营", TRADE_TAB_ID, "/fxml/trade_workbench.fxml"),
                 tab("财务分析", REPORT_TAB_ID, "/fxml/reports.fxml"),
-                datasetTab
+                datasetTab,
+                decisionTab
         );
         for (var style : new String[]{"theme-light.css", "base.css"}) {
             var url = getClass().getResource("/css/" + style);
             if (url != null) getStylesheets().add(url.toExternalForm());
+        }
+    }
+
+    private static boolean canExport(TradeServices trade, long operatorId) {
+        try {
+            trade.authorization().require(operatorId, TradeModule.INVENTORY, TradeOperation.EXPORT);
+            return true;
+        } catch (RuntimeException denied) {
+            return false;
         }
     }
 
@@ -61,5 +81,9 @@ public final class FormalWorkspaceView extends TabPane {
 
     public DatasetBrowser datasetBrowser() {
         return datasetBrowser;
+    }
+
+    public DecisionCenterView decisionCenter() {
+        return decisionCenter;
     }
 }

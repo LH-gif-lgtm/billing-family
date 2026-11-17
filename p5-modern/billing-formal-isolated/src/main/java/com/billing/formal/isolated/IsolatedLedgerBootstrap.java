@@ -139,6 +139,11 @@ public final class IsolatedLedgerBootstrap implements AutoCloseable {
         return trade;
     }
 
+    /** 测试/验收用：底层数据库连接（只读用途如权限核查）。 */
+    public Database database() {
+        return database;
+    }
+
     public long operatorId() {
         return operator;
     }

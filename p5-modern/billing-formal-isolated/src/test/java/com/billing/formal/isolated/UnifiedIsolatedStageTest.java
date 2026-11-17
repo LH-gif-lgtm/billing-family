@@ -49,7 +49,7 @@ class UnifiedIsolatedStageTest {
             stage.toFront();
             var tabs = (TabPane) root.lookup("#formal-workspace-tabs");
             assertNotNull(tabs, "统一 TabPane 未渲染");
-            assertEquals(3, tabs.getTabs().size());
+            assertEquals(4, tabs.getTabs().size(), "V4.7：商贸/财务/数据集/智能库存中心");
             assertNull(root.lookup("#unified-load-error"),
                     "正式 FXML 页面加载失败：" + (root.lookup("#unified-load-error") == null
                             ? "" : ((javafx.scene.control.Label) root.lookup("#unified-load-error")).getText()));

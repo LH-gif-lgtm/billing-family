@@ -41,7 +41,7 @@ public final class UnifiedIsolatedApp extends Application {
     public Parent build(Path home) {
         ledger = IsolatedLedgerBootstrap.open(home);
         browser = new DatasetBrowser(ledger.adapter());
-        var workspace = new FormalWorkspaceView(ledger.trade(), ledger.operatorId(), browser);
+        var workspace = new FormalWorkspaceView(ledger.trade(), ledger.operatorId());
         return new BorderPane(workspace);
     }
 
