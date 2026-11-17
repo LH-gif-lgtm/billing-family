@@ -88,3 +88,5 @@
 | 2026-11-17 | dec90b4..157fe80（V4.7）+ V4.8 | V4.7：智能库存引擎九件套 + 正式事实构建器 + 决策中心（A–H/追溯/采纳草稿）；V4.8：统一产品壳（导航/首页驾驶舱/跨模块/重启/撤权）+ 隔离集成候选文档组 | V4.7 引擎 48 + 场景 10 + GUI 2；V4.8 壳 3；全 reactor **322/0/0/0** | 状态维持 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED / FINAL_RELEASE=PENDING / Q9 未决 |
 
 | 2026-11-17 | 1f3ffa8..（V4.9+V5.0） | V4.9：全业务链金向量/并发/权限（修复 D49-01 越权）/报表边界/智能库存/故障注入/真实 Stage（修复 D49-02 退出竞态）/性能；V5.0：当前 HEAD 重建便携候选（两次构建一致）+ 双部署/中文路径/许可证/安全门禁 + V49/V50 文档组 | formal-isolated **55/0/0/0**；全 reactor **339/0/0/0**；ZIP `21386f6b…` 两次一致；`RC_PROVENANCE_VERIFIED`；`PORTABLE_DEPLOYMENT_VERIFIED`；`PORTABLE_UNICODE_PATH_VERIFIED`；BSG/G0V2-14/OSV PASS | 状态维持 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED / FINAL_RELEASE=PENDING / Q7/Q9 未决 |
+
+| 2026-11-17 | 51af658..（V5.1） | 独立审计：最终 JAR 确认不含现代工作台/25 数据集/决策中心；修正包内过时用户指南并重建候选；新增恢复中断窗口审计测试；V51 九份审计/决策文档 | formal-isolated **56/0/0/0**；现代 reactor **340/0/0/0**；新 ZIP `e32d7e87…` 两次一致；`RC_PROVENANCE_VERIFIED`；`PORTABLE_DEPLOYMENT_VERIFIED`；`PORTABLE_UNICODE_PATH_VERIFIED`；ZIP 载荷冒烟 exit 0；LicenseAudit 32/32 + Temurin OK + 13 PNG REVIEW | 状态维持；F-V51-01（恢复中断窗口 P2）已记录并缓解；C/D/E、Q7、Q9、G0-1、R7 仍待用户 |

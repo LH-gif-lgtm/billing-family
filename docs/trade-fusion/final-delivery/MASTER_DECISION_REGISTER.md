@@ -57,3 +57,9 @@ D-16（2026-11-17，V5.0）：最终发行审批拆分为 A–E 五项，**全�
 - E 残余风险接受与未来维护计划。
 批准材料：`V50_FINAL_RELEASE_APPROVAL_REQUEST.md`；风险：`V50_FINAL_RELEASE_RISK_REGISTER.md`。
 本登记不代表任何一项已批准；A 的确认不推定 B/C/D/E。Q7（素材）与 Q9（参数政策）仍待用户。
+
+D-17（2026-11-17，V5.1）：最终决策材料重构为 `V51_FINAL_USER_DECISION_MATRIX.md`，
+A–E 与 Q7/Q9 逐项列出含义/批准后允许/不批准后果/撤销/是否触达真实账本/推荐与风险；
+各项独立不捆绑。Q7 提供“确认自产/提供许可/自产替换/去素材化”四选项；
+Q9 建议继续临时参数（`NON_PRODUCTION_PROVISIONAL_PARAMETERS`），满足门槛后再评审。
+状态仍为 **WAITING_USER_APPROVAL**，无任何一项被工程自行批准。

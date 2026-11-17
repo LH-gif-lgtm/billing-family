@@ -2,8 +2,8 @@
 
 - 日期：2026-11-17
 - 候选：`BillingRC-2.1.0-portable.zip`
-- sourceCommit：`1f3ffa89d549b04f3f8cb9347d4e93ed2206f220`
-- ZIP SHA-256：`21386f6b0c57ac508caf7ea61e9e06afca78924d2a42ee45166af3c0fe3d1ea6`
+- sourceCommit：`51af6580a05666cca8cca2c146a513799350cfe8`（正式源码等价 `1f3ffa8`）
+- ZIP SHA-256：`e32d7e8795160f151ee358097fb48fb447edfebbec608fe7d0a82de477383c0e`
 - 总状态：**RELEASE_CANDIDATE_PARTIAL**（工程候选已构建并验证；发行仍需用户批准 B1/C/D/E）
 - 规则：不以总体 PASS 掩盖阻塞项；每项独立记录“是否阻塞发行 / 是否需要用户批准”。
 
@@ -22,7 +22,7 @@
 | RG-11 | 升级与回滚 | Migrator/Backup | 原位升级不破坏、失败可回滚 | 同版本替换 + 历史迁移/失败回滚 | `V50_UPGRADE_ROLLBACK_ACCEPTANCE.md` | V5.0 | **PARTIAL**（同版本替换 PASS；跨版本未构造旧候选） | 告知即可 | 否 | Schema 降级不支持 |
 | RG-12 | 许可证及素材 | 依赖/运行时/素材 | 32 JAR + Temurin + NOTICE；素材来源 | LicenseAudit | `LICENSE_AUDIT_RESULT=REVIEW_REQUIRED`；32/32 OK、运行时 Temurin OK、13 PNG REVIEW | V5.0 | **PARTIAL** | 是（素材来源未确认） | Q7 确认 | `ASSET_PROVENANCE=REVIEW_REQUIRED` |
 | RG-13 | 安全门禁 | R7/Semgrep/CVE/证据 | BSG 有效、例外受控、CVE 扫描、封印 | 控制套件 + OSV + 提交门禁 | `BSG_CONTROLS_VERIFIED`；`G0V2-14_TAINT=PASS`；OSV 0 vuln；R7-EXC-001 PENDING | V5.0 | **PASS（控制）**；G0-1 仍 BLOCKED | 是（G0-1） | 是（R7 例外） | G0-1 供应商阻断保持 |
-| RG-14 | ZIP 可重现构建 | Build-RcCandidate/Portable | 两次独立构建哈希一致 | 两次 jpackage+ZIP + cmp | ZIP `21386f6b…` 两次逐字节一致；JAR `92e3a831…` | V5.0 | **PASS** | 否 | 否 | 旧候选已归档 |
+| RG-14 | ZIP 可重现构建 | Build-RcCandidate/Portable | 两次独立构建哈希一致 | 两次 jpackage+ZIP + cmp | ZIP `e32d7e87…` 两次逐字节一致；JAR `92e3a831…` | V5.1 | **PASS** | 否 | 否 | 旧候选已归档 |
 | RG-15 | 真实 GUI E2E | 正式工作台 + 候选 Stage | 导航/业务/重启/异常 | 正式 21 项真实窗口 + 候选 8 项 Stage | `TradeGuiE2ETest` **21/0/0/0**（574s）；`V49_GUI_E2E_REPORT.md` | V5.0 | **PASS** | 否 | 受保护文件是否提交由用户决定 | 受保护文件本地修改未提交 |
 | RG-16 | 最终发行审批 | 全部 | 用户明确批准 | 审批材料 | `V50_FINAL_RELEASE_APPROVAL_REQUEST.md` | V5.0 | **WAITING_USER_APPROVAL** | 是 | 是（A–E 分项） | 未批准前禁止正式发行/真实数据 |
 

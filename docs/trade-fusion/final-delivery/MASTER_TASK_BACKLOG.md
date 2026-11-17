@@ -147,3 +147,10 @@
 | V50-03 | 合规 | 许可证/运行时/素材审计 + 安全门禁复核 | V50-01 | DONE（素材 REVIEW_REQUIRED） | 32/32 依赖、Temurin OK、13 PNG 待 Q7；BSG/G0V2-14/OSV PASS |
 | V50-04 | 交付 | V50 文档组（门禁矩阵/来源/升级/备份/Windows/许可/手册/风险/审批/报告） | V50-01..03 | DONE | `V50_*.md` |
 | V50-05 | 审批 | A–E 分项最终批准 | V50-04 | WAITING_USER_APPROVAL | `V50_FINAL_RELEASE_APPROVAL_REQUEST.md` |
+
+| V51-01 | 审计 | 候选真实性：ZIP/JAR/运行时/Schema/启动冒烟/来源 | V50 | DONE | `V51_RELEASE_CANDIDATE_TRUTH_REPORT.md`；ZIP `e32d7e87…`；JAR `92e3a831…` |
+| V51-02 | 审计 | 现代工作台是否入正式载荷（十问逐项） | V51-01 | DONE（结论：否） | `V51_MODERN_WORKSPACE_INTEGRATION_AUDIT.md`；JAR 现代类 0 |
+| V51-03 | 审计 | 25 数据集/智能库存边界与 Q9 建议 | V51-01 | DONE | `V51_DATASET_AND_INVENTORY_AUDIT.md` |
+| V51-04 | 审计/修复 | 交付包用户指南与 GUI 不一致 → 重写并重建候选 | V51-01 | DONE | `CANDIDATE_USER_GUIDE.md`；ZIP `e32d7e87…` 两次一致 |
+| V51-05 | 审计 | 恢复中断窗口复现 + 人工恢复验证 | V51-01 | DONE（P2 记录/缓解） | `FaultInjectionRecoveryTest` 5/0/0/0；`V51_BACKUP_RECOVERY_RISK_REVIEW.md` |
+| V51-06 | 审计 | 素材/许可证/外部阻塞/最终决策/就绪结论 | V51-01..05 | DONE | `V51_ASSET_LICENSE_FINAL_REVIEW.md`、`V51_EXTERNAL_BLOCKER_MATRIX.md`、`V51_FINAL_USER_DECISION_MATRIX.md`、`V51_FINAL_RELEASE_READINESS.md` |

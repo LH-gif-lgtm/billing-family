@@ -144,3 +144,10 @@
 | V5.0 正式模块全量 | `mvn -o -B test`（根模块） | **1329 / 0 fail / 0 error / 23 skip**；skip = 2 符号链接（需管理员，G0-2 已单独 PASS）+ 21 真实窗口用例（环境变量门控，历史已单独执行）；`build/v50-formal-full.log` | 2026-11-17 |
 | V5.0 候选最终来源核对 | `Verify-RcProvenance.ps1`（repoHead `4ada7d4`） | sourceCommit=`1f3ffa8…`；formalSourceDiff=UNCHANGED；`RC_PROVENANCE_VERIFIED` | 2026-11-17 |
 | V5.0 正式 GUI 全套 | `BILLING_P4_R2_GUI_DIR=build/gui-e2e-v50 BILLING_P5_NATIVE_EXPORT_DIR=... mvn -Dtest=TradeGuiE2ETest test` | **21 / 0 / 0 / 0**（574.4s；真实窗口；受保护文件未修改） | 2026-11-17 |
+| V5.1 恢复中断审计 | `FaultInjectionRecoveryTest`（新增 1 用例） | **5 / 0 / 0 / 0**；改名→复制窗口复现；`.replaced_` 保留；人工改回原数据完整 | 2026-11-17 |
+| V5.1 财务/恢复抽查 | `FormalFullChainAcceptanceTest,FaultInjectionRecoveryTest` | **7 / 0 / 0 / 0** | 2026-11-17 |
+| V5.1 现代 reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI 2 + 引擎 48 + 集成 186 + formal-isolated **56** + 原型 48 = **340 / 0 / 0 / 0** | 2026-11-17 |
+| V5.1 候选重建 | 修正包内指南后 `Build-RcCandidate` + `Build-RcPortable` ×2 | ZIP `e32d7e87…` 两次逐字节一致；JAR `92e3a831…`；201 项 | 2026-11-17 |
+| V5.1 来源/部署 | `Verify-RcProvenance` + `Test-RcPortableAcceptance` + `Test-PortableUnicodePath` | `RC_PROVENANCE_VERIFIED`；`PORTABLE_DEPLOYMENT_VERIFIED`；`PORTABLE_UNICODE_PATH_VERIFIED` | 2026-11-17 |
+| V5.1 ZIP 载荷冒烟 | 解压 ZIP + Temurin 运行 `com.billing.Launcher`（smoke 6s，隔离沙箱） | **exit 0**；Schema v17；主窗口显示；首页加载；自动备份；干净关闭 | 2026-11-17 |
+| V5.1 许可证 | `LicenseAudit.mjs`（新 ZIP） | 依赖 32/32；Temurin OK；13 PNG REVIEW_REQUIRED | 2026-11-17 |

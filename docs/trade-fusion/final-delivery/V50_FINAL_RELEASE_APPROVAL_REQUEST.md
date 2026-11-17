@@ -2,8 +2,8 @@
 
 - 日期：2026-11-17
 - 候选：`BillingRC-2.1.0-portable.zip`（2.1.0，Schema v17）
-- ZIP SHA-256：`21386f6b0c57ac508caf7ea61e9e06afca78924d2a42ee45166af3c0fe3d1ea6`
-- sourceCommit：`1f3ffa89d549b04f3f8cb9347d4e93ed2206f220`
+- ZIP SHA-256：`e32d7e8795160f151ee358097fb48fb447edfebbec608fe7d0a82de477383c0e`
+- sourceCommit：`51af6580a05666cca8cca2c146a513799350cfe8`（正式源码等价 `1f3ffa8`）
 - 当前状态：`ENGINEERING_COMPLETE`（当前授权范围内）/ `RELEASE_CANDIDATE_PARTIAL` /
   `FORMAL_USER_DATA_ACCESS=DISABLED` / `FINAL_RELEASE=PENDING_USER_APPROVAL`
 
@@ -38,7 +38,7 @@
 | 正式真实窗口 GUI 全套 | `TradeGuiE2ETest` **21 / 0 / 0 / 0**（574.4s，含原生保存对话框） |
 | 正式模块全量 | **1329 / 0 / 0 / 23 skip**（2 符号链接需管理员 + 21 窗口用例环境门控，本轮已用环境变量全部执行） |
 | 便携双部署/恢复/损坏拒绝/中文路径 | PASS（145 账单保持；exit 2 / exit 5 符合预期） |
-| ZIP 可重现 | 两次独立构建逐字节一致（`21386f6b…`） |
+| ZIP 可重现 | 两次独立构建逐字节一致（`e32d7e87…`） |
 | 来源核对 | `RC_PROVENANCE_VERIFIED`，233 哈希 0 失败 |
 | 安全控制 | `BSG_CONTROLS_VERIFIED`、`G0V2-14_TAINT=PASS`、OSV 0 漏洞、CVE 例外门禁 PASS |
 | 许可证 | 32/32 依赖 OK；Temurin 运行时 OK；13 PNG REVIEW_REQUIRED |
@@ -60,9 +60,9 @@
 
 ## 7–9. 实际 ZIP / SHA-256 / sourceCommit
 
-- ZIP：`build/r12-portable/BillingRC-2.1.0-portable.zip`（75 607 065 字节，201 项）
-- SHA-256：`21386f6b0c57ac508caf7ea61e9e06afca78924d2a42ee45166af3c0fe3d1ea6`
-- sourceCommit：`1f3ffa89d549b04f3f8cb9347d4e93ed2206f220`（= HEAD）
+- ZIP：`build/r12-portable/BillingRC-2.1.0-portable.zip`（75 607 560 字节，201 项）
+- SHA-256：`e32d7e8795160f151ee358097fb48fb447edfebbec608fe7d0a82de477383c0e`
+- sourceCommit：`51af6580a05666cca8cca2c146a513799350cfe8`（正式源码等价 `1f3ffa8`）
 - 应用 JAR：`92e3a83154c2f08e1b3053309eb30742ce4ba6d58df74c03b4b42336f0a1cd6e`
 - 运行时：Temurin 21.0.13+9；Schema v17
 

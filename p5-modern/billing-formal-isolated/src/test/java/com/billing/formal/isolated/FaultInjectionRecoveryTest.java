@@ -212,6 +212,42 @@ class FaultInjectionRecoveryTest {
     }
 
     @Test
+    @Timeout(60)
+    @DisplayName("V5.1 审计：恢复重命名窗口中断后 .replaced_ 保留，需人工/启动守卫恢复")
+    void interruptedRestoreWindowPreservesReplacedFileAndNeedsManualRecovery() throws Exception {
+        Path root = temp.resolve("interrupted");
+        var paths = AppPaths.resolve(root.resolve("prog"), root.resolve("fallback"));
+        long unitId;
+        try (Database db = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            unitId = new TradeMasterDataRepository(db.connections())
+                    .insertUnit(new Unit(0, "PCS", "个", 0, "ACTIVE"));
+        }
+        Path dbFile = paths.databaseFile();
+        Path replaced = dbFile.resolveSibling("billing.db.replaced_audit");
+        // 模拟恢复流程在“当前库改名”之后、复制备份之前被强杀
+        Files.move(dbFile, replaced);
+        Files.deleteIfExists(dbFile.resolveSibling(dbFile.getFileName() + "-wal"));
+        Files.deleteIfExists(dbFile.resolveSibling(dbFile.getFileName() + "-shm"));
+        assertFalse(Files.exists(dbFile));
+        assertTrue(Files.exists(replaced), "旧库必须仍以 .replaced_ 保留");
+
+        // 当前启动行为：原位置缺失数据库时创建新空账本（审计事实，不是期望的产品行为）
+        try (Database db = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            assertTrue(new TradeMasterDataRepository(db.connections()).listUnits().isEmpty(),
+                    "中断窗口后下一次启动会得到空账本；必须提示人工恢复");
+        }
+
+        // 人工恢复路径：关闭程序，把 .replaced_ 改回原位，数据完整回来
+        Files.deleteIfExists(dbFile);
+        Files.move(replaced, dbFile);
+        try (Database db = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION)) {
+            var units = new TradeMasterDataRepository(db.connections()).listUnits();
+            assertEquals(1, units.size());
+            assertEquals(unitId, units.getFirst().id(), "人工改回后原数据必须完整");
+        }
+    }
+
+    @Test
     @Timeout(120)
     @DisplayName("P6/P11 备份损坏拒绝、错误确认拒绝、有效恢复回到快照且重启后可读")
     void backupCorruptionAndRestoreGuardsProtectLedger() throws Exception {

@@ -2,7 +2,7 @@
 
 - 日期：2026-11-17
 - 候选 ZIP：`BillingRC-2.1.0-portable.zip`
-- ZIP SHA-256：`21386f6b0c57ac508caf7ea61e9e06afca78924d2a42ee45166af3c0fe3d1ea6`
+- ZIP SHA-256：`e32d7e8795160f151ee358097fb48fb447edfebbec608fe7d0a82de477383c0e`
 - 结果：**PORTABLE_DEPLOYMENT_VERIFIED / PORTABLE_UNICODE_PATH_VERIFIED**
 
 ## 1. 双部署与隔离（`Test-RcPortableAcceptance.ps1`）

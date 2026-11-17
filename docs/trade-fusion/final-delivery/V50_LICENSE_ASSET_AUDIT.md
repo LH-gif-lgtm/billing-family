@@ -1,7 +1,7 @@
 # V5.0 许可证、运行时与素材来源审计
 
 - 日期：2026-11-17
-- 候选 ZIP：`BillingRC-2.1.0-portable.zip`（SHA-256 `21386f6b…`）
+- 候选 ZIP：`BillingRC-2.1.0-portable.zip`（SHA-256 `e32d7e87…`）
 - 工具：`node tools/security/LicenseAudit.mjs`（真实读取 Maven 依赖、ZIP app/lib、候选运行时）
 - 结果：**依赖 32/32 OK；运行时 OK；素材 REVIEW_REQUIRED；整体 REVIEW_REQUIRED（不阻断依赖合规，阻断素材最终确认）**
 

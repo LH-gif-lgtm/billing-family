@@ -3,6 +3,7 @@
 - 日期：2026-11-17
 - 分支：`feature/trade-fusion-p4-r1-closure`
 - 基线 HEAD：`1f3ffa89d549b04f3f8cb9347d4e93ed2206f220`；交付提交：`d6075cc`（V4.9）、`2ba5441`（V5.0 文档）、`2f7b811`（证据封印）
+- V5.1 候选重建：`51af658`（修正包内用户指南）→ 新 ZIP（见 §2）；正式源码等价点仍为 `1f3ffa8`
 - 证据链：`EVIDENCE_LEDGER_VERIFIED entries=6819 head=6bc3bf2c9a3f96019be1b0b979a7b03001e541b13c83b02f5e6a1871c340d222`
 - 结论：**ENGINEERING_COMPLETE（当前授权范围）/ RELEASE_CANDIDATE_PARTIAL**
 - 禁止误读：本报告不等于 `FINAL_RELEASE_APPROVED`，也不等于 `FORMAL_USER_DATA_ACCESS` 已开放。
@@ -29,8 +30,8 @@
 
 | 项目 | 结果 |
 |---|---|
-| 候选构建 | `BillingRC-2.1.0-portable.zip`（201 项，75 607 065 字节） |
-| 两次独立构建 | ZIP `21386f6b…` 逐字节一致；JAR `92e3a831…` |
+| 候选构建 | `BillingRC-2.1.0-portable.zip`（201 项，75 607 560 字节） |
+| 两次独立构建 | ZIP `e32d7e87…` 逐字节一致；JAR `92e3a831…` |
 | 来源核对 | `RC_PROVENANCE_VERIFIED`（233 哈希，0 失败） |
 | 双部署/备份恢复/损坏拒绝/坏配置 | `PORTABLE_DEPLOYMENT_VERIFIED` |
 | 中文/空格路径 | `PORTABLE_UNICODE_PATH_VERIFIED` |
@@ -61,7 +62,7 @@ V5.0：`V50_RELEASE_GATE_MATRIX`、`V50_PORTABLE_BUILD_PROVENANCE`、`V50_UPGRAD
 
 | # | 检查 | 结论 |
 |---|---|---|
-| 1 | ZIP 来自最新验证源码 | 是：HEAD `1f3ffa8`，formalSourceDiff=UNCHANGED，JAR/ZIP 两次一致 |
+| 1 | ZIP 来自最新验证源码 | 是：sourceCommit `51af658`（正式源码等价 `1f3ffa8`），formalSourceDiff=UNCHANGED，JAR/ZIP 两次一致 |
 | 2 | 候选含现代工作台 | 正式 ZIP **不含**（需 C 审批）；隔离候选含并通过 Stage |
 | 3 | 25 数据集进入用户入口 | 正式 ZIP **不含**；隔离候选含 |
 | 4 | 智能库存可操作 | 隔离候选可操作；正式载荷未接 |

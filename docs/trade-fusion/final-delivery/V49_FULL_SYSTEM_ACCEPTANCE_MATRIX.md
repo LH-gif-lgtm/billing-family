@@ -34,7 +34,7 @@
 | 14 | 备份恢复 | `BackupService`/`RestoreService` | 隔离 SQLite | 正常备份、损坏备份拒绝、错误确认拒绝、有效恢复、重启 | 拒绝时原库不变；恢复回快照；重启可读 | `FaultInjectionRecoveryTest#backupCorruptionAndRestoreGuardsProtectLedger` | **当前重新验证 PASS** | 否 |
 | 15 | 故障恢复 | `Database`/`ConnectionManager` | 隔离 SQLite | 损坏库、无效根路径、busy/locked、恢复中断/拒绝 | 失败关闭、不覆盖、不写半条、释放后恢复 | `FaultInjectionRecoveryTest` 4 | **当前重新验证 PASS** | 否 |
 | 16 | Windows 隔离 | `AppPaths`/`WindowsSecurity`/ACL | 真实 Windows 11 | 中文/空格路径、双部署、ACL、独立数据/备份/导出 | 部署互不共享；真实账本未触碰 | `PORTABLE_DEPLOYMENT_VERIFIED`、`PORTABLE_UNICODE_PATH_VERIFIED` | **当前重新验证 PASS（单用户）**；真实双用户 BLOCKED | 环境（第二用户） |
-| 17 | ZIP 候选 | `Build-RcCandidate`/`Build-RcPortable` | 正式 `src/main` | 重建、两次构建哈希、来源核对、干净部署 | 同源码同哈希、候选可启动 | ZIP `21386f6b…` 两次逐字节一致；`RC_PROVENANCE_VERIFIED`（233/0）；双部署 PASS | **当前重新验证 PASS** | 否 |
+| 17 | ZIP 候选 | `Build-RcCandidate`/`Build-RcPortable` | 正式 `src/main` | 重建、两次构建哈希、来源核对、干净部署 | 同源码同哈希、候选可启动 | ZIP `e32d7e87…`（V5.1 指南修正后）两次逐字节一致；`RC_PROVENANCE_VERIFIED`（233/0）；双部署 PASS | **当前重新验证 PASS** | 否 |
 | 18 | 安全门禁 | BillingSecurityGate/R7/Semgrep/CVE/许可证 | 仓库 | 提交门禁、控制套件、证据封印 | 门禁有效、证据可验证 | 提交输出 + `EVIDENCE_LEDGER` | 待本轮提交时执行 | 是（若失败） |
 | 19 | 性能/稳定性 | 隔离账本 | 隔离 SQLite | 打开/登录/查询/导出/决策/备份/100 轮 | 记录实测值；短时无泄漏 | `PerformanceStabilityAcceptanceTest` | **当前实测 PASS（短时）**；长时 NOT_VERIFIED | 否 |
 

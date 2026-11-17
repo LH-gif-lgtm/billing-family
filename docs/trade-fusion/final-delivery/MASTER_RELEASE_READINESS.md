@@ -45,3 +45,13 @@ V4.9 + V5.0 更新（2026-11-17，基线 HEAD `1f3ffa8`）：
 - 状态：`ENGINEERING_COMPLETE`（当前范围）/ `RELEASE_CANDIDATE_PARTIAL`；
 - 仍不可发行：C（正式载荷接线）、D（真实账本）、E（最终发行）未批；Q7 素材、Q9 参数未决；
   G0-1 历史 BLOCKED 保持；真实双用户/多 DPI/实机打印/长时运行 NOT_VERIFIED。
+
+V5.1 独立审计更新（2026-11-17，HEAD `51af658`）：
+- 最终 ZIP JAR 实测 **0 个**现代工作台/25 数据集/决策中心类；正式导航无这些入口；
+- 修正包内过时用户指南并重建：ZIP `e32d7e87…`（201 项，75 607 560 字节），两次构建逐字节一致；
+- `RC_PROVENANCE_VERIFIED`（233/0）、`PORTABLE_DEPLOYMENT_VERIFIED`、`PORTABLE_UNICODE_PATH_VERIFIED`；
+- ZIP 载荷冒烟 exit 0（Schema v17、主窗口、首页、自动备份、干净关闭）；
+- formal-isolated **56/0/0/0**；现代 reactor **340/0/0/0**；
+- 新发现 F-V51-01：恢复“改名→复制”窗口强杀后下次启动会建空账本；`.replaced_` 保留、人工改回可恢复；
+  已写入包内手册，启动守卫修复需 C 审批；
+- 结论：`RELEASE_CANDIDATE_PARTIAL`；经典产品可用（候选级），现代产品未入载荷，真实账本仍 DISABLED。

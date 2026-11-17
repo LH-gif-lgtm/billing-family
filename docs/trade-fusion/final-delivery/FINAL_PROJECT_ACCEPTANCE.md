@@ -31,3 +31,17 @@ ZIP 候选 `21386f6b…`（201 项，三次构建同哈希），`PORTABLE_DEPLOY
   6 决策集参数待政策；素材来源待确认；Mimosa/G0-1 历史未关闭；正式发行未批准。
 - G0-2 PASS 维持；Gate 0 仍 NOT_APPROVED；B1 PENDING；FORMAL_ACCESS DISABLED；
   FINAL_RELEASE PENDING_USER_APPROVAL。
+
+## V5.1 独立审计更新（2026-11-17）
+
+- 候选：ZIP `e32d7e87…`（201 项，75 607 560 字节），sourceCommit `51af658`，
+  正式源码等价 `1f3ffa8`（`src/main+pom` 差异 0）；JAR `92e3a831…`；Temurin 21.0.13；Schema v17。
+- 测试：正式模块 1329/0/0/23；真实窗口 GUI 21/0/0/0；现代 reactor **340/0/0/0**；
+  formal-isolated 56/0/0/0；ZIP 载荷冒烟 exit 0。
+- 真实性：最终 JAR **0 个**现代工作台/25 数据集/决策中心类；正式导航无这些入口；
+  现代能力仅隔离候选；不得冒充正式产品。
+- 修复：包内过时用户指南已重写并重建候选；D49-01/D49-02 已修。
+- 新风险：F-V51-01 恢复中断窗口（P2，原库保留、人工可恢复；启动守卫需 C）。
+- 残余：真实双用户/混合 DPI/打印自动化/长时/磁盘满未验；Q7 素材、Q9 参数、C/D/E 未批；
+  G0-1 BLOCKED；R7-EXC-001 待批。
+- 最终：`RELEASE_CANDIDATE_PARTIAL`；工程完成不等于发行批准或真实数据授权。
