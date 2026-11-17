@@ -66,3 +66,14 @@ V6.0 更新（2026-11-17，候选 sourceCommit `0eec14b`）：
 - LicenseAudit **37/37 OK + 素材 OK + Temurin OK**；OSV 37 包 0 漏洞；BSG/taint/CVE 门禁 PASS；
 - 状态：`ENGINEERING_COMPLETE`（当前范围）/`RELEASE_CANDIDATE_PARTIAL`；
 - 仍不可发行：D/E 未批、B 未批；真实第二用户/G0-1 BLOCKED；R7 待审；混合 DPI/长时/磁盘满 NOT_VERIFIED。
+
+V6.1 更新（2026-11-17，候选 sourceCommit `57da5be`）：
+- 十项独立审计完成；修复 F-V61-01（撤权旧成本残留）、F-V61-05（迟到计算结果）、
+  数据集分组初始化、手册导航组名；
+- 25 集全管线 25/25；恢复矩阵 12；正式 **1347/0/0/23**；现代 reactor **341/0/0/0**；
+- 1h 稳定性 PASS（57 844 轮/31MB/线程 5）；真实打印 5 页 PDF；OSV 0；许可 37/37；
+- 最终候选 ZIP `b505f475…`（206 项）、JAR `1db8b956…`；两次一致；243/0 provenance；
+- 双部署/Unicode/损坏拒绝/页面冒烟 PASS；
+- 状态：**ENGINEERING_COMPLETE + FINAL_AUDIT_COMPLETE + RELEASE_CANDIDATE_VERIFIED +
+  READY_FOR_MANUAL_ACCEPTANCE + FINAL_RELEASE_PENDING_USER_APPROVAL**；
+- 3h/混合 DPI/磁盘满 NOT_VERIFIED；D/B/E/R7/G0-1 待用户/外部。

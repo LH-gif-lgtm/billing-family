@@ -163,3 +163,17 @@
 | V6.0 许可证 | `LicenseAudit.mjs`（37 运行时依赖 + 候选运行时） | 37/37 OK；Temurin OK；13 素材 OK；0 禁止项 | 2026-11-17 |
 | V6.0 依赖安全 | `DependencyInventory` + `OsvDependencyCheck` | 策略 PASS；37 包 0 已知漏洞 | 2026-11-17 |
 | V6.0 安全控制 | BSG controls / G0V2-14 / CVE exception gate | 全 PASS；G0-1/R7 保持阻断/待审 | 2026-11-17 |
+| V6.1 恢复矩阵 | `RestoreRecoveryGuardTest`（扩至 12） | **12 / 0 / 0 / 0**；多 `.replaced_`/SWITCHED/损坏主库/ROLLED_BACK | 2026-11-17 |
+| V6.1 25 集全管线 | `FormalIsolatedDatasetQualityTest`（新增 all25） | **8 / 0 / 0 / 0**；25/25 读取/搜索/条件/排序/分页/汇总/导出 | 2026-11-17 |
+| V6.1 家庭财务 | 10 个服务/授权套件 | **101 / 0 / 0 / 0** | 2026-11-17 |
+| V6.1 商贸 | 9 个贸易套件 + 隔离全链/并发 | **46 + 6 / 0 / 0 / 0** | 2026-11-17 |
+| V6.1 安全 | 路径/注入/隔离/权限 | **106 + 3 / 0 / 0 / 0**；撤权修复 5/0 | 2026-11-17 |
+| V6.1 1h 稳定性 | `PerformanceStabilityAcceptanceTest -Dbilling.perf.minutes=60` | **1 / 0 / 0 / 0**；57 844 轮、31MB、线程 5、quick_check PASS（3602s） | 2026-11-17 |
+| V6.1 3h 稳定性 | 同测试 `minutes=180` | **NOT_VERIFIED**（会话时间限制；脚本可复跑） | 2026-11-17 |
+| V6.1 正式全量 | `mvn -o -B test` | **1347 / 0 / 0 / 23 skip** | 2026-11-17 |
+| V6.1 现代 reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | **341 / 0 / 0 / 0**（formal-isolated 57） | 2026-11-17 |
+| V6.1 最终候选 | `Build-RcCandidate` + `Build-RcPortable` ×2 | ZIP `b505f475…` 两次一致；JAR `1db8b956…`；206 项 | 2026-11-17 |
+| V6.1 来源/部署 | provenance + portable acceptance + unicode | 243/0；双部署/中文空格 PASS | 2026-11-17 |
+| V6.1 ZIP 页面 | smoke nav DATASETS/INVENTORY_AI | 两页 FXML 加载 exit 0 | 2026-11-17 |
+| V6.1 许可证 | LicenseAudit（37 依赖/运行时/素材） | 37/37 OK；Temurin OK；13 素材 OK | 2026-11-17 |
+| V6.1 依赖安全 | DependencyInventory + OSV | 策略 PASS；37 包 0 漏洞 | 2026-11-17 |

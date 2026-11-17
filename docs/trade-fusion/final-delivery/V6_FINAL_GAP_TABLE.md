@@ -1,6 +1,7 @@
 # V6.0 终局差距表
 
 - 日期：2026-11-17
+- **V6.1 已取代本表**：最终候选见 `V61_FINAL_GAP_TABLE.md`（ZIP `b505f475…`，source `57da5be`）。
 - 基线：候选 sourceCommit `0eec14b`、最终 ZIP `468add90…`（JAR `d247724e…`）
 - 状态定义：DONE / PARTIAL / BLOCKED / NOT_VERIFIED / OUT_OF_SCOPE
 - 原则：不以文档完成代替产品；不伪造 PASS；环境阻塞不扩大为全部阻塞。

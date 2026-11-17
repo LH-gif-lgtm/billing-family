@@ -165,3 +165,15 @@
 | V60-08 | 回归 | 正式全量 1342/0/0/23 + 现代 reactor 340/0/0/0 | V60-01..07 | DONE | `build/v60-final-formal.log`、`build/v60-reactor.log` |
 | V60-09 | 安全 | BSG/taint/OSV/许可证/CVE 例外门禁 | V60-07 | DONE（G0-1/R7 保持阻断） | 37/37 许可 OK；OSV 0；BSG controls PASS |
 | V60-10 | 交付 | V6 差距表/交付报告/决策状态/主控同步 | V60-01..09 | DONE | `V6_FINAL_GAP_TABLE.md`、`V6_FINAL_DELIVERY_REPORT.md` |
+
+| V61-01 | 审计 | 基线独立核对（Git/ZIP/JAR/证据/台账） | V60 | DONE | `V61_BASELINE_AUDIT.md` |
+| V61-02 | 审计 | ZIP 独立真实性（结构/无测试凭据/JAR/页面冒烟） | V61-01 | DONE（登录后点击链 PARTIAL） | `V61_ZIP_INDEPENDENT_AUDIT.md` |
+| V61-03 | 审计 | 25 数据集逐集全管线 | V61-01 | DONE | 25/25 full pipeline；质量 8/0；`V61_DATASET_25_INDEPENDENT_AUDIT.md` |
+| V61-04 | 审计 | 家庭财务/商贸/凭证金向量 | V61-01 | DONE | 101 + 46 + 6；`V61_FINANCIAL_TRADE_INTEGRITY_AUDIT.md` |
+| V61-05 | 审计/修复 | 权限/会话/注入/路径；修复撤权旧成本与迟到结果 | V61-01 | DONE | 106 安全测试；F-V61-01/05；`V61_SECURITY_INDEPENDENT_AUDIT.md` |
+| V61-06 | 审计 | 恢复状态机 12 项故障矩阵 | V61-01 | DONE | `V61_RECOVERY_DISASTER_AUDIT.md` |
+| V61-07 | 审计 | 失败注入/异常退出 | V61-01 | PARTIAL | `V61_FAILURE_INJECTION_AUDIT.md`；磁盘满/WAL NOT_VERIFIED |
+| V61-08 | 审计 | 1h/3h 稳定性 | V61-01 | 1h DONE；3h NOT_VERIFIED | 57 844 轮；`V61_STABILITY_1H_3H_REPORT.md` |
+| V61-09 | 审计/修复 | UI/UX、数据集分组、撤权；手册一致性 | V61-01 | DONE（多 DPI/像素 PARTIAL） | `V61_UI_UX_ACCEPTANCE_REPORT.md`、`V61_USER_GUIDE_AUDIT.md` |
+| V61-10 | 发行 | 修复后重建两次一致 + 来源/双部署/Unicode/许可/页面冒烟 | V61-02..09 | DONE | ZIP `b505f475…`、JAR `1db8b956…`、source `57da5be` |
+| V61-11 | 交付 | 14 份 V6.1 文档 + 人工验收计划 + 主控同步 | V61-01..10 | DONE | `V61_FINAL_DELIVERY_REPORT.md`、`V61_MANUAL_ACCEPTANCE_PLAN.md` |

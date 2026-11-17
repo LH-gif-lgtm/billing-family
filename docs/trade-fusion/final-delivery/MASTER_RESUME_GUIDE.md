@@ -957,3 +957,18 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   5) 真实第二用户（用户已拒绝）/混合 DPI/1h-3h/磁盘满按环境补测。
 - 外部阻塞：真实第二 Windows 用户（用户不提供）、G0-1、R7-EXC-001；混合 DPI/1h-3h/磁盘满 NOT_VERIFIED。
 - 真实数据保护：`FORMAL_USER_DATA_ACCESS=DISABLED`；本轮未访问真实账本。
+
+## 2026-11-17 V6.1 最终审计检查点（最新）
+
+- 候选：sourceCommit `57da5be`；ZIP `b505f475…`（206 项，77 224 818 字节）；JAR `1db8b956…`；
+  两次构建逐字节一致；`RC_PROVENANCE_VERIFIED`（243/0）。
+- 状态：`ENGINEERING_COMPLETE + FINAL_AUDIT_COMPLETE + RELEASE_CANDIDATE_VERIFIED +
+  READY_FOR_MANUAL_ACCEPTANCE + FINAL_RELEASE_PENDING_USER_APPROVAL`。
+- 测试：正式 **1347/0/0/23**；现代 reactor **341/0/0/0**；GUI 21/0；恢复 12/0；
+  25 集全管线 8/0；现代集成 5/0；真实打印 1/0；1h 稳定性 57 844 轮/31MB/线程 5；OSV 0。
+- V6.1 修复：智能库存撤权旧成本残留/迟到计算结果；数据集分组及初始化；包内手册导航组名。
+- 候选验收：双部署/备份恢复/损坏拒绝/中文空格 PASS；ZIP 冒烟加载 datasets/decision_center。
+- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=9968 head=1088921a…`（含 V6.1 全部审计日志/PDF/清单）。
+- 下一步：用户按 `V61_MANUAL_ACCEPTANCE_PLAN.md` 人工验收；D/B/E、R7、G0-1 待决定；
+  3h/多 DPI/磁盘满为 NOT_VERIFIED。
+- 真实数据保护：`FORMAL_USER_DATA_ACCESS=DISABLED`；未访问真实账本。

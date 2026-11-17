@@ -51,3 +51,10 @@ V6.0 更新（2026-11-17）：
 - 现代工作台/25 数据集/智能库存已进入正式载荷并通过 ZIP 页面冒烟；C 已落地。
 - 新剩余：真实第二用户 BLOCKED、G0-1 BLOCKED、R7-EXC-001 待审、混合 DPI/1h-3h/磁盘满 NOT_VERIFIED。
 - 最终候选 ZIP `468add90…`、JAR `d247724e…`；状态 `RELEASE_CANDIDATE_PARTIAL`。
+
+V6.1 更新（2026-11-17）：
+- 修复 F-V61-01（撤权旧成本残留）、F-V61-05（迟到计算回填）、数据集分组初始化；
+- 候选 ZIP `b505f475…`、JAR `1db8b956…`、source `57da5be`；243/0 provenance；
+- 1h 稳定性 PASS；3h/混合 DPI/磁盘满 NOT_VERIFIED；
+- 状态提升为 `RELEASE_CANDIDATE_VERIFIED + READY_FOR_MANUAL_ACCEPTANCE`；
+  D/B/E、R7-EXC-001、G0-1、第二用户仍待用户/外部。

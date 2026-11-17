@@ -69,3 +69,8 @@ D-18（2026-11-17，V6.0）：用户已批准 **C=YES**（现代载荷接线）�
 **安全残余=REVIEW**、**D=NOT APPROVED**、**正式财务写入=PROHIBITED**。
 工程据此完成现代工作台/25 数据集/智能库存正式集成、真实打印、素材确认与恢复安全修复；
 未把 C 解释为 D，未访问真实账本。B（有限家庭使用）与 E（残余风险接受）仍待用户。
+
+D-19（2026-11-17，V6.1）：十项独立审计完成，候选 `b505f475…` 标记
+`RELEASE_CANDIDATE_VERIFIED / READY_FOR_MANUAL_ACCEPTANCE`；
+最终发行仍为 `PENDING_USER_APPROVAL`。3h 稳定性、混合 DPI、磁盘满/WAL-SHM 保持 NOT_VERIFIED；
+真实第二用户/G0-1 BLOCKED；R7-EXC-001 待审。未新增任何授权。
