@@ -37,9 +37,20 @@ public final class DatasetBrowser extends BorderPane {
     private final Button previous = new Button("上一页");
     private final Button next = new Button("下一页");
     private final Button export = new Button("导出预览");
+    private final Button exportFile = new Button("导出 CSV");
+    private final java.nio.file.Path exportDir;
     private int page;
 
     public DatasetBrowser(ReportReadPort reports) {
+        this(reports, null);
+    }
+
+    /**
+     * @param exportDir 非空时显示“导出 CSV”，点击后直接写入该目录（不弹文件选择框，便于桌面/自动化）；
+     *                  为空时只保留导出预览。
+     */
+    public DatasetBrowser(ReportReadPort reports, java.nio.file.Path exportDir) {
+        this.exportDir = exportDir;
         this.workspace = new ReportWorkspace(reports);
         this.available = workspaceAvailable(reports);
         setPadding(new Insets(12));
@@ -66,6 +77,10 @@ public final class DatasetBrowser extends BorderPane {
             render();
         });
         export.setOnAction(event -> exportPreview());
+        exportFile.setId("dataset-browser-export-file");
+        exportFile.setOnAction(event -> exportToDirectory());
+        exportFile.setVisible(exportDir != null);
+        exportFile.setManaged(exportDir != null);
         render();
     }
 
@@ -93,7 +108,7 @@ public final class DatasetBrowser extends BorderPane {
         search.setPromptText("搜索（首个文本字段包含）");
         var row = new HBox(8, new Label("数据集"), dataset, search);
         row.setPadding(new Insets(0, 0, 8, 0));
-        var title = new Label("正式业务数据集（隔离账套）");
+        var title = new Label("正式业务数据集");
         title.getStyleClass().add("page-title");
         notice.setId("dataset-browser-notice");
         return new VBox(6, title, row, notice);
@@ -107,7 +122,7 @@ public final class DatasetBrowser extends BorderPane {
         export.setId("dataset-browser-export");
         var spacer = new javafx.scene.layout.Region();
         HBox.setHgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
-        var bar = new HBox(8, previous, next, spacer, totals, summary, export);
+        var bar = new HBox(8, previous, next, spacer, totals, summary, export, exportFile);
         bar.setPadding(new Insets(8, 0, 0, 0));
         return bar;
     }
@@ -168,6 +183,31 @@ public final class DatasetBrowser extends BorderPane {
         var parts = new ArrayList<String>();
         values.forEach((key, value) -> parts.add(labels.getOrDefault(key, key) + " " + value.toPlainString()));
         return "全表合计 " + String.join(" / ", parts);
+    }
+
+    private void exportToDirectory() {
+        var plan = currentPlan();
+        if (plan == null) return;
+        try {
+            var csv = workspace.exportCsv(plan);
+            java.nio.file.Files.createDirectories(exportDir);
+            String name = dataset.getValue().id() + "-"
+                    + java.time.LocalDateTime.now().format(
+                    java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")) + ".csv";
+            var target = exportDir.resolve(name);
+            byte[] bom = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
+            byte[] body = csv.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            byte[] all = new byte[bom.length + body.length];
+            System.arraycopy(bom, 0, all, 0, bom.length);
+            System.arraycopy(body, 0, all, bom.length, body.length);
+            java.nio.file.Files.write(target, all);
+            notice.setText("已导出 CSV：" + target.getFileName() + "（"
+                    + csv.lines().count() + " 行）");
+        } catch (AccessDeniedException denied) {
+            notice.setText("导出被拒绝：" + denied.getMessage() + "（" + denied.code() + "）");
+        } catch (java.io.IOException failure) {
+            notice.setText("导出失败：" + failure.getMessage());
+        }
     }
 
     private void exportPreview() {

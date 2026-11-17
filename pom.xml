@@ -72,12 +72,12 @@
         <dependency>
             <groupId>com.billing.modern</groupId>
             <artifactId>billing-integration</artifactId>
-            <version>0.1.0-SNAPSHOT</version>
+            <version>2.1.0</version>
         </dependency>
         <dependency>
             <groupId>com.billing.modern</groupId>
             <artifactId>billing-inventory-intelligence</artifactId>
-            <version>0.1.0-SNAPSHOT</version>
+            <version>2.1.0</version>
         </dependency>
         <!-- 界面 -->
         <dependency>

@@ -56,6 +56,7 @@ class ModernWorkspaceIntegrationTest {
     @TempDir Path temp;
 
     private Database database;
+    private AppPaths paths;
 
     @BeforeAll
     static void startToolkit() throws Exception {
@@ -76,7 +77,7 @@ class ModernWorkspaceIntegrationTest {
     }
 
     private void installContext() throws Exception {
-        AppPaths paths = TempDb.paths(temp);
+        paths = TempDb.paths(temp);
         database = Database.open(paths, AppVersion.SCHEMA_VERSION, AppVersion.VERSION);
         AppServices services = AppServices.create(database, paths, AppVersion.VERSION);
         AppContext.install(AppContext.normal(paths, AppConfig.empty(),
@@ -133,6 +134,14 @@ class ModernWorkspaceIntegrationTest {
         Parent datasets = fx(() -> new FXMLLoader(getClass().getResource("/fxml/datasets.fxml")).load());
         assertInstanceOf(DatasetBrowser.class, ((javafx.scene.layout.BorderPane) datasets).getCenter(),
                 "数据集页面必须承载正式 DatasetBrowser（25 集）");
+        fx(() -> {
+            ((Button) datasets.lookup("#dataset-browser-export-file")).fire();
+            return null;
+        });
+        try (var files = java.nio.file.Files.list(paths.exportDir())) {
+            assertTrue(files.anyMatch(file -> file.getFileName().toString().endsWith(".csv")),
+                    "正式数据集必须能把 CSV 写入导出目录");
+        }
 
         Parent decision = fx(() -> new FXMLLoader(
                 getClass().getResource("/fxml/decision_center.fxml")).load());

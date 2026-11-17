@@ -4,7 +4,6 @@ import com.billing.app.AppContext;
 import com.billing.app.TradeServices;
 import com.billing.formal.isolated.DatasetBrowser;
 import com.billing.formal.isolated.FormalIsolatedReportAdapter;
-import com.billing.trade.repository.TradeOperatorRepository;
 import com.billing.ui.PageController;
 import java.net.URL;
 import javafx.fxml.FXML;
@@ -37,7 +36,7 @@ public final class DatasetsPageController implements Initializable, PageControll
             }
             var adapter = new FormalIsolatedReportAdapter(trade, operator,
                     context.services().securitySession());
-            browser = new DatasetBrowser(adapter);
+            browser = new DatasetBrowser(adapter, context.paths().exportDir());
             page.setCenter(browser);
         } catch (RuntimeException failure) {
             page.setCenter(message("数据中心暂不可用：" + rootMessage(failure)));
