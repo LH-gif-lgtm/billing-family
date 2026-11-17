@@ -143,3 +143,4 @@
 | V5.0 安全控制 | `Test-BillingSecurityGate.mjs` / `Test-G0V2-14Taint.mjs` / `Test-CveExceptionGate.mjs` / `OsvDependencyCheck.mjs` | BSG_CONTROLS_VERIFIED；G0V2-14_TAINT=PASS；CVE 例外门禁 PASS；OSV 0 漏洞 | 2026-11-17 |
 | V5.0 正式模块全量 | `mvn -o -B test`（根模块） | **1329 / 0 fail / 0 error / 23 skip**；skip = 2 符号链接（需管理员，G0-2 已单独 PASS）+ 21 真实窗口用例（环境变量门控，历史已单独执行）；`build/v50-formal-full.log` | 2026-11-17 |
 | V5.0 候选最终来源核对 | `Verify-RcProvenance.ps1`（repoHead `4ada7d4`） | sourceCommit=`1f3ffa8…`；formalSourceDiff=UNCHANGED；`RC_PROVENANCE_VERIFIED` | 2026-11-17 |
+| V5.0 正式 GUI 全套 | `BILLING_P4_R2_GUI_DIR=build/gui-e2e-v50 BILLING_P5_NATIVE_EXPORT_DIR=... mvn -Dtest=TradeGuiE2ETest test` | **21 / 0 / 0 / 0**（574.4s；真实窗口；受保护文件未修改） | 2026-11-17 |

@@ -3,7 +3,7 @@
 - 日期：2026-11-17
 - 分支：`feature/trade-fusion-p4-r1-closure`
 - 基线 HEAD：`1f3ffa89d549b04f3f8cb9347d4e93ed2206f220`；交付提交：`d6075cc`（V4.9）、`2ba5441`（V5.0 文档）、`2f7b811`（证据封印）
-- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=6073 head=55b5875ed5cab820224f6cab700cf15c9312cf4e89d955fa9affca106428d6e1`
+- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=6819 head=6bc3bf2c9a3f96019be1b0b979a7b03001e541b13c83b02f5e6a1871c340d222`
 - 结论：**ENGINEERING_COMPLETE（当前授权范围）/ RELEASE_CANDIDATE_PARTIAL**
 - 禁止误读：本报告不等于 `FINAL_RELEASE_APPROVED`，也不等于 `FORMAL_USER_DATA_ACCESS` 已开放。
 
@@ -23,6 +23,7 @@
 | 性能/短时稳定性 | 查询 18ms、导出 8ms、决策 62ms、备份 59ms；100 轮 0MB/线程 5→5 |
 | 全 reactor | **339 / 0 / 0 / 0** |
 | 正式模块全量 | **1329 / 0 / 0 / 23 skip**（skip 分类见测试台账；无隐藏失败） |
+| 正式真实窗口 GUI 全套 | **TradeGuiE2ETest 21 / 0 / 0 / 0**（574.4s，含原生保存对话框） |
 
 ### V5.0 便携交付
 

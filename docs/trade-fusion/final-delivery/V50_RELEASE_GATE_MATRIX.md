@@ -23,7 +23,7 @@
 | RG-12 | 许可证及素材 | 依赖/运行时/素材 | 32 JAR + Temurin + NOTICE；素材来源 | LicenseAudit | `LICENSE_AUDIT_RESULT=REVIEW_REQUIRED`；32/32 OK、运行时 Temurin OK、13 PNG REVIEW | V5.0 | **PARTIAL** | 是（素材来源未确认） | Q7 确认 | `ASSET_PROVENANCE=REVIEW_REQUIRED` |
 | RG-13 | 安全门禁 | R7/Semgrep/CVE/证据 | BSG 有效、例外受控、CVE 扫描、封印 | 控制套件 + OSV + 提交门禁 | `BSG_CONTROLS_VERIFIED`；`G0V2-14_TAINT=PASS`；OSV 0 vuln；R7-EXC-001 PENDING | V5.0 | **PASS（控制）**；G0-1 仍 BLOCKED | 是（G0-1） | 是（R7 例外） | G0-1 供应商阻断保持 |
 | RG-14 | ZIP 可重现构建 | Build-RcCandidate/Portable | 两次独立构建哈希一致 | 两次 jpackage+ZIP + cmp | ZIP `21386f6b…` 两次逐字节一致；JAR `92e3a831…` | V5.0 | **PASS** | 否 | 否 | 旧候选已归档 |
-| RG-15 | 真实 GUI E2E | 候选 Stage | 导航/业务/重启/异常 | 4+1+2+1 真实 Stage | `V49_GUI_E2E_REPORT.md` | V4.9 | **PASS（隔离候选）**；正式工作台全套未重跑 | 是（正式 GUI 证据旧） | 用户决定受保护文件 | 正式 `TradeGuiE2ETest` 未重跑 |
+| RG-15 | 真实 GUI E2E | 正式工作台 + 候选 Stage | 导航/业务/重启/异常 | 正式 21 项真实窗口 + 候选 8 项 Stage | `TradeGuiE2ETest` **21/0/0/0**（574s）；`V49_GUI_E2E_REPORT.md` | V5.0 | **PASS** | 否 | 受保护文件是否提交由用户决定 | 受保护文件本地修改未提交 |
 | RG-16 | 最终发行审批 | 全部 | 用户明确批准 | 审批材料 | `V50_FINAL_RELEASE_APPROVAL_REQUEST.md` | V5.0 | **WAITING_USER_APPROVAL** | 是 | 是（A–E 分项） | 未批准前禁止正式发行/真实数据 |
 
 ## 阻塞项汇总（不得以 PASS 掩盖）
