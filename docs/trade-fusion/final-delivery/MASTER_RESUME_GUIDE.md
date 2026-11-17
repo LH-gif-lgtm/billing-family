@@ -1,3 +1,25 @@
+# V4.6 检查点（2026-11-17，优先阅读）
+
+- HEAD `d661c66`（V4.6 代码+验收文档提交）；分支 `feature/trade-fusion-p4-r1-closure`；
+  受保护文件仍仅 3 个 R6/R7 修改；Hook `3d0098ac…`。
+- V4.6 成果：多字段排序（SortSpec/ASC-DESC/NULLS_FIRST-LAST/同值稳定=引擎序/旧单字段保存迁移/
+  未知与重复拒绝；不下推 SQL，无注入面）；设计器多级排序 UI（加/删/优先级/方向/空值/恢复默认/方案还原）；
+  修复 2 处真实 UI 缺陷（setAll 清空选择值、重复字段渲染崩溃）；六空数据集经真实业务夹具
+  （收付款/核销/未分配/退货质检/两仓调拨/预测回测）升级 VERIFIED 并逐集执行
+  搜索→组合条件→排序→分页→汇总→导出管线；1005 行采购订单 21 页跨页无重复无遗漏；
+  导出值级=正式仓储、隐藏列不泄露、CSV 公式中和按契约。
+- 测试：全 reactor **270/0/0/0**（UI 2/共享 11/集成 186/formal-isolated 23/原型 48）；
+  新增 ReportMultiSortTest 15、FormalIsolatedDatasetQualityTest 7、GUI Stage E2E 1。
+- 门禁：d661c66 BSG_OK（staged=8 java=5 sqlSinks=0 r7Exceptions=0 semgrep=0）；
+  Mimosa scanner_enobufs 兼容提示=已知 G0-1 阻断，非新结论。
+- 证据链：3860 项，head `e4921a12…` verify PASS（`evidence/v46/` 新增 4 件）。
+- 状态：B1=PENDING_USER_DECISION / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED /
+  FINAL_RELEASE=PENDING_USER_APPROVAL —— 本轮零变更。
+- 下一步：方案跨重启持久化（PARTIAL）；V4.8 正式载荷接线待 B1/C 审批；Q1–Q10 用户决策；
+  2026-11-23 CVE 周触发复核。
+
+---
+
 # V4.0 检查点（2026-11-16，优先阅读）
 
 - HEAD `f40f8c6`（V4 收口文档提交前）；分支 `feature/trade-fusion-p4-r1-closure`；

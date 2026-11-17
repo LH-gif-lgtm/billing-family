@@ -122,3 +122,7 @@
 | V41-01 | 架构 | 正式架构整合审计 + 可复用 FormalWorkspaceView | — | DONE（dev，正式载荷未改） | `V41_APPLICATION_INTEGRATION_AUDIT.md`；UnifiedIsolatedStageTest |
 | V45-01 | 数据集 | 25 集导出/筛选/大数据逐项验收 | — | PARTIAL（导出 25 ✅；筛选 25/大数据 sales-orders；其余见矩阵） | `V45_DATASET_FULL_ACCEPTANCE_MATRIX.md`；适配器 13 测试 |
 | V47-01 | 智能库存 | DecisionParameters 结构化（临时参数/版本/来源/生效日） | — | DONE（非生产） | 参数测试；`V4.7 V4_SMART_INVENTORY_ACCEPTANCE.md` |
+| V46-01 | 报表 | 多字段排序：SortSpec/方向/空值/稳定序/旧方案迁移/拒绝非法与重复 | — | DONE | ReportMultiSortTest 15/0/0/0；`V46_REPORT_DATASET_QUALITY_ACCEPTANCE.md`；提交 d661c66 |
+| V46-02 | 数据集 | 六空集业务夹具（收付款/核销/未分配/异常/调拨/预测误差）+ 逐集完整管线 | V46-01 | DONE（六项 N/A→VERIFIED） | FormalIsolatedDatasetQualityTest 7/0/0/0；V45 矩阵修订 |
+| V46-03 | 数据集 | 大数据量与导出内容（1005 行 21 页/值级/隐藏列/CSV 契约） | V46-01 | DONE | 1005 行逐行一致；`settlementAmountsMatchFormalRepositoryExactly` |
+| V46-04 | UI/打印 | 设计器多字段排序 UI + 真实 Stage E2E + 打印现状复核 | V46-01 | DONE（实机打印 BLOCKED） | ShowcaseStageTest 6/0/0/0（含 2 处 UI 缺陷修复）；`V46_REPORT_PRINT_ACCEPTANCE.md` |

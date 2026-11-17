@@ -115,3 +115,8 @@
 | V4.2–4.4 服务层 | 8 类正式业务测试 | 57 / 0 / 0 / 0（订单 11、业务流 10、库存 33、资金核销 6、凭证 7） | 2026-11-16 |
 
 | V4.1–V4.5 证据终封 | `Seal-EvidenceLedger.mjs --append/--verify` | 3136 项，head `ea2b09df…`，verify PASS | 2026-11-16 |
+| V4.6 排序 | `ReportMultiSortTest`（billing-integration） | 15 / 0 / 0 / 0；多级/方向/空值/稳定/分页/拒绝/迁移/联动/权限 | 2026-11-17 |
+| V4.6 数据集 | `FormalIsolatedDatasetQualityTest`（billing-formal-isolated） | 7 / 0 / 0 / 0；六空集升级 + 1005 行 21 页 + 导出值级 | 2026-11-17 |
+| V4.6 GUI | `ShowcaseStageTest`（真实 Stage） | 6 / 0 / 0 / 0；多字段排序配置/保存/恢复/撤权；截图 evidence/v46/ | 2026-11-17 |
+| V4.6 全 reactor | `P5_PROTOTYPE_STAGE=true mvn -o -B -f p5-modern/pom.xml verify` | UI 2 + 共享 11 + 集成 186 + formal-isolated 23 + 原型 48 = 270 / 0 / 0 / 0 BUILD SUCCESS | 2026-11-17 |
+| V4.6 证据封印 | `Seal-EvidenceLedger.mjs --append/--verify` | 3860 项，head `e4921a12…`，verify PASS | 2026-11-17 |

@@ -82,3 +82,5 @@
 | 2026-11-16 | ee69923..f40f8c6 | V4.0：报表正确性 P0；25 数据集隔离适配；现代数据集浏览器与统一隔离入口；Temurin 运行时切换与 ZIP 重建；CVE 计划触发实测 | 报表 29；p5 204/0/0/0；ZIP 201 项 699ff510…；PORTABLE_DEPLOYMENT_VERIFIED | 状态维持 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED / FINAL_RELEASE=PENDING |
 
 | 2026-11-16 | 644d026..（V4.1–V4.5） | FormalWorkspaceView 复用层；25 集导出/筛选/206 行验收；DecisionParameters 参数化；正式服务 57 项测试 | 模块 16/0/0/0；服务层 57/0/0/0 | GUI 子集重跑按用户暂停；状态 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED |
+
+| 2026-11-17 | 8a8d654..d661c66（V4.6） | 多字段排序（SortSpec/空值/迁移）+ 设计器 UI；六空数据集真实业务夹具并逐集升级 VERIFIED；1005 行大数据与导出值级；打印复核 | 全 reactor 270/0/0/0；BSG_OK sqlSinks=0 semgrep=0；封印 3860 项 head e4921a12… | 状态维持 B1=PENDING / FORMAL_ACCESS=DISABLED / GATE0=NOT_APPROVED / FINAL_RELEASE=PENDING |
