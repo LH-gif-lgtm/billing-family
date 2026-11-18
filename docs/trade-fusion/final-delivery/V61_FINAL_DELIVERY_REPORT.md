@@ -1,13 +1,13 @@
 # V6.1 最终交付报告
 
-- 日期：2026-11-17
+- 日期：2026-11-18（V6.1 字号/弹窗/权限验证补丁）
 - 分支：`feature/trade-fusion-p4-r1-closure`
-- 候选 sourceCommit：`57da5be58a5ba8fed98f2484f790ce2f10c67385`
+- 候选 sourceCommit：`0850f7ee28e93cd50754ded11da5bb834172f2df`
 - ZIP：`build/r12-portable/BillingRC-2.1.0-portable.zip`
-- ZIP SHA-256：`b505f475f048711823d79188f76a66a017d06e2bf7b1f1c808b05b71d54bed11`（206 项，77 224 818 字节）
-- 应用 JAR：`1db8b9567d3751bddf98fceb3506688d8fb9e53c2dd2127931c7cacaf23cbfd8`
+- ZIP SHA-256：`d14369e4b7b8568180200db61b0bb8b8d51b65e293640ef222d732a736edc1da`（206 项，77 228 325 字节）
+- 应用 JAR：`ea2e27840d11b2760cebd74d59c2673b4deb44b63b203f31e93e383825996d28`
 - Temurin 21.0.13+9 / Schema v17 / 37 运行时依赖
-- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=9968 head=1088921a8bb3d3976e734cda4ec9785b55339e0131a54978458a49bc0a8ebc39`
+- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=10802 head=6945aed024be246fc236720f3f99f28c04cf4b7b3b14d1dbd9fb7cdf4faf45d0`
 - 状态：
   - `ENGINEERING_COMPLETE`
   - `FINAL_AUDIT_COMPLETE`
@@ -24,6 +24,8 @@
 | F-V61-02 | P2（措辞） | 决策页标题仍写“隔离账套” | 改为正式产品措辞 | 页面审计 |
 | F-V61-03 | P2（功能缺口） | 数据集页面无分组 | 新增分组 ComboBox（契约 groupable） | 25 集全管线 8/0 |
 | F-V61-04 | P3（文档） | 手册导航组名“专业分析”与 GUI「分析」不一致 | 指南改为「分析」/「数据集（25）」 | 手册审计 |
+| F-V61-06 | P2（可用性） | 用户反馈字小、弹窗小 | 字号扩到 150%/175%/200%；弹窗随字号放大并提高最小尺寸；登录窗口 960×660 | `DialogSizingTest`、`SettingsAndThemeTest`、正式全量 1350/0 |
+| F-V61-07 | P1（权限体验） | 库存权限保存超过 5 分钟只报“需要再次验证”，无自动验证；页面刷新异常可能误报保存失败 | 保存前自动 PIN 验证并 `adoptReverified`；隔离 `notifyPermissionsChanged` 监听器异常 | `SecuritySessionListenerTest`；Trade UI 回归 |
 
 未发现新的 P0 财务/库存/恢复缺陷；未降低任何测试断言。
 
@@ -46,7 +48,7 @@
 
 | 套件 | 结果 |
 |---|---|
-| 正式全量 | **1347 / 0 / 0 / 23 skip** |
+| 正式全量 | **1350 / 0 / 0 / 23 skip** |
 | 现代 reactor | **341 / 0 / 0 / 0** |
 | 真实窗口 GUI | **21 / 0 / 0 / 0** |
 | 恢复守卫 | **12 / 0 / 0 / 0** |
@@ -85,7 +87,7 @@
 
 ## 6. 人工验收
 
-按 `V61_MANUAL_ACCEPTANCE_PLAN.md` 执行 30 项用户操作；使用新隔离测试账套，
+按 `V61_MANUAL_ACCEPTANCE_PLAN.md` 执行 31 项用户操作（T31 为字号/弹窗）；使用新隔离测试账套，
 不得使用真实家庭账本。人工验收通过后，才可讨论 `FINAL_RELEASE_APPROVED`。
 
 ## 7. 结论
@@ -93,4 +95,6 @@
 Billing 已从 V6.0 的候选推进为 **可交付人工验收的 V6.1 候选**：
 现代工作台/25 数据集/智能库存真实在 ZIP 内，恢复安全缺陷已修复，
 权限撤权残留与迟到计算结果已修复，1 小时稳定性、真实打印、许可证/来源/双构建均通过。
+2026-11-18 又按用户反馈加入字号 150–200%、弹窗放大和库存权限自动 PIN 验证，
+新候选 `d14369e4…` 再次完成双构建一致、243/0 来源核对、双部署/Unicode/页面冒烟与 1350 项全量回归。
 未验证/阻塞项已逐项披露，未伪造 PASS；工程完成不等于发行批准。

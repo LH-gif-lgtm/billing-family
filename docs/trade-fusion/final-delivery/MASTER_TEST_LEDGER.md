@@ -177,3 +177,11 @@
 | V6.1 ZIP 页面 | smoke nav DATASETS/INVENTORY_AI | 两页 FXML 加载 exit 0 | 2026-11-17 |
 | V6.1 许可证 | LicenseAudit（37 依赖/运行时/素材） | 37/37 OK；Temurin OK；13 素材 OK | 2026-11-17 |
 | V6.1 依赖安全 | DependencyInventory + OSV | 策略 PASS；37 包 0 漏洞 | 2026-11-17 |
+| V6.1 字号/弹窗补丁 | `mvn -o -B test` + 定向 UI | **1350 / 0 / 0 / 23 skip**；`DialogSizingTest` 2/0、`SecuritySessionListenerTest` 1/0、`SettingsAndThemeTest` 6/0 | 2026-11-18 |
+| V6.1 补丁候选 | `Build-RcCandidate`（Temurin 21.0.13）+ `Build-RcPortable` ×2 | ZIP `d14369e4…` 两次逐字节一致；JAR `ea2e2784…`；206 项；77 228 325 字节 | 2026-11-18 |
+| V6.1 补丁来源/部署 | provenance + portable acceptance + unicode | `RC_PROVENANCE_VERIFIED` 243/0；`PORTABLE_DEPLOYMENT_VERIFIED`；`PORTABLE_UNICODE_PATH_VERIFIED` | 2026-11-18 |
+| V6.1 补丁 ZIP 页面 | smoke nav DATASETS/INVENTORY_AI | 两页 FXML 加载 exit 0；字号设置 100% 读取正常 | 2026-11-18 |
+| V6.1 补丁许可证 | LicenseAudit（候选运行时/37 依赖/素材） | 37/37 OK；Temurin 21.0.13 OK；13 素材 OK | 2026-11-18 |
+| V6.1 补丁 OSV 控制 | `Test-OsvDependencyCheck.mjs` | `OSV_DEPENDENCY_CONTROLS_VERIFIED`；依赖闭包未变（V6.1 37 包 0 漏洞） | 2026-11-18 |
+| V6.1 补丁 Mimosa | deep scan | **INCONCLUSIVE**：4 条既有 tools 静态 advisory；覆盖缺口；不宣称项目安全 | 2026-11-18 |
+| V6.1 补丁证据 | `Seal-EvidenceLedger` append + verify | entries=10802；head=`6945aed0…`；`EVIDENCE_LEDGER_VERIFIED` | 2026-11-18 |

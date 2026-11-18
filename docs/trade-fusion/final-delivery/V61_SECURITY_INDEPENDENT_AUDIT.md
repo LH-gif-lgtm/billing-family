@@ -1,8 +1,9 @@
 # V6.1 安全与权限独立审计
 
-- 日期：2026-11-17
+- 日期：2026-11-17（2026-11-18 权限验证补丁复核）
 - 本轮执行：
   - 安全/路径/注入/隔离：**106 / 0 / 0 / 0**
+  - 权限监听器隔离/自动二次验证：**1 / 0 / 0 / 0**（`SecuritySessionListenerTest`）
   - 数据集权限矩阵：**3 / 0 / 0 / 0**
   - 现代页面撤权：**1 / 0 / 0 / 0**（新增，发现并修复旧快照残留）
   - BSG 控制套件：`BSG_CONTROLS_VERIFIED`
@@ -55,13 +56,18 @@
 - **F-V61-05（P1，迟到计算结果）**：撤权时若后台计算仍在运行，完成回调可能回填旧快照；
   计算失败路径也可能保留旧成本。修复：`accessValid` 代际标志丢弃迟到结果；权限类计算失败
   清除快照/页签，普通失败才保留旧快照（并明确提示）。
+- **F-V61-07（P1，权限保存体验/一致性）**：库存权限页登录超过 5 分钟后保存，Service 拒绝
+  但页面没有 PIN 输入框；同时 `notifyPermissionsChanged` 任一监听器抛异常会把已成功的授权
+  反向报成“保存失败”。修复：保存前 `needsRecentVerification` → 自动 `MemberLoginDialog.reverify`
+  → `adoptReverified` → 再写 Service；监听器逐个隔离并记日志。
+  测试：`SecuritySessionListenerTest` 1/0；正式全量 1350/0/0/23。
 
 ## 4. 例外与历史阻断
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
 | R7-EXC-001 | `PENDING_USER_DECISION` | 哈希绑定/补偿控制存在；未批准、未启用；门禁对 pending 默认拒绝 |
-| G0-1/Mimosa | `BLOCKED` | 历史 `scanner_enobufs` 未解决；独立 taint/Semgrep 通过不等同 Mimosa PASS |
+| G0-1/Mimosa | `BLOCKED` | 历史 `scanner_enobufs`；2026-11-18 深度扫描 `INCONCLUSIVE`（4 条既有 tools 静态 advisory、覆盖缺口），不等同 PASS |
 | CVE 远程 CI | PARTIAL | 本地周任务 + OSV 手工扫描；无远程 CI 凭据 |
 | 第二 Windows 用户 | BLOCKED | 用户明确不提供；未创建账户/未提权 |
 

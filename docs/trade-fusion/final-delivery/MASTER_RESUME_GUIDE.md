@@ -958,7 +958,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 外部阻塞：真实第二 Windows 用户（用户不提供）、G0-1、R7-EXC-001；混合 DPI/1h-3h/磁盘满 NOT_VERIFIED。
 - 真实数据保护：`FORMAL_USER_DATA_ACCESS=DISABLED`；本轮未访问真实账本。
 
-## 2026-11-17 V6.1 最终审计检查点（最新）
+## 2026-11-17 V6.1 最终审计检查点（历史）
 
 - 候选：sourceCommit `57da5be`；ZIP `b505f475…`（206 项，77 224 818 字节）；JAR `1db8b956…`；
   两次构建逐字节一致；`RC_PROVENANCE_VERIFIED`（243/0）。
@@ -972,3 +972,33 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 - 下一步：用户按 `V61_MANUAL_ACCEPTANCE_PLAN.md` 人工验收；D/B/E、R7、G0-1 待决定；
   3h/多 DPI/磁盘满为 NOT_VERIFIED。
 - 真实数据保护：`FORMAL_USER_DATA_ACCESS=DISABLED`；未访问真实账本。
+
+## 2026-11-18 V6.1 字号/弹窗/权限验证补丁检查点（最新）
+
+- HEAD：`0850f7e`（`feat(v6.1): enlarge font scale options and dialogs; auto reverify inventory permissions`）。
+- 候选：ZIP `build/r12-portable/BillingRC-2.1.0-portable.zip`
+  SHA-256 `d14369e4b7b8568180200db61b0bb8b8d51b65e293640ef222d732a736edc1da`
+  （206 项，77 228 325 字节）；JAR `ea2e27840d11b2760cebd74d59c2673b4deb44b63b203f31e93e383825996d28`；
+  Temurin 21.0.13+9；Schema v17；两次独立 jpackage+ZIP 逐字节一致。
+- 内容：
+  - 字号档位新增 150%/175%/200%；`ThemeManager.applyDialogSize` 让登录、PIN 二次验证、错误、
+    确认、账户/预算/固定账单/交易/凭证、商贸表单/详情/文本输入弹窗随字号放大；
+  - 登录窗口 960×660（内容上限 900×600），二次验证 PIN 框最小 640×300；
+  - `TradeWorkbenchController` 保存功能/仓权限前自动 `MemberLoginDialog.reverify` 并
+    `adoptReverified`；`SecuritySession.notifyPermissionsChanged` 隔离单个监听器异常；
+  - 手册/快速上手/设置页提示更新；人工验收新增 T31。
+- 测试：正式全量 **1350 / 0 / 0 / 23 skip**（新增 `DialogSizingTest` 2、`SecuritySessionListenerTest` 1），
+  日志 `build/font-dialog-final-full.log`；`FxmlLoadTest` 13/0、`AllButtonsSmokeTest` 1/0、
+  `SettingsAndThemeTest` 6/0、`UiErrorsTest` 6/0 均通过。
+- 候选验收：`RC_PROVENANCE_VERIFIED`（243/0，formalSourceDiff=UNCHANGED）；
+  `PORTABLE_DEPLOYMENT_VERIFIED`；`PORTABLE_UNICODE_PATH_VERIFIED`；
+  ZIP 页面冒烟 `DATASETS`/`INVENTORY_AI` 均 exit 0 且日志确认 FXML 加载；
+  LicenseAudit 37/37 + Temurin 21.0.13 + 13 素材 OK；OSV 依赖闭包未变，控制套件通过。
+- Mimosa 深度扫描：**INCONCLUSIVE**（4 条既有 `tools/security`、`tools/trade` 静态污点 advisory，
+  未涉及本轮 UI 文件；覆盖缺口为动态派发/规模），不据此宣称项目安全，历史 G0-1 仍 BLOCKED。
+- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=10802 head=6945aed024be246fc236720f3f99f28c04cf4b7b3b14d1dbd9fb7cdf4faf45d0`
+  （含正式全量日志、双构建、来源、便携/Unicode/页面冒烟、许可、Mimosa 原始报告）。
+- 工作区保护：3 个历史受保护文件（`TradeGuiE2ETest.java`、`native-save-picker.ps1`、
+  `R6CallGraph.java`）保持未提交修改；未访问真实账本。
+- 下一步：把新 ZIP 交付用户人工验收；按 `V61_MANUAL_ACCEPTANCE_PLAN.md` 执行 T31；
+  D/B/E、R7、G0-1 仍待用户决定；3h/多 DPI/磁盘满仍 NOT_VERIFIED。

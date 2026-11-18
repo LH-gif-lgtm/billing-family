@@ -1,33 +1,33 @@
 # V6.1 最终发行候选审计
 
-- 日期：2026-11-17
+- 日期：2026-11-18（字号/弹窗可读性补丁后重建）
 - 结论：**RELEASE_CANDIDATE_VERIFIED**（声明范围内）
-- 候选 sourceCommit：`57da5be58a5ba8fed98f2484f790ce2f10c67385`
+- 候选 sourceCommit：`0850f7ee28e93cd50754ded11da5bb834172f2df`
 
 ## 1. 候选身份
 
 | 属性 | 值 |
 |---|---|
 | ZIP | `build/r12-portable/BillingRC-2.1.0-portable.zip` |
-| ZIP SHA-256 | `b505f475f048711823d79188f76a66a017d06e2bf7b1f1c808b05b71d54bed11` |
-| ZIP 字节数 | 77 224 818 |
+| ZIP SHA-256 | `d14369e4b7b8568180200db61b0bb8b8d51b65e293640ef222d732a736edc1da` |
+| ZIP 字节数 | 77 228 325 |
 | ZIP 条目 | 206 |
-| 应用 JAR SHA-256 | `1db8b9567d3751bddf98fceb3506688d8fb9e53c2dd2127931c7cacaf23cbfd8` |
-| sourceCommit | `57da5be`（V6.1 修复提交） |
+| 应用 JAR SHA-256 | `ea2e27840d11b2760cebd74d59c2673b4deb44b63b203f31e93e383825996d28` |
+| sourceCommit | `0850f7e`（V6.1 字号/弹窗/权限验证补丁） |
 | formalWorktreeClean | True（构建时） |
 | 运行时 | Eclipse Temurin 21.0.13+9 |
 | Schema | v17 |
 | 依赖 | 37 个运行时 JAR（含现代模块 2.1.0） |
-| 包内手册 | V6/V6.1 更新版（分析组/数据集（25）/临时参数/恢复说明） |
-| 证据链 | `EVIDENCE_LEDGER_VERIFIED entries=9968 head=1088921a…` |
+| 包内手册 | V6.1 更新版（字号 150–200%/弹窗放大/自动 PIN 验证/恢复说明） |
+| 证据链 | `EVIDENCE_LEDGER_VERIFIED entries=10802 head=6945aed0…` |
 
 ## 2. 构建与来源
 
 | 检查 | 结果 |
 |---|---|
 | Clean Build | PASS（Build-RcCandidate 重新 jpackage） |
-| 两次独立构建 ZIP | **逐字节一致**（`69f18e3b…`） |
-| JAR 两次 | `3e3a7c9d…` |
+| 两次独立构建 ZIP | **逐字节一致**（均为 `d14369e4…`） |
+| JAR 两次 | 均为 `ea2e2784…` |
 | ZIP 内 JAR | 与构建目录 JAR 一致 |
 | `Verify-RcProvenance` | `RC_PROVENANCE_VERIFIED`，243 哈希 / 0 失败，formalSourceDiff=UNCHANGED |
 | 旧候选 | 已归档 `build/archive/r12-*-v61pre/`；未沿用旧哈希 |
@@ -53,7 +53,7 @@
 
 | 套件 | 结果 |
 |---|---|
-| 正式全量 | **1347 / 0 / 0 / 23 skip** |
+| 正式全量 | **1350 / 0 / 0 / 23 skip**（新增字号/弹窗/监听器 3 项） |
 | 现代 reactor | **341 / 0 / 0 / 0**（UI 2 + 引擎 48 + 集成 186 + formal-isolated 57 + 原型 48） |
 | 真实窗口 GUI | 21 / 0 / 0 / 0 |
 | 恢复守卫 | 12 / 0 / 0 / 0 |

@@ -175,5 +175,6 @@
 | V61-07 | 审计 | 失败注入/异常退出 | V61-01 | PARTIAL | `V61_FAILURE_INJECTION_AUDIT.md`；磁盘满/WAL NOT_VERIFIED |
 | V61-08 | 审计 | 1h/3h 稳定性 | V61-01 | 1h DONE；3h NOT_VERIFIED | 57 844 轮；`V61_STABILITY_1H_3H_REPORT.md` |
 | V61-09 | 审计/修复 | UI/UX、数据集分组、撤权；手册一致性 | V61-01 | DONE（多 DPI/像素 PARTIAL） | `V61_UI_UX_ACCEPTANCE_REPORT.md`、`V61_USER_GUIDE_AUDIT.md` |
-| V61-10 | 发行 | 修复后重建两次一致 + 来源/双部署/Unicode/许可/页面冒烟 | V61-02..09 | DONE | ZIP `b505f475…`、JAR `1db8b956…`、source `57da5be` |
+| V61-10 | 发行 | 修复后重建两次一致 + 来源/双部署/Unicode/许可/页面冒烟（历史候选） | V61-02..09 | DONE | ZIP `b505f475…`、JAR `1db8b956…`、source `57da5be` |
 | V61-11 | 交付 | 14 份 V6.1 文档 + 人工验收计划 + 主控同步 | V61-01..10 | DONE | `V61_FINAL_DELIVERY_REPORT.md`、`V61_MANUAL_ACCEPTANCE_PLAN.md` |
+| V61-12 | 可用性补丁 | 字号 150/175/200%；登录/错误/确认/编辑/商贸弹窗随字号放大；库存权限保存前自动 PIN 验证；监听器异常隔离 | V61-11 + 用户反馈 | DONE | 正式全量 1350/0/0/23；ZIP `d14369e4…`、JAR `ea2e2784…`、source `0850f7e`；`V61_UI_UX_ACCEPTANCE_REPORT.md` |
