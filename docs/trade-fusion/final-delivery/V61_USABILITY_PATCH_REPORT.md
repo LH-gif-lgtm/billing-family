@@ -3,7 +3,7 @@
 - 日期：2026-11-18
 - 触发：用户反馈「字体需要大一些，弹窗窗口很小，很多人看着不舒服」「库存权限保存没用」
 - 范围：只改 UI 显示尺寸、弹窗尺寸与库存权限保存前验证；**不改 Schema、不改财务政策、不改正式账本**
-- 代码提交：`0850f7e`（`feat(v6.1): enlarge font scale options and dialogs; auto reverify inventory permissions`）
+- 代码提交：`5e9ce93`（字号/弹窗/权限验证 + 小屏高 DPI 登录窗口适配）
 
 ## 1. 字号
 
@@ -23,7 +23,7 @@
 - 弹窗有独立 Scene，原实现不会继承主窗口根节点字号；现在显式设置字号；
 - 宽度最多随字号放大 1.5 倍，高度最多 1.3 倍，避免 200% 时超出屏幕；
 - 覆盖：
-  - 登录窗口 960×660（内容上限 900×600）
+  - 登录窗口目标 960×660（内容上限 900×600），按桌面可用区域自适应，小屏高 DPI 不超出屏幕
   - 首次 PIN/二次验证 640×300，输入框 460×42
   - 错误提示 720×320
   - 危险/普通确认 700×260
@@ -56,13 +56,13 @@
 
 | 项目 | 值 |
 |---|---|
-| sourceCommit | `0850f7ee28e93cd50754ded11da5bb834172f2df` |
+| sourceCommit | `5e9ce93f30903f236941339234ad448c509a059b` |
 | ZIP | `build/r12-portable/BillingRC-2.1.0-portable.zip` |
-| ZIP SHA-256 | `d14369e4b7b8568180200db61b0bb8b8d51b65e293640ef222d732a736edc1da` |
-| ZIP 大小/条目 | 77 228 325 字节 / 206 项 |
-| JAR SHA-256 | `ea2e27840d11b2760cebd74d59c2673b4deb44b63b203f31e93e383825996d28` |
+| ZIP SHA-256 | `465a1d777d51a9a45bb22f2f4f907d142bd219b96997f6817e37f44f1dae9954` |
+| ZIP 大小/条目 | 77 228 649 字节 / 206 项 |
+| JAR SHA-256 | `b4d3a7a9b11bffe1e6014b96ff1d81a708cd26bdf65eeeab54d3c9a929af19ef` |
 | 运行时 | Eclipse Temurin 21.0.13+9 |
-| 两次构建 | 逐字节一致（`d14369e4…` ×2） |
+| 两次构建 | 逐字节一致（`465a1d77…` ×2） |
 | 来源 | `RC_PROVENANCE_VERIFIED`，243 哈希 / 0 失败，formalSourceDiff=UNCHANGED |
 | 双部署/恢复/损坏拒绝 | `PORTABLE_DEPLOYMENT_VERIFIED` |
 | 中文/空格路径 | `PORTABLE_UNICODE_PATH_VERIFIED` |

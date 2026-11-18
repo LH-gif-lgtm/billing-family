@@ -1,18 +1,18 @@
 # V6.1 字号/弹窗/权限验证补丁证据索引
 
 - 日期：2026-11-18
-- sourceCommit：`0850f7ee28e93cd50754ded11da5bb834172f2df`
+- sourceCommit：`5e9ce93f30903f236941339234ad448c509a059b`
 - 候选 ZIP：`build/r12-portable/BillingRC-2.1.0-portable.zip`
-- ZIP SHA-256：`d14369e4b7b8568180200db61b0bb8b8d51b65e293640ef222d732a736edc1da`
-- JAR SHA-256：`ea2e27840d11b2760cebd74d59c2673b4deb44b63b203f31e93e383825996d28`
-- 运行时：Eclipse Temurin 21.0.13+9；Schema v17；206 项，77 228 325 字节
+- ZIP SHA-256：`465a1d777d51a9a45bb22f2f4f907d142bd219b96997f6817e37f44f1dae9954`
+- JAR SHA-256：`b4d3a7a9b11bffe1e6014b96ff1d81a708cd26bdf65eeeab54d3c9a929af19ef`
+- 运行时：Eclipse Temurin 21.0.13+9；Schema v17；206 项，77 228 649 字节
 - 正式全量：**1350 / 0 / 0 / 23 skip**
 
 ## 文件
 
 | 文件 | 用途 |
 |---|---|
-| `formal-full-1350.log` | 补丁后正式全量测试日志 |
+| `formal-full-1350-final2.log` | 补丁后正式全量测试日志（含小屏登录适配） |
 | `build-candidate-run1.log` / `run2.log` | 两次 Temurin jpackage 候选构建 |
 | `portable-run1.log` / `run2.log` | 两次可重现 ZIP 构建（哈希一致） |
 | `provenance.log` / `RC_PROVENANCE.txt` | 243 哈希 / 0 失败，formalSourceDiff=UNCHANGED |

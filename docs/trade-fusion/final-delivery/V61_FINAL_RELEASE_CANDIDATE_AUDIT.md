@@ -2,32 +2,32 @@
 
 - 日期：2026-11-18（字号/弹窗可读性补丁后重建）
 - 结论：**RELEASE_CANDIDATE_VERIFIED**（声明范围内）
-- 候选 sourceCommit：`0850f7ee28e93cd50754ded11da5bb834172f2df`
+- 候选 sourceCommit：`5e9ce93f30903f236941339234ad448c509a059b`
 
 ## 1. 候选身份
 
 | 属性 | 值 |
 |---|---|
 | ZIP | `build/r12-portable/BillingRC-2.1.0-portable.zip` |
-| ZIP SHA-256 | `d14369e4b7b8568180200db61b0bb8b8d51b65e293640ef222d732a736edc1da` |
-| ZIP 字节数 | 77 228 325 |
+| ZIP SHA-256 | `465a1d777d51a9a45bb22f2f4f907d142bd219b96997f6817e37f44f1dae9954` |
+| ZIP 字节数 | 77 228 649 |
 | ZIP 条目 | 206 |
-| 应用 JAR SHA-256 | `ea2e27840d11b2760cebd74d59c2673b4deb44b63b203f31e93e383825996d28` |
-| sourceCommit | `0850f7e`（V6.1 字号/弹窗/权限验证补丁） |
+| 应用 JAR SHA-256 | `b4d3a7a9b11bffe1e6014b96ff1d81a708cd26bdf65eeeab54d3c9a929af19ef` |
+| sourceCommit | `5e9ce93`（V6.1 字号/弹窗/权限验证补丁 + 小屏登录适配） |
 | formalWorktreeClean | True（构建时） |
 | 运行时 | Eclipse Temurin 21.0.13+9 |
 | Schema | v17 |
 | 依赖 | 37 个运行时 JAR（含现代模块 2.1.0） |
 | 包内手册 | V6.1 更新版（字号 150–200%/弹窗放大/自动 PIN 验证/恢复说明） |
-| 证据链 | `EVIDENCE_LEDGER_VERIFIED entries=10802 head=6945aed0…` |
+| 证据链 | `EVIDENCE_LEDGER_VERIFIED entries=11647 head=33fd1b5a…` |
 
 ## 2. 构建与来源
 
 | 检查 | 结果 |
 |---|---|
 | Clean Build | PASS（Build-RcCandidate 重新 jpackage） |
-| 两次独立构建 ZIP | **逐字节一致**（均为 `d14369e4…`） |
-| JAR 两次 | 均为 `ea2e2784…` |
+| 两次独立构建 ZIP | **逐字节一致**（均为 `465a1d77…`） |
+| JAR 两次 | 均为 `b4d3a7a9…` |
 | ZIP 内 JAR | 与构建目录 JAR 一致 |
 | `Verify-RcProvenance` | `RC_PROVENANCE_VERIFIED`，243 哈希 / 0 失败，formalSourceDiff=UNCHANGED |
 | 旧候选 | 已归档 `build/archive/r12-*-v61pre/`；未沿用旧哈希 |

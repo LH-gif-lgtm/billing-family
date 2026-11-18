@@ -975,21 +975,21 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 ## 2026-11-18 V6.1 字号/弹窗/权限验证补丁检查点（最新）
 
-- HEAD：`9f5266b`（文档/证据提交）；产品候选 sourceCommit：`0850f7e`
-  （`feat(v6.1): enlarge font scale options and dialogs; auto reverify inventory permissions`）。
+- HEAD：`5e9ce93`（`fix(v6.1): keep login window inside the available desktop on small or high-DPI screens`）；
+  产品候选 sourceCommit：`5e9ce93f30903f236941339234ad448c509a059b`。
 - 候选：ZIP `build/r12-portable/BillingRC-2.1.0-portable.zip`
-  SHA-256 `d14369e4b7b8568180200db61b0bb8b8d51b65e293640ef222d732a736edc1da`
-  （206 项，77 228 325 字节）；JAR `ea2e27840d11b2760cebd74d59c2673b4deb44b63b203f31e93e383825996d28`；
+  SHA-256 `465a1d777d51a9a45bb22f2f4f907d142bd219b96997f6817e37f44f1dae9954`
+  （206 项，77 228 649 字节）；JAR `b4d3a7a9b11bffe1e6014b96ff1d81a708cd26bdf65eeeab54d3c9a929af19ef`；
   Temurin 21.0.13+9；Schema v17；两次独立 jpackage+ZIP 逐字节一致。
 - 内容：
   - 字号档位新增 150%/175%/200%；`ThemeManager.applyDialogSize` 让登录、PIN 二次验证、错误、
     确认、账户/预算/固定账单/交易/凭证、商贸表单/详情/文本输入弹窗随字号放大；
-  - 登录窗口 960×660（内容上限 900×600），二次验证 PIN 框最小 640×300；
+  - 登录窗口目标 960×660（内容上限 900×600），并按桌面可用区域收缩高度/字号，避免小屏高 DPI 时窗口超出屏幕；二次验证 PIN 框最小 640×300；
   - `TradeWorkbenchController` 保存功能/仓权限前自动 `MemberLoginDialog.reverify` 并
     `adoptReverified`；`SecuritySession.notifyPermissionsChanged` 隔离单个监听器异常；
   - 手册/快速上手/设置页提示更新；人工验收新增 T31。
 - 测试：正式全量 **1350 / 0 / 0 / 23 skip**（新增 `DialogSizingTest` 2、`SecuritySessionListenerTest` 1），
-  日志 `build/font-dialog-final-full.log`；`FxmlLoadTest` 13/0、`AllButtonsSmokeTest` 1/0、
+  日志 `build/font-dialog-final2-full.log`；`FxmlLoadTest` 13/0、`AllButtonsSmokeTest` 1/0、
   `SettingsAndThemeTest` 6/0、`UiErrorsTest` 6/0 均通过。
 - 候选验收：`RC_PROVENANCE_VERIFIED`（243/0，formalSourceDiff=UNCHANGED）；
   `PORTABLE_DEPLOYMENT_VERIFIED`；`PORTABLE_UNICODE_PATH_VERIFIED`；
@@ -997,7 +997,7 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
   LicenseAudit 37/37 + Temurin 21.0.13 + 13 素材 OK；OSV 依赖闭包未变，控制套件通过。
 - Mimosa 深度扫描：**INCONCLUSIVE**（4 条既有 `tools/security`、`tools/trade` 静态污点 advisory，
   未涉及本轮 UI 文件；覆盖缺口为动态派发/规模），不据此宣称项目安全，历史 G0-1 仍 BLOCKED。
-- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=10802 head=6945aed024be246fc236720f3f99f28c04cf4b7b3b14d1dbd9fb7cdf4faf45d0`
+- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=11647 head=33fd1b5a55a60b1ace19111b7ff2588f1d3f33d2615e3e6008af573f340a655d`
   （含正式全量日志、双构建、来源、便携/Unicode/页面冒烟、许可、Mimosa 原始报告）。
 - 工作区保护：3 个历史受保护文件（`TradeGuiE2ETest.java`、`native-save-picker.ps1`、
   `R6CallGraph.java`）保持未提交修改；未访问真实账本。

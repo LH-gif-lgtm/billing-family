@@ -2,12 +2,12 @@
 
 - 日期：2026-11-18（V6.1 字号/弹窗/权限验证补丁）
 - 分支：`feature/trade-fusion-p4-r1-closure`
-- 候选 sourceCommit：`0850f7ee28e93cd50754ded11da5bb834172f2df`
+- 候选 sourceCommit：`5e9ce93f30903f236941339234ad448c509a059b`
 - ZIP：`build/r12-portable/BillingRC-2.1.0-portable.zip`
-- ZIP SHA-256：`d14369e4b7b8568180200db61b0bb8b8d51b65e293640ef222d732a736edc1da`（206 项，77 228 325 字节）
-- 应用 JAR：`ea2e27840d11b2760cebd74d59c2673b4deb44b63b203f31e93e383825996d28`
+- ZIP SHA-256：`465a1d777d51a9a45bb22f2f4f907d142bd219b96997f6817e37f44f1dae9954`（206 项，77 228 649 字节）
+- 应用 JAR：`b4d3a7a9b11bffe1e6014b96ff1d81a708cd26bdf65eeeab54d3c9a929af19ef`
 - Temurin 21.0.13+9 / Schema v17 / 37 运行时依赖
-- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=10802 head=6945aed024be246fc236720f3f99f28c04cf4b7b3b14d1dbd9fb7cdf4faf45d0`
+- 证据链：`EVIDENCE_LEDGER_VERIFIED entries=11647 head=33fd1b5a55a60b1ace19111b7ff2588f1d3f33d2615e3e6008af573f340a655d`
 - 状态：
   - `ENGINEERING_COMPLETE`
   - `FINAL_AUDIT_COMPLETE`
@@ -96,5 +96,5 @@ Billing 已从 V6.0 的候选推进为 **可交付人工验收的 V6.1 候选**�
 现代工作台/25 数据集/智能库存真实在 ZIP 内，恢复安全缺陷已修复，
 权限撤权残留与迟到计算结果已修复，1 小时稳定性、真实打印、许可证/来源/双构建均通过。
 2026-11-18 又按用户反馈加入字号 150–200%、弹窗放大和库存权限自动 PIN 验证，
-新候选 `d14369e4…` 再次完成双构建一致、243/0 来源核对、双部署/Unicode/页面冒烟与 1350 项全量回归。
+新候选 `465a1d77…` 再次完成双构建一致、243/0 来源核对、双部署/Unicode/页面冒烟与 1350 项全量回归。
 未验证/阻塞项已逐项披露，未伪造 PASS；工程完成不等于发行批准。

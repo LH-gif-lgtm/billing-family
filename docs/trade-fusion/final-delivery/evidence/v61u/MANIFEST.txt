@@ -2,9 +2,9 @@
 version=2.1.0
 jdkPath=C:\Users\L.L\Desktop\billing\build\temurin\temurin-21\jdk-21.0.13+9
 jpackage=21.0.13
-builtAt=2026-11-18T11:43:45.1364161+08:00
-sourceCommit=0850f7ee28e93cd50754ded11da5bb834172f2df
+builtAt=2026-11-18T12:03:10.9151417+08:00
+sourceCommit=5e9ce93f30903f236941339234ad448c509a059b
 sourceBranch=feature/trade-fusion-p4-r1-closure
 formalWorktreeClean=True
-inputJarSha256=ea2e27840d11b2760cebd74d59c2673b4deb44b63b203f31e93e383825996d28
+inputJarSha256=b4d3a7a9b11bffe1e6014b96ff1d81a708cd26bdf65eeeab54d3c9a929af19ef
 scope=isolated-candidate; formal data dirs untouched
