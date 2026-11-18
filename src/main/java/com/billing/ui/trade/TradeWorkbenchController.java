@@ -67,6 +67,7 @@ import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.stage.Window;
 import javafx.util.StringConverter;
 
 /**
@@ -1131,6 +1132,13 @@ public final class TradeWorkbenchController implements PageController {
         allowed.setId("inventoryPermissionAllowed");
         allowed.setSelected(true);
         Button function = button("保存功能权限", e -> {
+            // 权限变更要求 5 分钟内验证过身份。旧实现直接调用 Service，
+            // 登录超过 5 分钟后只会得到一条 Toast「需要再次验证」，用户往往误以为按钮坏了。
+            if (!ensureRecentVerification()) return;
+            if (operator.getValue() == null) {
+                ToastCenter.show("请先选择操作员。");
+                return;
+            }
             try {
                 trade.inventoryAccessService().setAction(actor, operator.getValue().id(),
                         action.getValue(), allowed.isSelected());
@@ -1138,6 +1146,15 @@ public final class TradeWorkbenchController implements PageController {
             } catch (RuntimeException ex) { ToastCenter.show("权限更新失败：" + ex.getMessage()); }
         });
         Button scope = button("保存仓权限", e -> {
+            if (!ensureRecentVerification()) return;
+            if (operator.getValue() == null) {
+                ToastCenter.show("请先选择操作员。");
+                return;
+            }
+            if (warehouse.getValue() == null) {
+                ToastCenter.show("请先选择仓库。");
+                return;
+            }
             try {
                 trade.inventoryAccessService().setWarehouse(actor, operator.getValue().id(),
                         warehouse.getValue().id(), action.getValue(), allowed.isSelected());
@@ -3454,6 +3471,30 @@ public final class TradeWorkbenchController implements PageController {
             case "OPEN" -> "未付款";
             default -> status;
         };
+    }
+
+    /**
+     * 敏感权限变更前先验证身份；用户取消验证时不继续保存，避免出现半套权限。
+     *
+     * <p>与账户编辑、导入确认等页面保持同一条路径：先弹 PIN 二次验证，
+     * 验证成功后把新的 AccessContext 交回安全会话，再让 Service 执行写入。
+     */
+    private boolean ensureRecentVerification() {
+        var services = AppContext.current().services();
+        var current = services.securitySession().requireCurrent();
+        if (!services.authenticationService().needsRecentVerification(current)) {
+            return true;
+        }
+        var verified = com.billing.ui.security.MemberLoginDialog.reverify(window(), current);
+        if (verified.isEmpty()) {
+            return false;
+        }
+        services.securitySession().adoptReverified(verified.get());
+        return true;
+    }
+
+    private Window window() {
+        return tabs.getScene() == null ? null : tabs.getScene().getWindow();
     }
 
     private static String rootMessage(Throwable failure) {

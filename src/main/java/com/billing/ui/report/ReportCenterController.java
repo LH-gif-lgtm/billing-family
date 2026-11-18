@@ -1808,7 +1808,7 @@ public class ReportCenterController implements PageController {
             alert.setTitle("凭证溯源");
             alert.setHeaderText("凭证溯源（只读）");
             alert.getDialogPane().setContent(new ScrollPane(detail));
-            alert.getDialogPane().setPrefWidth(560);
+            com.billing.ui.shell.ThemeManager.applyDialogSize(alert.getDialogPane(), 700, 420);
             alert.showAndWait();
         } catch (com.billing.trade.security.TradeAccessDeniedException denied) {
             com.billing.ui.ToastCenter.show("当前身份无权溯源凭证。");

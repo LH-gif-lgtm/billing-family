@@ -58,7 +58,7 @@ public final class VoidReasonDialog extends Dialog<String> {
         VBox content = new VBox(10, suggestionBox, detailField, note);
         content.setPadding(new Insets(10));
         getDialogPane().setContent(content);
-        getDialogPane().setMinWidth(480);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(getDialogPane(), 620, 300);
 
         ButtonType confirm = new ButtonType("作废", ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().setAll(confirm,

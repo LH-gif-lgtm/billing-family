@@ -111,7 +111,7 @@ public final class AccountEditDialog extends Dialog<AccountEditDialog.Result> {
         ButtonType save = new ButtonType(creating ? "创建" : "保存", ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().setAll(save,
                 new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));
-        getDialogPane().setMinWidth(460);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(getDialogPane(), 620, 300);
 
         setResultConverter(button -> {
             if (button != save) {

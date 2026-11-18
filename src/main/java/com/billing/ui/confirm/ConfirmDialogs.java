@@ -54,7 +54,7 @@ public final class ConfirmDialogs {
         alert.setHeaderText(question);
         javafx.scene.control.Label detail = new javafx.scene.control.Label(consequence);
         detail.setWrapText(true);
-        detail.setPrefWidth(520);
+        detail.setPrefWidth(600);
         detail.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         detail.getStyleClass().add("dialog-detail");
         alert.getDialogPane().setContent(detail);
@@ -62,7 +62,7 @@ public final class ConfirmDialogs {
         ButtonType confirm = new ButtonType(confirmText, ButtonBar.ButtonData.OK_DONE);
         ButtonType cancel = new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE);
         alert.getButtonTypes().setAll(confirm, cancel);
-        alert.getDialogPane().setMinWidth(620);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(alert.getDialogPane(), 700, 260);
 
         // lookupButton 返回的是 Node，需要转成 Button 才能设置默认按钮
         if (alert.getDialogPane().lookupButton(confirm) instanceof javafx.scene.control.Button confirmButton) {
@@ -97,6 +97,7 @@ public final class ConfirmDialogs {
         alert.setTitle(title);
         alert.setHeaderText(question);
         alert.setContentText(detail);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(alert.getDialogPane(), 640, 220);
         return alert.showAndWait()
                 .filter(button -> button.getButtonData() == ButtonBar.ButtonData.OK_DONE)
                 .isPresent();
@@ -119,8 +120,9 @@ public final class ConfirmDialogs {
         alert.setHeaderText(question);
         javafx.scene.control.TextField field = new javafx.scene.control.TextField(
                 defaultValue == null ? "" : defaultValue);
-        field.setPrefWidth(280);
+        field.setPrefWidth(360);
         alert.getDialogPane().setContent(field);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(alert.getDialogPane(), 640, 240);
 
         ButtonType confirm = new ButtonType(confirmText, ButtonBar.ButtonData.OK_DONE);
         alert.getButtonTypes().setAll(confirm, new ButtonType("取消", ButtonBar.ButtonData.CANCEL_CLOSE));

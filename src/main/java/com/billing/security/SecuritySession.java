@@ -3,11 +3,15 @@ package com.billing.security;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * 当前桌面进程唯一的身份上下文。切换身份时先清空所有敏感状态，再发布新身份。
  */
 public final class SecuritySession {
+    private static final Logger log = LoggerFactory.getLogger(SecuritySession.class);
+
     private final AuthenticationService authentication;
     private final List<Runnable> clearListeners = new CopyOnWriteArrayList<>();
     private final List<Runnable> permissionListeners = new CopyOnWriteArrayList<>();
@@ -34,7 +38,15 @@ public final class SecuritySession {
     /** 本进程内授权发生变化（grant/revoke）后通知已注册的敏感页面。 */
     public void notifyPermissionsChanged() {
         permissionGeneration.incrementAndGet();
-        permissionListeners.forEach(Runnable::run);
+        // 授权写入已经成功，某个页面刷新失败不能反过来把保存结果报成失败。
+        // 各监听器自行负责界面状态；这里只记日志并继续通知其余页面。
+        for (Runnable listener : permissionListeners) {
+            try {
+                listener.run();
+            } catch (RuntimeException failure) {
+                log.warn("权限变更后的页面刷新失败：{}", failure.toString());
+            }
+        }
     }
 
     public AutoCloseable onPermissionChanged(Runnable listener) {

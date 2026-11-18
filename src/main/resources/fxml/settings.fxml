@@ -58,7 +58,7 @@
                             <ComboBox fx:id="fontScaleBox" prefWidth="220"
                                       GridPane.rowIndex="1" GridPane.columnIndex="1"/>
                         </GridPane>
-                        <Label text="选择后立即保存并生效；字号会等比缩放表格、按钮与间距，不需要重启。"
+                        <Label text="选择后立即保存并生效；100% 为标准，觉得字小可选 150%、175% 或 200%，表格、按钮、间距和弹窗会一起放大，不需要重启。"
                                styleClass="hint-label" wrapText="true"/>
                     </VBox>
 

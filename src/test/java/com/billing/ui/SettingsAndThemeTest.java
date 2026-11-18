@@ -67,6 +67,12 @@ class SettingsAndThemeTest {
         assertEquals("100%", ThemeManager.scaleLabel(1.0));
         assertEquals("115%", ThemeManager.scaleLabel(1.15));
         assertEquals("130%", ThemeManager.scaleLabel(1.3));
+        assertEquals("150%", ThemeManager.scaleLabel(1.5));
+        assertEquals("175%", ThemeManager.scaleLabel(1.75));
+        assertEquals("200%", ThemeManager.scaleLabel(2.0));
+        assertTrue(options.contains("1.5"), "用户反馈字小，必须有 150% 档：" + options);
+        assertTrue(options.contains("1.75"), "必须有 175% 档：" + options);
+        assertTrue(options.contains("2.0"), "必须有 200% 档：" + options);
     }
 
     @Test

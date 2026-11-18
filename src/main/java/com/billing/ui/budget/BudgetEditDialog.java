@@ -121,7 +121,7 @@ public final class BudgetEditDialog extends Dialog<BudgetEditDialog.BudgetInput>
         VBox content = new VBox(8, grid, hint, errorLabel);
         content.setPadding(new Insets(6));
         getDialogPane().setContent(content);
-        getDialogPane().setMinWidth(580);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(getDialogPane(), 680, 320);
 
         ButtonType confirm = new ButtonType(create ? "保存" : "保存修改", ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().setAll(confirm,

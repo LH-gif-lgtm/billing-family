@@ -66,7 +66,7 @@ public final class UiErrors {
         area.setWrapText(true);
         area.setPrefRowCount(10);
         alert.getDialogPane().setContent(area);
-        alert.getDialogPane().setMinWidth(560);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(alert.getDialogPane(), 720, 320);
 
         ButtonType copy = new ButtonType("复制错误编号", ButtonBar.ButtonData.LEFT);
         ButtonType viewLog = new ButtonType("查看日志", ButtonBar.ButtonData.LEFT);

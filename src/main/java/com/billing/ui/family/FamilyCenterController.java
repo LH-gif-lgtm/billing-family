@@ -191,11 +191,13 @@ public final class FamilyCenterController implements PageController {
 
     @FXML private void onAddMember() {
         TextInputDialog name = new TextInputDialog();
+        com.billing.ui.shell.ThemeManager.applyDialogSize(name.getDialogPane(), 620, 220);
         name.initOwner(window()); name.setTitle("新增家庭成员"); name.setHeaderText("创建成员和本地登录身份");
         name.setContentText("成员名称");
         Optional<String> value = name.showAndWait();
         if (value.isEmpty() || value.get().isBlank()) return;
         ChoiceDialog<FamilyRole> role = new ChoiceDialog<>(FamilyRole.MEMBER, FamilyRole.values());
+        com.billing.ui.shell.ThemeManager.applyDialogSize(role.getDialogPane(), 620, 240);
         role.initOwner(window()); role.setTitle("选择角色"); role.setHeaderText("新成员首次登录时设置 PIN");
         role.showAndWait().ifPresent(selected -> sensitive(actor ->
                 AppContext.current().services().familyCollaborationService()
@@ -272,6 +274,7 @@ public final class FamilyCenterController implements PageController {
 
     @FXML private void onAddBudget() {
         TextInputDialog dialog = new TextInputDialog();
+        com.billing.ui.shell.ThemeManager.applyDialogSize(dialog.getDialogPane(), 620, 220);
         dialog.initOwner(window()); dialog.setTitle("新增本月总预算"); dialog.setContentText("预算金额（元）");
         dialog.showAndWait().ifPresent(text -> run(() -> {
             var services = AppContext.current().services();
@@ -284,10 +287,12 @@ public final class FamilyCenterController implements PageController {
 
     @FXML private void onAddGoal() {
         TextInputDialog name = new TextInputDialog();
+        com.billing.ui.shell.ThemeManager.applyDialogSize(name.getDialogPane(), 620, 220);
         name.initOwner(window()); name.setTitle("新增储蓄目标"); name.setContentText("目标名称");
         Optional<String> goalName = name.showAndWait();
         if (goalName.isEmpty() || goalName.get().isBlank()) return;
         TextInputDialog amount = new TextInputDialog();
+        com.billing.ui.shell.ThemeManager.applyDialogSize(amount.getDialogPane(), 620, 220);
         amount.initOwner(window()); amount.setTitle("目标金额"); amount.setContentText("金额（元）");
         amount.showAndWait().ifPresent(text -> run(() -> {
             var services = AppContext.current().services();

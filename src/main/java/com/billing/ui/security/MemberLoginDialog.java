@@ -40,13 +40,18 @@ public final class MemberLoginDialog {
             if (owner != null && owner.getScene() != null) {
                 login.initOwner(owner);
             }
-            Scene scene = new Scene(root, 820, 580);
+            // 登录是用户看到的第一屏：字号跟随设置，窗口比内容再留一圈，避免 150% 以上时
+            // 成员卡片和 PIN 输入框挤在一起。
+            root.setStyle("-fx-font-size: "
+                    + Math.round(com.billing.ui.shell.ThemeManager.BASE_FONT_SIZE
+                            * com.billing.ui.shell.ThemeManager.currentScale()) + "px;");
+            Scene scene = new Scene(root, 960, 660);
             scene.getStylesheets().addAll(
                     MemberLoginDialog.class.getResource("/css/theme-light.css").toExternalForm(),
                     MemberLoginDialog.class.getResource("/css/base.css").toExternalForm());
             login.setScene(scene);
-            login.setMinWidth(760);
-            login.setMinHeight(540);
+            login.setMinWidth(900);
+            login.setMinHeight(620);
             login.setResizable(false);
             controller.configure(login);
             login.setOnShown(event -> login.centerOnScreen());
@@ -81,13 +86,19 @@ public final class MemberLoginDialog {
         dialog.setHeaderText(setup ? "首次使用：设置 4–12 位数字 PIN" : "输入本地 PIN 或密码");
         PasswordField first = new PasswordField();
         first.setPromptText(setup ? "新 PIN" : "PIN 或密码");
-        VBox content = new VBox(8, new Label(setup ? "凭据只保存在这台电脑。" : "财务数据不会离开本机。"), first);
+        first.setPrefWidth(460);
+        first.setPrefHeight(42);
+        VBox content = new VBox(10, new Label(setup ? "凭据只保存在这台电脑。" : "财务数据不会离开本机。"), first);
         PasswordField second = new PasswordField();
         if (setup) {
             second.setPromptText("再次输入 PIN");
+            second.setPrefWidth(460);
+            second.setPrefHeight(42);
             content.getChildren().add(second);
         }
-        content.setPadding(new Insets(8, 0, 0, 0));
+        content.setPadding(new Insets(12, 0, 0, 0));
+        // 旧的二次验证弹窗只有几行控件，Windows 上默认宽度约 300px，中文字号一放大就挤成两行。
+        com.billing.ui.shell.ThemeManager.applyDialogSize(dialog.getDialogPane(), 640, 300);
         dialog.getDialogPane().setContent(content);
         ButtonType confirm = new ButtonType(setup ? "保存并登录" : "登录", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().addAll(confirm, ButtonType.CANCEL);

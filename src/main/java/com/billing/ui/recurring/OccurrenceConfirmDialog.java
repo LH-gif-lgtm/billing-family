@@ -65,7 +65,7 @@ public final class OccurrenceConfirmDialog extends Dialog<OccurrenceConfirmDialo
         VBox content = new VBox(8, grid, hint);
         content.setPadding(new Insets(6));
         getDialogPane().setContent(content);
-        getDialogPane().setMinWidth(520);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(getDialogPane(), 640, 280);
 
         ButtonType confirm = new ButtonType("入账", ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().setAll(confirm,

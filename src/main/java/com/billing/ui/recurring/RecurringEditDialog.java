@@ -154,7 +154,7 @@ public final class RecurringEditDialog extends Dialog<RecurringEditDialog.RuleIn
         VBox content = new VBox(8, body, errorLabel);
         content.setPadding(new Insets(6));
         getDialogPane().setContent(content);
-        getDialogPane().setMinWidth(760);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(getDialogPane(), 820, 520);
 
         // 选择变化即刷新预览与分类候选——预览不是"点一下按钮才算"，而是随填随看
         typeBox.valueProperty().addListener((observable, was, now) -> {

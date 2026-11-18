@@ -244,6 +244,7 @@ public class BillingApplication extends Application {
         alert.setTitle(Messages.Startup.ALREADY_RUNNING_TITLE);
         alert.setHeaderText(Messages.Startup.ALREADY_RUNNING_TITLE);
         alert.setContentText(Messages.Startup.ALREADY_RUNNING_BODY);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(alert.getDialogPane(), 680, 260);
         alert.setOnHidden(e -> {
             Platform.exit();
             // Platform.exit 只停止 FX 线程；启动器以隐藏窗口预启动的实例里，
@@ -268,6 +269,7 @@ public class BillingApplication extends Application {
                 e.getClass().getSimpleName() + ": " + e.getMessage(),
                 AppContext.current().paths().logDir()));
         alert.setOnHidden(ev -> Platform.exit());
+        com.billing.ui.shell.ThemeManager.applyDialogSize(alert.getDialogPane(), 720, 320);
         alert.showAndWait();
         Platform.exit();
     }
@@ -294,7 +296,7 @@ public class BillingApplication extends Application {
         alert.setContentText(String.format(Messages.Startup.DB_ERROR_BODY_TEMPLATE,
                 reason, paths.dataDir(), paths.logDir()));
         alert.setResizable(true);
-        alert.getDialogPane().setMinWidth(560);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(alert.getDialogPane(), 720, 320);
         alert.setOnHidden(e -> Platform.exit());
         alert.showAndWait();
         Platform.exit();

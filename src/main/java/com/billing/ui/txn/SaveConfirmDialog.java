@@ -56,7 +56,7 @@ public final class SaveConfirmDialog extends Dialog<Boolean> {
             }
         }
         getDialogPane().setContent(content);
-        getDialogPane().setMinWidth(520);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(getDialogPane(), 640, 280);
 
         ButtonType addAnyway = new ButtonType("仍然添加", ButtonBar.ButtonData.OK_DONE);
         ButtonType back = new ButtonType("返回检查", ButtonBar.ButtonData.CANCEL_CLOSE);

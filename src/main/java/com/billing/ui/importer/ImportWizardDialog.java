@@ -137,7 +137,7 @@ public final class ImportWizardDialog extends Dialog<String> {
         content.setPrefWidth(820);
         content.setPrefHeight(560);
         getDialogPane().setContent(content);
-        getDialogPane().setMinWidth(860);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(getDialogPane(), 900, 620);
 
         ButtonType closeType = new ButtonType("关闭", ButtonBar.ButtonData.CANCEL_CLOSE);
         getDialogPane().getButtonTypes().setAll(closeType);

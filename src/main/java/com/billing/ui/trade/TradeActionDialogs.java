@@ -862,6 +862,7 @@ public final class TradeActionDialogs {
         if (order == null) { ToastCenter.show("请选择采购订单。"); return; }
         String label = "SALES".equals(order.orderType()) ? "销售" : "采购";
         TextInputDialog note = new TextInputDialog("同意");
+        com.billing.ui.shell.ThemeManager.applyDialogSize(note.getDialogPane(), 620, 220);
         note.setTitle("审核" + label + "订单");
         note.setHeaderText("审核意见（审核人不能与制单人/提交人相同）");
         note.setContentText("审核意见");
@@ -879,6 +880,7 @@ public final class TradeActionDialogs {
         if (order == null) { ToastCenter.show("请选择采购订单。"); return; }
         String label = "SALES".equals(order.orderType()) ? "销售" : "采购";
         TextInputDialog reason = new TextInputDialog();
+        com.billing.ui.shell.ThemeManager.applyDialogSize(reason.getDialogPane(), 620, 220);
         reason.setTitle("退回" + label + "订单");
         reason.setHeaderText("退回修改（退回人不能与制单人/提交人相同）");
         reason.setContentText("退回原因");
@@ -1279,6 +1281,7 @@ public final class TradeActionDialogs {
                                   TradeDocument document, Runnable done) {
         if (document == null) { ToastCenter.show("请选择退货单。"); return; }
         TextInputDialog reason = new TextInputDialog();
+        com.billing.ui.shell.ThemeManager.applyDialogSize(reason.getDialogPane(), 620, 220);
         reason.setTitle("冲正退货单");
         reason.setHeaderText("冲正已过账退货（必须填写原因）");
         reason.setContentText("冲正原因");
@@ -1362,6 +1365,7 @@ public final class TradeActionDialogs {
                                      TradeRefundRepository.Refund refund, Runnable done) {
         if (refund == null) { ToastCenter.show("请选择退款义务。"); return; }
         TextInputDialog reason = new TextInputDialog();
+        com.billing.ui.shell.ThemeManager.applyDialogSize(reason.getDialogPane(), 620, 220);
         reason.setTitle("冲正退款");
         reason.setHeaderText("冲正已发生的退款（必须填写原因）");
         reason.setContentText("冲正原因");
@@ -1511,6 +1515,7 @@ public final class TradeActionDialogs {
                                             Runnable done) {
         if (payment == null) { ToastCenter.show("请选择退款单。"); return; }
         TextInputDialog reason = new TextInputDialog();
+        com.billing.ui.shell.ThemeManager.applyDialogSize(reason.getDialogPane(), 620, 220);
         reason.setTitle("冲正退款单");
         reason.setHeaderText("冲正整笔退款单（必须填写原因）");
         reason.setContentText("冲正原因");
@@ -2250,7 +2255,7 @@ public final class TradeActionDialogs {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle(title);
         dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
-        dialog.getDialogPane().setPrefWidth(860);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(dialog.getDialogPane(), 780, 420);
         return dialog;
     }
 
@@ -2276,6 +2281,7 @@ public final class TradeActionDialogs {
         Dialog<ButtonType> dialog = new Dialog<>();
         dialog.setTitle(title);
         dialog.getDialogPane().getButtonTypes().addAll(ButtonType.OK, ButtonType.CANCEL);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(dialog.getDialogPane(), 720, 0);
         return dialog;
     }
 

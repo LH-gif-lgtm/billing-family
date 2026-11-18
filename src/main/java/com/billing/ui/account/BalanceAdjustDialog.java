@@ -70,7 +70,7 @@ public final class BalanceAdjustDialog extends Dialog<String> {
         VBox content = new VBox(8, systemBalanceLabel, grid, deltaHintLabel, errorLabel);
         content.setPadding(new Insets(6));
         getDialogPane().setContent(content);
-        getDialogPane().setMinWidth(480);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(getDialogPane(), 620, 300);
 
         ButtonType confirm = new ButtonType("确认调整", ButtonBar.ButtonData.OK_DONE);
         getDialogPane().getButtonTypes().setAll(confirm,

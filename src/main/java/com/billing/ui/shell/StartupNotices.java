@@ -63,9 +63,9 @@ final class StartupNotices {
             alert.setHeaderText(null);
             javafx.scene.control.Label body = new javafx.scene.control.Label(message);
             body.setWrapText(true);
-            body.setMaxWidth(560);
+            body.setMaxWidth(640);
             alert.getDialogPane().setContent(body);
-            alert.getDialogPane().setMinWidth(560);
+            com.billing.ui.shell.ThemeManager.applyDialogSize(alert.getDialogPane(), 680, 220);
             alert.showAndWait();
         }
     }
@@ -91,7 +91,7 @@ final class StartupNotices {
             alert.initOwner(owner);
         }
         alert.setResizable(true);
-        alert.getDialogPane().setMinWidth(520);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(alert.getDialogPane(), 640, 220);
     }
 
     /** 打开目录；系统不支持时退化为把路径明确告知用户（不让用户找不到东西）。 */

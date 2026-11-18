@@ -105,7 +105,7 @@ public final class TxnDetailDialog extends Dialog<Void> {
         VBox content = new VBox(10, grid, historyTitle, historyTable);
         content.setPadding(new Insets(6));
         getDialogPane().setContent(content);
-        getDialogPane().setMinWidth(660);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(getDialogPane(), 760, 480);
         getDialogPane().getButtonTypes().setAll(new ButtonType("关闭", ButtonBar.ButtonData.CANCEL_CLOSE));
 
         if (session != null) {

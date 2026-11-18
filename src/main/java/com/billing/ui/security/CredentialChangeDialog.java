@@ -60,8 +60,9 @@ public final class CredentialChangeDialog {
         note.getStyleClass().add("hint-label");
         VBox content = new VBox(12, fields, error, note);
         content.setPadding(new Insets(8, 0, 0, 0));
-        content.setPrefWidth(440);
+        content.setPrefWidth(480);
         dialog.getDialogPane().setContent(content);
+        com.billing.ui.shell.ThemeManager.applyDialogSize(dialog.getDialogPane(), 640, 340);
 
         ButtonType save = new ButtonType("保存新凭据", ButtonBar.ButtonData.OK_DONE);
         dialog.getDialogPane().getButtonTypes().setAll(save, ButtonType.CANCEL);

@@ -15,8 +15,8 @@
            fx:controller="com.billing.ui.security.LoginController"
            styleClass="login-root">
     <StackPane styleClass="login-sky" mouseTransparent="true"/>
-    <HBox styleClass="login-window" maxWidth="780" maxHeight="520">
-        <VBox styleClass="login-brand-panel" prefWidth="300" spacing="12">
+    <HBox styleClass="login-window" maxWidth="900" maxHeight="600">
+        <VBox styleClass="login-brand-panel" prefWidth="330" spacing="12">
             <ImageView fitWidth="190" fitHeight="142" preserveRatio="true" smooth="true">
                 <image>
                     <Image url="@../images/dashboard/brand/sidebar-home-2x.png"/>

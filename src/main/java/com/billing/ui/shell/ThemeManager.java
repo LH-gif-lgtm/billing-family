@@ -27,8 +27,14 @@ public final class ThemeManager {
     public static final String THEME_LIGHT = "LIGHT";
     public static final String THEME_DARK = "DARK";
 
-    /** 可选的字号档位（存进 {@code app_setting.ui.font.scale}）。 */
-    public static final List<String> FONT_SCALES = List.of("0.9", "1.0", "1.15", "1.3");
+    /**
+     * 可选的字号档位（存进 {@code app_setting.ui.font.scale}）。
+     *
+     * <p>2026-11 用户反馈“字有点小”，在原有 90%/100%/115%/130% 之后补了
+     * 150%/175%/200% 三档，并同步放大弹窗最小尺寸；上限仍由 {@link #clampScale} 守住。
+     */
+    public static final List<String> FONT_SCALES =
+            List.of("0.9", "1.0", "1.15", "1.3", "1.5", "1.75", "2.0");
 
     /** 基准字号（与 base.css 里 .root 的初始值一致）。 */
     public static final double BASE_FONT_SIZE = 13.0;
@@ -137,6 +143,49 @@ public final class ThemeManager {
     /** 主题标识归一化：只认浅色与深色，其它一律回退到浅色（不猜用户想要什么）。 */
     public static String normalizeTheme(String themeId) {
         return THEME_DARK.equalsIgnoreCase(themeId) ? THEME_DARK : THEME_LIGHT;
+    }
+
+    /**
+     * 当前界面字号倍数（读取 {@code ui.font.scale}）。
+     *
+     * <p>登录框在主 Scene 装配之前显示，也必须能跟随字号设置；数据库未就绪或读取失败时
+     * 按 1.0 处理，绝不因为设置读取失败而阻止登录。
+     */
+    public static double currentScale() {
+        try {
+            AppContext context = AppContext.current();
+            if (context == null || !context.hasDatabase()) {
+                return 1.0;
+            }
+            return clampScale(context.services().settings().getDouble("ui.font.scale", 1.0));
+        } catch (RuntimeException e) {
+            log.debug("[字号] 读取设置失败，按 100% 处理：{}", e.toString());
+            return 1.0;
+        }
+    }
+
+    /**
+     * 让弹窗跟随字号设置并保证最小可读尺寸。
+     *
+     * <p>JavaFX 的 Dialog 有独立 Scene，不会继承主窗口根节点的字号；不显式同步，
+     * 用户把主界面调到 150% 后弹窗仍然是 13px，且默认宽度常把中文按钮挤成两行。
+     * 宽度最多放大到 1.5 倍，避免 200% 字号时弹窗宽过屏幕。
+     *
+     * @param pane       弹窗面板
+     * @param baseWidth  100% 字号下的最小宽度
+     * @param baseHeight 100% 字号下的最小高度；0 表示不限制高度
+     */
+    public static void applyDialogSize(javafx.scene.control.DialogPane pane,
+                                       double baseWidth, double baseHeight) {
+        if (pane == null) {
+            return;
+        }
+        double scale = currentScale();
+        pane.setMinWidth(Math.max(baseWidth, Math.round(baseWidth * Math.min(scale, 1.5))));
+        if (baseHeight > 0) {
+            pane.setMinHeight(Math.max(baseHeight, Math.round(baseHeight * Math.min(scale, 1.3))));
+        }
+        pane.setStyle("-fx-font-size: " + Math.round(BASE_FONT_SIZE * scale) + "px;");
     }
 
     /** 字号倍数的安全范围：0.8 ~ 2.0（再大就不是"看得清"而是"看不到内容"了）。 */
