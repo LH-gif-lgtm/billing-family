@@ -975,8 +975,8 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 ## 2026-11-18 V6.1 字号/弹窗/权限验证补丁检查点（最新）
 
-- HEAD：`5e9ce93`（`fix(v6.1): keep login window inside the available desktop on small or high-DPI screens`）；
-  产品候选 sourceCommit：`5e9ce93f30903f236941339234ad448c509a059b`。
+- 检查点：功能提交 `5e9ce93`（`fix(v6.1): keep login window inside the available desktop on small or high-DPI screens`）；
+  文档/证据提交 `5af56f8`；产品候选 sourceCommit：`5e9ce93f30903f236941339234ad448c509a059b`。
 - 候选：ZIP `build/r12-portable/BillingRC-2.1.0-portable.zip`
   SHA-256 `465a1d777d51a9a45bb22f2f4f907d142bd219b96997f6817e37f44f1dae9954`
   （206 项，77 228 649 字节）；JAR `b4d3a7a9b11bffe1e6014b96ff1d81a708cd26bdf65eeeab54d3c9a929af19ef`；
