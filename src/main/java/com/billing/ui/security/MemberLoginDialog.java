@@ -41,17 +41,22 @@ public final class MemberLoginDialog {
                 login.initOwner(owner);
             }
             // 登录是用户看到的第一屏：字号跟随设置，窗口比内容再留一圈，避免 150% 以上时
-            // 成员卡片和 PIN 输入框挤在一起。
+            // 成员卡片和 PIN 输入框挤在一起。小屏/高 DPI 下不能死守 960×660，否则窗口会比
+            // 可用桌面还高；这里取桌面可用区域与目标尺寸的较小值，并在矮屏上收敛字号。
+            var bounds = javafx.stage.Screen.getPrimary().getVisualBounds();
+            double sceneWidth = Math.max(760, Math.min(960, bounds.getWidth() - 48));
+            double sceneHeight = Math.max(520, Math.min(660, bounds.getHeight() - 48));
+            double fontScale = Math.min(com.billing.ui.shell.ThemeManager.currentScale(),
+                    sceneHeight < 620 ? 1.3 : 2.0);
             root.setStyle("-fx-font-size: "
-                    + Math.round(com.billing.ui.shell.ThemeManager.BASE_FONT_SIZE
-                            * com.billing.ui.shell.ThemeManager.currentScale()) + "px;");
-            Scene scene = new Scene(root, 960, 660);
+                    + Math.round(com.billing.ui.shell.ThemeManager.BASE_FONT_SIZE * fontScale) + "px;");
+            Scene scene = new Scene(root, sceneWidth, sceneHeight);
             scene.getStylesheets().addAll(
                     MemberLoginDialog.class.getResource("/css/theme-light.css").toExternalForm(),
                     MemberLoginDialog.class.getResource("/css/base.css").toExternalForm());
             login.setScene(scene);
-            login.setMinWidth(900);
-            login.setMinHeight(620);
+            login.setMinWidth(Math.min(900, sceneWidth));
+            login.setMinHeight(Math.min(620, sceneHeight));
             login.setResizable(false);
             controller.configure(login);
             login.setOnShown(event -> login.centerOnScreen());
