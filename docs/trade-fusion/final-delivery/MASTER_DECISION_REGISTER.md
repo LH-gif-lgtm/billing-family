@@ -74,3 +74,9 @@ D-19（2026-11-17，V6.1）：十项独立审计完成，候选 `b505f475…` �
 `RELEASE_CANDIDATE_VERIFIED / READY_FOR_MANUAL_ACCEPTANCE`；
 最终发行仍为 `PENDING_USER_APPROVAL`。3h 稳定性、混合 DPI、磁盘满/WAL-SHM 保持 NOT_VERIFIED；
 真实第二用户/G0-1 BLOCKED；R7-EXC-001 待审。未新增任何授权。
+
+D-20（2026-11-18，V6.1 可用性补丁）：按用户“字小、弹窗小”反馈，在既定授权内调整字号档位
+（150/175/200%）、主要弹窗尺寸、登录窗口小屏适配，并修复库存权限保存前自动 PIN 验证。
+候选 `465a1d77…` 重新通过双构建一致、243/0 来源、双部署/Unicode/页面冒烟、许可 37/37
+与正式全量 1350/0/0/23。未改变 Schema、财务政策、真实账本访问状态或最终发行状态；
+`FINAL_RELEASE` 仍 `PENDING_USER_APPROVAL`。

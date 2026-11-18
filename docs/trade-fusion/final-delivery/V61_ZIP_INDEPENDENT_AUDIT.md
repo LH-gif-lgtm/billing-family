@@ -3,8 +3,9 @@
 - 日期：2026-11-17
 - 审计对象：`build/r12-portable/BillingRC-2.1.0-portable.zip`
 - 基线哈希（V6.0）：`468add90…`
-- 最终候选（V6.1，本审计结构规则同样适用）：ZIP `b505f475…`、JAR `1db8b956…`、source `57da5be`；
-  最终哈希/验收以 `V61_FINAL_RELEASE_CANDIDATE_AUDIT.md` 为准。
+- V6.1 历史候选：ZIP `b505f475…`、JAR `1db8b956…`、source `57da5be`；
+- **最新候选（2026-11-18 可用性补丁）**：ZIP `465a1d77…`、JAR `b4d3a7a9…`、source `5e9ce93`；
+  结构与无测试/无凭据规则同样适用；最终哈希/验收以 `V61_FINAL_RELEASE_CANDIDATE_AUDIT.md` 为准。
 - 说明：V6.1 修复了撤权残留并新增数据集分组；最终候选已重建并复测。
 
 ## 1. ZIP 结构

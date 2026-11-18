@@ -1,6 +1,6 @@
 # V6.1 最终差距表
 
-- 日期：2026-11-17（最终候选已重建：ZIP `b505f475…` / JAR `1db8b956…` / source `57da5be`）
+- 日期：2026-11-18（最新候选：ZIP `465a1d77…` / JAR `b4d3a7a9…` / source `5e9ce93`；V6.1 原始候选见历史记录）
 - 状态：DONE / PARTIAL / BLOCKED / NOT_VERIFIED / OUT_OF_SCOPE
 
 ## P0-01 ZIP 真实性
@@ -8,10 +8,10 @@
 | 检查 | 状态 | 证据/剩余 |
 |---|---|---|
 | ZIP 结构/条目/无测试/无凭据 | DONE | 206 项；0 test/db/secret；`V61_ZIP_INDEPENDENT_AUDIT.md` |
-| JAR 与 ZIP 一致/sourceCommit | DONE | JAR `d247724e…`；243 哈希 0 失败 |
+| JAR 与 ZIP 一致/sourceCommit | DONE | JAR `b4d3a7a9…`；243 哈希 0 失败 |
 | 现代工作台/25 集/决策中心在 JAR | DONE | 17 类 + 2 FXML；ZIP 冒烟页加载 |
 | 正式页面/登录后完整链 | PARTIAL | 同 JAR GUI E2E 21/0；未在 ZIP 解压目录内重做登录点击 |
-| 最终候选重建 | DONE | ZIP `b505f475…`、JAR `1db8b956…`、source `57da5be`；两次一致 |
+| 最终候选重建 | DONE | ZIP `465a1d77…`、JAR `b4d3a7a9…`、source `5e9ce93`；两次一致 |
 
 ## P0-02 25 数据集
 

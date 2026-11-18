@@ -77,3 +77,13 @@ V6.1 更新（2026-11-17，候选 sourceCommit `57da5be`）：
 - 状态：**ENGINEERING_COMPLETE + FINAL_AUDIT_COMPLETE + RELEASE_CANDIDATE_VERIFIED +
   READY_FOR_MANUAL_ACCEPTANCE + FINAL_RELEASE_PENDING_USER_APPROVAL**；
 - 3h/混合 DPI/磁盘满 NOT_VERIFIED；D/B/E/R7/G0-1 待用户/外部。
+
+V6.1 可用性补丁（2026-11-18，候选 sourceCommit `5e9ce93`）：
+- 字号新增 150%/175%/200%；登录/PIN/错误/确认/编辑/商贸弹窗随字号放大；
+- 登录窗口按桌面可用区域自适应，避免小屏高 DPI 超出屏幕；
+- 库存权限保存前自动 PIN 二次验证，监听器异常不再反向误报保存失败；
+- 正式全量 **1350/0/0/23**（新增字号/弹窗/监听器 3 项）；
+- 新候选 ZIP `465a1d77…`（206 项，77 228 649 字节）、JAR `b4d3a7a9…`；两次构建一致；
+- 243/0 provenance；双部署/Unicode/页面冒烟/许可 37/37 OK；OSV 依赖闭包未变；
+- 状态不变：`RELEASE_CANDIDATE_VERIFIED + READY_FOR_MANUAL_ACCEPTANCE +
+  FINAL_RELEASE_PENDING_USER_APPROVAL`；Mimosa 仍 INCONCLUSIVE，不宣称项目安全。

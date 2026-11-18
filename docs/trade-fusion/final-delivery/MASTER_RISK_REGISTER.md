@@ -58,3 +58,10 @@ V6.1 更新（2026-11-17）：
 - 1h 稳定性 PASS；3h/混合 DPI/磁盘满 NOT_VERIFIED；
 - 状态提升为 `RELEASE_CANDIDATE_VERIFIED + READY_FOR_MANUAL_ACCEPTANCE`；
   D/B/E、R7-EXC-001、G0-1、第二用户仍待用户/外部。
+
+V6.1 可用性补丁（2026-11-18）：
+- 新增字号 150/175/200%、主要弹窗放大、登录窗口小屏高 DPI 自适应；
+- 库存权限保存前自动 PIN 验证；监听器异常隔离，避免误报保存失败；
+- 新候选 ZIP `465a1d77…`、JAR `b4d3a7a9…`、source `5e9ce93`；正式全量 1350/0/0/23；
+- 残余风险不变：3h/混合 DPI/磁盘满 NOT_VERIFIED；Mimosa INCONCLUSIVE（4 条既有 tools advisory），
+  G0-1 仍 BLOCKED；不得宣称项目安全或最终发行批准。
