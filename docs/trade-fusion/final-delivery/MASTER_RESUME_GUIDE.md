@@ -975,7 +975,8 @@ R12-02b 已完成（0aa7739），R12-01 整体完成（a–e，最新提交）�
 
 ## 2026-11-18 V6.1 字号/弹窗/权限验证补丁检查点（最新）
 
-- HEAD：`0850f7e`（`feat(v6.1): enlarge font scale options and dialogs; auto reverify inventory permissions`）。
+- HEAD：`9f5266b`（文档/证据提交）；产品候选 sourceCommit：`0850f7e`
+  （`feat(v6.1): enlarge font scale options and dialogs; auto reverify inventory permissions`）。
 - 候选：ZIP `build/r12-portable/BillingRC-2.1.0-portable.zip`
   SHA-256 `d14369e4b7b8568180200db61b0bb8b8d51b65e293640ef222d732a736edc1da`
   （206 项，77 228 325 字节）；JAR `ea2e27840d11b2760cebd74d59c2673b4deb44b63b203f31e93e383825996d28`；
