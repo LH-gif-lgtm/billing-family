@@ -92,3 +92,12 @@ build.log
 
 # Personal release artifacts (binaries stay out of git; manifest/reports are committed)
 /release-personal/
+
+# ============================================================
+#  本地构建 / 候选打包产物
+#  包含 jpackage 镜像、候选 ZIP（单个可达 70MB+）、测试日志与探针输出，
+#  体积可达数百 MB，且都可由 tools/release 下的脚本重新生成；
+#  发布用的便携 ZIP 应作为 GitHub Release 附件，而不是提交进仓库。
+# ============================================================
+/build/
+/billing-acceptance/
